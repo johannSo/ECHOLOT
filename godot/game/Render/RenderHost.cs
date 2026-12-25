@@ -70,6 +70,9 @@ public sealed partial class RenderHost : Node3D, IFrameHost
 
     public void Add(IRenderPart part) => _parts.Add(part);
 
+    /// <summary>For checks.</summary>
+    internal IReadOnlyList<IRenderPart> Parts => _parts;
+
     /// <summary>Ends drawing for good: parts stop their threads and free what they hold on the GPU, the last one first.</summary>
     public void Close()
     {

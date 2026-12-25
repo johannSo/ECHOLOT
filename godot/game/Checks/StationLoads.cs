@@ -163,8 +163,44 @@ public sealed class StationLoads : Check
         }
         // Tiles and rocks that arrive on the way may allocate, an ordinary frame may not.
         var quiet = used.Count(b => b == 0);
-        GD.Print($"     walking: {quiet} of {used.Count} frames allocate nothing, the others {used.Where(b => b > 0).DefaultIfEmpty().Average():0} bytes on average");
+        GD.Print($"     walking: {quiet} of {used.Count} frames allocate nothing, the others {used.Where(b => b > 0).DefaultIfEmpty().Average():0} bytes on average, median {used.Order().ElementAt(used.Count / 2)}");
         Expect(quiet > used.Count * 0.9, $"only {quiet} of {used.Count} frames allocate nothing");
+        if (quiet <= used.Count * 0.9) WhoAllocates();
         Expect(site.Origin.DistanceTo(Eva.Pos) < 60 && Eva.Grounded, "the figure got lost");
+    }
+
+    /// <summary>Calls every system and part of the picture on its own and names those that allocate.</summary>
+    private void WhoAllocates()
+    {
+        // Until now the figure walked; the calls below repeat one moment.
+        long Try(string who, Action call)
+        {
+            call();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 20; i++) call();
+            var bytes = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+            if (bytes > 0) GD.Print($"       {who}: {bytes} bytes");
+            return bytes;
+        }
+        foreach (var s in g.Systems)
+        {
+            Try(s.Name + ".Update", () => s.Update(Dt));
+            Try(s.Name + ".Late", () => s.Late(Dt));
+        }
+        foreach (var part in _host.Parts)
+        {
+            Try(part.GetType().Name + ".CameraFixed", () => part.CameraFixed(Dt));
+            Try(part.GetType().Name + ".FrameDone", () => part.FrameDone(Dt));
+        }
+        Try("host.CameraFixed", () => ((IFrameHost)_host).CameraFixed(Dt));
+        Try("host.FrameDone", () => ((IFrameHost)_host).FrameDone(Dt));
+        Try("world", () => g.World.Update(Dt));
+        Try("input", () =>
+        {
+            g.Input.BeginFrame(Dt);
+            g.Input.EndFrame();
+        });
+        Try("tasks", () => g.Tasks.Run());
+        Try("whole step", () => g.Step(Dt));
     }
 }

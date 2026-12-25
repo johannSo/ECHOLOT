@@ -17,7 +17,7 @@ public sealed class Daedalus(GameCore game, RenderHost host) : SiteBase(game, ho
     private const string Station = "props/daedalus_station.glb", Dipole = "props/dipole_antenna.glb";
     /// <summary>Dipoles are drawn in groups of 3 x 3, so that groups outside the picture or a shadow map are left out.</summary>
     private const int DipolesPerSide = 6, DipolesPerGroup = 3;
-    private static readonly StringName Rack = "uRack", ToStation = "uToStation";
+    private static readonly StringName Rack = "uRack", RowX = "uStationX", RowY = "uStationY", RowZ = "uStationZ";
 
     /// <summary>One of the small lamps: strength at time t, as a share of the reference luminance.</summary>
     private readonly record struct Led(Glow Glow, double Strength, bool NeedsCore, Func<double, double> At);
@@ -260,8 +260,19 @@ public sealed class Daedalus(GameCore game, RenderHost host) : SiteBase(game, ho
             _rackLight!.SetShaderParameter(Rack, (float)light);
             _tube!.Set(light * 6);
         }
-        if (light > 0) RenderingServer.MaterialSetParam(_rackLight!.GetRid(), ToStation, new Projection(_station!.GlobalTransform.AffineInverse()));
+        if (light > 0) PlaceRackLight();
         foreach (var led in _leds) led.Glow.Set(led.NeedsCore && _state >= 2 ? 0 : led.Strength * luminance * led.At(g.Time));
+    }
+
+    private void PlaceRackLight()
+    {
+        var t = _station!.GlobalTransform.AffineInverse();
+        var material = _rackLight!.GetRid();
+        RenderingServer.MaterialSetParam(material, RowX, Row(0));
+        RenderingServer.MaterialSetParam(material, RowY, Row(1));
+        RenderingServer.MaterialSetParam(material, RowZ, Row(2));
+
+        Vector4 Row(int i) => new(t.Basis.X[i], t.Basis.Y[i], t.Basis.Z[i], t.Origin[i]);
     }
 
     // ---------- Foil ----------
