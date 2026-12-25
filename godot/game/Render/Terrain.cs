@@ -74,9 +74,8 @@ public sealed class Terrain : ITerrain, IDisposable
         for (var k = 0; k < meshes.Length; k++) _picture.Add(new DrawGroup(Node, "Ground" + TileTree.Steps[k], Tree.Rows, k, meshes[k], Material, TileTree.MaxDrawn, caster: false));
         for (var group = 0; group < Tree.CasterRows.Count.Length; group++)
         {
-            var (low, high) = CasterRange.Splits(group / meshes.Length);
-            var k = group % meshes.Length;
-            _casters.Add(new DrawGroup(Node, $"Shadow{low}{high}_{TileTree.Steps[k]}", Tree.CasterRows, group, meshes[k], shadow, 512, caster: true));
+            var k = group / TileTree.CasterGroups;
+            _casters.Add(new DrawGroup(Node, $"Shadow{TileTree.Steps[k]}_{group % TileTree.CasterGroups}", Tree.CasterRows, group, meshes[k], shadow, TileTree.CastersPerGroup, caster: true));
         }
         RenderingServer.GlobalShaderParameterSet(ShTex, _textures.Shades);
     }
@@ -155,7 +154,7 @@ public sealed class Terrain : ITerrain, IDisposable
     }
 
     /// <summary>One frame, after all systems.</summary>
-    public void Update(GameCore g, in TileView view, ShadowSplits splits)
+    public void Update(GameCore g, in TileView view, ShadowSplits splits, double real)
     {
         var tier = QualityTier.Of(g.Settings);
         (Tree.Lod, Tree.Tol, Tree.CastTol) = (tier.Lod, tier.Tol, tier.CastTol);
@@ -166,7 +165,7 @@ public sealed class Terrain : ITerrain, IDisposable
             foreach (var patch in _patches) patch.Shader = tier.Micro ? PatchFull : PatchLow;
         }
 
-        Tree.Update(g.World, view, splits, _textures);
+        Tree.Update(g.World, view, splits, _textures, real);
         _rows.Upload();
         _casterRows.Upload();
         foreach (var group in _picture) group.Update();
@@ -225,7 +224,9 @@ public sealed class Terrain : ITerrain, IDisposable
         Tree.Dispose();
         for (var k = 0; k < FarShadows.Maps; k++) RenderingServer.GlobalShaderParameterSet(ShO[k], Vector4.Zero);
         RenderingServer.GlobalShaderParameterSet(ShTex, default);
-        Node.Free();
+        foreach (var group in _picture) group.Dispose();
+        foreach (var group in _casters) group.Dispose();
+        Node.QueueFree();
         Material.Dispose();
         _rows.Dispose();
         _casterRows.Dispose();

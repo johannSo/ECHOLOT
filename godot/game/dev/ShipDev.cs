@@ -10,7 +10,7 @@ using Godot;
 namespace Echolot.Game.Dev;
 
 /// <summary>
-/// Test bench for the ship without terrain, sky and post effects. Repeats a scene recorded by tools/shipweb.mjs and saves
+/// Test bench for the ship without terrain, stars and post effects. Repeats a scene recorded by tools/shipweb.mjs and saves
 /// it in linear light, so that it can be compared with the browser version number by number (dev/compare_hdr.py).
 /// godot … res://dev/ship.tscn -- --view landed_sun [--view …] [--web folder] [--out folder] [--quality mittel] [--time 60]
 /// With --png 1 the whole picture chain and the real ground are used and the result is a PNG.
@@ -20,7 +20,6 @@ public partial class ShipDev : Node
     private GameCore g = null!;
     private RenderHost _host = null!;
     private ShipView _ship = null!;
-    private ShaderMaterial _sky = null!;
     private MeshInstance3D _ground = null!;
     private readonly List<string> _views = [];
     private string _web = "/tmp/echolot-b5/web", _out = "/tmp/echolot-b5/godot";
@@ -130,17 +129,10 @@ public partial class ShipDev : Node
             _host.Setup(g);
             _host.Add(new AirChoice(g));
             _host.Add(new SunShadows(g, _host));
+            _host.Add(_host.Sky = new EnvSky(g, _host.Environment));
         }
-        _sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://dev/env_sky.gdshader") };
         // Without the picture chain: the scene itself in linear light.
         if (!_png) foreach (var child in _host.GetChildren()) if (child is WorldEnvironment world) world.Compositor = null;
-        var environment = _host.Environment;
-        if (environment.Sky is null)
-        {
-            environment.Sky = new Sky { SkyMaterial = _sky, RadianceSize = Sky.RadianceSizeEnum.Size64, ProcessMode = Sky.ProcessModeEnum.Quality };
-            environment.AmbientLightSource = Godot.Environment.AmbientSource.Sky;
-            environment.ReflectedLightSource = Godot.Environment.ReflectionSource.Sky;
-        }
         GetWindow().Borderless = true;
         GetWindow().Size = new Vector2I(1280, 720);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
@@ -212,13 +204,6 @@ public partial class ShipDev : Node
             return;
         }
         g.Step(1 / 30.0);
-        var light = g.Light;
-        _sky.SetShaderParameter("uPlanetCos", (float)light.PlanetCos);
-        _sky.SetShaderParameter("uSky", light.AmbientSky.ToGodot());
-        _sky.SetShaderParameter("uGround", light.AmbientGround.ToGodot());
-        _sky.SetShaderParameter("uOverhead", light.Up.ToGodot());
-        _sky.SetShaderParameter("uToSun", light.SunDir.ToGodot());
-        _sky.SetShaderParameter("uSunlight", light.Sun.ToGodot());
         if (_ground.Visible)
         {
             var up = g.Ship.Pos.Normalized();

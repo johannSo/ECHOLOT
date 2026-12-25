@@ -12,6 +12,11 @@ public sealed class ViewState
     /// <summary>What the fine shadows are centred on (true position), if FocusOn.</summary>
     public DVec3 Focus;
     public bool FocusOn;
+    /// <summary>
+    /// Half extent of the finest shadow map in m (extents[0] in src/render/csm.ts): 2.5 in the cockpit, 12.5 outside the ship,
+    /// 9 on foot. The picture of the ship sets it.
+    /// </summary>
+    public double FineShadows = 9;
 }
 
 /// <summary>

@@ -34,6 +34,15 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
 
     public string Name => "rocks";
     public bool Enabled { get; set; } = true;
+    /// <summary>Loaded and kept up to date, but not drawn (measurements).</summary>
+    public bool Hidden { get; set; }
+    /// <summary>Time the last frame took on the processor.</summary>
+    public double Milliseconds { get; private set; }
+    public bool Visible => _node is { Visible: true };
+    /// <summary>Triangles per rock of each mesh.</summary>
+    public IReadOnlyList<int> Triangles => _triangles;
+    private readonly int[] _triangles = new int[RockField.Meshes];
+
     /// <summary>Rocks in the picture.</summary>
     public int Count => _field?.Count ?? 0;
     public int Pending => _field?.Pending ?? 0;
@@ -57,6 +66,8 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
         _load++;
         _loading = false;
         _field = null;
+        foreach (var group in _picture) group.Dispose();
+        foreach (var group in _casters) group.Dispose();
         _node?.QueueFree();
         _node = null;
         _picture.Clear();
@@ -87,6 +98,8 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
             }
             Build(model, terrain, look, body);
             model.Free();
+            // The pictures live on in our materials; the next body has other rocks.
+            Assets.Release(look.Glb);
         }
         catch (Exception e)
         {
@@ -133,6 +146,7 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
             var (points, triangles) = Pack(soups[i]);
             _points.Add(points);
             meshes[i] = Loose(triangles);
+            _triangles[i] = triangles;
             ShaderMaterial Make(Shader shader, RowTexture rows)
             {
                 var m = new ShaderMaterial { Shader = shader };
@@ -192,8 +206,10 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
         SurfaceRules.ApplyTone(g, _surface.Terrain?.Look);
         if (_node is null) return;
         var here = IsHere;
-        _node.Visible = here;
+        _node.Visible = here && !Hidden;
+        Milliseconds = 0;
         if (!here || _field is not { } field) return;
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
         var tier = QualityTier.Of(g.Settings);
         if (tier != _tier)
         {
@@ -211,6 +227,7 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
             foreach (var group in _picture) group.Update();
         }
         foreach (var group in _casters) group.Update(shift);
+        Milliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 
     public IReadOnlyList<RockHit> Nearest(in DVec3 pos, double radius) => _field?.Nearest(pos, radius) ?? [];

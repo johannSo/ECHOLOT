@@ -11,7 +11,7 @@ The plan is `docs/PLAN_GODOT.md`; axes, units and system behaviour are fixed by 
 dotnet test godot/tests --filter <Name>             # logic
 dotnet build godot/Echolot.sln                      # everything
 node godot/tools/assets.mjs                         # fills godot/game/assets (needed once, and after asset changes)
-godot --headless --path godot/game --import         # import after new assets
+godot/tools/import.sh                               # import after new assets or changed .glsl/.glslinc files
 godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland --path godot/game -- --shot <view> <out.png>
 godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland --path godot/game -- --check <Name>
 ```
@@ -27,6 +27,17 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - three.js casts shadows with the back of things. Models with open walls need `CastShadow = DoubleSided`, or the sun shines through.
 - Pictures drawn at run time (cockpit displays): `Render/Canvas2D` has the methods of the browser's canvas, `Render/MipPicture` keeps the result with mip levels.
 - `dev/ship.tscn` repeats scenes recorded by `tools/shipweb.mjs` in linear light, `dev/compare_hdr.py` compares them number by number.
+- Ground: `core/World/TileTree` and `RockField` decide (no Godot), `Render/Terrain` and `Render/Rocks` draw, `Render/Surface` loads and frees. Materials that lie on the ground include `shaders/surf.gdshaderinc` (reflection, light from the sky, far shadows) and take the look with `Terrain.ApplyLook`.
+- Casters: Godot draws all four shadow splits in every frame, so large things need tight boxes. `Render/SunShadows.Splits` tells what reaches a split, `Render/Chunks` divides large meshes.
+- `godot --gpu-profile … --check GroundCost` prints triangles, draw calls and times of the ground. `dotnet test --filter "Category!=Slow"` leaves out the 45 s descent.
+- **After the scene:** `Render/Post/EcholotPost` is the port of `pipeline.ts`. Order: stars (-10), atmosphere (0), stages below 14, Godot's transparent objects, stages from 14 on, bloom, meter, final, edge smoothing. A new full-screen stage implements `IPostStage` and is added with `host.Post.AddStage(order, stage)`. If it only dims the picture and adds light, it draws with `PassBlend.Veil` (colour = colour * T + L) and needs no copy of the scene; otherwise it asks for `PostFrame.Copy()`.
+- Post shaders are `.glsl` files in `shaders/post`. They share the uniform buffer of `common.glslinc`; `Render/Post/PostUniforms` fills it in the same order. Rows run downwards there: `vUv` (0, 0) is the upper left corner. Read depth with `depth.glslinc`.
+- **Always import with `tools/import.sh`.** The engine does not notice when an included file changed and goes on with the old shader: wrong numbers, no error.
+- Transparent objects behind an atmosphere are drawn after it, so they apply the haze themselves: `c *= texture(airT, SCREEN_UV).rgb`, with `Post.AirTransmission` in a `Texture2Drd` (see `EarthView`).
+- Distant bodies: `Render/FarBodies` draws every body as a ball. A body with a picture of its own gets an `IBodyView` through `SetView` (Earth has one). Rings and aurora belong into its `Node`.
+- Light from the surroundings for models comes from `Render/EnvSky`; the finest shadows from `View.FineShadows` (2.5 m in the cockpit, 12.5 outside, 9 on foot).
+- The program ends only through `Main.Quit`: an answer of the GPU that arrives while the engine shuts down would crash it.
+- `--shot view out.png` also takes `--times` (GPU time per stage), `--quality niedrig` and `--exposure recorded`; `--shot all folder` takes all views.
 - `Render/Assets` loads files on threads and returns `GameTask`s.
 - Places of the story: `Entities/Sites`. What is calculated from the ground (`core/World/Sites`, on a thread) is separate from what is drawn; how to add one is described at `SiteBase`.
 - Systems that belong to the picture are added in `Main.AddPictureSystems`. `dev/site.tscn` rebuilds the scenes of `tools/site_scenes.json` that `tools/siteweb.mjs` has taken in the browser version.

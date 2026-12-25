@@ -58,10 +58,10 @@ internal sealed class TestGround : IDisposable
         Splits.Update([7, 53, 400, 1400], 1536, sun, View.Orientation, View.Fov, View.Aspect, View.Near);
     }
 
-    public void Frame(int? budget = null)
+    public void Frame(int? budget = null, double real = 1 / 60.0)
     {
         Store.NextFrame();
-        Tree.Update(World, View, Splits, Store, budget);
+        Tree.Update(World, View, Splits, Store, real, budget);
     }
 
     /// <summary>Runs frames until nothing is pending.</summary>
@@ -203,22 +203,24 @@ public class TileTreeTests(ITestOutputHelper output)
             g.Look(TestGround.Lat, TestGround.Lon, 2, heading, pitch);
             g.Settle();
             var rows = g.Tree.CasterRows;
-            var needed = new int[4];
+            var calls = 0;
             var drawn = new int[4];
             for (var group = 0; group < rows.Count.Length; group++)
             {
                 if (rows.Count[group] == 0) continue;
-                var (low, high) = CasterRange.Splits(group / 4);
-                var triangles = rows.Count[group] * TileTree.Triangles(group % 4);
+                var triangles = rows.Count[group] * TileTree.Triangles(group / TileTree.CasterGroups);
+                Assert.True(rows.Count[group] <= TileTree.CastersPerGroup);
                 for (var k = 0; k < 4; k++)
                 {
-                    if (k >= low && k <= high) needed[k] += triangles;
-                    if (g.Splits.Reaches(k, rows.Box[group].ToBox())) drawn[k] += triangles;
+                    if (!g.Splits.ReachesSlice(k, rows.Box[group].ToBox())) continue;
+                    drawn[k] += triangles;
+                    calls++;
                 }
             }
-            output.WriteLine($"heading {heading}, pitch {pitch}: {rows.Total} casters in {rows.Count.Count(c => c > 0)} groups; triangles needed {string.Join(" / ", needed.Select(x => x / 1000))} k, drawn {string.Join(" / ", drawn.Select(x => x / 1000))} k");
-            Assert.True(needed[0] > 0 && needed[1] > 0);
-            Assert.True(drawn.Sum() < 1_000_000, "too many triangles for the smallest computer");
+            output.WriteLine($"heading {heading}, pitch {pitch}: {rows.Total} casters in {rows.Count.Count(c => c > 0)} groups; triangles {string.Join(" / ", drawn.Select(x => x / 1000))} k in {calls} calls");
+            Assert.True(drawn[0] > 0 && drawn[1] > 0);
+            // The browser version draws 240 000 on average, most of them every second frame.
+            Assert.True(drawn.Sum() < 400_000, $"{drawn.Sum()} triangles are too many for the smallest computer");
         }
     }
 
@@ -304,47 +306,69 @@ public class TileTreeTests(ITestOutputHelper output)
     }
 }
 
+/// <summary>Takes 45 s. Leave it out of quick runs with --filter "Category!=Slow".</summary>
 [Collection("Speed")]
+[Trait("Category", "Slow")]
 public class DescentTests(ITestOutputHelper output)
 {
-    /// <summary>100 km to 2 m in 40 s of real time with the threads of a laptop with four processors.</summary>
-    [Theory]
-    [InlineData(60)]
-    [InlineData(10)]
-    public void Terrain_NoHolesDuringDescent(int fps)
+    private const double Seconds = 40, From = 1e5, To = 2;
+
+    private sealed record Flight(int Frames, int Holes, int HolesAnywhere, double Coarsest, double End, Exception? Error, string Text);
+
+    /// <summary>
+    /// 100 km to 2 m in 40 s of real time with the threads of a laptop with four processors. The approach comes in from the
+    /// side and slows down with the height, as a landing does: 160 m/s at 1 km, 7 m/s at the end.
+    /// </summary>
+    private static Flight Fly(int fps)
     {
-        const double seconds = 40, from = 1e5, to = 2;
         using var g = new TestGround(workers: 2);
-        g.Look(TestGround.Lat, TestGround.Lon, from, pitch: -80);
+        void Place(double height) => g.Look(TestGround.Lat, TestGround.Lon + 0.4 * Math.Sqrt(height / From), height, 90, -80 + 70 * (1 - Math.Log(height / To) / Math.Log(From / To)));
+        Place(From);
         g.Settle();
-        int frames = 0, holes = 0, holesInView = 0, notReady = 0;
-        double worstCoarse = 0, cpu = 0, slowest = 0;
+        int frames = 0, holes = 0, anywhere = 0, notReady = 0;
+        double coarsest = 0, cpu = 0, slowest = 0;
         var clock = Stopwatch.StartNew();
-        while (clock.Elapsed.TotalSeconds < seconds)
+        while (clock.Elapsed.TotalSeconds < Seconds)
         {
-            var share = clock.Elapsed.TotalSeconds / seconds;
-            var height = from * Math.Pow(to / from, share);
-            g.Look(TestGround.Lat, TestGround.Lon + (1 - share) * 0.4, height, 90, -80 + 70 * share);
+            var height = From * Math.Pow(To / From, clock.Elapsed.TotalSeconds / Seconds);
+            Place(height);
             var start = Stopwatch.GetTimestamp();
-            g.Frame();
+            g.Frame(real: 1.0 / fps);
             var ms = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             cpu += ms;
             slowest = Math.Max(slowest, ms);
             frames++;
-            var below = g.Tree.ShownAt(g.World.Camera.Normalized());
-            if (below is null) holes++;
-            else worstCoarse = Math.Max(worstCoarse, below.Edge / TileData.Quads / Math.Max(height, 0.5));
-            if (!g.Tree.Complete) holesInView++;
+            if (g.Tree.ShownAt(g.World.Camera.Normalized()) is { } below) coarsest = Math.Max(coarsest, below.Edge / TileData.Quads / Math.Max(height, 0.5));
+            else holes++;
+            if (!g.Tree.Complete) anywhere++;
             if (!g.Tree.NearReady) notReady++;
             Thread.Sleep(TimeSpan.FromSeconds(Math.Max(0, frames / (double)fps - clock.Elapsed.TotalSeconds)));
         }
-        output.WriteLine($"{fps} fps: {frames} frames, {g.Store.Tiles} tiles built, at most {g.Store.MostPerFrame} uploads per frame, {holes} holes below the camera, {holesInView} anywhere, "
-            + $"{notReady} frames with coarser ground than wanted, spacing below the camera at most {worstCoarse:F2} times the height, update {cpu / frames:F2} ms on average, {slowest:F1} ms at most");
-        Assert.Null(g.Tree.WorkerError);
-        Assert.Equal(0, holes);
-        Assert.Equal(0, holesInView);
-        var end = g.Tree.ShownAt(g.World.Camera.Normalized())!;
-        Assert.True(end.Edge / TileData.Quads < 0.7, $"{end.Edge / TileData.Quads} m between points at the end");
+        var end = g.Tree.ShownAt(g.World.Camera.Normalized()) is { } last ? last.Edge / TileData.Quads : double.PositiveInfinity;
+        return new Flight(frames, holes, anywhere, coarsest, end, g.Tree.WorkerError,
+            $"{fps} fps: {frames} frames, {g.Store.Tiles} tiles, at most {g.Store.MostPerFrame} uploads per frame, {holes} holes below the camera, {anywhere} anywhere, "
+            + $"{notReady} frames with coarser ground than wanted, spacing below the camera at most {coarsest:F2} times the height, {end:F2} m at the end, "
+            + $"update {cpu / frames:F2} ms on average, {slowest:F1} ms at most");
+    }
+
+    /// <summary>Both frame rates at the same time: each needs less than two processors.</summary>
+    [Fact]
+    public void Terrain_NoHolesDuringDescent()
+    {
+        int[] rates = [60, 10];
+        var flights = new Flight?[rates.Length];
+        var threads = rates.Select((fps, i) => new Thread(() => flights[i] = Fly(fps))).ToArray();
+        foreach (var t in threads) t.Start();
+        foreach (var t in threads) t.Join();
+        foreach (var f in flights) output.WriteLine(f!.Text);
+        foreach (var f in flights)
+        {
+            Assert.Null(f!.Error);
+            Assert.Equal(0, f.Holes);
+            Assert.Equal(0, f.HolesAnywhere);
+            Assert.True(f.End < 0.7, $"{f.End} m between points at the end");
+            Assert.True(f.Coarsest < 0.7, $"{f.Coarsest} times the height between points on the way");
+        }
     }
 }
 
@@ -594,9 +618,22 @@ public class SurfaceRulesTests
         var g = Game();
         var tier = QualityTier.Of(g.Settings);
         g.View.Pos = new DVec3(0, g.World.Ref.R + 100, 0);
-        Assert.Equal(2, SurfaceRules.SplitEnds(g, tier).Length);
+        var ends = new double[ShadowSplits.Max];
+        Assert.Equal(2, SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends)); // no ground, only the ship
+        // The balls around the slices have the half extents of the browser version's cascades.
+        var splits = new ShadowSplits();
+        splits.Update(ends.AsSpan(0, 2), 1536, DVec3.UnitY, DQuat.Identity, g.View.Fov, 16 / 9.0, g.View.Near);
+        Assert.Equal(9, splits.Radius(0), 0.02);
+        Assert.Equal(70, splits.Radius(1), 0.2);
+        g.View.FineShadows = 2.5; // cockpit
+        SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends);
+        Assert.InRange(ends[0], 1.7, 2.1);
+        // Seen from outside, the ship lies inside the finest split.
+        (g.View.FineShadows, g.View.FocusOn, g.View.Focus) = (12.5, true, g.View.Pos + DVec3.UnitX * 34);
+        SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends);
+        Assert.True(ends[0] >= 40 && ends[1] > ends[0]);
         g.Light.Sun = DVec3.Zero;
-        Assert.Equal(0, SurfaceRules.SplitEnds(g, tier).Length);
+        Assert.Equal(0, SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends));
     }
 }
 

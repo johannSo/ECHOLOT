@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cwcoq6sdjvdhk"
+path="res://.godot/imported/agx_test.glsl-ebbcaac1ef52bfc3697407235df822e5.res"
+
+[deps]
+
+source_file="res://shaders/post/agx_test.glsl"
+dest_files=["res://.godot/imported/agx_test.glsl-ebbcaac1ef52bfc3697407235df822e5.res"]
+
+[params]
+

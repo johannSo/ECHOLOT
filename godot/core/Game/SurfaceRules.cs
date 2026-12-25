@@ -82,20 +82,45 @@ public sealed class SurfaceRules
     /// <summary>Height above the ground from which on the far shadow splits have nothing to receive them.</summary>
     private const double HighAbove = 2200;
 
+    /// <summary>Half extent of the middle map and reach of the last split in m; with few splits the ground around only.</summary>
+    private const double MiddleExtent = 70, FarReach = 1400, ShortExtent = 150;
+
     /// <summary>
-    /// Ends of the shadow splits in m, sized like the cascades of the browser version (9, 70 and 900 m to each side).
-    /// Without ground in reach only the ship and its surroundings cast shadows. The span is empty if no sun shines.
+    /// Far end of a split that begins at a, so that the ball Godot fits around this slice of the view has the radius r.
+    /// k2: square of the tangent of the angle between the view and a corner of the picture.
     /// </summary>
-    public static ReadOnlySpan<double> SplitEnds(GameCore g, QualityTier tier)
+    public static double SliceEnd(double a, double r, double k2)
     {
-        if (g.Mode == "dive" || !SunShines(g.Light)) return [];
-        var high = g.Ground is null || g.Altitude(g.View.Pos) > HighAbove;
-        return tier.Reach < 1 ? high ? ShortHigh : ShortReach : high ? FullHigh : FullReach;
+        var q = 0.25 + k2;
+        return (a / 2 + Math.Sqrt(Math.Max(0, a * a / 4 - 4 * q * (a * a / 4 - r * r)))) / (2 * q);
+    }
+
+    /// <summary>
+    /// Ends of the shadow splits in m, sized like the cascades of the browser version (<see cref="ViewState.FineShadows"/>, 70
+    /// and 900 m to each side). Returns their number: 0 if no sun shines, 2 high above the ground, where only the ship and its
+    /// surroundings cast shadows, and at the level "niedrig", because the engine draws every split again in every frame.
+    /// </summary>
+    /// <param name="aspect">Width of the picture by its height.</param>
+    /// <param name="ends">Room for <see cref="World.ShadowSplits.Max"/> values.</param>
+    public static int SplitEnds(GameCore g, QualityTier tier, double aspect, Span<double> ends)
+    {
+        if (g.Mode == "dive" || !SunShines(g.Light)) return 0;
+        var v = g.View;
+        double tan = Math.Tan(v.Fov * Math.PI / 360), k2 = tan * tan * (1 + aspect * aspect);
+        // Figure or ship seen from outside have to lie inside the finest split.
+        var focus = v.FocusOn ? (v.Focus - v.Pos).Length + v.FineShadows * 0.5 : 0;
+        var first = Math.Max(SliceEnd(v.Near, v.FineShadows, k2), focus);
+        var high = g.Ground is null || g.Altitude(v.Pos) > HighAbove;
+        var simple = tier.Splits < 4;
+        ends[0] = first;
+        ends[1] = Math.Max(first * 1.5, SliceEnd(first, simple && !high ? ShortExtent : MiddleExtent * tier.Reach, k2));
+        if (high || simple) return 2;
+        ends[2] = Math.Max(400, ends[1] * 2);
+        ends[3] = FarReach;
+        return 4;
     }
 
     public static bool SunShines(SceneLight light) => Highest(light.Sun) > 2e-4 * Highest(light.SunRaw);
 
     private static double Highest(in DVec3 c) => Math.Max(c.X, Math.Max(c.Y, c.Z));
-
-    private static readonly double[] FullReach = [7, 53, 400, 1400], ShortReach = [7, 38, 400, 1400], FullHigh = [7, 53], ShortHigh = [7, 38];
 }

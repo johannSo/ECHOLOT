@@ -46,24 +46,7 @@ public sealed class Shot(Node root, string[] args)
         var single = target.EndsWith(".png");
         DirAccess.MakeDirRecursiveAbsolute(single ? Path.GetDirectoryName(Path.GetFullPath(target)) : target);
 
-        var window = root.GetWindow();
-        window.Borderless = true;
-        window.Size = new Vector2I(Width, Height);
-        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
-        g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => GD.PushWarning($"{text}: {error}"), Paused = true };
-        g.Add(new Flight(g) { Locked = true });
-        _host = Main.BuildPicture(root, g);
-        Main.AddPictureSystems(root, g, _host);
-        g.Add(new RecordedCamera(g, () => _camera));
-        _ = g.Init();
-        while (g.Get<ShipView>("shipView") is { Ready: false })
-        {
-            g.Tasks.Run();
-            await NextFrame();
-        }
-        await NextFrame();
-
-        OS.AddLogger(_errors);
+        await Open();
         var failures = 0;
         foreach (var name in names)
         {
@@ -72,6 +55,52 @@ public sealed class Shot(Node root, string[] args)
         }
         OS.RemoveLogger(_errors);
         return failures == 0 ? 0 : 1;
+    }
+
+    internal GameCore Game => g;
+
+    /// <summary>Window and picture, without a view.</summary>
+    internal async Task Open()
+    {
+        var window = root.GetWindow();
+        window.Borderless = true;
+        window.Size = new Vector2I(Width, Height);
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        OS.AddLogger(_errors);
+        g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => GD.PushWarning($"{text}: {error}"), Paused = true };
+        g.Add(new Flight(g) { Locked = true });
+        _host = Main.BuildPicture(root, g);
+        Main.AddPictureSystems(root, g, _host);
+        g.Add(new RecordedCamera(g, () => _camera));
+        _ = g.Init();
+        while (g.Get<ShipView>("shipView") is { Loaded: false })
+        {
+            g.Tasks.Run();
+            await NextFrame();
+        }
+        await NextFrame();
+    }
+
+    /// <summary>Takes the picture down again, for the next check.</summary>
+    internal void Close()
+    {
+        OS.RemoveLogger(_errors);
+        root.RemoveChild(_host);
+        _host.QueueFree();
+    }
+
+    /// <summary>One frame of the present view.</summary>
+    internal async Task Step()
+    {
+        g.Step(Dt);
+        await NextFrame();
+    }
+
+    /// <summary>Sets up a view and waits until it is complete. Returns our exposure and the recorded one.</summary>
+    internal async Task<(double Ours, double Web)> Measure(string name)
+    {
+        if (!await Settle(name)) throw new InvalidOperationException(name + " does not get ready");
+        return (g.Pipeline.Exposure, _views.GetProperty(name).GetProperty("exposure").GetProperty("value").GetDouble());
     }
 
     /// <summary>The camera of the recording has the last word, after flight and ship.</summary>
@@ -94,7 +123,7 @@ public sealed class Shot(Node root, string[] args)
 
     private async Task NextFrame() => await root.ToSignal(root.GetTree(), SceneTree.SignalName.ProcessFrame);
 
-    private async Task<bool> Take(string name, string file)
+    private async Task<bool> Settle(string name)
     {
         var view = _views.GetProperty(name);
         Apply(view);
@@ -119,8 +148,7 @@ public sealed class Shot(Node root, string[] args)
                 return false;
             }
             g.Pipeline.ResetExposure = true;
-            g.Step(Dt);
-            await NextFrame();
+            await Step();
             if (!settled && _host.AllReady)
             {
                 // Now that ground and air are there: legs on the ground, displays with height and slope.
@@ -134,6 +162,14 @@ public sealed class Shot(Node root, string[] args)
             steady = _host.AllReady && Math.Abs(g.Pipeline.Exposure - last) <= 1e-4 * last ? steady + 1 : 0;
             last = g.Pipeline.Exposure;
         }
+        return true;
+    }
+
+    private async Task<bool> Take(string name, string file)
+    {
+        var recorded = _views.GetProperty(name).GetProperty("exposure");
+        var start = Time.GetTicksMsec();
+        if (!await Settle(name)) return false;
         if (Has("--times")) await Times(name);
         g.Step(Dt);
         await root.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -155,12 +191,11 @@ public sealed class Shot(Node root, string[] args)
     {
         PostProfile.Clear();
         PostProfile.On = true;
-        // A desktop card saves power with such small frames; the first ones only wake it up.
-        for (var i = 0; i < 400; i++)
+        // The first pictures only wake the card up.
+        for (var i = 0; i < 100; i++)
         {
-            if (i == 150) PostProfile.Clear();
-            g.Step(Dt);
-            await NextFrame();
+            if (i == 40) PostProfile.Clear();
+            await Step();
         }
         PostProfile.On = false;
         GD.Print($"{name}, {g.Settings.Quality}, {g.Pipeline.Width} x {g.Pipeline.Height}\n{PostProfile.Table()}");

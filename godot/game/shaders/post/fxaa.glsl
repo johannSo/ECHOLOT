@@ -1,9 +1,14 @@
+#[versions]
+single = "";
+multisampled = "#define MULTISAMPLED";
+
 #[vertex]
 #version 450
 #include "triangle.glslinc"
 
 #[fragment]
 #version 450
+#VERSION_DEFINES
 // FXAA of src/render/pipeline.ts. 1/z is linear across a plane in the picture: only a second difference other than 0 is a real
 // outline. So the grain of textures stays sharp instead of smearing. Nearer than 2.5 m (screens and labels of the cabin) only
 // outlines are smoothed, or small print would fall apart.
@@ -11,9 +16,10 @@
 layout(location = 0) in vec2 vUv;
 layout(location = 0) out vec4 o;
 layout(set = 0, binding = 1) uniform sampler2D uSrc;
-layout(set = 0, binding = 2) uniform sampler2D uDepth;
+#define DEPTH_BINDING 2
+#include "depth.glslinc"
 vec4 at(vec2 d) { return textureLod(uSrc, vUv + d / uSizes.xy, 0.); }
-float depth(ivec2 d) { return texelFetch(uDepth, clamp(ivec2(gl_FragCoord.xy) + d, ivec2(0), ivec2(uSizes.xy) - 1), 0).r; }
+float depth(ivec2 d) { return depthAt(ivec2(gl_FragCoord.xy) + d); }
 float edge(float d) {
 	float h = abs(depth(ivec2(-1, 0)) + depth(ivec2(1, 0)) - 2. * d), v = abs(depth(ivec2(0, -1)) + depth(ivec2(0, 1)) - 2. * d);
 	return max(h, v) / max(d, 1e-12);

@@ -92,6 +92,25 @@ public class LightTests
     }
 
     [Fact]
+    public void CloudTone_MatchesViewsFromOrbit()
+    {
+        foreach (var name in new[] { "orbit_earth_day", "orbit_jupiter", "orbit_saturn" })
+        {
+            var view = Load("views").GetProperty("views").GetProperty(name);
+            var g = new GameCore(new MemoryStorage(), 1);
+            g.SetRef(view.S("body"));
+            g.World.Camera = view.GetProperty("camera").V("pos");
+            var tone = new CloudTone(g);
+            for (var i = 0; i < 600; i++) tone.Late(1 / 30.0);
+            Near(view.GetProperty("pipeline").D("exposureBias"), g.Pipeline.ExposureBias, 0.001, what: name);
+            // Far away the picture returns to normal.
+            g.World.Camera *= 100;
+            for (var i = 0; i < 600; i++) tone.Late(1 / 30.0);
+            Assert.Equal(1, g.Pipeline.ExposureBias);
+        }
+    }
+
+    [Fact]
     public void Resolution_GoesDownOnlyWhereItHelps()
     {
         var tier = QualityTier.Of(new Settings());

@@ -22,6 +22,7 @@ layout(set = 0, binding = 0, std140) uniform Frame {
 	vec4 uLook;     // bloom, grain, vignette, aberration
 	vec4 uTone;     // exposureBias * sceneGain, contrast, sharpening, keepGrain
 	vec4 uMeter;    // reference luminance, rate, lowest and highest exposure
+	vec4 uRegion;   // corner of the part of the small picture of the sky that is computed
 	vec4 uMeter2;   // measure afresh, share kept near the ground, gain, fixed exposure (0 = measure)
 };
 #define uNear uRayZ.w

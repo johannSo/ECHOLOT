@@ -23,6 +23,8 @@ public sealed record QualityTier
     public required int Mid { get; init; }
     public required int Far { get; init; }
     public required double Reach { get; init; }
+    /// <summary>Highest number of shadow splits (2 or 4). Only here: the browser version saves by drawing its far maps rarely.</summary>
+    public required int Splits { get; init; }
     /// <summary>Rocks: reach, smallest size drawn and limits of the mesh steps in pixels.</summary>
     public required double Rocks { get; init; }
     public required double RockMin { get; init; }
@@ -32,12 +34,12 @@ public sealed record QualityTier
     private static readonly QualityTier Low = new()
     {
         Dpr = 1, Scale = 0.75, Floor = 0.4, Msaa = 0, Sharp = 0.3, Sky = 8, SkyDiv = 3, Lod = 1.25, Tol = 4, CastTol = 2, Micro = false,
-        Shadow = 1024, Mid = 3, Far = 60, Reach = 0.72, Rocks = 0.6, RockMin = 2.2, RockHi = 260, RockLo = 40,
+        Shadow = 1024, Mid = 3, Far = 60, Reach = 0.72, Splits = 2, Rocks = 0.6, RockMin = 2.2, RockHi = 260, RockLo = 40,
     };
     private static readonly QualityTier Medium = new()
     {
         Dpr = 1.5, Scale = 1, Floor = 0.5, Msaa = 2, Sharp = 0.18, Sky = 16, SkyDiv = 2, Lod = 1.8, Tol = 2.2, CastTol = 1, Micro = true,
-        Shadow = 1536, Mid = 2, Far = 24, Reach = 1, Rocks = 1, RockMin = 1.4, RockHi = 170, RockLo = 27,
+        Shadow = 1536, Mid = 2, Far = 24, Reach = 1, Splits = 4, Rocks = 1, RockMin = 1.4, RockHi = 170, RockLo = 27,
     };
     private static readonly QualityTier High = Medium with { Floor = 0.55, Msaa = 4, Sky = 24, Tol = 1.3, CastTol = 0.7, Shadow = 2048, Far = 16 };
 

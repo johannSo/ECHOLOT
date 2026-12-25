@@ -66,6 +66,9 @@ public sealed class ShipView : IShipView, IRenderPart
     /// <summary>Point in ship axes to true position, as drawn.</summary>
     public DVec3 ToWorld(in DVec3 p) => p.Rotate(g.Ship.Quat) + Pos;
 
+    /// <summary>The models are there.</summary>
+    public bool Loaded => _loaded;
+
     /// <summary>Loaded, and the displays show something current.</summary>
     public bool Ready => _loaded && (!Inside || Cockpit.Settled);
 
@@ -164,9 +167,8 @@ public sealed class ShipView : IShipView, IRenderPart
         Cockpit.Power = _power;
         Cockpit.Update(dt, Inside, flight?.Accel ?? DVec3.Zero);
         Pos = s.Pos + down;
-        // The browser version centres 12.5 m on the ship seen from outside. Godot's cascades begin at the camera, so that has to
-        // come from the host's own splits.
-        _host.FineShadow = Inside ? 2.5 : null;
+        if (flying || g.Mode == "menu") g.View.FineShadows = Inside ? 2.5 : 12.5;
+        else if (g.Mode == "eva") g.View.FineShadows = 9;
         if (dt > 0 || g.Mode == "menu") _plumes.Update(dt);
     }
 
