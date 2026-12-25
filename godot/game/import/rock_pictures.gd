@@ -6,7 +6,8 @@ extends RefCounted
 
 ## uMean of the shader: mean linear brightness of the covered part, as measured by the browser version. Its canvas mixes some of
 ## the gaps in while shrinking the picture to 48 x 48, which no filter here repeats exactly. The look is tuned to these values.
-const MEAN := {"rocks_basalt": .027718, "rocks_ice": .279496, "rocks_lunar": .057176, "rocks_mars": .058258}
+## titan_cobbles was measured later with another graphics driver, which gives the four others within 0.8 %.
+const MEAN := {"rocks_basalt": .027718, "rocks_ice": .279496, "rocks_lunar": .057176, "rocks_mars": .058258, "titan_cobbles": .100663}
 
 ## Gaps in the colour take the hue of the surroundings with the mean brightness.
 static func fill_colour(img: Image, brightness: float) -> void:

@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { HOME, as, bundle, free, load, macro, makeEnv, rng } from '../../../tests/baseline/env.mjs';
 
-const NAMES = ['ephemeris', 'height', 'tiles', 'atmosphere', 'bodies', 'flight', 'eva', 'evaship', 'story', 'wire', 'score', 'ui'];
+const NAMES = ['ephemeris', 'height', 'tiles', 'atmosphere', 'bodies', 'flight', 'eva', 'evaship', 'story', 'wire', 'score', 'ui', 'looks'];
 // Slow exporters are split into parts that run independently, each writing its own file.
 const PARTS = {
   wire: ['records', 'start', 'machine', 'dive', 'ice', 'storm', 'vote'],
@@ -112,6 +112,11 @@ async function exportOne(job) {
       env.fetch = async (url) => {
         const target = path.join(HOME, 'public', String(url).replace(/^\//, ''));
         return fs.existsSync(target) ? new Response(fs.readFileSync(target)) : new Response(null, { status: 404 });
+      };
+      // Exporters that build a terrain ask nothing of its threads; those that need answers call the worker themselves.
+      env.Worker = class {
+        postMessage() {}
+        terminate() {}
       };
       instances.push(env);
       const module = await load(file, env);

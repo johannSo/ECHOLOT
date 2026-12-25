@@ -2,7 +2,7 @@
 extends EditorScenePostImport
 ## Turns the pictures of an imported GLB into block-compressed ones with mip levels, inside the scene file, which Godot packs with zstd.
 ## Normal maps become BC5, everything else BC1, or BC3 with alpha. Set as import_script/path in the .glb.import file.
-## The scattered rocks (rocks_*.glb) first get the gaps in their pictures filled, see rock_pictures.gd.
+## The scattered rocks (all sets named in rock_pictures.gd) first get the gaps in their pictures filled, see rock_pictures.gd.
 
 const RockPictures := preload("rock_pictures.gd")
 
@@ -11,7 +11,7 @@ var textures := {}
 var rocks := false
 
 func _post_import(scene: Node) -> Object:
-	rocks = get_source_file().get_file().begins_with("rocks_")
+	rocks = RockPictures.MEAN.has(get_source_file().get_file().get_basename())
 	walk(scene)
 	return scene
 

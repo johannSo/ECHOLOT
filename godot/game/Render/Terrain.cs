@@ -52,20 +52,9 @@ public sealed class Terrain : ITerrain, IDisposable
         Material.SetShaderParameter("uDetA", maps.Albedo);
         Material.SetShaderParameter("uDetN", maps.Normal);
         Material.SetShaderParameter("uRelief", maps.Relief);
-        // Grain repeats a whole number of times on the 1024 m after which the coordinates wrap.
-        double Fitting(double s) => 1024 / Math.Max(1, Math.Round(1024 / s, MidpointRounding.AwayFromZero));
-        Material.SetShaderParameter("uSizes", new Vector3((float)Fitting(maps.Sizes[0]), (float)Fitting(maps.Sizes[1]), (float)Fitting(maps.Sizes[2])));
-        Material.SetShaderParameter("uMeans", maps.Means.ToGodot());
-        Material.SetShaderParameter("uRange", maps.Ranges.ToGodot());
-        Material.SetShaderParameter("uSea", (float)(init.SeaLevel ?? -1e9));
+        var p = maps.Pictures;
+        Set(Material, GroundLook.Ground(look, p.Sizes, p.Means, p.Ranges, init.SeaLevel));
         ApplyLook(Material);
-        Material.SetShaderParameter("uL3", new Vector4((float)look.ReliefK, (float)look.Glint, (float)(look.Contrast * 0.55), look.Relief switch { "crater" => 1, "rock" => 1.6f, _ => 2.6f }));
-        Material.SetShaderParameter("uTintA", look.TintA.ToGodot());
-        Material.SetShaderParameter("uTintB", look.TintB.ToGodot());
-        Material.SetShaderParameter("uSkyTint", look.SkyTint.ToGodot());
-        Material.SetShaderParameter("uStrata", new Vector2((float)look.Strata[0], (float)look.Strata[1]));
-        Material.SetShaderParameter("uSalt", (float)look.Salt);
-        Material.SetShaderParameter("uWet", new Vector4((float)look.Wet[0], (float)look.Wet[1], (float)look.ReliefA, (float)look.Far));
 
         var shadow = new ShaderMaterial { Shader = Shadow };
         shadow.SetShaderParameter("uPos", _textures.Positions);
@@ -83,15 +72,22 @@ public sealed class Terrain : ITerrain, IDisposable
     /// <summary>Uniforms of the look that rocks and places share with the ground.</summary>
     public void ApplyLook(ShaderMaterial material)
     {
-        var l = Look;
         material.SetShaderParameter("uMap", Maps.Map);
-        material.SetShaderParameter("uMapGain", (float)Maps.Gain);
-        material.SetShaderParameter("uL1", new Vector4((float)l.Lunar, (float)l.Rough, (float)l.Spec, (float)l.Bump));
-        material.SetShaderParameter("uL2", new Vector4((float)l.SecondBias, (float)l.RockSlope, (float)l.Sss, (float)l.Saturation));
-        material.SetShaderParameter("uTint", new Vector4((float)l.Tint[0], (float)l.Tint[1], (float)l.Tint[2], (float)l.TintMix));
-        material.SetShaderParameter("uBright", l.Bright.ToGodot());
-        material.SetShaderParameter("uDark", l.Dark.ToGodot());
-        material.SetShaderParameter("uCast", l.Cast.ToGodot());
+        Set(material, GroundLook.Shared(Look, Maps.Pictures.Gain));
+    }
+
+    private static void Set(ShaderMaterial material, GroundUniform[] uniforms)
+    {
+        foreach (var (name, v) in uniforms)
+        {
+            material.SetShaderParameter(name, v.Length switch
+            {
+                1 => (float)v[0],
+                2 => new Vector2((float)v[0], (float)v[1]),
+                3 => v.ToGodot(),
+                _ => new Vector4((float)v[0], (float)v[1], (float)v[2], (float)v[3]),
+            });
+        }
     }
 
     /// <summary>
@@ -179,19 +175,13 @@ public sealed class Terrain : ITerrain, IDisposable
     /// <summary>The look from a height, if the body has one.</summary>
     private void ApplyHeight()
     {
-        var a = Look.Aerial;
-        var k = a is null ? 0 : (float)Tree.Aerial;
-        if (k == 0 && !_aerial) return;
-        _aerial = k > 0;
-        if (a is null || k == 0)
-        {
-            SetAll(Fern, new Vector4(0, 1, 0, 0));
-            SetAll(Fern2, Vector3.Zero);
-            return;
-        }
-        SetAll(Fern, new Vector4(k * (float)a.N, 1 + k * (float)(a.Grain - 1), k * (float)(a.Map - 1), k * (float)a.Cav));
-        SetAll(Fern2, new Vector3(k * (float)a.Dark, k, (float)(a.Sat - 1)));
-        SetAll(FernC, a.Hue.ToGodot());
+        var a = AerialUniforms.Of(Look.Aerial, Tree.Aerial);
+        var on = a.Weight > 0;
+        if (!on && !_aerial) return;
+        _aerial = on;
+        SetAll(Fern, new Vector4((float)a.Slope, (float)a.Grain, (float)a.Map, (float)a.Cavity));
+        SetAll(Fern2, new Vector3((float)a.Dark, (float)a.Weight, (float)a.Saturation));
+        if (on) SetAll(FernC, Look.Aerial!.Hue.ToGodot());
     }
 
     private void ApplyFarShadows(in DVec3 camera)

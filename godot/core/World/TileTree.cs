@@ -186,7 +186,7 @@ public sealed partial class TileTree : IDisposable
         _up = _camera / distance;
         _near = view.Near;
         var height = distance - R;
-        Aerial = MathX.Smoothstep(250, 5000, height) * (1 - MathX.Smoothstep(0.6 * R, 1.4 * R, height));
+        Aerial = GroundLook.AerialShare(height, R);
         // From a height only 30 to 50 tiles are in the picture and each normal would cover 4 to 8 pixels: there is room for more.
         _lod = Lod * _fit * (1 + 0.8 * Aerial);
         _horizon = Math.Acos(Math.Min(1, (R - 12000 * Math.Min(1, R / 1e6)) / Math.Max(distance, R)));
