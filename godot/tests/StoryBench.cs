@@ -60,6 +60,7 @@ internal sealed class StoryBench
             G.Add(new FakeMachines(G, world));
             G.Add(new FakePosts(G, world));
         }
+        else G.Add(new Machines(G));
         G.Add(new IceFight(G));
         G.Add(new Jolts(G));
         G.Add(new Logbook(G));
@@ -199,6 +200,7 @@ internal sealed class StoryBench
         public readonly List<Entry> Calls = [];
         public readonly Dictionary<string, MarkerDef> Markers = [];
         public readonly Dictionary<string, string> Prompts = [];
+        public readonly Dictionary<string, PromptOpts?> PromptOptions = [];
         public readonly List<(string Who, string Text, double Seconds)> Subtitles = [];
 
         private void Add(string name, params object?[] args) => Calls.Add(new Entry(bench.Tick, name, Plain(args)));
@@ -217,6 +219,7 @@ internal sealed class StoryBench
         {
             if (text is null) Prompts.Remove(id);
             else Prompts[id] = text;
+            PromptOptions[id] = text is null ? null : opts;
         }
 
         public void Marker(string id, MarkerDef? marker)

@@ -29,7 +29,11 @@ public interface ITerrain
     double? SeaLevel { get; }
 }
 
-public sealed record PromptOpts(string? Key = null, double? Progress = null);
+public sealed record PromptOpts(string? Key = null, double? Progress = null)
+{
+    /// <summary>Now is the moment: the line stands out.</summary>
+    public bool Hot { get; init; }
+}
 
 /// <param name="Pos">True position, or null while there is nothing to mark.</param>
 /// <param name="Label">Text beside the marker.</param>
@@ -295,7 +299,8 @@ public interface IPosts : IGameSystem
 /// <param name="Near">Wakes by itself when the player is closer than this, in m; null = only when called.</param>
 /// <param name="At">Wanted place (true position).</param>
 /// <param name="Wait">Awake but neither driving nor striking while this is true.</param>
-public sealed record MachineOrder(string Id, string Body, int Need, bool Fixed = false, double? Near = null, Func<DVec3?>? At = null, Func<bool>? Wait = null);
+/// <param name="Leash">How far it drives from its place in m, null = 30.</param>
+public sealed record MachineOrder(string Id, string Body, int Need, bool Fixed = false, double? Near = null, Func<DVec3?>? At = null, Func<bool>? Wait = null, double? Leash = null);
 
 /// <summary>A prospector, as the story sees it.</summary>
 public interface IMachine

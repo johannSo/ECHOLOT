@@ -80,3 +80,15 @@ internal static class ActionKit
         eva.Pitch = Math.Asin(Math.Max(-1, Math.Min(1, s)));
     }
 }
+
+/// <summary>Ground with any shape, for the tests that need a slope, a sea or a wall. Like the browser version's, by true position.</summary>
+internal sealed class ShapedGround(double r, Func<DVec3, double> height, Func<DVec3, double, DVec3>? normal = null, double? sea = null) : ITerrain
+{
+    public int Pending => 0;
+    public int Drawn => 99;
+    public bool NearReady => true;
+    public double? SeaLevel => sea;
+    public double HeightAt(in DVec3 dir) => height(dir);
+    public double Altitude(in DVec3 pos) => pos.Length - r - height(pos);
+    public DVec3 NormalAt(in DVec3 pos, double eps) => normal?.Invoke(pos, eps) ?? pos.Normalized();
+}

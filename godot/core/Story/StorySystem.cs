@@ -82,11 +82,11 @@ public sealed class StorySystem : IStoryGoal
     public HashSet<Prop> Props { get; } = [];
 
     /// <summary>Everything the save game remembers besides fixed fields. Another save game is another object.</summary>
-    public JsonObject Flags { get; private set; } = [];
+    public JsonObject Flags { get; internal set; } = [];
     public Mission? Mission { get; private set; }
     public Stage? Stage { get; private set; }
     /// <summary>The story is over.</summary>
-    public bool Done { get; private set; }
+    public bool Done { get; internal set; }
     public bool Running { get; private set; }
     public Goal Goal { get; set; } = new() { Kind = "wait" };
     /// <summary>Course the story asks for.</summary>
