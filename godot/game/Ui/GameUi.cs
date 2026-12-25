@@ -100,6 +100,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
     string IGameSystem.Name => "ui";
     public bool MenuOpen => State.MenuOpen || Booting;
 
+    public GameTask Init() => Thumbs.Load();
+
     private static Control Plane() => new() { MouseFilter = Control.MouseFilterEnum.Ignore };
 
     // ---------- Building ----------

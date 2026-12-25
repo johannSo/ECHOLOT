@@ -1,3 +1,5 @@
+using Echolot.Core;
+using Echolot.Core.Game;
 using Echolot.Core.Ui;
 using Godot;
 
@@ -165,17 +167,24 @@ public static class Thumbs
 {
     private static readonly Dictionary<string, Texture2D?> Loaded = [];
 
+    private static string Path(string id) => $"ui/thumbs/{id}.webp";
+
+    /// <summary>Loads all of them beside the game, so that map and logbook open without a stop.</summary>
+    public static async GameTask Load()
+    {
+        foreach (var body in Core.World.Bodies.All)
+        {
+            if (body.Id != "sun" && !Loaded.ContainsKey(body.Id)) Loaded[body.Id] = await Render.Assets.Texture(Path(body.Id), srgb: true);
+        }
+    }
+
     /// <summary>Null for the Sun, which has none.</summary>
     public static Texture2D? Of(string id)
     {
+        if (id == "sun") return null;
         if (Loaded.TryGetValue(id, out var picture)) return picture;
-        var path = $"ui/thumbs/{id}.webp";
-        if (id != "sun")
-        {
-            using var image = Render.Assets.ReadImage(path, srgb: true);
-            picture = ImageTexture.CreateFromImage(image);
-        }
-        return Loaded[id] = picture;
+        using var image = Render.Assets.ReadImage(Path(id), srgb: true);
+        return Loaded[id] = ImageTexture.CreateFromImage(image);
     }
 
     /// <summary>The Sun has no picture, but a disc in its colours.</summary>
