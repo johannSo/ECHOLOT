@@ -1,0 +1,552 @@
+{
+ "general": {
+  "projection": "equirectangular, longitude -180..180 left to right (centre = 0 E), north up",
+  "uv": "u = lonEast/360+0.5, v(top=0) = 0.5-lat/180; engine dir=(cos(lat)cos(lon), sin(lat), -cos(lat)sin(lon)) = SphereGeometry default UV rotated: lon = atan2(-dir.z, dir.x)",
+  "ktx2": "Basis ETC1S with mipmaps. Needs KTX2Loader plus basis_transcoder.js/.wasm from three/examples/jsm/libs/basis served by the game. KTX2 rows are stored top row first: CompressedTexture ignores flipY, so sample with v = 0.5-lat/180 (= 1-uv.y of a SphereGeometry). WebP via TextureLoader keeps the usual flipY=true.",
+  "colour": "srgb = set SRGBColorSpace; linear = NoColorSpace. Colour maps are albedo-like (no limb darkening, no shading)."
+ },
+ "earth": {
+  "radiusEquatorKm": 6378.1,
+  "radiusPolarKm": 6356.8,
+  "meanRadiusKm": 6371.0,
+  "obliquityDeg": 23.44,
+  "maps": {
+   "day": {
+    "file": "earth/day.ktx2",
+    "bytes": 3099514,
+    "encoding": "srgb",
+    "size": [
+     8192,
+     4096
+    ],
+    "levels": 14,
+    "note": "cloud-free surface colour; deep ocean nearly uniform, use water map for gloss"
+   },
+   "night": {
+    "file": "earth/night.webp",
+    "bytes": 298478,
+    "encoding": "srgb",
+    "size": [
+     4096,
+     2048
+    ],
+    "note": "emission; multiply with ~0.02-0.05 of sunlit white, only for sunDot<0"
+   },
+   "clouds": {
+    "file": "earth/clouds.ktx2",
+    "bytes": 4476662,
+    "encoding": "linear",
+    "size": [
+     8192,
+     4096
+    ],
+    "levels": 14,
+    "note": "single channel (R) opacity/thickness"
+   },
+   "water": {
+    "file": "earth/water.webp",
+    "bytes": 305166,
+    "encoding": "linear",
+    "size": [
+     4096,
+     2048
+    ],
+    "note": "single channel: 1 = water (glossy), 0 = land"
+   },
+   "height": {
+    "file": "earth/height_i16_2048x1024.bin.gz",
+    "bytes": 3350693,
+    "size": [
+     2048,
+     1024
+    ],
+    "encoding": "gzip, Int16LE metres, row-major, first row = north, first column = lon -180; bathymetry negative (min -9966, max 6233 after area averaging)"
+   }
+  },
+  "color": {
+   "file": "earth/day.ktx2",
+   "bytes": 3099514,
+   "encoding": "srgb",
+   "size": [
+    8192,
+    4096
+   ],
+   "levels": 14,
+   "note": "cloud-free surface colour; deep ocean nearly uniform, use water map for gloss"
+  }
+ },
+ "venus": {
+  "radiusEquatorKm": 6051.8,
+  "cloudTopKm": 70,
+  "obliquityDeg": 177.36,
+  "maps": {
+   "color": {
+    "file": "venus/color.webp",
+    "bytes": 217892,
+    "encoding": "srgb",
+    "size": [
+     1024,
+     512
+    ],
+    "note": "visible light: almost featureless cream, contrast about 3 percent"
+   },
+   "uv": {
+    "file": "venus/clouds_uv.webp",
+    "bytes": 1014592,
+    "encoding": "linear",
+    "size": [
+     4096,
+     2048
+    ],
+    "note": "single channel UV contrast around 0.5 (365 nm look). Use as faint modulation (<=0.05) for visible light, full strength for a UV instrument view"
+   }
+  },
+  "color": {
+   "file": "venus/color.webp",
+   "bytes": 217892,
+   "encoding": "srgb",
+   "size": [
+    1024,
+    512
+   ],
+   "note": "visible light: almost featureless cream, contrast about 3 percent"
+  }
+ },
+ "jupiter": {
+  "radiusEquatorKm": 71492,
+  "radiusPolarKm": 66854,
+  "obliquityDeg": 3.13,
+  "maps": {
+   "color": {
+    "file": "jupiter/color.ktx2",
+    "bytes": 5036974,
+    "encoding": "srgb",
+    "size": [
+     8192,
+     4096
+    ],
+    "levels": 14,
+    "note": "8192 px natural colour, poles beyond about 70 deg synthesised (cyclone field after Juno)"
+   },
+   "color2k": {
+    "file": "jupiter/color_2k.webp",
+    "bytes": 161506,
+    "encoding": "srgb",
+    "size": [
+     2048,
+     1024
+    ],
+    "note": "far LOD / fallback"
+   }
+  },
+  "greatRedSpot": "centre lat -20, lon east -48, measured in this map (map longitudes are image based, December 2000)",
+  "rings": {
+   "note": "Main ring 122500-129000 km tau 5e-6, halo 92000-122500 km tau 1e-6, Amalthea gossamer to 181350 km and Thebe gossamer to 221900 km tau 1e-7. Invisible in front lighting, only faint red-brown in strong forward scatter: draw analytically or omit.",
+   "bands": [
+    {
+     "name": "halo",
+     "innerKm": 92000,
+     "outerKm": 122500,
+     "medianTau": 1e-06
+    },
+    {
+     "name": "main",
+     "innerKm": 122500,
+     "outerKm": 129000,
+     "medianTau": 5e-06
+    },
+    {
+     "name": "Amalthea gossamer",
+     "innerKm": 129000,
+     "outerKm": 181350,
+     "medianTau": 1e-07
+    },
+    {
+     "name": "Thebe gossamer",
+     "innerKm": 129000,
+     "outerKm": 221900,
+     "medianTau": 3e-08
+    }
+   ]
+  },
+  "color": {
+   "file": "jupiter/color.ktx2",
+   "bytes": 5036974,
+   "encoding": "srgb",
+   "size": [
+    8192,
+    4096
+   ],
+   "levels": 14,
+   "note": "8192 px natural colour, poles beyond about 70 deg synthesised (cyclone field after Juno)"
+  },
+  "color_lo": {
+   "file": "jupiter/color_2k.webp",
+   "bytes": 161506,
+   "encoding": "srgb",
+   "size": [
+    2048,
+    1024
+   ],
+   "note": "far LOD / fallback"
+  }
+ },
+ "saturn": {
+  "radiusEquatorKm": 60268,
+  "radiusPolarKm": 54364,
+  "obliquityDeg": 26.73,
+  "maps": {
+   "color": {
+    "file": "saturn/color.webp",
+    "bytes": 252898,
+    "encoding": "srgb",
+    "size": [
+     4096,
+     2048
+    ],
+    "note": "hexagon at 78 N"
+   }
+  },
+  "rings": {
+   "innerKm": 66900.0,
+   "outerKm": 140600.0,
+   "u": "u=(r-innerKm)/(outerKm-innerKm), linear in radius",
+   "lit": {
+    "file": "saturn/rings.png",
+    "bytes": 6558,
+    "encoding": "srgb",
+    "size": [
+     4096,
+     1
+    ],
+    "note": "RGB = particle reflectance (not premultiplied), A = 1-exp(-tau) at normal incidence (linear). For slant angle B: alpha = 1-pow(1-A, 1/sin|B|)"
+   },
+   "unlit": {
+    "file": "saturn/rings_unlit.png",
+    "bytes": 4189,
+    "encoding": "srgb",
+    "size": [
+     4096,
+     1
+    ],
+    "note": "brightness of the side facing away from the Sun: dense B ring is dark, C ring and Cassini division glow"
+   },
+   "tau": {
+    "file": "saturn/rings_tau.f32.bin",
+    "bytes": 16384,
+    "encoding": "Float32LE x4096, normal optical depth (Cassini UVIS occultations)"
+   },
+   "bands": [
+    {
+     "name": "D",
+     "innerKm": 66900,
+     "outerKm": 74490,
+     "medianTau": 0.0005
+    },
+    {
+     "name": "C",
+     "innerKm": 74660,
+     "outerKm": 91975,
+     "medianTau": 0.0796
+    },
+    {
+     "name": "B",
+     "innerKm": 91975,
+     "outerKm": 117570,
+     "medianTau": 2.7864
+    },
+    {
+     "name": "Cassini division",
+     "innerKm": 117570,
+     "outerKm": 122340,
+     "medianTau": 0.0924
+    },
+    {
+     "name": "A",
+     "innerKm": 122340,
+     "outerKm": 136770,
+     "medianTau": 0.639
+    },
+    {
+     "name": "Encke gap",
+     "innerKm": 133426,
+     "outerKm": 133751,
+     "medianTau": 0
+    },
+    {
+     "name": "F",
+     "innerKm": 139930,
+     "outerKm": 140430,
+     "medianTau": 0.0116
+    }
+   ]
+  },
+  "color": {
+   "file": "saturn/color.webp",
+   "bytes": 252898,
+   "encoding": "srgb",
+   "size": [
+    4096,
+    2048
+   ],
+   "note": "hexagon at 78 N"
+  }
+ },
+ "uranus": {
+  "radiusEquatorKm": 25559,
+  "radiusPolarKm": 24973,
+  "obliquityDeg": 97.77,
+  "maps": {
+   "color": {
+    "file": "uranus/color.webp",
+    "bytes": 210424,
+    "encoding": "srgb",
+    "size": [
+     1024,
+     512
+    ],
+    "note": "true colour after Irwin et al. 2024; paler hood over the pole at map south"
+   }
+  },
+  "rings": {
+   "innerKm": 41500,
+   "outerKm": 51500,
+   "u": "linear in radius",
+   "map": {
+    "file": "uranus/rings.png",
+    "bytes": 231,
+    "encoding": "srgb",
+    "size": [
+     4096,
+     1
+    ],
+    "note": "charcoal-grey, A linear. Ring widths narrower than 5 km are widened to 5 km with opacity conserved"
+   },
+   "rings": [
+    {
+     "name": "6",
+     "radiusKm": 41837,
+     "widthKm": 1.5,
+     "tau": 0.3
+    },
+    {
+     "name": "5",
+     "radiusKm": 42234,
+     "widthKm": 2,
+     "tau": 0.5
+    },
+    {
+     "name": "4",
+     "radiusKm": 42571,
+     "widthKm": 2.5,
+     "tau": 0.3
+    },
+    {
+     "name": "alpha",
+     "radiusKm": 44718,
+     "widthKm": 7.5,
+     "tau": 0.4
+    },
+    {
+     "name": "beta",
+     "radiusKm": 45661,
+     "widthKm": 8,
+     "tau": 0.3
+    },
+    {
+     "name": "eta",
+     "radiusKm": 47176,
+     "widthKm": 1.6,
+     "tau": 0.3
+    },
+    {
+     "name": "gamma",
+     "radiusKm": 47627,
+     "widthKm": 2.5,
+     "tau": 0.9
+    },
+    {
+     "name": "delta",
+     "radiusKm": 48300,
+     "widthKm": 5,
+     "tau": 0.5
+    },
+    {
+     "name": "lambda",
+     "radiusKm": 50024,
+     "widthKm": 2,
+     "tau": 0.05
+    },
+    {
+     "name": "epsilon",
+     "radiusKm": 51149,
+     "widthKm": 58,
+     "tau": 1.0
+    }
+   ]
+  },
+  "color": {
+   "file": "uranus/color.webp",
+   "bytes": 210424,
+   "encoding": "srgb",
+   "size": [
+    1024,
+    512
+   ],
+   "note": "true colour after Irwin et al. 2024; paler hood over the pole at map south"
+  }
+ },
+ "neptune": {
+  "radiusEquatorKm": 24764,
+  "radiusPolarKm": 24341,
+  "obliquityDeg": 28.32,
+  "maps": {
+   "color": {
+    "file": "neptune/color.webp",
+    "bytes": 845982,
+    "encoding": "srgb",
+    "size": [
+     2048,
+     1024
+    ],
+    "note": "true colour after Irwin et al. 2024: only slightly bluer than Uranus; dark vortex and cirrus are an invented weather state for 2080"
+   }
+  },
+  "rings": {
+   "innerKm": 40500,
+   "outerKm": 63500,
+   "u": "linear in radius",
+   "map": {
+    "file": "neptune/rings.png",
+    "bytes": 156,
+    "encoding": "srgb",
+    "size": [
+     4096,
+     1
+    ],
+    "note": "A is exaggerated x60 for visibility; divide by 60 for real opacity"
+   },
+   "alphaExaggeration": 60,
+   "rings": [
+    {
+     "name": "Galle",
+     "radiusKm": 42000,
+     "widthKm": 2000,
+     "tau": 8e-05
+    },
+    {
+     "name": "Le Verrier",
+     "radiusKm": 53200,
+     "widthKm": 110,
+     "tau": 0.002
+    },
+    {
+     "name": "Lassell",
+     "radiusKm": 55200,
+     "widthKm": 4000,
+     "tau": 0.00015
+    },
+    {
+     "name": "Arago",
+     "radiusKm": 57200,
+     "widthKm": 100,
+     "tau": 0.0002
+    },
+    {
+     "name": "Adams",
+     "radiusKm": 62932,
+     "widthKm": 35,
+     "tau": 0.0045
+    }
+   ],
+   "adamsArcs": {
+    "note": "centre longitudes relative to Fraternite, rotating with the ring; tau about 0.1",
+    "arcs": [
+     {
+      "name": "Fraternite",
+      "centerDeg": 0,
+      "lengthDeg": 9.6
+     },
+     {
+      "name": "Egalite 2",
+      "centerDeg": 10,
+      "lengthDeg": 3
+     },
+     {
+      "name": "Egalite 1",
+      "centerDeg": 14,
+      "lengthDeg": 1
+     },
+     {
+      "name": "Liberte",
+      "centerDeg": 25,
+      "lengthDeg": 4.1
+     },
+     {
+      "name": "Courage",
+      "centerDeg": 34,
+      "lengthDeg": 1
+     }
+    ]
+   }
+  },
+  "color": {
+   "file": "neptune/color.webp",
+   "bytes": 845982,
+   "encoding": "srgb",
+   "size": [
+    2048,
+    1024
+   ],
+   "note": "true colour after Irwin et al. 2024: only slightly bluer than Uranus; dark vortex and cirrus are an invented weather state for 2080"
+  }
+ },
+ "sun": {
+  "radiusEquatorKm": 695700,
+  "obliquityDeg": 7.25,
+  "temperatureK": 5772,
+  "maps": {
+   "photosphere": {
+    "file": "sun/photosphere.webp",
+    "bytes": 24948,
+    "encoding": "linear",
+    "size": [
+     4096,
+     2048
+    ],
+    "note": "relative intensity /1.06 (1/1.06 = quiet Sun): spots of a real magnetogram, Carrington rotation 2149, 2014"
+   },
+   "faculae": {
+    "file": "sun/faculae.webp",
+    "bytes": 41056,
+    "encoding": "linear",
+    "size": [
+     2048,
+     1024
+    ],
+    "note": "plage mask: brighten only near the limb: I *= 1 + 0.12*f*(1-mu)"
+   },
+   "granulation": {
+    "file": "sun/granulation.webp",
+    "bytes": 115342,
+    "encoding": "linear",
+    "size": [
+     1024,
+     1024
+    ],
+    "note": "tileable, 1024 px = about 30000 km, relative intensity /1.12; contrast is real close-up level, fade out with distance"
+   }
+  },
+  "limbDarkening": "I(mu)=1-u*(1-mu) per channel (linear RGB): u=(0.47,0.60,0.75)",
+  "color": {
+   "file": "sun/photosphere.webp",
+   "bytes": 24948,
+   "encoding": "linear",
+   "size": [
+    4096,
+    2048
+   ],
+   "note": "relative intensity /1.06 (1/1.06 = quiet Sun): spots of a real magnetogram, Carrington rotation 2149, 2014"
+  }
+ }
+}

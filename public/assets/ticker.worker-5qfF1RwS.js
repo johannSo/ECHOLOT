@@ -1,0 +1,1 @@
+let e,t=!1;self.onmessage=n=>{t=!1,n.data!==0&&(clearInterval(e),n.data===!0&&(e=setInterval(()=>{t||(t=!0,self.postMessage(0))},50)))};

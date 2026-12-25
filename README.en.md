@@ -18,6 +18,22 @@ The browser opens by itself. A double click works too: `start.bat` (Windows), `s
 
 Headphones and full screen (F11) are worth it. If it stutters, choose **Settings → Quality → Low**.
 
+### "The game failed to start" with `[object Event]`
+
+This usually means game data is missing; in that case the browser is not to blame, even though the message suggests it. It typically happens with the source package `echolot-quellen`, which contains no maps, models or sound. Building it reports no error, but the game then stops while loading.
+
+**Just playing:** use the game package `echolot` (from `echolot-spiel.zip`) and run `node start.mjs` there. First press Ctrl+C to quit any ECHOLOT that is still running, otherwise the old one opens again.
+
+**Building it yourself:** first copy the game data over from the game package. With both folders side by side, run this in `echolot-quellen` (macOS, Linux):
+
+```bash
+mkdir public
+cp -r ../echolot/dist/. public/
+rm public/index.html
+npm install && npm run build
+node start.mjs
+```
+
 ## Playing together
 
 Two to four people fly one ship through the same story; three works best. One person steers, the others listen, measure and search at three sensor heads on the outside of the ship. On the ground everybody gets out. You can swap places at any time, and friends can join in the middle of the journey.
@@ -145,4 +161,4 @@ Current pictures from the game are in `docs/screenshots/`: `auswahl` (selection 
 
 All maps, photos, sounds, fonts and programs used are listed with origin and licence in `CREDITS.md` and in the game under **Sources and thanks**.
 
-Building it yourself: `npm install && npm run build`. For platforms with a limited number of files, `node tools/hosted.mjs` then packs the voices into one file per language and shrinks the height maps without loss. The plan with the history of the work is in `PLAN.md` (German).
+Building it yourself: `npm install && npm run build`; with the source package, copy the game data into `public/` first (see [Starting](#starting)). For platforms with a limited number of files, `node tools/hosted.mjs` then packs the voices into one file per language and shrinks the height maps without loss. The plan with the history of the work is in `PLAN.md` (German).

@@ -1,0 +1,971 @@
+{
+ "stars": {
+  "file": "stars.bin",
+  "count": 28109,
+  "stride": 28,
+  "layout": "Float32LE [x,y,z, magV, r,g,b] sorted by magnitude (brightest first)",
+  "frame": "J2000 ecliptic in engine axes: three.X=ecl.x (vernal equinox), three.Y=ecl.z (ecliptic north), three.Z=-ecl.y",
+  "epoch": 2080.17,
+  "colour": "linear sRGB, blackbody of T(B-V) (Ballesteros), normalised to luminance Y=1; brightness = 10^(-0.4*mag)",
+  "magLimit": 7.6,
+  "source": "Hipparcos catalogue ESA SP-1200 (HEASARC copy)"
+ },
+ "milkyway": {
+  "file": "milkyway.webp",
+  "width": 4096,
+  "height": 2048,
+  "encoding": "sRGB (set SRGBColorSpace); linear radiance = texel*0.1905 in SVS units",
+  "scale": 0.1905,
+  "frame": "already reprojected to engine ecliptic axes; u = atan2(-dir.z, dir.x)/(2*PI)+0.5, v(top=0) = 0.5-asin(dir.y)/PI (flipY texture: 0.5+asin(dir.y)/PI)",
+  "content": "1.7 billion Gaia/Tycho stars integrated light WITHOUT the individually drawn bright stars; add stars.bin on top"
+ },
+ "matrices": {
+  "note": "row-major 3x3, v_engine = M * v",
+  "equatorialJ2000_to_engine": [
+   [
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    -0.3977771558,
+    0.9174820621
+   ],
+   [
+    0.0,
+    -0.9174820621,
+    -0.3977771558
+   ]
+  ],
+  "galactic_to_engine": [
+   [
+    -0.0548755604,
+    0.4941094279,
+    -0.867666149
+   ],
+   [
+    -0.0964766263,
+    0.8622858751,
+    0.4971471917
+   ],
+   [
+    0.993821379,
+    0.1109907336,
+    0.00035159
+   ]
+  ]
+ },
+ "brightest": [
+  {
+   "index": 0,
+   "name": "Sirius",
+   "designation": "HR 2491      a",
+   "hip": 32349,
+   "mag": -1.44,
+   "dir": [
+    -0.18722,
+    -0.637875,
+    -0.747036
+   ],
+   "distLy": 8.6
+  },
+  {
+   "index": 1,
+   "name": "Canopus",
+   "designation": "HR 2326      a",
+   "hip": 30438,
+   "mag": -0.62,
+   "dir": [
+    -0.063231,
+    -0.969545,
+    -0.23661
+   ],
+   "distLy": 312.7
+  },
+  {
+   "index": 2,
+   "name": "Arcturus",
+   "designation": "HR 5340      a",
+   "hip": 69673,
+   "mag": -0.05,
+   "dir": [
+    -0.784236,
+    0.510329,
+    0.3529
+   ],
+   "distLy": 36.7
+  },
+  {
+   "index": 3,
+   "name": "Rigil Kentaurus",
+   "designation": "HR 5459      a",
+   "hip": 71683,
+   "mag": -0.01,
+   "dir": [
+    -0.374902,
+    -0.677114,
+    0.633218
+   ],
+   "distLy": 4.4
+  },
+  {
+   "index": 4,
+   "name": "Vega",
+   "designation": "HR 7001      a",
+   "hip": 91262,
+   "mag": 0.03,
+   "dir": [
+    0.125162,
+    0.880797,
+    0.456653
+   ],
+   "distLy": 25.3
+  },
+  {
+   "index": 5,
+   "name": "Capella",
+   "designation": "HR 1708      a",
+   "hip": 24608,
+   "mag": 0.08,
+   "dir": [
+    0.130494,
+    0.388395,
+    -0.912207
+   ],
+   "distLy": 42.2
+  },
+  {
+   "index": 6,
+   "name": "Rigel",
+   "designation": "HR 1713      b",
+   "hip": 24436,
+   "mag": 0.18,
+   "dir": [
+    0.195051,
+    -0.516874,
+    -0.833545
+   ],
+   "distLy": 772.9
+  },
+  {
+   "index": 7,
+   "name": "Procyon",
+   "designation": "HR 2943      a",
+   "hip": 37279,
+   "mag": 0.4,
+   "dir": [
+    -0.417874,
+    -0.276394,
+    -0.865441
+   ],
+   "distLy": 11.4
+  },
+  {
+   "index": 8,
+   "name": "Achernar",
+   "designation": "HR 472       a",
+   "hip": 7588,
+   "mag": 0.45,
+   "dir": [
+    0.492696,
+    -0.860566,
+    0.129139
+   ],
+   "distLy": 143.8
+  },
+  {
+   "index": 9,
+   "name": "Betelgeuse",
+   "designation": "HR 2061      a",
+   "hip": 27989,
+   "mag": 0.45,
+   "dir": [
+    0.020879,
+    -0.276087,
+    -0.960906
+   ],
+   "distLy": 427.5
+  },
+  {
+   "index": 10,
+   "name": "Hadar",
+   "designation": "HR 5267      b",
+   "hip": 68702,
+   "mag": 0.61,
+   "dir": [
+    -0.423937,
+    -0.696395,
+    0.57906
+   ],
+   "distLy": 525.2
+  },
+  {
+   "index": 11,
+   "name": "Altair",
+   "designation": "HR 7557      a",
+   "hip": 97649,
+   "mag": 0.76,
+   "dir": [
+    0.459395,
+    0.489524,
+    0.741163
+   ],
+   "distLy": 16.8
+  },
+  {
+   "index": 12,
+   "name": "Acrux",
+   "designation": "HR 4730      a",
+   "hip": 60718,
+   "mag": 0.77,
+   "dir": [
+    -0.449402,
+    -0.797369,
+    0.40279
+   ],
+   "distLy": 320.7
+  },
+  {
+   "index": 13,
+   "name": "Aldebaran",
+   "designation": "HR 1457      a",
+   "hip": 21421,
+   "mag": 0.87,
+   "dir": [
+    0.343888,
+    -0.095354,
+    -0.934157
+   ],
+   "distLy": 65.1
+  },
+  {
+   "index": 14,
+   "name": "Spica",
+   "designation": "HR 5056      a",
+   "hip": 65474,
+   "mag": 0.98,
+   "dir": [
+    -0.914084,
+    -0.035868,
+    0.403936
+   ],
+   "distLy": 262.2
+  },
+  {
+   "index": 15,
+   "name": "Antares",
+   "designation": "HR 6134      a",
+   "hip": 80763,
+   "mag": 1.06,
+   "dir": [
+    -0.344818,
+    -0.079686,
+    0.935281
+   ],
+   "distLy": 604.0
+  },
+  {
+   "index": 16,
+   "name": "Pollux",
+   "designation": "HR 2990      b",
+   "hip": 37826,
+   "mag": 1.16,
+   "dir": [
+    -0.391299,
+    0.116336,
+    -0.912881
+   ],
+   "distLy": 33.7
+  },
+  {
+   "index": 17,
+   "name": "Fomalhaut",
+   "designation": "HR 8728      a",
+   "hip": 113368,
+   "mag": 1.17,
+   "dir": [
+    0.837336,
+    -0.36068,
+    0.410826
+   ],
+   "distLy": 25.1
+  },
+  {
+   "index": 18,
+   "name": "Mimosa",
+   "designation": "HR 4853      b",
+   "hip": 62434,
+   "mag": 1.25,
+   "dir": [
+    -0.493795,
+    -0.750568,
+    0.439105
+   ],
+   "distLy": 352.6
+  },
+  {
+   "index": 19,
+   "name": "Deneb",
+   "designation": "HR 7924      a",
+   "hip": 102098,
+   "mag": 1.25,
+   "dir": [
+    0.455649,
+    0.865205,
+    0.209293
+   ],
+   "distLy": 3229.3
+  },
+  {
+   "index": 20,
+   "name": "Toliman",
+   "designation": "HR 5460      a",
+   "hip": 71681,
+   "mag": 1.35,
+   "dir": [
+    -0.375,
+    -0.677035,
+    0.633244
+   ],
+   "distLy": 4.4
+  },
+  {
+   "index": 21,
+   "name": "Regulus",
+   "designation": "HR 3982      a",
+   "hip": 49669,
+   "mag": 1.36,
+   "dir": [
+    -0.864456,
+    0.008081,
+    -0.502643
+   ],
+   "distLy": 77.5
+  },
+  {
+   "index": 22,
+   "name": "Adhara",
+   "designation": "HR 2618      e",
+   "hip": 33579,
+   "mag": 1.5,
+   "dir": [
+    -0.221359,
+    -0.781086,
+    -0.58387
+   ],
+   "distLy": 430.9
+  },
+  {
+   "index": 23,
+   "name": "Castor",
+   "designation": "HR 2891      a",
+   "hip": 36850,
+   "mag": 1.58,
+   "dir": [
+    -0.340538,
+    0.175225,
+    -0.923759
+   ],
+   "distLy": 51.5
+  },
+  {
+   "index": 24,
+   "name": "Gacrux",
+   "designation": "HR 4763      g",
+   "hip": 61084,
+   "mag": 1.59,
+   "dir": [
+    -0.537881,
+    -0.741222,
+    0.40159
+   ],
+   "distLy": 87.9
+  },
+  {
+   "index": 25,
+   "name": "Shaula",
+   "designation": "HR 6527      l",
+   "hip": 85927,
+   "mag": 1.62,
+   "dir": [
+    -0.09164,
+    -0.238349,
+    0.966846
+   ],
+   "distLy": 702.9
+  },
+  {
+   "index": 26,
+   "name": "Bellatrix",
+   "designation": "HR 1790      g",
+   "hip": 25336,
+   "mag": 1.64,
+   "dir": [
+    0.150632,
+    -0.289305,
+    -0.945311
+   ],
+   "distLy": 243.0
+  },
+  {
+   "index": 27,
+   "name": "Elnath",
+   "designation": "HR 1791      b",
+   "hip": 25428,
+   "mag": 1.65,
+   "dir": [
+    0.128655,
+    0.093782,
+    -0.987245
+   ],
+   "distLy": 131.0
+  },
+  {
+   "index": 28,
+   "name": "Miaplacidus",
+   "designation": "HR 3685      b",
+   "hip": 45238,
+   "mag": 1.67,
+   "dir": [
+    -0.258814,
+    -0.952337,
+    0.161464
+   ],
+   "distLy": 111.2
+  },
+  {
+   "index": 29,
+   "name": "Alnilam",
+   "designation": "HR 1903      e",
+   "hip": 26311,
+   "mag": 1.69,
+   "dir": [
+    0.103578,
+    -0.414795,
+    -0.904
+   ],
+   "distLy": 1342.2
+  },
+  {
+   "index": 30,
+   "name": "Alnair",
+   "designation": "HR 8425      a",
+   "hip": 109268,
+   "mag": 1.73,
+   "dir": [
+    0.60292,
+    -0.54343,
+    0.584099
+   ],
+   "distLy": 101.4
+  },
+  {
+   "index": 31,
+   "name": "Alnitak",
+   "designation": "HR 1948      z",
+   "hip": 26727,
+   "mag": 1.74,
+   "dir": [
+    0.083807,
+    -0.427248,
+    -0.900242
+   ],
+   "distLy": 817.4
+  },
+  {
+   "index": 33,
+   "name": "Alioth",
+   "designation": "HR 4905      e",
+   "hip": 62956,
+   "mag": 1.76,
+   "dir": [
+    -0.544284,
+    0.81229,
+    -0.209619
+   ],
+   "distLy": 80.9
+  },
+  {
+   "index": 34,
+   "name": "Kaus Australis",
+   "designation": "HR 6879      e",
+   "hip": 90185,
+   "mag": 1.79,
+   "dir": [
+    0.086861,
+    -0.191743,
+    0.977594
+   ],
+   "distLy": 144.6
+  },
+  {
+   "index": 35,
+   "name": "Mirfak",
+   "designation": "HR 1017      a",
+   "hip": 15863,
+   "mag": 1.79,
+   "dir": [
+    0.404978,
+    0.501885,
+    -0.764268
+   ],
+   "distLy": 591.9
+  },
+  {
+   "index": 36,
+   "name": "Dubhe",
+   "designation": "HR 4301      a",
+   "hip": 54061,
+   "mag": 1.81,
+   "dir": [
+    -0.459107,
+    0.762418,
+    -0.456003
+   ],
+   "distLy": 123.6
+  },
+  {
+   "index": 37,
+   "name": "Wezen",
+   "designation": "HR 2693      d",
+   "hip": 34444,
+   "mag": 1.83,
+   "dir": [
+    -0.263358,
+    -0.748414,
+    -0.608703
+   ],
+   "distLy": 1792.1
+  },
+  {
+   "index": 38,
+   "name": "Alkaid",
+   "designation": "HR 5191      e",
+   "hip": 67301,
+   "mag": 1.85,
+   "dir": [
+    -0.581485,
+    0.812959,
+    -0.031188
+   ],
+   "distLy": 100.7
+  },
+  {
+   "index": 39,
+   "name": "Avior",
+   "designation": "HR 3307      e",
+   "hip": 41037,
+   "mag": 1.86,
+   "dir": [
+    -0.295568,
+    -0.954657,
+    -0.035628
+   ],
+   "distLy": 632.1
+  },
+  {
+   "index": 40,
+   "name": "Sargas",
+   "designation": "HR 6553      t",
+   "hip": 86228,
+   "mag": 1.86,
+   "dir": [
+    -0.072261,
+    -0.336193,
+    0.939017
+   ],
+   "distLy": 272.0
+  },
+  {
+   "index": 41,
+   "name": "Menkalinan",
+   "designation": "HR 2088      b",
+   "hip": 28360,
+   "mag": 1.9,
+   "dir": [
+    0.001477,
+    0.366634,
+    -0.930364
+   ],
+   "distLy": 82.1
+  },
+  {
+   "index": 42,
+   "name": "Atria",
+   "designation": "HR 6217      a",
+   "hip": 82273,
+   "mag": 1.91,
+   "dir": [
+    -0.109604,
+    -0.72118,
+    0.684022
+   ],
+   "distLy": 415.5
+  },
+  {
+   "index": 43,
+   "name": "Alsephina",
+   "designation": "HR 3485      d",
+   "hip": 42913,
+   "mag": 1.93,
+   "dir": [
+    -0.38035,
+    -0.921857,
+    -0.074255
+   ],
+   "distLy": 79.7
+  },
+  {
+   "index": 44,
+   "name": "Alhena",
+   "designation": "HR 2421      g",
+   "hip": 31681,
+   "mag": 1.93,
+   "dir": [
+    -0.157143,
+    -0.117434,
+    -0.980569
+   ],
+   "distLy": 104.8
+  },
+  {
+   "index": 45,
+   "name": "Peacock",
+   "designation": "HR 7790      a",
+   "hip": 100751,
+   "mag": 1.94,
+   "dir": [
+    0.325574,
+    -0.591584,
+    0.737584
+   ],
+   "distLy": 183.2
+  },
+  {
+   "index": 46,
+   "name": "Polaris",
+   "designation": "HR 424       a",
+   "hip": 11767,
+   "mag": 1.97,
+   "dir": [
+    0.01012,
+    0.914258,
+    -0.405007
+   ],
+   "distLy": 431.4
+  },
+  {
+   "index": 47,
+   "name": "Mirzam",
+   "designation": "HR 2294      b",
+   "hip": 30324,
+   "mag": 1.98,
+   "dir": [
+    -0.094067,
+    -0.659395,
+    -0.745889
+   ],
+   "distLy": 499.5
+  },
+  {
+   "index": 48,
+   "name": "Alphard",
+   "designation": "HR 3748      a",
+   "hip": 46390,
+   "mag": 1.99,
+   "dir": [
+    -0.777931,
+    -0.380777,
+    -0.499833
+   ],
+   "distLy": 177.3
+  },
+  {
+   "index": 49,
+   "name": "Algieba",
+   "designation": "HR 4057      g",
+   "hip": 50583,
+   "mag": 2.01,
+   "dir": [
+    -0.852527,
+    0.153231,
+    -0.499718
+   ],
+   "distLy": 125.6
+  },
+  {
+   "index": 50,
+   "name": "Hamal",
+   "designation": "HR 617       a",
+   "hip": 9884,
+   "mag": 2.01,
+   "dir": [
+    0.779661,
+    0.172971,
+    -0.601839
+   ],
+   "distLy": 65.9
+  },
+  {
+   "index": 51,
+   "name": "Diphda",
+   "designation": "HR 188       b",
+   "hip": 3419,
+   "mag": 2.04,
+   "dir": [
+    0.933964,
+    -0.354863,
+    -0.042229
+   ],
+   "distLy": 95.8
+  },
+  {
+   "index": 52,
+   "name": "Nunki",
+   "designation": "HR 7121      s",
+   "hip": 92855,
+   "mag": 2.05,
+   "dir": [
+    0.2141,
+    -0.06019,
+    0.974956
+   ],
+   "distLy": 224.3
+  },
+  {
+   "index": 53,
+   "name": "Menkent",
+   "designation": "HR 5288      t",
+   "hip": 68933,
+   "mag": 2.06,
+   "dir": [
+    -0.685298,
+    -0.376141,
+    0.623606
+   ],
+   "distLy": 60.9
+  },
+  {
+   "index": 54,
+   "name": "Tiaki",
+   "designation": "HR 8636      b",
+   "hip": 112122,
+   "mag": 2.07,
+   "dir": [
+    0.644945,
+    -0.579758,
+    0.497921
+   ],
+   "distLy": 170.1
+  },
+  {
+   "index": 55,
+   "name": "Saiph",
+   "designation": "HR 2004      k",
+   "hip": 27366,
+   "mag": 2.07,
+   "dir": [
+    0.052638,
+    -0.545673,
+    -0.836343
+   ],
+   "distLy": 721.6
+  },
+  {
+   "index": 56,
+   "name": "Alpheratz",
+   "designation": "HR 15        a",
+   "hip": 677,
+   "mag": 2.07,
+   "dir": [
+    0.873297,
+    0.433279,
+    -0.222758
+   ],
+   "distLy": 97.1
+  },
+  {
+   "index": 57,
+   "name": "Mirach",
+   "designation": "HR 337       b",
+   "hip": 5447,
+   "mag": 2.07,
+   "dir": [
+    0.775558,
+    0.437421,
+    -0.455163
+   ],
+   "distLy": 199.4
+  },
+  {
+   "index": 58,
+   "name": "Kochab",
+   "designation": "HR 5563      b",
+   "hip": 72607,
+   "mag": 2.07,
+   "dir": [
+    -0.200733,
+    0.956238,
+    -0.212874
+   ],
+   "distLy": 126.5
+  },
+  {
+   "index": 59,
+   "name": "Rasalhague",
+   "designation": "HR 6556      a",
+   "hip": 86032,
+   "mag": 2.08,
+   "dir": [
+    -0.106498,
+    0.585388,
+    0.803728
+   ],
+   "distLy": 46.7
+  },
+  {
+   "index": 60,
+   "name": "Algol",
+   "designation": "HR 936       b",
+   "hip": 14576,
+   "mag": 2.09,
+   "dir": [
+    0.514649,
+    0.38153,
+    -0.767835
+   ],
+   "distLy": 92.8
+  },
+  {
+   "index": 61,
+   "name": "Almach",
+   "designation": "HR 603       g",
+   "hip": 9640,
+   "mag": 2.1,
+   "dir": [
+    0.633858,
+    0.466461,
+    -0.616958
+   ],
+   "distLy": 354.9
+  },
+  {
+   "index": 62,
+   "name": "Denebola",
+   "designation": "HR 4534      b",
+   "hip": 57632,
+   "mag": 2.14,
+   "dir": [
+    -0.966731,
+    0.212349,
+    -0.142613
+   ],
+   "distLy": 36.2
+  },
+  {
+   "index": 65,
+   "name": "Aspidiske",
+   "designation": "HR 3699      i",
+   "hip": 45556,
+   "mag": 2.21,
+   "dir": [
+    -0.387181,
+    -0.921297,
+    0.036088
+   ],
+   "distLy": 692.5
+  },
+  {
+   "index": 66,
+   "name": "Naos",
+   "designation": "HR 3165      z",
+   "hip": 39429,
+   "mag": 2.21,
+   "dir": [
+    -0.393324,
+    -0.851248,
+    -0.347381
+   ],
+   "distLy": 1399.8
+  },
+  {
+   "index": 67,
+   "name": "Alphecca",
+   "designation": "HR 5793      a",
+   "hip": 76267,
+   "mag": 2.22,
+   "dir": [
+    -0.529143,
+    0.698697,
+    0.481487
+   ],
+   "distLy": 74.7
+  },
+  {
+   "index": 68,
+   "name": "Suhail",
+   "designation": "HR 3634      l",
+   "hip": 44816,
+   "mag": 2.23,
+   "dir": [
+    -0.531085,
+    -0.827775,
+    -0.180935
+   ],
+   "distLy": 573.2
+  },
+  {
+   "index": 69,
+   "name": "Sadr",
+   "designation": "HR 7796      g",
+   "hip": 100453,
+   "mag": 2.23,
+   "dir": [
+    0.443787,
+    0.839851,
+    0.312575
+   ],
+   "distLy": 1524.1
+  },
+  {
+   "index": 70,
+   "name": "Mizar",
+   "designation": "HR 5054      z",
+   "hip": 65378,
+   "mag": 2.23,
+   "dir": [
+    -0.536532,
+    0.832732,
+    -0.136717
+   ],
+   "distLy": 78.2
+  },
+  {
+   "index": 71,
+   "name": "Eltanin",
+   "designation": "HR 6705      g",
+   "hip": 87833,
+   "mag": 2.24,
+   "dir": [
+    -0.009224,
+    0.965571,
+    0.259975
+   ],
+   "distLy": 147.6
+  },
+  {
+   "index": 72,
+   "name": "Schedar",
+   "designation": "HR 168       a",
+   "hip": 3179,
+   "mag": 2.24,
+   "dir": [
+    0.54281,
+    0.726826,
+    -0.420811
+   ],
+   "distLy": 228.6
+  }
+ ]
+}

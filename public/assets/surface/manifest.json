@@ -1,0 +1,124 @@
+{
+ "size": 1024,
+ "format": "webp",
+ "channels": {
+  "albedo": "sRGB, neutral, mean ~0.5 sRGB-encoded linear mean see albedoMeanLinear: finalColor = tex/albedoMeanLinear*bodyColour",
+  "normal": "tangent space OpenGL (+Y up)",
+  "orm": "R=ambient occlusion, G=roughness, B=height (0..1)"
+ },
+ "sets": {
+  "regolith_fine": {
+   "tileMeters": 2.0,
+   "heightRangeMeters": 0.0371,
+   "albedoMeanLinear": 0.2141,
+   "roughnessMean": 0.93,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Lunar/airless powder (Moon, Mercury, Callisto dark soil). Tint per body."
+  },
+  "regolith_gravel": {
+   "tileMeters": 3.0,
+   "heightRangeMeters": 0.0665,
+   "albedoMeanLinear": 0.214,
+   "roughnessMean": 0.925,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Angular ejecta fragments half buried in powder; crater rims and slopes."
+  },
+  "titan_pebbles": {
+   "tileMeters": 3.0,
+   "heightRangeMeters": 0.0649,
+   "albedoMeanLinear": 0.214,
+   "roughnessMean": 0.59,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Rounded water-ice cobbles, dark hydrocarbon sediment. Tint orange-tan; use very soft diffuse light only."
+  },
+  "sulfur_plains": {
+   "tileMeters": 4.0,
+   "heightRangeMeters": 0.0849,
+   "albedoMeanLinear": 0.448,
+   "roughnessMean": 0.796,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Io: coloured set (pale sulfur, SO2 frost, orange allotropes) - tint near white, multiply by global map colour ratio. Thin crusted plates."
+  },
+  "salt_hydrate": {
+   "tileMeters": 2.0,
+   "heightRangeMeters": 0.0335,
+   "albedoMeanLinear": 0.507,
+   "roughnessMean": 0.835,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Hydrated salts along lineae (white efflorescence rims, irradiated brownish floor). Bright set."
+  },
+  "ice_clean": {
+   "tileMeters": 3.0,
+   "heightRangeMeters": 0.0679,
+   "albedoMeanLinear": 0.214,
+   "roughnessMean": 0.317,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Bare hard ice with sublimation scallops, healed hairline fractures and thin frost."
+  },
+  "ice_fractured": {
+   "tileMeters": 4.0,
+   "heightRangeMeters": 0.1344,
+   "albedoMeanLinear": 0.214,
+   "roughnessMean": 0.449,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Broken, tilted plates with ice rubble in open cracks: Europa chaos matrix, Enceladus sulcus walls."
+  },
+  "ice_rough_granular": {
+   "tileMeters": 1.0,
+   "heightRangeMeters": 0.0382,
+   "albedoMeanLinear": 0.214,
+   "roughnessMean": 0.8,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Sintered frost / firn grains, plume fallout. Add sparkle in shader."
+  },
+  "snow_nitrogen": {
+   "tileMeters": 5.0,
+   "heightRangeMeters": 0.1227,
+   "albedoMeanLinear": 0.3424,
+   "roughnessMean": 0.507,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "note": "Solid nitrogen/methane glaze with sublimation pits and faint pinkish tholin dust."
+  },
+  "clear_deep_ice": {
+   "tileMeters": 6.0,
+   "heightRangeMeters": 0.0407,
+   "albedoMeanLinear": 0.0821,
+   "roughnessMean": 0.079,
+   "source": "procedural (tools/geo_sky/50_surface.py)",
+   "layers": "clear_deep_ice_layers.webp: linear, R/G/B = white crack+bubble scatter at depth 0.05 / 0.35 / 1.1 m; sample each with view-parallax offset uv -= viewDirTS.xy/viewDirTS.z*depth/ior(1.31)/tileMeters and attenuate by exp(-depth*[1.6,0.35,0.22])",
+   "note": "Absolute colours (dark, do not normalise). ior 1.31, F0 0.018."
+  },
+  "basalt_rock": {
+   "tileMeters": 2.0,
+   "heightRangeMeters": 0.1102,
+   "albedoMeanLinear": 0.214,
+   "roughnessMean": 0.731,
+   "source": "ambientCG Rock050 (CC0) https://ambientcg.com/view?id=Rock050",
+   "note": "Dense dark basalt / boulders. Lichen removed, desaturated."
+  },
+  "layered_sandstone": {
+   "tileMeters": 2.5,
+   "heightRangeMeters": 0.1903,
+   "albedoMeanLinear": 0.214,
+   "roughnessMean": 0.859,
+   "source": "ambientCG Rock061 (CC0) https://ambientcg.com/view?id=Rock061",
+   "note": "Mars canyon wall: v = vertical, strata horizontal in texture (map v to world up / triplanar side)."
+  },
+  "mars_sand_ripples": {
+   "tileMeters": 2.4,
+   "heightRangeMeters": 0.0185,
+   "albedoMeanLinear": 0.214,
+   "roughnessMean": 0.901,
+   "source": "ambientCG Ground055S (CC0) https://ambientcg.com/view?id=Ground055S",
+   "note": "Wind ripples, crests along u. Coarse grains on crests slightly darker."
+  },
+  "mars_gravel_pavement": {
+   "tileMeters": 2.0,
+   "heightRangeMeters": 0.0525,
+   "albedoMeanLinear": 0.2141,
+   "roughnessMean": 0.797,
+   "source": "ambientCG Ground022 (CC0) https://ambientcg.com/view?id=Ground022",
+   "note": "Angular ventifact clasts set in fine dust."
+  }
+ }
+}

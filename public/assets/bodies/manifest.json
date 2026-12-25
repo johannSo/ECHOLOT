@@ -1,0 +1,855 @@
+{
+ "ariel": {
+  "radius": 578900.0,
+  "color": {
+   "file": "ariel/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.418,
+    0.4075,
+    0.3897
+   ]
+  },
+  "height": {
+   "file": "ariel/height.bin",
+   "source": "photoclinometry on USGS I-1920 photomosaic; unseen north synthetic",
+   "w": 1024,
+   "h": 512,
+   "scale": 3,
+   "offset": -79.0,
+   "min": -4545.1,
+   "max": 4387.5
+  },
+  "sites": [],
+  "notes": "Only the southern hemisphere was imaged (Voyager 2, 1986). North: patch synthesis + statistical craters."
+ },
+ "callisto": {
+  "radius": 2410300.0,
+  "color": {
+   "file": "callisto/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 0.75,
+   "meanAlbedo": [
+    0.1863,
+    0.1623,
+    0.1286
+   ]
+  },
+  "height": {
+   "file": "callisto/height.bin",
+   "source": "photoclinometry from Voyager/Galileo mosaic (rms 260 m) + synthetic long wavelengths",
+   "w": 2048,
+   "h": 1024,
+   "scale": 5,
+   "offset": 52.0,
+   "min": -1763.8,
+   "max": 1867.0
+  },
+  "sites": [],
+  "notes": "No published global DEM is freely available. Polar gaps synthesised from neighbouring terrain."
+ },
+ "ceres": {
+  "radius": 470000.0,
+  "color": {
+   "file": "ceres/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 0.3,
+   "meanAlbedo": [
+    0.0993,
+    0.0964,
+    0.0916
+   ]
+  },
+  "height": {
+   "file": "ceres/height.bin",
+   "source": "Dawn FC HAMO stereo DTM (DLR), relative to a 470 km sphere (contains the oblate shape: equator +12 km, poles -24 km)",
+   "w": 1024,
+   "h": 512,
+   "scale": 4,
+   "offset": -5444.0,
+   "min": -27853.6,
+   "max": 16966.4
+  },
+  "sites": [],
+  "notes": "Dawn clear-filter mosaic, deshaded with the DTM."
+ },
+ "charon": {
+  "radius": 606000.0,
+  "color": {
+   "file": "charon/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 0.8,
+   "meanAlbedo": [
+    0.3363,
+    0.3226,
+    0.3038
+   ]
+  },
+  "height": {
+   "file": "charon/height.bin",
+   "source": "New Horizons stereo DEM (USGS/Schenk 2018); gaps synthesised",
+   "w": 1024,
+   "h": 512,
+   "scale": 3,
+   "offset": -3639.0,
+   "min": -13970.8,
+   "max": 6692.0
+  },
+  "sites": [],
+  "notes": "South of about 38S was in polar night during the 2015 flyby: synthetic."
+ },
+ "deimos": {
+  "radius": 6200.0,
+  "color": {
+   "file": "deimos/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 0.2,
+   "meanAlbedo": [
+    0.0746,
+    0.0663,
+    0.0572
+   ]
+  },
+  "height": {
+   "file": "deimos/height.bin",
+   "source": "synthetic: triaxial ellipsoid 15.6x12x10.2 km with south polar saddle, regolith-smoothed craters",
+   "w": 1024,
+   "h": 512,
+   "scale": 0.2,
+   "offset": -79.0,
+   "min": -1784.7,
+   "max": 1626.4
+  },
+  "sites": [],
+  "notes": "No openly downloadable Deimos map/DEM was found; look matched to HiRISE PIA11826."
+ },
+ "dione": {
+  "radius": 561400.0,
+  "color": {
+   "file": "dione/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.5569,
+    0.5435,
+    0.5136
+   ]
+  },
+  "height": {
+   "file": "dione/height.bin",
+   "source": "photoclinometry on Cassini/Voyager mosaic; large basins modelled from published diameters/depths",
+   "w": 1024,
+   "h": 512,
+   "scale": 3,
+   "offset": -1139.0,
+   "min": -4872.4,
+   "max": 2594.8
+  },
+  "sites": [],
+  "notes": "Cassini ISS mosaics; the SPC shape models are behind a browser check and were not used."
+ },
+ "enceladus": {
+  "radius": 252100.0,
+  "color": {
+   "file": "enceladus/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.8394,
+    0.8602,
+    0.8658
+   ]
+  },
+  "height": {
+   "file": "enceladus/height.bin",
+   "source": "Schenk (2024) Cassini stereo DEM, USGS Astrogeology; polar noise replaced by photoclinometry",
+   "w": 2048,
+   "h": 1024,
+   "scale": 2,
+   "offset": -226.0,
+   "min": -2627.2,
+   "max": 2174.7
+  },
+  "sites": [
+   {
+    "name": "damascus",
+    "lat": -80.6,
+    "lon": 74.1,
+    "sizeMeters": 20480.0,
+    "file": "enceladus/site_damascus.bin",
+    "source": "photoclinometry on Cassini ISS mosaic (100 m/px, Schenk 2024) + tiger-stripe cross-section from literature",
+    "w": 1024,
+    "h": 1024,
+    "scale": 0.1,
+    "offset": -625.6,
+    "min": -1109.2,
+    "max": -142.0,
+    "landing": {
+     "lat": -79.531,
+     "lon": 77.3907,
+     "height": -507.0
+    },
+    "fissureAxis": [
+     [
+      -80.659,
+      65.3452
+     ],
+     [
+      -80.4113,
+      74.3319
+     ],
+     [
+      -80.0437,
+      81.7048
+     ]
+    ],
+    "res": 1024,
+    "projection": "gnomonic local tangent plane, row0=north, east right; dir=normalize(R*up+x*east+y*north); height above the sphere of radius R"
+   }
+  ],
+  "notes": "Heights relative to the triaxial/spherical reference of the DEM, applied to a 252.1 km sphere."
+ },
+ "europa": {
+  "radius": 1560800.0,
+  "color": {
+   "file": "europa/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.6603,
+    0.6088,
+    0.5405
+   ]
+  },
+  "height": {
+   "file": "europa/height.bin",
+   "source": "photoclinometry (ridges, rms 60 m) + long-wavelength swells rms 110 m",
+   "w": 2048,
+   "h": 1024,
+   "scale": 2,
+   "offset": 6.0,
+   "min": -502.3,
+   "max": 514.6
+  },
+  "sites": [
+   {
+    "name": "conamara",
+    "lat": 9.22,
+    "lon": 86.6,
+    "sizeMeters": 30000.0,
+    "file": "europa/site_conamara.bin",
+    "source": "photoclinometry on Galileo SSI E6ESBRTPLN01 (53 m/px, USGS controlled mosaic); fractal detail < 100 m",
+    "w": 1024,
+    "h": 1024,
+    "scale": 0.05,
+    "offset": 70.3,
+    "min": -108.6,
+    "max": 249.3,
+    "landing": {
+     "lat": 9.5161,
+     "lon": 86.22,
+     "height": 117.9
+    },
+    "res": 1024,
+    "projection": "gnomonic local tangent plane, row0=north, east right; dir=normalize(R*up+x*east+y*north); height above the sphere of radius R"
+   }
+  ],
+  "notes": "Relief amplitude follows published stereo work (few hundred metres). Pole caps synthesised."
+ },
+ "ganymede": {
+  "radius": 2632345.0,
+  "color": {
+   "file": "ganymede/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.3958,
+    0.3599,
+    0.3059
+   ]
+  },
+  "height": {
+   "file": "ganymede/height.bin",
+   "source": "photoclinometry from Voyager/Galileo mosaic (rms 230 m) + synthetic long wavelengths",
+   "w": 2048,
+   "h": 1024,
+   "scale": 5,
+   "offset": 240.0,
+   "min": -1296.8,
+   "max": 1777.6
+  },
+  "sites": [],
+  "notes": "No free global DEM. Polar gaps synthesised."
+ },
+ "iapetus": {
+  "radius": 734500.0,
+  "color": {
+   "file": "iapetus/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.4241,
+    0.3916,
+    0.3451
+   ]
+  },
+  "height": {
+   "file": "iapetus/height.bin",
+   "source": "photoclinometry on Cassini/Voyager mosaic; large basins modelled from published diameters/depths",
+   "w": 1024,
+   "h": 512,
+   "scale": 4,
+   "offset": 5260.0,
+   "min": -8501.7,
+   "max": 19021.4
+  },
+  "sites": [],
+  "notes": "Cassini ISS mosaics; the SPC shape models are behind a browser check and were not used."
+ },
+ "io": {
+  "radius": 1821460.0,
+  "color": {
+   "file": "io/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.5436,
+    0.4619,
+    0.2419
+   ]
+  },
+  "height": {
+   "file": "io/height.bin",
+   "source": "photoclinometry (rms 160 m) + 15 tallest mountains modelled from the published catalogue (position, height)",
+   "w": 2048,
+   "h": 1024,
+   "scale": 5,
+   "offset": 5901.0,
+   "min": -1539.9,
+   "max": 13341.3
+  },
+  "sites": [],
+  "notes": "USGS colour merge re-balanced to true colour. The stereo DEM of White et al. is not freely downloadable."
+ },
+ "mars": {
+  "radius": 3396190.0,
+  "color": {
+   "file": "mars/color.ktx2",
+   "w": 8192,
+   "h": 4096,
+   "albedoScale": 0.8,
+   "meanAlbedo": [
+    0.2584,
+    0.1613,
+    0.0954
+   ]
+  },
+  "height": {
+   "file": "mars/height.bin",
+   "source": "MGS MOLA MEGDR 1/16 deg, resampled to 4096x2048",
+   "w": 4096,
+   "h": 2048,
+   "scale": 8,
+   "offset": 6505.0,
+   "min": -8143.8,
+   "max": 21153.6
+  },
+  "sites": [
+   {
+    "name": "candor",
+    "lat": -5.78,
+    "lon": -69.45,
+    "sizeMeters": 46080.0,
+    "file": "mars/site_candor.bin",
+    "source": "MGS MOLA MEGDR 1/128 deg (463 m) + photoclinometry on the CTX global mosaic (30 m)",
+    "w": 1536,
+    "h": 1536,
+    "scale": 0.4,
+    "offset": 8.2,
+    "min": -4618.6,
+    "max": 4634.9,
+    "landing": {
+     "lat": -5.9741,
+     "lon": -69.4416,
+     "height": -4018.4
+    },
+    "res": 1536,
+    "projection": "gnomonic local tangent plane, row0=north, east right; dir=normalize(R*up+x*east+y*north); height above the sphere of radius R"
+   }
+  ],
+  "notes": "TES bolometric albedo + deshaded Viking MDIM detail, recoloured to natural colour."
+ },
+ "mercury": {
+  "radius": 2439400.0,
+  "color": {
+   "file": "mercury/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 0.42,
+   "meanAlbedo": [
+    0.1592,
+    0.1423,
+    0.1203
+   ]
+  },
+  "height": {
+   "file": "mercury/height.bin",
+   "source": "MESSENGER USGS stereo DEM 665 m v2",
+   "w": 2048,
+   "h": 1024,
+   "scale": 5,
+   "offset": -467.0,
+   "min": -5353.9,
+   "max": 4420.2
+  },
+  "sites": [
+   {
+    "name": "raditladi",
+    "lat": 27.05,
+    "lon": 118.3,
+    "sizeMeters": 40960.0,
+    "file": "mercury/site_raditladi.bin",
+    "source": "USGS stereo DEM 665 m + photoclinometry on MDIS BDR 166 m; craters < 600 m statistical",
+    "w": 1024,
+    "h": 1024,
+    "scale": 0.2,
+    "offset": -255.6,
+    "min": -610.0,
+    "max": 98.8,
+    "landing": {
+     "lat": 26.7534,
+     "lon": 118.0396,
+     "height": -130.8
+    },
+    "res": 1024,
+    "projection": "gnomonic local tangent plane, row0=north, east right; dir=normalize(R*up+x*east+y*north); height above the sphere of radius R"
+   }
+  ],
+  "notes": "MESSENGER MDIS; enhanced colour reduced to natural grey-brown."
+ },
+ "mimas": {
+  "radius": 198200.0,
+  "color": {
+   "file": "mimas/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.6561,
+    0.6501,
+    0.6318
+   ]
+  },
+  "height": {
+   "file": "mimas/height.bin",
+   "source": "photoclinometry on Cassini/Voyager mosaic; large basins modelled from published diameters/depths",
+   "w": 1024,
+   "h": 512,
+   "scale": 3,
+   "offset": -2211.0,
+   "min": -9494.4,
+   "max": 5072.7
+  },
+  "sites": [],
+  "notes": "Cassini ISS mosaics; the SPC shape models are behind a browser check and were not used."
+ },
+ "miranda": {
+  "radius": 235800.0,
+  "color": {
+   "file": "miranda/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.328,
+    0.3216,
+    0.3119
+   ]
+  },
+  "height": {
+   "file": "miranda/height.bin",
+   "source": "photoclinometry (Voyager 2, subsolar point 84S) + modelled Verona Rupes scarp (9 km); unseen north synthetic",
+   "w": 2048,
+   "h": 1024,
+   "scale": 2,
+   "offset": 1771.0,
+   "min": -2871.3,
+   "max": 6412.5
+  },
+  "sites": [
+   {
+    "name": "verona",
+    "lat": -18.3,
+    "lon": -12.2,
+    "sizeMeters": 49152.0,
+    "file": "miranda/site_verona.bin",
+    "source": "modelled fault scarp at the published position of Verona Rupes on global photoclinometry; the real scarp is only known from ~300 m/px limb images",
+    "w": 1024,
+    "h": 1024,
+    "scale": 0.4,
+    "offset": 1868.6,
+    "min": -2683.1,
+    "max": 6420.3,
+    "landing": {
+     "lat": -14.55,
+     "lon": -13.8289,
+     "height": -1197.7
+    },
+    "res": 1024,
+    "projection": "gnomonic local tangent plane, row0=north, east right; dir=normalize(R*up+x*east+y*north); height above the sphere of radius R"
+   }
+  ],
+  "notes": "Voyager 2 saw only the south. North of the terminator: patch synthesis, albedo and relief consistent."
+ },
+ "moon": {
+  "radius": 1737400.0,
+  "color": {
+   "file": "moon/color.ktx2",
+   "w": 8192,
+   "h": 4096,
+   "albedoScale": 0.36,
+   "meanAlbedo": [
+    0.1256,
+    0.1115,
+    0.0929
+   ]
+  },
+  "height": {
+   "file": "moon/height.bin",
+   "source": "LOLA GDR LDEM_16 (LRO), resampled to 4096x2048",
+   "w": 4096,
+   "h": 2048,
+   "scale": 5,
+   "offset": 805.0,
+   "min": -8955.0,
+   "max": 10564.1
+  },
+  "sites": [
+   {
+    "name": "daedalus",
+    "lat": -5.9,
+    "lon": 179.4,
+    "sizeMeters": 30720.0,
+    "file": "moon/site_daedalus.bin",
+    "source": "SLDEM2015 512 ppd (LRO LOLA + Kaguya TC, 59 m/px), destriped; craters < 250 m added statistically",
+    "w": 1024,
+    "h": 1024,
+    "scale": 0.2,
+    "offset": 285.0,
+    "min": -485.7,
+    "max": 1055.8,
+    "landing": {
+     "lat": -5.8124,
+     "lon": 179.1797,
+     "height": -77.9
+    },
+    "res": 1024,
+    "projection": "gnomonic local tangent plane, row0=north, east right; dir=normalize(R*up+x*east+y*north); height above the sphere of radius R"
+   }
+  ],
+  "notes": "LRO WAC albedo, natural lunar colour slope."
+ },
+ "oberon": {
+  "radius": 761400.0,
+  "color": {
+   "file": "oberon/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 0.8,
+   "meanAlbedo": [
+    0.2611,
+    0.2449,
+    0.2262
+   ]
+  },
+  "height": {
+   "file": "oberon/height.bin",
+   "source": "photoclinometry on USGS I-1920 photomosaic; unseen north synthetic",
+   "w": 1024,
+   "h": 512,
+   "scale": 4,
+   "offset": -1328.0,
+   "min": -6700.9,
+   "max": 4045.6
+  },
+  "sites": [],
+  "notes": "Only the southern hemisphere was imaged (Voyager 2, 1986). North: patch synthesis + statistical craters. Named craters (rim, bright ejecta, dark or bright floor) are modelled at the IAU gazetteer positions and diameters."
+ },
+ "phobos": {
+  "radius": 11100.0,
+  "color": {
+   "file": "phobos/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 0.2,
+   "meanAlbedo": [
+    0.0801,
+    0.0704,
+    0.0594
+   ]
+  },
+  "height": {
+   "file": "phobos/height.bin",
+   "source": "Mars Express HRSC DEM (DLR) + photoclinometry; includes the full non-spherical shape",
+   "w": 1024,
+   "h": 512,
+   "scale": 0.3,
+   "offset": -28.0,
+   "min": -2982.6,
+   "max": 2926.8
+  },
+  "sites": [],
+  "notes": "Heights are relative to an 11.1 km sphere and contain the ellipsoidal shape (+-2.9 km)."
+ },
+ "pluto": {
+  "radius": 1188300.0,
+  "color": {
+   "file": "pluto/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.587,
+    0.4902,
+    0.3853
+   ]
+  },
+  "height": {
+   "file": "pluto/height.bin",
+   "source": "New Horizons stereo DEM (USGS/Schenk 2018); gaps synthesised",
+   "w": 1024,
+   "h": 512,
+   "scale": 4,
+   "offset": 962.0,
+   "min": -3810.8,
+   "max": 5734.6
+  },
+  "sites": [],
+  "notes": "South of about 38S was in polar night during the 2015 flyby: synthetic."
+ },
+ "rhea": {
+  "radius": 763500.0,
+  "color": {
+   "file": "rhea/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.6181,
+    0.6024,
+    0.5627
+   ]
+  },
+  "height": {
+   "file": "rhea/height.bin",
+   "source": "photoclinometry on Cassini/Voyager mosaic; large basins modelled from published diameters/depths",
+   "w": 1024,
+   "h": 512,
+   "scale": 4,
+   "offset": -1812.0,
+   "min": -6299.3,
+   "max": 2676.2
+  },
+  "sites": [],
+  "notes": "Cassini ISS mosaics; the SPC shape models are behind a browser check and were not used."
+ },
+ "tethys": {
+  "radius": 531100.0,
+  "color": {
+   "file": "tethys/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.6487,
+    0.6445,
+    0.6264
+   ]
+  },
+  "height": {
+   "file": "tethys/height.bin",
+   "source": "photoclinometry on Cassini/Voyager mosaic; large basins modelled from published diameters/depths",
+   "w": 1024,
+   "h": 512,
+   "scale": 3,
+   "offset": -3460.0,
+   "min": -9631.4,
+   "max": 2712.5
+  },
+  "sites": [],
+  "notes": "Cassini ISS mosaics; the SPC shape models are behind a browser check and were not used."
+ },
+ "titan": {
+  "radius": 2575000.0,
+  "color": {
+   "file": "titan/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 0.5,
+   "meanAlbedo": [
+    0.1624,
+    0.1275,
+    0.0915
+   ]
+  },
+  "height": {
+   "file": "titan/height.bin",
+   "source": "Cassini RADAR GTDR (PDS, T77, interpolated, 2 px/deg), low-passed; synthetic 30 m hills; polar seas flat",
+   "w": 2048,
+   "h": 1024,
+   "scale": 2,
+   "offset": -337.0,
+   "min": -970.0,
+   "max": 295.8
+  },
+  "sites": [
+   {
+    "name": "ligeia",
+    "lat": 76.5,
+    "lon": 112.6,
+    "sizeMeters": 30720.0,
+    "file": "titan/site_ligeia.bin",
+    "source": "shoreline from Cassini SAR mosaic (351 m/px) with fractal refinement; hills and sea floor modelled",
+    "w": 1024,
+    "h": 1024,
+    "scale": 0.05,
+    "offset": -865.3,
+    "min": -1001.3,
+    "max": -729.2,
+    "seaLevel": -950.0,
+    "landing": {
+     "lat": 76.6153,
+     "lon": 112.0824,
+     "height": -941.1
+    },
+    "res": 1024,
+    "projection": "gnomonic local tangent plane, row0=north, east right; dir=normalize(R*up+x*east+y*north); height above the sphere of radius R"
+   }
+  ],
+  "notes": "Albedo from Cassini ISS 938 nm (haze-corrected), tinted after Huygens DISR surface spectra. Atmosphere colour must come from the engine.",
+  "sea": {
+   "file": "titan/sea.webp",
+   "w": 4096,
+   "h": 2048,
+   "seaLevel": -950.0,
+   "note": "255 = liquid methane/ethane; sRGB-free data texture, same equirect mapping"
+  }
+ },
+ "titania": {
+  "radius": 788900.0,
+  "color": {
+   "file": "titania/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 0.8,
+   "meanAlbedo": [
+    0.294,
+    0.2784,
+    0.26
+   ]
+  },
+  "height": {
+   "file": "titania/height.bin",
+   "source": "photoclinometry on USGS I-1920 photomosaic; unseen north synthetic",
+   "w": 1024,
+   "h": 512,
+   "scale": 4,
+   "offset": -1304.0,
+   "min": -6206.3,
+   "max": 3598.7
+  },
+  "sites": [],
+  "notes": "Only the southern hemisphere was imaged (Voyager 2, 1986). North: patch synthesis + statistical craters. Named craters (rim, bright ejecta, dark or bright floor) are modelled at the IAU gazetteer positions and diameters."
+ },
+ "triton": {
+  "radius": 1353400.0,
+  "color": {
+   "file": "triton/color.ktx2",
+   "w": 4096,
+   "h": 2048,
+   "albedoScale": 1.0,
+   "meanAlbedo": [
+    0.6993,
+    0.6346,
+    0.5869
+   ]
+  },
+  "height": {
+   "file": "triton/height.bin",
+   "source": "photoclinometry on Voyager 2 mosaic (rms 95 m) + synthetic long wavelengths",
+   "w": 2048,
+   "h": 1024,
+   "scale": 2,
+   "offset": 86.0,
+   "min": -655.9,
+   "max": 827.1
+  },
+  "sites": [
+   {
+    "name": "southcap",
+    "lat": -50.0,
+    "lon": 1.5,
+    "sizeMeters": 30720.0,
+    "file": "triton/site_southcap.bin",
+    "source": "modelled nitrogen-ice plain (scallops, polygonal troughs, buried hills) on the global photoclinometry; Voyager 2 resolves only ~600 m here",
+    "w": 1024,
+    "h": 1024,
+    "scale": 0.05,
+    "offset": -291.8,
+    "min": -522.2,
+    "max": -61.4,
+    "landing": {
+     "lat": -49.777,
+     "lon": 1.3299,
+     "height": -184.0
+    },
+    "res": 1024,
+    "projection": "gnomonic local tangent plane, row0=north, east right; dir=normalize(R*up+x*east+y*north); height above the sphere of radius R"
+   }
+  ],
+  "notes": "North of ~20-45N and fine detail outside 60W-80E synthesised (Voyager 2 saw 40 %). The Schenk 2021 DEM sits behind a browser check and was not used."
+ },
+ "umbriel": {
+  "radius": 584700.0,
+  "color": {
+   "file": "umbriel/color.ktx2",
+   "w": 2048,
+   "h": 1024,
+   "albedoScale": 0.55,
+   "meanAlbedo": [
+    0.2076,
+    0.2057,
+    0.1997
+   ]
+  },
+  "height": {
+   "file": "umbriel/height.bin",
+   "source": "photoclinometry on USGS I-1920 photomosaic; unseen north synthetic",
+   "w": 1024,
+   "h": 512,
+   "scale": 3,
+   "offset": -1640.0,
+   "min": -6461.5,
+   "max": 3180.5
+  },
+  "sites": [],
+  "notes": "Only the southern hemisphere was imaged (Voyager 2, 1986). North: patch synthesis + statistical craters. Named craters (rim, bright ejecta, dark or bright floor) are modelled at the IAU gazetteer positions and diameters."
+ },
+ "_format": {
+  "mapping": "equirect, lon -180..180 left to right, lon 0 centre, row 0 = north, pixel-centred",
+  "height": "gzip little-endian Int16, metres = value*scale + offset, relative to radius",
+  "color": "KTX2 ETC1S, sRGB, mipmapped, first row north; linear albedo = texture_linear * color.albedoScale"
+ }
+}

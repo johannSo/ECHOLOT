@@ -18,6 +18,22 @@ Der Browser öffnet sich von selbst. Doppelklick geht auch: `start.bat` (Windows
 
 Kopfhörer und Vollbild (F11) lohnen sich. Ruckelt es, hilft **Einstellungen → Qualität → Niedrig**.
 
+### „Der Start hat nicht geklappt“ mit `[object Event]`
+
+Dann fehlen meist Spieldaten; am Browser liegt es in dem Fall nicht, auch wenn die Meldung das nahelegt. Typisch ist das im Quellpaket `echolot-quellen`: Es enthält weder Karten noch Modelle noch Ton. Ein Build daraus läuft ohne Fehler durch, das Spiel bricht aber beim Laden ab.
+
+**Nur spielen:** Nimm das Spielpaket `echolot` (aus `echolot-spiel.zip`) und starte dort `node start.mjs`. Beende vorher mit Strg+C ein ECHOLOT, das noch läuft, sonst öffnet sich wieder das alte.
+
+**Selbst bauen:** Übernimm zuerst die Spieldaten aus dem Spielpaket. Liegen beide Ordner nebeneinander, geht das in `echolot-quellen` so (macOS, Linux):
+
+```bash
+mkdir public
+cp -r ../echolot/dist/. public/
+rm public/index.html
+npm install && npm run build
+node start.mjs
+```
+
 ## Zusammen spielen
 
 Zwei bis vier Leute fliegen ein Schiff durch dieselbe Geschichte; am besten geht es zu dritt. Eine Person steuert, die anderen hören, messen und suchen an drei Sensorköpfen außen am Schiff. Am Boden steigen alle aus. Plätze tauscht ihr jederzeit, und Freunde können auch mitten in der Reise dazukommen.
@@ -145,4 +161,4 @@ Aktuelle Bilder aus dem Spiel liegen in `docs/screenshots/`: `auswahl` (hohe Qua
 
 Alle verwendeten Karten, Fotos, Klänge, Schriften und Programme stehen mit Herkunft und Lizenz in `CREDITS.md` und im Spiel unter **Quellen und Dank**.
 
-Selbst bauen: `npm install && npm run build`. Für Plattformen mit begrenzter Dateizahl fasst `node tools/hosted.mjs` danach die Stimmen je Sprache zu einer Datei zusammen und packt die Höhenkarten verlustfrei kleiner. Der Plan mit dem Verlauf der Arbeit steht in `PLAN.md`.
+Selbst bauen: `npm install && npm run build`; im Quellpaket vorher die Spieldaten nach `public/` kopieren (siehe [Starten](#starten)). Für Plattformen mit begrenzter Dateizahl fasst `node tools/hosted.mjs` danach die Stimmen je Sprache zu einer Datei zusammen und packt die Höhenkarten verlustfrei kleiner. Der Plan mit dem Verlauf der Arbeit steht in `PLAN.md`.
