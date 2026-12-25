@@ -165,8 +165,11 @@ public sealed partial class Posts
         var word = s.Close ? "" : s.Word ?? "";
         if (word == s.Shown) return;
         s.Shown = word;
-        g.Ui?.Marker("post_wort", word == "" ? null : new MarkerDef(() => s.Top, word, "goal", Edge: false, Bare: true));
+        g.Ui?.Marker("post_wort", word == "" ? null : WordAt(s, word));
     }
+
+    /// <summary>A method of its own, because Tell runs in every frame and the lambda captures s.</summary>
+    private static MarkerDef WordAt(PostSession s, string word) => new(() => s.Top, word, "goal", Edge: false, Bare: true);
 
     /// <summary>
     /// Finds the place of the preview: ahead; close to the best place it moves to the next point that will do.

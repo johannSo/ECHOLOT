@@ -69,6 +69,27 @@ internal static class ActionKit
         return d * (r + b.G.Terrain!.HeightAt(d) + height);
     }
 
+    /// <summary>
+    /// Share of the frames of so many seconds in which Update and Late of a system allocate nothing. Events, new texts and
+    /// markers may allocate, a frame in which nothing happens may not.
+    /// </summary>
+    public static double FreeFrames(StoryBench b, string system, double seconds, Action? each = null)
+    {
+        var s = b.G.Get<IGameSystem>(system)!;
+        int frames = 0, free = 0;
+        b.Tick(seconds, () =>
+        {
+            each?.Invoke();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            s.Update(1e-4);
+            s.Late(1e-4);
+            if (GC.GetAllocatedBytesForCurrentThread() == before) free++;
+            frames++;
+            return false;
+        });
+        return (double)free / frames;
+    }
+
     /// <summary>Turns the view to a true point at once, through the figure, as with the mouse.</summary>
     public static void LookAt(StoryBench b, in DVec3 p)
     {

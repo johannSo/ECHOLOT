@@ -296,9 +296,12 @@ public sealed partial class Machines(GameCore game) : IMachines
         if (x == _gauged && name == _named) return;
         _gauged = x;
         _named = name;
-        g.Ui?.Marker("schuerfer_ziel", x is null ? null : new MarkerDef(() => x.Horn, name, "gauge", Edge: true)
-        {
-            Gauge = () => new MarkerGauge(x.Fill, x.Open && !(x.Rolling && _coached), x.Hits, x.Need, 0.2),
-        });
+        g.Ui?.Marker("schuerfer_ziel", x is null ? null : GaugeOf(x, name));
     }
+
+    /// <summary>A method of its own: what a lambda captures is allocated as soon as the method begins, and Gauge runs in every frame.</summary>
+    private MarkerDef GaugeOf(Prospector x, string name) => new(() => x.Horn, name, "gauge", Edge: true)
+    {
+        Gauge = () => new MarkerGauge(x.Fill, x.Open && !(x.Rolling && _coached), x.Hits, x.Need, 0.2),
+    };
 }

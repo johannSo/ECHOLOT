@@ -504,4 +504,15 @@ public class PostTests(ITestOutputHelper output)
         }
         Assert.Equal("Im Methan", word);
     }
+
+    /// <summary>Not in the browser version's tests.</summary>
+    [Fact]
+    public void Placing_AllocatesNothingWhileNothingHappens()
+    {
+        var y = Foot(0, 9);
+        var best = y.Off(14, 40);
+        y.Place(() => best, 6);
+        y.Pose(10, 30);
+        Assert.InRange(FreeFrames(y.Bench, "posts", 10), 0.95, 1);
+    }
 }

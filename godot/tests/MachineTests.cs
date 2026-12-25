@@ -894,4 +894,15 @@ public class MachineTests(ITestOutputHelper output)
         output.WriteLine(sum);
         Assert.True(lost <= 1 && times[times.Count / 2] is >= 40 and <= 90, sum);
     }
+
+    /// <summary>Not in the browser version's tests. Without a machine this runs in every frame of the game.</summary>
+    [Fact]
+    public void Update_AllocatesNothingWhileNothingHappens()
+    {
+        Assert.Equal(1, FreeFrames(Game(), "machines", 5));
+        var y = Machine();
+        y.Stand(8);
+        y.M.Wake("m");
+        Assert.InRange(FreeFrames(y.Bench, "machines", 30, y.Look), 0.95, 1);
+    }
 }
