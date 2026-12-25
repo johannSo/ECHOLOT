@@ -76,6 +76,8 @@ public class GameCore
     {
         Storage = storage;
         Settings = Settings.Load(storage);
+        Input.Sensitivity = Settings.Sensitivity;
+        Input.InvertY = Settings.InvertY;
         Rng = new Rng(seed);
         Tasks.Unhandled = e => Warn("task", e);
         TaskQueue.Current = Tasks;
