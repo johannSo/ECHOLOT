@@ -40,3 +40,37 @@ General decisions:
 - `--shot all`: all 22 orbit and ground views, first Titan's cobbles (no black seams, brightness like the ground).
 - `GroundCost` on Io, Ganymede, Callisto and Mercury, where more tiles are drawn than recorded.
 
+## E2: Mixer
+
+Nobody has listened to it on loudspeakers yet.
+
+**Built**
+- `core/Audio/`: nodes (`Dsp`, `Param`, `Biquad`, `Panner`, `Limiter`, `Fft`, `Convolver`, `Spaces`, `Clip`, `SampleSource`, `MusicStream`, `Player`), graph (`Mixer`, `MediumPaths`), `AudioEngine` behind the interface `IAudioEngine`, `AudioManifest`, `AudioFiles`, and for E3 `Loudness` (LUFS after BS.1770, dBTP, clicks; the measuring part of `tests/audio_check.ts`). Until E3 the system "sound" is `PlainSound`: speech, volumes and pause.
+- `game/AudioOut/MixerOutput.cs` replaces `VoicePlayer.cs`: own thread, `AudioStreamGenerator`. Check `SoundPlays` (headless): real files through threads, streams, output and shutdown.
+- Exporter `godot/tools/audioweb.mjs`; goldens `webaudio.json.gz`, `audioengine.json.gz`, `loudness.json`. Package NVorbis 0.10.5 in Core.
+- Shared files changed: `GameCore.cs` (`RealDt`), `GameSession.cs`, `Main.cs` (quitting waits for `Assets.AllEnded`), `Render/Assets.cs` (lasting threads), `project.godot` (mix rate 48000), `KeysPlayTheMenus.cs`, `check.sh` (leaves out `Under2ms`, runs `SoundPlays` alone at the end), `tools/review.sh`, both README files.
+
+**Tests** (30 new cases, all pass)
+- `Biquad_MatchesWebAudio`: 0.00000 dB off at five frequencies, samples at most 3.5e-5. The other nodes at most 6.5e-5 off.
+- `Scene_MatchesTheWebEngine`: 11 s of the real `AudioEngine` with calculated sounds and the same calls; difference below the sound: sounds −85 dB, speech −82 dB, music −64 dB, sum −73 dB (every 331st sample compared).
+- `Loop_NoClickAtSeam`: 54 real loops; the largest bend at a seam is 2.28 times the largest around it (53.9 times without the `seam` correction).
+- `Mixer_10msBlock_Under2ms`: lower quartile 0.13 ms, with every filter moving 0.37 ms, slowest single block 2.9 ms; measured in the cloud only.
+- `Mixer_NoAllocations`: 0 bytes in 300 renders. `NoDevice_ClockKeepsRunning`: 200 s without drift, also at 144 Hz.
+- `Limiter_HoldsThePeak`: −1.97 dBTP for six full-scale tones. `Voice_DucksTheMusic`: −9.9 dB at 1 kHz.
+- `SoundPlays`, three runs: 10.5 s of sound in 10.5 s, no music too late, thread ended within 7 ms.
+
+**Decisions and deviations**
+- Chromium stops calculating a node whose last source has ended, at moments that differ from run to run. The exporter therefore feeds zeros into the nodes; the port follows the WebAudio specification.
+- Tolerances: music in the scene 2.5e-3 (two runs of the browser already differ by up to 1.9e-3), everything else 2e-4. `Loop_NoClickAtSeam` allows 1.6 times the surroundings or 2.5e-4 (−72 dBFS); `geyser_loop` and `wind_titan_loop` need the second limit.
+- NVorbis: `SeekTo` fails on the first and the last page; `VorbisPcm` avoids both ends, tested with all music files.
+- Music is streamed 5.5 s ahead, so the numbers for memory differ from the browser.
+- Lead of the output: 60 ms, plus 20 ms after every shortage, at most 160 ms. The fixed 60 ms of the plan broke up when the output takes 4096 samples at once.
+- Without a sound card time follows the game. If the output stops for 250 ms the clock changes over, and back when it returns.
+- The engine has a random generator of its own, so that loading times cannot disturb `g.Rng`.
+
+**To look at with a graphics card and loudspeakers**
+- `--check KeysPlayTheMenus`, `--check SessionsComeAndGo`, `tools/quit.sh` (a session needs the graphics device).
+- `--check SoundPlays`: listen for clicks, and for the jump back of `cruise` after about 5 s. Pull out headphones or switch the device while it plays.
+- In the game: speech, pause in the middle of a line, volume.
+- `dotnet test godot/tests --filter FullyQualifiedName~Under2ms` on the slowest computer.
+
