@@ -237,17 +237,17 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 **Port:** `render/{shared,pipeline,atmosphere,env,sky,quality,csm}.ts`, `Game.lighting` → `game/Render/{Globals,EcholotPost,Atmosphere,EnvSky,StarSky,SunLight,Quality}.cs`, `shaders/post/*.glsl`.
 **Produces:** `EcholotPost : CompositorEffect` with `AddStage(int order, IPostStage s)`; `PipelineState` in both directions, including last frame's measured exposure.
 
-- [ ] Stages: atmosphere → compose → added stages → bloom → meter → final (AgX) → FXAA. The final stage writes inverse-sRGB values, because Godot encodes sRGB afterwards.
-- [ ] Sun: `DirectionalLight3D`, four splits. The environment is a sky shader with radiance size 64, refreshed only on change, as in `env.ts`.
-- [ ] Tests: `Atmosphere_CpuMatchesWeb`; `WhitePlane_Is3183`; `Agx_MatchesWeb` (32 grey and colour steps, ≤ 1/255).
-- [ ] Views `orbit_earth_day`, `orbit_earth_limb`: luminance within 10 %.
+- [x] Stages: atmosphere → compose → added stages → bloom → meter → final (AgX) → FXAA. The final stage writes inverse-sRGB values, because Godot encodes sRGB afterwards.
+- [x] Sun: `DirectionalLight3D`, four splits. The environment is a sky shader with radiance size 64, refreshed only on change, as in `env.ts`.
+- [x] Tests: `Atmosphere_CpuMatchesWeb`; `WhitePlane_Is3183`; `Agx_MatchesWeb` (32 grey and colour steps, ≤ 1/255).
+- [x] Views `orbit_earth_day`, `orbit_earth_limb`: luminance within 10 %.
 
 #### B4: Terrain and rocks on the Moon
 **Port:** `render/{terrain,rocks,chunk}.ts` → `game/Render/{Terrain,Rocks}.cs`, `shaders/{terrain,rocks}.gdshader`, `shaders/surf.gdshaderinc`.
 **Produces:** `Terrain : ITerrain`, `SunLit(p)`, `FarShadow` uniforms, `Rocks.Nearest/Exclude/Push`.
 
-- [ ] Tests: `Terrain_CollisionEqualsMesh` (200 points, ≤ 2 cm at the finest level); `Quadtree_NeighboursBalanced`; `Terrain_NoHolesDuringDescent` (100 km to 2 m in 40 s, no missing tile under the camera).
-- [ ] Views: Daedalus from 50 km, 1.2 km straight down, and 2 m at low sun.
+- [x] Tests: `Terrain_CollisionEqualsMesh` (200 points, ≤ 2 cm at the finest level); `Quadtree_NeighboursBalanced`; `Terrain_NoHolesDuringDescent` (100 km to 2 m in 40 s, no missing tile under the camera).
+- [x] Views: Daedalus from 50 km, 1.2 km straight down, and 2 m at low sun.
 
 #### B5: Flight and ship
 **Port:** `core/input.ts`, `render/assets.ts` (loading and releasing models and maps), `game/{shipState,flight,shipSystems,cruise,guide}.ts`, basic parts of `entities/{shipView,ship/exterior,ship/cockpit,ship/chase}.ts`.
@@ -411,6 +411,11 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **A4:** The Mobile renderer is no way out for the UHD 620: its depth has only 24 bits, which is zero at planetary distances.
 - **B3:** The light at the camera (sun, sky, ground, planetshine) agrees with the browser version within 1e-9 in all 35 comparable views.
 - **B3:** Checks that need the engine run with `--check <Name>`. Any engine error during a check counts as a failure.
+- **B3:** After changes to shaders import with `godot/tools/import.sh`. `godot --import` does not notice changed `.glslinc` files and keeps the old shader without an error.
+- **B3:** The whole picture chain takes 0.34 to 0.63 ms at "mittel" and 0.17 to 0.19 ms at "niedrig" on pc. The resolution is changed with Godot's `Scaling3DScale`.
+- **B4:** Shadow casters are up to three times coarser than in the browser version, because Godot redraws every split in every frame. At most 0.11 % of the pixels change visibly.
+- **B4:** Uploads and running jobs follow the frame time instead of a fixed number per frame, so the ground keeps up at 10 fps too.
+- **B4:** The brightening near the Earth from `clouds.ts` (+35 %) came early, because the story starts there.
 - **B7:** A game is a `GameSession`. "To the main menu" and a change of language drop it and build a new one, like the page reload of the browser version.
 - **B7:** Setting up the antenna (`posts`) and the machine on the Moon belong to phase C, so the slice goes straight from the landing to the station.
 - **Gate 1:** `--perf` measures the four scenes from the same start states as `tools/webperf.mjs`. Most frames are drawn without being shown, because Wayland does not always allow switching V-sync off.
