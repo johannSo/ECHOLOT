@@ -29,12 +29,12 @@ public class ScoreTests(ITestOutputHelper output)
             base.SetMusic(id, o);
             if (id == _music) return;
             _music = id;
-            Note("music", id, [.. Given(("fade", o.Fade), ("from", o.From)), .. (o.Stems ?? new Dictionary<string, double>()).Select(s => ("stems." + s.Key, (object)s.Value))]);
+            Note("music", id, WebCalls.Of(o));
         }
 
         public override GameTask PlayOneShotMusic(string id, OneShotOptions o = default)
         {
-            Note("oneShot", id, Given(("gain", o.Gain), ("from", o.From)));
+            Note("oneShot", id, WebCalls.Of(o));
             return base.PlayOneShotMusic(id, o);
         }
 
@@ -46,11 +46,7 @@ public class ScoreTests(ITestOutputHelper output)
 
         protected override void OnOneShotEnd(string id) => Note("oneShotEnd", id);
 
-        protected override void OnPlay(string id, in PlayOptions o) => Note("play", id,
-        [
-            .. Given(("gain", o.Gain), ("rate", o.Rate), ("pan", o.Pan), ("delay", o.Delay), ("at", o.At), ("lowpass", o.Lowpass), ("from", o.From)),
-            .. o.Bus is { } bus ? [("bus", (object)Web(bus))] : Array.Empty<(string, object)>(),
-        ]);
+        protected override void OnPlay(string id, in PlayOptions o) => Note("play", id, WebCalls.Of(o));
 
         protected override void OnLoop(string id, string key, in LoopSettings p)
         {
@@ -63,14 +59,9 @@ public class ScoreTests(ITestOutputHelper output)
         public override void SetMedium(Medium m, double fade = 0.6, OutsideAir? air = null)
         {
             base.SetMedium(m, fade, air);
-            Note("medium", Web(m));
+            Note("medium", WebCalls.Name(m));
         }
-
-        private static (string, object)[] Given(params (string Name, double? Value)[] all) => [.. all.Where(x => x.Value is not null).Select(x => (x.Name, (object)x.Value!.Value))];
     }
-
-    /// <summary>Name in the browser version: SuitAir = suit_air.</summary>
-    internal static string Web(Enum value) => string.Concat(value.ToString().Select((c, i) => char.IsUpper(c) ? (i > 0 ? "_" : "") + char.ToLowerInvariant(c) : c.ToString()));
 
     /// <summary>
     /// The whole story, 44 minutes of game time: every piece of music, every one-shot, medium and sound with all its settings, and
@@ -124,28 +115,8 @@ public class ScoreTests(ITestOutputHelper output)
         if (want[0].GetInt32() != got.Tick) return "tick";
         if (want[1].GetString() != got.What) return "what";
         if (want.GetArrayLength() > 2 && want[2].GetString() != got.Id) return "id";
-        var options = new Dictionary<string, JsonElement>();
-        if (want.GetArrayLength() > 3 && want[3].ValueKind is JsonValueKind.True or JsonValueKind.False) options["on"] = want[3];
-        else if (want.GetArrayLength() > 3 && want[3].ValueKind == JsonValueKind.Object)
-        {
-            foreach (var p in want[3].EnumerateObject())
-            {
-                if (p.Value.ValueKind != JsonValueKind.Object) options[p.Name] = p.Value;
-                else foreach (var q in p.Value.EnumerateObject()) options[$"{p.Name}.{q.Name}"] = q.Value;
-            }
-        }
-        if (options.Count != got.Options.Length) return "number of settings";
-        foreach (var (name, value) in got.Options)
-        {
-            if (!options.TryGetValue(name, out var o)) return name;
-            var same = value switch
-            {
-                double d => o.ValueKind == JsonValueKind.Number && Math.Abs(o.GetDouble() - d) <= 1e-6 * Math.Max(1, Math.Abs(d)),
-                bool b => o.ValueKind == (b ? JsonValueKind.True : JsonValueKind.False),
-                _ => o.GetString() == (string)value,
-            };
-            if (!same) return name;
-        }
-        return null;
+        if (want.GetArrayLength() <= 3) return got.Options.Length == 0 ? null : "number of settings";
+        if (want[3].ValueKind is JsonValueKind.True or JsonValueKind.False) return got.Options is [(_, bool on)] && on == want[3].GetBoolean() ? null : "on";
+        return WebCalls.Difference(want[3], got.Options);
     }
 }

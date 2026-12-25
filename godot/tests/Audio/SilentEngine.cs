@@ -34,13 +34,13 @@ internal class SilentEngine(GameCore g) : IAudioEngine
 
     public bool IsRunning { get; set; } = true;
     public bool Running => IsRunning;
-    public double Now => g.Time;
-    public double Epoch => 0;
+    public virtual double Now => g.Time;
+    public virtual double Epoch => 0;
     public double Latency => 0;
-    public double Beat => g.Time % Bar;
+    public double Beat => GridPhase(Now, Bar);
     public PulseState Pulse() => default;
-    public double NextBar(double min = 0.06, double every = 1) => Math.Ceiling((g.Time + min) / Bar) * Bar;
-    public double GridPhase(double at, double length) => at % length;
+    public double NextBar(double min = 0.06, double every = 1) => Epoch + Math.Ceiling((Now + min - Epoch) / Bar) * Bar;
+    public double GridPhase(double at, double length) => ((at - Epoch) % length + length) % length;
 
     public GameTask<bool> Unlock() => GameTask.FromResult(IsRunning);
     public virtual void Suspend() { }
@@ -67,7 +67,7 @@ internal class SilentEngine(GameCore g) : IAudioEngine
     public virtual GameTask PlayOneShotMusic(string id, OneShotOptions o = default)
     {
         var done = new GameTask();
-        _shots.Add((id, g.Time + TrackBars(id) * Bar, done));
+        _shots.Add((id, Now + TrackBars(id) * Bar, done));
         return done;
     }
 
@@ -84,7 +84,7 @@ internal class SilentEngine(GameCore g) : IAudioEngine
         for (var i = _shots.Count - 1; i >= 0; i--)
         {
             var (id, end, done) = _shots[i];
-            if (g.Time <= end) continue;
+            if (Now <= end) continue;
             _shots.RemoveAt(i);
             OnOneShotEnd(id);
             done.Resolve();
@@ -114,7 +114,7 @@ internal class SilentEngine(GameCore g) : IAudioEngine
     public GameTask PreloadVoice(IReadOnlyList<string> ids) => GameTask.Completed;
     public GameTask<double> Voice(string id, double gain = 1) => GameTask.FromResult(0.0);
     public void StopVoice() { }
-    public bool IsVoicePlaying => false;
+    public virtual bool IsVoicePlaying => false;
     public double GetVoiceLevel() => 0;
     public Action<string>? OnVoiceEnd { get; set; }
     public Func<string, bool> KeepHeld { get; set; } = _ => true;

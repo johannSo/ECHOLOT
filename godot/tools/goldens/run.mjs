@@ -9,9 +9,10 @@ import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { HOME, as, bundle, free, load, macro, makeEnv, rng } from '../../../tests/baseline/env.mjs';
 
-const NAMES = ['ephemeris', 'height', 'tiles', 'atmosphere', 'bodies', 'flight', 'eva', 'evaship', 'story', 'wire', 'score', 'ui', 'screens', 'looks', 'plumes', 'weather', 'dive', 'displays', 'machinefx', 'shipfx', 'clouds', 'rocksites', 'lake', 'icesites'];
+const NAMES = ['ephemeris', 'height', 'tiles', 'atmosphere', 'bodies', 'flight', 'eva', 'evaship', 'story', 'wire', 'score', 'sound', 'ui', 'screens', 'looks', 'plumes', 'weather', 'dive', 'displays', 'machinefx', 'shipfx', 'clouds', 'rocksites', 'lake', 'icesites'];
 // Slow exporters are split into parts that run independently, each writing its own file.
 const PARTS = {
+  sound: ['story', 'action'],
   wire: ['records', 'start', 'machine', 'dive', 'ice', 'storm', 'vote'],
   story: ['m0-m1', ...['normal', 'auto', 'ruhig', 'eilig'].flatMap((style) => ['answer', 'listen'].flatMap((ending) => ['de', 'en'].map((lang) => `${style}-${ending}-${lang}`)))],
 };

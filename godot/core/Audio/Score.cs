@@ -40,6 +40,12 @@ public sealed class Score(GameCore game, IAudioEngine engine, GameEar ear, Rng r
     public string? Piece => _piece;
     /// <summary>One of the breaks of free exploration.</summary>
     public bool Resting => e.Now < _restTo;
+    /// <summary>Audio times: until when the piece plays, until when it rests (0 = it does not), when the motif is heard from afar.</summary>
+    internal (double PlayTo, double RestTo, double EchoAt) Breaks
+    {
+        get => (_playTo, _restTo, _echoAt);
+        set => (_playTo, _restTo, _echoAt) = value;
+    }
     public double Danger => _danger;
     public double Awe => _awe;
     public double Life => _life;
