@@ -25,13 +25,15 @@ public sealed class CreatureContext
     /// <param name="g">The game.</param>
     /// <param name="position">Where the object is, relative to the camera.</param>
     /// <param name="turn">Its orientation.</param>
-    public void Fill(GameCore g, in DVec3 position, in DQuat turn)
+    /// <param name="voices">How many voices the heartbeat has here.</param>
+    /// <param name="player">Where the player is, relative to the camera.</param>
+    public void Fill(GameCore g, in DVec3 position, in DQuat turn, int voices = 1, in DVec3 player = default)
     {
         Time = g.Time;
-        Pulse = Rhythm.Pulse(Time);
+        Pulse = Rhythm.Pulse(Time, voices);
         BeatPhase = Rhythm.BeatPhase(Time);
         var back = turn.Inverse();
-        PlayerPos = (-position).Rotate(back);
+        PlayerPos = (player - position).Rotate(back);
         var lamp = g.Lamps[0];
         LampOn = lamp.Intensity > 0;
         LampPos = (lamp.Position - position).Rotate(back);
