@@ -17,6 +17,8 @@ public sealed record Bump(string Reason, double V);
 public sealed record SpeedEvent(double V);
 public sealed record TravelTarget(string Body, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Place = null);
 public sealed record CruiseStart(string Body, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Place, double Days, double Distance);
+/// <summary>Oxygen of the suit has fallen below 25 % (1), 12 % (2) or 5 % (3).</summary>
+public sealed record OxygenEvent(int Level, double O2);
 public sealed record Scanned(string Id, bool Life);
 public sealed record SaveEvent(string Step, string? Stage);
 

@@ -40,7 +40,7 @@ const ROUGH: Step[] = [
   { t: 50 },
 ];
 
-interface Setup { body: string; lat: number; lon: number; flat: boolean }
+export interface Setup { body: string; lat: number; lon: number; flat: boolean }
 
 export default async function (c: Context, me: Instance) {
   const flat = ['mercury', 'mars', 'moon', 'titan', 'europa', 'triton', 'enceladus', 'miranda'].map((body) => ({ body, lat: 12, lon: 40, flat: true }));
@@ -65,7 +65,7 @@ function heightField(s: Setup) {
   return new HeightField(init);
 }
 
-function world(s: Setup) {
+export function world(s: Setup) {
   const w = new World(), b = BODY[s.body], field = heightField(s);
   w.setRef(s.body);
   const heightAt = (p: Vector3) => {
@@ -140,7 +140,7 @@ function box(s: Setup, height: number) {
 }
 
 // ---------- Figure ----------
-async function figureData() {
+export async function figureData() {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const document = await io.read('public/assets/astronaut/astronaut.glb'), clips = JSON.parse(readFileSync('public/assets/astronaut/clips.json', 'utf8'));

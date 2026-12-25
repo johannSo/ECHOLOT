@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { HOME, as, bundle, free, load, macro, makeEnv, rng } from '../../../tests/baseline/env.mjs';
 
-const NAMES = ['ephemeris', 'height', 'tiles', 'atmosphere', 'flight', 'eva', 'story', 'wire', 'score'];
+const NAMES = ['ephemeris', 'height', 'tiles', 'atmosphere', 'flight', 'eva', 'evaship', 'story', 'wire', 'score'];
 // Slow exporters are split into parts that run independently, each writing its own file.
 const PARTS = {
   wire: ['records', 'start', 'machine', 'dive', 'ice', 'storm', 'vote'],
