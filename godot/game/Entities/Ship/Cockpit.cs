@@ -144,7 +144,7 @@ public sealed class Cockpit
         _rig.LegendLevel = 0.55 * MathX.Saturate(Power * 2);
         var stick = s.Landed ? DVec3.Zero : new DVec3(-s.Rate.X * 0.9, -s.Rate.Y * 0.9, -s.Rate.Z * 1.2);
         var throttle = Math.Max(Math.Max(s.Throttle, g.Mode == "cruise" ? s.ThrMain : 0), _systems.Thrust[1]);
-        _rig.Update(g, dt, MatchEye(), Power, heat, Felt, stick, throttle);
+        _rig.Update(g, dt, eye - g.World.Camera, MatchEye(), Power, heat, Felt, stick, throttle);
     }
 
     /// <summary>

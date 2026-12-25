@@ -7,7 +7,8 @@ render_mode fog_disabled, ambient_light_disabled;
 #include "cockpit.gdshaderinc"
 
 uniform sampler2D uOcclusionMap : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform mat4 cpToShip;       // scene axes to cabin axes
+uniform vec4 cpTurn = vec4(0., 0., 0., 1.);   // rotation from scene axes to cabin axes
+uniform vec3 cpPlace;        // origin of the cabin, relative to the camera
 uniform vec3 cpSun;          // direction to the sun in cabin axes
 uniform vec3 cpFlood;
 uniform vec3 cpScreen;
@@ -54,6 +55,8 @@ const vec4 cpEdge[24] = {
 	vec4(0.00000, 0.10265, 0.99472, -0.47478)
 };
 
+vec3 cpToCabin(vec3 v) { return v + 2. * cross(cpTurn.xyz, cross(cpTurn.xyz, v) + cpTurn.w * v); }
+
 // Share of the sunlight that comes through the panes to p
 float cpWindow(vec3 p) {
 	float w = 0.;
@@ -73,7 +76,7 @@ float cpWindow(vec3 p) {
 
 void vertex() {
 	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
-	vCabin = (cpToShip * vec4(vRel, 1.)).xyz;
+	vCabin = cpToCabin(vRel - cpPlace);
 	if (IN_SHADOW_PASS && !cabinCasts(PROJECTION_MATRIX)) VERTEX = vec3(0.);
 }
 
@@ -95,7 +98,7 @@ void fragment() {
 	baked *= baked;
 	vec3 diffuse = baked.r * (cpSky * 1.15 + cpBounce) / ECHO_PI + baked.g * cpFlood + baked.b * cpScreen;
 	// Mirrored: strips of flood light above, the desk with its screens, the window in front
-	vec3 r = mat3(cpToShip) * reflect(-V, N);
+	vec3 r = cpToCabin(reflect(-V, N));
 	float side = (abs(r.x) - .5) / (.10 + .45 * roughness), low = (r.y + .15) / (.07 + .4 * roughness);
 	float strips = exp(-side * side) * smoothstep(.1, .55, r.y) + .7 * exp(-low * low) * (1. - smoothstep(-.5, .1, r.z));
 	float window = smoothstep(-.45, -.05, r.y) * (1. - smoothstep(-.05, .6, r.z));

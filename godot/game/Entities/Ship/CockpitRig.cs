@@ -15,7 +15,7 @@ public sealed class CockpitRig
     /// <summary>Order of <see cref="Lamp"/>.</summary>
     private static readonly string[] LampNames = ["btn_gear", "btn_lights", "btn_cruise", "btn_caution", "btn_master"];
     private static readonly HashSet<string> WallMaterials = ["panel", "blanket", "canvas", "paint", "quilt"];
-    private static readonly StringName ToShip = "cpToShip", Sun = "cpSun", Flood = "cpFlood", Screen = "cpScreen", Legend = "cpLegend", Bounce = "cpBounce", SkyLight = "cpSky",
+    private static readonly StringName Turn = "cpTurn", Place = "cpPlace", Sun = "cpSun", Flood = "cpFlood", Screen = "cpScreen", Legend = "cpLegend", Bounce = "cpBounce", SkyLight = "cpSky",
         SunMirror = "cpSunMirror", Heat = "cgHeat", Picture = "uPicture";
     private static readonly DVec3 FloodColor = new(1, 0.87, 0.72), LegendColor = new(1, 0.66, 0.36), ScreenColor = new(0.55, 0.72, 0.85), HeatColor = new(1, 0.42, 0.16);
 
@@ -48,14 +48,14 @@ public sealed class CockpitRig
     }
 
     private readonly ShaderMaterial[] _walls;
-    private readonly Shared _sun, _flood, _screen, _legend, _bounce, _sky, _heat;
+    private Quaternion _turn;
+    private readonly Shared _place, _sun, _flood, _screen, _legend, _bounce, _sky, _heat;
     private readonly Glow _floodLamps;
     private readonly Glow[] _buttons = new Glow[Lamps], _screens = new Glow[6];
     private readonly Node3D _stick, _throttle, _plumb;
     private DVec3 _stickAt, _bob = new(0, -1, 0), _bobV;
     private double _throttleAt, _day = -1;
 
-    public Node3D Root { get; }
     /// <summary>Lit buttons 0…1: gear, lights, cruise, caution, master.</summary>
     public readonly double[] Lamp = new double[Lamps];
     /// <summary>Brightness of the flood lights, the lettering and the buttons.</summary>
@@ -68,10 +68,10 @@ public sealed class CockpitRig
 
     public CockpitRig(Node3D root, CockpitScreens screens)
     {
-        Root = root;
         _walls = [.. WallMaterials.Select(name => ModelMaterials.Find(root, name)[0])];
         foreach (var wall in _walls) wall.SetShaderParameter(SunMirror, wall.ResourceName == "canvas" ? 0.3f : 1f);
         var glass = ModelMaterials.Find(root, "glass")[0];
+        _place = new Shared(Place, _walls);
         _sun = new Shared(Sun, _walls);
         _flood = new Shared(Flood, _walls);
         _screen = new Shared(Screen, _walls);
@@ -107,18 +107,25 @@ public sealed class CockpitRig
     /// <summary>Moving parts and light; call in Late when the ship has its place.</summary>
     /// <param name="g">Game with the light of this frame.</param>
     /// <param name="dt">Seconds.</param>
+    /// <param name="place">Origin of the cabin relative to the camera.</param>
     /// <param name="eye">Exposure the eye is used to, see <see cref="EyeMatch"/>.</param>
     /// <param name="power">Power on board, 0…1.</param>
     /// <param name="heat">Glow of the air outside, 0…1.</param>
     /// <param name="felt">Acceleration in ship axes, m/s².</param>
     /// <param name="stick">Deflection −1…1: pitch, yaw, roll.</param>
     /// <param name="throttle">0…1.</param>
-    public void Update(GameCore g, double dt, in EyeMatch eye, double power, double heat, in DVec3 felt, in DVec3 stick, double throttle)
+    public void Update(GameCore g, double dt, in DVec3 place, in EyeMatch eye, double power, double heat, in DVec3 felt, in DVec3 stick, double throttle)
     {
         var light = g.Light;
         var toShip = g.Ship.Quat.Inverse();
-        var inverse = new Projection(Root.GlobalTransform.AffineInverse());
-        foreach (var wall in _walls) wall.SetShaderParameter(ToShip, inverse);
+        // A quaternion and not a matrix: handing over a matrix allocates in C#.
+        _place.Set(place);
+        var turn = toShip.ToGodot();
+        if (turn != _turn)
+        {
+            _turn = turn;
+            foreach (var wall in _walls) wall.SetShaderParameter(Turn, new Vector4(turn.X, turn.Y, turn.Z, turn.W));
+        }
         var sun = light.SunDir.Rotate(toShip);
         _sun.Set(sun);
 
