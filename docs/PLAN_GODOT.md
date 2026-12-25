@@ -391,6 +391,9 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **A3, A4, Gate 1:** Frame times measured on "pc" only show regressions. S6 and the 1.15× / 1.5× limits need the laptop, so they are measured there at Gate 1, for both versions.
 - **B1:** Bodies, places and looks are exported from the TypeScript as JSON (`tools/worlddata.mjs`) and embedded in Core, so no number is retyped. The class is `WorldModel`, because the namespace is already `World`.
 - **B1:** JavaScript's `toFixed` rounds exact ties up, .NET to the even digit. `Loc.Dec` follows JavaScript.
+- **B2:** The browser version keeps crater-wall roughness between calls of the height function, so a height there can depend on the call before. The port starts every call clean. That makes it thread-safe and keeps collision and picture equal. Heights still agree within 1e-9 m.
+- **B2:** Far shadows have a thread of their own with low priority.
+- **B5–B7:** The shared frame loop, input and interfaces are in `core/Game/`. `GameTask` is an awaitable type of its own instead of .NET's `Task`, because every `await` must take exactly one turn, as in JavaScript.
 - Agents don't commit. Each task is committed after its review.
 
 ## 11. Open points for you
