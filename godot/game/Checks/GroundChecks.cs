@@ -176,7 +176,8 @@ public sealed class GroundAllocations : GroundCheck
 
 /// <summary>
 /// What ground and rocks cost in the three Moon views at the two lower quality levels: triangles and draw calls of the
-/// picture and of every shadow split, processor and GPU time with and without them. Only prints.
+/// picture and of every shadow split, processor and GPU time with and without them. Only prints. Start Godot with
+/// --gpu-profile, otherwise the engine does not mark its own passes.
 /// </summary>
 public sealed class GroundCost : GroundCheck
 {
@@ -199,11 +200,11 @@ public sealed class GroundCost : GroundCheck
                 Rocks.Field?.Refresh();
                 if (!await UntilReady(v.Name)) return;
                 Print(quality, v.Name);
-                var (gpu, cpu) = await Measure();
+                var with = await Measure();
                 Surface.Hidden = Rocks.Hidden = true;
-                var (empty, _) = await Measure();
+                var without = await Measure();
                 Surface.Hidden = Rocks.Hidden = false;
-                GD.Print($"info   GPU {gpu:F2} ms, without ground {empty:F2} ms; ground and rocks on the processor {cpu:F2} ms");
+                GD.Print($"info   GPU {with.All:F2} ms (shadows {with.Shadows:F2}, scene {with.Scene:F2}), without ground {without.All:F2} ({without.Shadows:F2}, {without.Scene:F2}); ground and rocks on the processor {with.Cpu:F2} ms");
             }
         }
     }
@@ -244,20 +245,66 @@ public sealed class GroundCost : GroundCheck
         }
     }
 
-    /// <summary>Medians over 120 frames after 60 to wake the graphics card up.</summary>
-    private async Task<(double Gpu, double Cpu)> Measure()
+    private readonly record struct Cost(double All, double Shadows, double Scene, double Cpu);
+
+    /// <summary>
+    /// Medians over 80 frames after 40. In between the card gets work that does not count, otherwise it lowers its clock.
+    /// </summary>
+    private async Task<Cost> Measure()
     {
         PostProfile.Clear();
         PostProfile.On = true;
         var cpu = new List<double>();
-        for (var i = 0; i < 180; i++)
+        for (var i = 0; i < 120; i++)
         {
-            if (i == 60) PostProfile.Clear();
+            if (i == 40) PostProfile.Clear();
+            _burn.Run();
             await Frame();
-            if (i >= 60) cpu.Add(Surface.Milliseconds + Rocks.Milliseconds);
+            if (i >= 40) cpu.Add(Surface.Milliseconds + Rocks.Milliseconds);
         }
         PostProfile.On = false;
         cpu.Sort();
-        return (PostProfile.Total(), cpu[cpu.Count / 2]);
+        static bool Counts(string name) => name != Burn.Mark;
+        static bool Shadow(string name) => Counts(name) && name.Contains("Shadow", StringComparison.OrdinalIgnoreCase);
+        static bool Scene(string name) => name.Contains("Opaque") || name.Contains("Pre-Pass") || name.Contains("Prepass");
+        if (_first) GD.Print("info marks:\n" + PostProfile.Table());
+        _first = false;
+        return new Cost(PostProfile.Total(Counts), PostProfile.Total(Shadow), PostProfile.Total(Scene), cpu[cpu.Count / 2]);
+    }
+
+    private readonly Burn _burn = new();
+    private bool _first = true;
+
+    /// <summary>Useless arithmetic between two time marks.</summary>
+    private sealed class Burn
+    {
+        public const string Mark = "burn";
+        private const string Code = """
+            #version 450
+            layout(local_size_x = 64) in;
+            layout(set = 0, binding = 0, std430) buffer B { float x[]; };
+            void main() { float a = float(gl_GlobalInvocationID.x); for (int i = 0; i < 3000; i++) a = fract(sin(a) * 43758.5453 + float(i)); if (a > 2.) x[0] = a; }
+            """;
+        private readonly Rid _pipeline, _set;
+
+        public Burn()
+        {
+            var shader = Gpu.Rd.ShaderCreateFromSpirV(Gpu.Rd.ShaderCompileSpirVFromSource(new RDShaderSource { SourceCompute = Code }));
+            _pipeline = Gpu.Rd.ComputePipelineCreate(shader);
+            var uniform = new RDUniform { UniformType = RenderingDevice.UniformType.StorageBuffer, Binding = 0 };
+            uniform.AddId(Gpu.Rd.StorageBufferCreate(16));
+            _set = Gpu.Rd.UniformSetCreate([uniform], shader, 0);
+        }
+
+        public void Run()
+        {
+            Gpu.Rd.CaptureTimestamp(Mark);
+            var list = Gpu.Rd.ComputeListBegin();
+            Gpu.Rd.ComputeListBindComputePipeline(list, _pipeline);
+            Gpu.Rd.ComputeListBindUniformSet(list, _set, 0);
+            Gpu.Rd.ComputeListDispatch(list, 60000, 1, 1);
+            Gpu.Rd.ComputeListEnd();
+            Gpu.Rd.CaptureTimestamp("e: after burn");
+        }
     }
 }
