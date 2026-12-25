@@ -37,9 +37,16 @@ public sealed class Collider(TriBvh mesh, in DVec3 origin, in DQuat quat, Surfac
 public sealed class MeshParts
 {
     private readonly List<float> _vertices = [];
-    private readonly List<int> _indices = [];
+    private readonly List<int> _indices = [], _groups = [];
 
+    /// <summary>Merged into one mesh without groups.</summary>
     public TriBvh Build() => new([.. _vertices], [.. _indices]);
+
+    /// <summary>
+    /// For a box or cylinder that stands alone in the browser version too: three.js gives every side a group, and
+    /// three-mesh-bvh builds a tree per group. Who touches two sides at once is pushed in that order.
+    /// </summary>
+    public TriBvh BuildAlone() => new([.. _vertices], [.. _indices], [.. _groups]);
 
     /// <summary>Box around a centre (BoxGeometry).</summary>
     public MeshParts Box(in DVec3 center, double width, double height, double depth)
@@ -57,6 +64,7 @@ public sealed class MeshParts
     private void Side(in DVec3 center, in DVec3 u, in DVec3 v, in DVec3 outwards)
     {
         var first = _vertices.Count / 3;
+        _groups.Add(_indices.Count / 3);
         Add(outwards - u - v, DQuat.Identity, center);
         Add(outwards + u - v, DQuat.Identity, center);
         Add(outwards - u + v, DQuat.Identity, center);
@@ -70,6 +78,7 @@ public sealed class MeshParts
         var first = _vertices.Count / 3;
         Ring(top, height / 2, center, turn, segments);
         Ring(bottom, -height / 2, center, turn, segments);
+        _groups.Add(_indices.Count / 3);
         for (var i = 0; i < segments; i++)
         {
             int a = first + i, b = a + segments + 1;
@@ -96,6 +105,7 @@ public sealed class MeshParts
     private void Cap(double radius, double y, in DVec3 center, in DQuat turn, int segments, bool top)
     {
         var middle = _vertices.Count / 3;
+        _groups.Add(_indices.Count / 3);
         for (var i = 0; i < segments; i++) Add(new DVec3(0, y, 0), turn, center);
         Ring(radius, y, center, turn, segments);
         for (var i = 0; i < segments; i++)

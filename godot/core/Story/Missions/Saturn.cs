@@ -294,15 +294,6 @@ public static class Saturn
 
         private DVec3 Down(in DVec3 p) => p.WithLength(g.World.Ref.R + g.Ground!.HeightAt(p));
 
-        // Until the system "storm" is there (C1), which has the same method.
-        private static DVec3 WindFrom(GameCore g, in DVec3 mast)
-        {
-            var up = mast.Normalized();
-            var o = g.Ship.Pos - mast;
-            o = o.AddScaled(up, -o.Dot(up));
-            return (o.LengthSq is < 1 or > 1e6 ? -MathX.EastNorth(up).North : o).Normalized();
-        }
-
         /// <summary>Where the mast stands best.</summary>
         public DVec3? Best()
         {
@@ -310,7 +301,7 @@ public static class Saturn
             if (_from.DistanceToSq(p) > 1)
             {
                 _from = p;
-                _middle = Down(p.AddScaled(WindFrom(g, p), 24));
+                _middle = Down(p.AddScaled(Echolot.Core.Game.Storm.WindFrom(g, p), 24));
             }
             return posts.Spot(_middle, 7, 0.5, 9) ?? posts.Spot(p, 7);
         }

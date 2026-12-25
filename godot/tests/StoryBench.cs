@@ -59,6 +59,7 @@ internal sealed class StoryBench
         Add(new Posts(G));
         Add(new IceFight(G));
         Add(new Jolts(G));
+        Add(new Storm(G));
         G.Add(new Logbook(G));
         G.Add(Ui);
         Story = G.Add(new StorySystem(G));

@@ -18,7 +18,7 @@ public sealed class PostView
     {
         var size = PostRules.Size(kind);
         (Id, Record, Kind, Pos, Quat, Build) = (id, record, kind, pos, quat, build);
-        var hull = new MeshParts().Cylinder(new DVec3(0, size.High / 2, 0), DQuat.Identity, size.Radius * 0.8, size.Radius, size.High, 10).Build();
+        var hull = new MeshParts().Cylinder(new DVec3(0, size.High / 2, 0), DQuat.Identity, size.Radius * 0.8, size.Radius, size.High, 10).BuildAlone();
         Solid = new Collider(hull, pos, quat);
     }
 

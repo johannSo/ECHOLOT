@@ -44,6 +44,8 @@ public sealed record IceEvent(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? N = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Sample = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Calm = null);
+/// <summary>Gust front on Titan: start, anchor (N), front, creak, fall (N = the anchor that was missing), impact, over, raise.</summary>
+public sealed record StormEvent(string Kind, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? N = null);
 /// <summary>One beat of the rhythm in the Listener.</summary>
 public sealed record PulseEvent(int Voices, double Level, bool Omni);
 

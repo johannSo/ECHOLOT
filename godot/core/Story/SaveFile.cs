@@ -8,8 +8,13 @@ namespace Echolot.Core.Story;
 /// <summary>Reads values from JSON that may be missing or of the wrong kind.</summary>
 internal static class JsonRead
 {
-    public static double? Number(this JsonNode? node) =>
-        node is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue(out double d) && double.IsFinite(d) ? d : null;
+    public static double? Number(this JsonNode? node)
+    {
+        if (node is not JsonValue v || v.GetValueKind() != JsonValueKind.Number) return null;
+        // A value that was set as an int in this session cannot be read as a double; once saved and loaded it can.
+        if (v.TryGetValue(out int i)) return i;
+        return v.TryGetValue(out double d) && double.IsFinite(d) ? d : null;
+    }
 
     public static string? Text(this JsonNode? node) => node is JsonValue v && v.TryGetValue(out string? s) ? s : null;
 

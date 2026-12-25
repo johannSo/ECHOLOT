@@ -83,34 +83,6 @@ public class PostTests(ITestOutputHelper output)
         return d.AddScaled(up, -d.Dot(up)).Length;
     }
 
-    /// <summary>The real height field of a world.</summary>
-    private sealed class RealGround(string id) : ITerrain
-    {
-        private readonly HeightField _field = new(TerrainTests.Init(id));
-        public int Asked;
-        public int Pending => 0;
-        public int Drawn => 99;
-        public bool NearReady => true;
-        public double? SeaLevel => _field.SeaLevel;
-
-        public double HeightAt(in DVec3 dir)
-        {
-            Asked++;
-            return _field.Height(dir / dir.Length, 0.3);
-        }
-
-        public double Altitude(in DVec3 pos) => pos.Length - _field.R - HeightAt(pos);
-
-        public DVec3 NormalAt(in DVec3 pos, double eps)
-        {
-            var up = pos.Normalized();
-            var (east, north) = MathX.EastNorth(up);
-            return up.AddScaled(east, -(H(eps, 0) - H(-eps, 0)) / (2 * eps)).AddScaled(north, -(H(0, eps) - H(0, -eps)) / (2 * eps)).Normalized();
-
-            double H(double a, double b) => HeightAt((up * _field.R).AddScaled(east, a).AddScaled(north, b));
-        }
-    }
-
     /// <summary>Slope and height on the circle of feet, calculated without the code of the game.</summary>
     private static (double Tan, double Low, double Float) Lie(ITerrain terrain, in DVec3 p, double radius, double r = 0.6)
     {

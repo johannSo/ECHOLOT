@@ -1,4 +1,3 @@
-#if POSTS_AND_STORM // Taken out as soon as the systems "posts" and "storm" are on the branch (C1).
 using System.Text.Json.Nodes;
 using Echolot.Core;
 using Echolot.Core.Game;
@@ -582,4 +581,3 @@ public sealed class StoryAction2Tests(ITestOutputHelper output)
         Assert.Equal(["free_b1", "free_b2"], say);
     }
 }
-#endif

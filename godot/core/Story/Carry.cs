@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
+using Echolot.Core.World;
 
 namespace Echolot.Core.Story;
 
@@ -10,8 +11,8 @@ namespace Echolot.Core.Story;
 /// </summary>
 /// <remarks>
 /// The Godot side draws <see cref="Held"/> in the hand (sizes in <see cref="Holds"/>; the antenna folds up within 0.8 s)
-/// and everything in <see cref="Shown"/>, with a cylinder as obstacle (radius and height from Holds) and no loose rocks
-/// within radius + 0.2 m. If WireTo is set, a cable lies on the ground from <see cref="Socket"/> to that point.
+/// and everything in <see cref="Shown"/>. What stands is an obstacle, a cylinder with radius and height from Holds, and keeps
+/// loose rocks away. If WireTo is set, a cable lies on the ground from <see cref="Socket"/> to that point.
 /// </remarks>
 public sealed class Carry
 {
@@ -29,6 +30,8 @@ public sealed class Carry
         public DVec3? WireTo { get; internal set; }
         internal JsonObject Rec { get; init; } = [];
         internal string? Wire => Rec["wire"].Text();
+        public required Collider Solid { get; init; }
+        internal RockCircle? Circle { get; init; }
     }
 
     public static readonly DVec3 Socket = new(0.13, 0.575, -0.25);
@@ -108,7 +111,7 @@ public sealed class Carry
     public void Remove(string id)
     {
         Records.Remove(id);
-        _shown.RemoveAll(s => s.Id == id);
+        Unshow(id);
     }
 
     /// <summary>True position of the foot, null on another world.</summary>
@@ -138,13 +141,16 @@ public sealed class Carry
             var (lat, lon) = MathX.DirToLatLon(p - from + to);
             rec["lat"] = lat;
             rec["lon"] = lon;
-            _shown.RemoveAll(s => s.Id == id);
+            Unshow(id);
             _acc = 9;
         }
     }
 
     /// <summary>Takes everything out of the picture (new start, other world); the save game keeps it.</summary>
-    public void Clear() => _shown.Clear();
+    public void Clear()
+    {
+        while (_shown.Count > 0) UnshowAt(_shown.Count - 1);
+    }
 
     public void Update(double dt)
     {
@@ -159,7 +165,7 @@ public sealed class Carry
         for (var i = _shown.Count - 1; i >= 0; i--)
         {
             var s = _shown[i];
-            if (records[s.Id] != s.Rec || s.Pos.DistanceTo(g.View.Pos) > Far) _shown.RemoveAt(i);
+            if (records[s.Id] != s.Rec || s.Pos.DistanceTo(g.View.Pos) > Far) UnshowAt(i);
         }
         if (records.Count == 0 || g.Ground is null || g.Mode == "cruise") return;
         foreach (var (id, node) in records)
@@ -176,10 +182,30 @@ public sealed class Carry
         var (east, north) = MathX.EastNorth(pos.Normalized());
         var h = rec["h"].Number() ?? 0;
         var normal = g.Ground!.NormalAt(pos, 0.3);
-        return new Standing
+        var quat = MathX.LookQuat((north * Math.Cos(h)).AddScaled(east, Math.Sin(h)), normal);
+        var kind = rec["n"].Text()!;
+        var (radius, height) = (Holds[kind].Radius, Holds[kind].Height);
+        var hull = new MeshParts().Cylinder(new DVec3(0, height / 2, 0), DQuat.Identity, radius, radius, height, 8).BuildAlone();
+        var s = new Standing
         {
-            Id = id, Kind = rec["n"].Text()!, Pos = pos, Rec = rec,
-            Quat = MathX.LookQuat((north * Math.Cos(h)).AddScaled(east, Math.Sin(h)), normal),
+            Id = id, Kind = kind, Pos = pos, Quat = quat, Rec = rec,
+            Solid = new Collider(hull, pos, quat), Circle = g.Get<IRocks>("rocks")?.Exclude(pos, radius + 0.2),
         };
+        g.Get<Eva>("eva")?.Colliders.Add(s.Solid);
+        return s;
+    }
+
+    private void Unshow(string id)
+    {
+        var i = _shown.FindIndex(s => s.Id == id);
+        if (i >= 0) UnshowAt(i);
+    }
+
+    private void UnshowAt(int i)
+    {
+        var s = _shown[i];
+        _shown.RemoveAt(i);
+        g.Get<Eva>("eva")?.Colliders.Remove(s.Solid);
+        if (s.Circle is not null) g.Get<IRocks>("rocks")?.Include(s.Circle);
     }
 }

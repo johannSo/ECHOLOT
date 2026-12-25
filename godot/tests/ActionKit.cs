@@ -92,3 +92,32 @@ internal sealed class ShapedGround(double r, Func<DVec3, double> height, Func<DV
     public double Altitude(in DVec3 pos) => pos.Length - r - height(pos);
     public DVec3 NormalAt(in DVec3 pos, double eps) => normal?.Invoke(pos, eps) ?? pos.Normalized();
 }
+
+/// <summary>The real height field of a world.</summary>
+internal sealed class RealGround(string id) : ITerrain
+{
+    private readonly HeightField _field = new(TerrainTests.Init(id));
+    /// <summary>Heights asked for so far.</summary>
+    public int Asked;
+    public int Pending => 0;
+    public int Drawn => 99;
+    public bool NearReady => true;
+    public double? SeaLevel => _field.SeaLevel;
+
+    public double HeightAt(in DVec3 dir)
+    {
+        Asked++;
+        return _field.Height(dir / dir.Length, 0.3);
+    }
+
+    public double Altitude(in DVec3 pos) => pos.Length - _field.R - HeightAt(pos);
+
+    public DVec3 NormalAt(in DVec3 pos, double eps)
+    {
+        var up = pos.Normalized();
+        var (east, north) = MathX.EastNorth(up);
+        return up.AddScaled(east, -(H(eps, 0) - H(-eps, 0)) / (2 * eps)).AddScaled(north, -(H(0, eps) - H(0, -eps)) / (2 * eps)).Normalized();
+
+        double H(double a, double b) => HeightAt((up * _field.R).AddScaled(east, a).AddScaled(north, b));
+    }
+}

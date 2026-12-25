@@ -15,16 +15,13 @@ public sealed class StoryFullTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly string[] Styles = ["normal", "auto", "ruhig", "eilig"], Endings = ["answer", "listen"];
 
-    // Removed as soon as machines, posts and storm are there (C1).
-    private const string Missing = "the storm is still being ported";
-
     public void Dispose() => Loc.Lang = Lang.De;
 
     /// <summary>
     /// Every event, every call to the display and every save game, in the same tick. The runs of a language go side by side;
     /// all sixteen have to take less than a minute together, so that they can run after every merge.
     /// </summary>
-    [Theory(Skip = Missing)]
+    [Theory]
     [InlineData("de")]
     [InlineData("en")]
     public void Story_Full_MatchesWeb(string lang)
@@ -57,7 +54,7 @@ public sealed class StoryFullTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Quits when each stage has just begun and goes on in a new game: the same stage, the same lines, and on to the next stage.</summary>
-    [Fact(Skip = Missing)]
+    [Fact]
     public void Save_EveryStage_Resumes()
     {
         var disk = new MemoryStorage();
