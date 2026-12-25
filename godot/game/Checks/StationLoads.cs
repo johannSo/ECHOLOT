@@ -18,6 +18,8 @@ public sealed class StationLoads : Check
 {
     private const double LongestFrame = 50, Tolerance = 0.05, Dt = 1 / 60.0;
 
+    private static readonly string[] Ours = ["sites", "Sites", "eva", "astronaut", "Astronaut", "footprints", "FootprintsView", "Things"];
+
     private GameCore g = null!;
     private RenderHost _host = null!;
     private DVec3 _up;
@@ -161,26 +163,26 @@ public sealed class StationLoads : Check
             await Root.ToSignal(Root.GetTree(), SceneTree.SignalName.ProcessFrame);
             if (i is < 240 or >= 260) used.Add(bytes);   // the change of the view may
         }
-        // Tiles and rocks that arrive on the way may allocate, an ordinary frame may not.
-        var quiet = used.Count(b => b == 0);
-        GD.Print($"     walking: {quiet} of {used.Count} frames allocate nothing, the others {used.Where(b => b > 0).DefaultIfEmpty().Average():0} bytes on average, median {used.Order().ElementAt(used.Count / 2)}");
-        Expect(quiet > used.Count * 0.9, $"only {quiet} of {used.Count} frames allocate nothing");
-        if (quiet <= used.Count * 0.9) WhoAllocates();
+        GD.Print($"     walking: {used.Average():0} bytes per frame, median {used.Order().ElementAt(used.Count / 2)}");
+        // Tiles and rocks that arrive on the way may allocate; what belongs to station and figure may not.
+        foreach (var who in WhoAllocates()) Expect(!Ours.Any(who.StartsWith), who + " allocates in every frame");
         Expect(site.Origin.DistanceTo(Eva.Pos) < 60 && Eva.Grounded, "the figure got lost");
     }
 
     /// <summary>Calls every system and part of the picture on its own and names those that allocate.</summary>
-    private void WhoAllocates()
+    private List<string> WhoAllocates()
     {
+        var found = new List<string>();
         // Until now the figure walked; the calls below repeat one moment.
-        long Try(string who, Action call)
+        void Try(string who, Action call)
         {
             call();
             var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 20; i++) call();
             var bytes = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
-            if (bytes > 0) GD.Print($"       {who}: {bytes} bytes");
-            return bytes;
+            if (bytes == 0) return;
+            GD.Print($"       {who}: {bytes} bytes");
+            found.Add(who);
         }
         foreach (var s in g.Systems)
         {
@@ -202,5 +204,6 @@ public sealed class StationLoads : Check
         });
         Try("tasks", () => g.Tasks.Run());
         Try("whole step", () => g.Step(Dt));
+        return found;
     }
 }

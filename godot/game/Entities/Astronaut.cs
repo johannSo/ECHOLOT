@@ -95,12 +95,21 @@ public sealed class Astronaut : IRenderPart
             var parts = await Assets.Run(() => Make(path));
             Take(await model, parts);
             AddScanner(await scanner);
+            await Prepare();
         }
         catch (Exception e)
         {
             g.Warn("figure", e);
             _loading = false;
         }
+    }
+
+    /// <summary>Draws everything once, so that nothing has to be compiled when the figure first steps out.</summary>
+    private GameTask Prepare()
+    {
+        var model = (Node3D)_model!.Duplicate();
+        foreach (var node in model.FindChildren("*", nameof(Node3D), true, false).Cast<Node3D>()) node.Visible = true;
+        return WarmUp.Draw(_host, model, (Node3D)_spots.Duplicate());
     }
 
     private void Take(Node3D model, Parts parts)

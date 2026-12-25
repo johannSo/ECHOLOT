@@ -44,6 +44,8 @@ public sealed class FootprintsView : IRenderPart
         var relief = await BootPrints.Relief();
         _boots = new BootPrints("BootPrints", Footprints.MaxPrints, relief);
         _host.AddChild(_boots.Node);
+        // The prints themselves are drawn by Sites.Init already, with the same material.
+        await WarmUp.Draw(_host, (Node3D)_dustNode.Duplicate());
     }
 
     void IRenderPart.FrameDone(double real)

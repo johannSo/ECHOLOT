@@ -14,11 +14,15 @@ public sealed class VisorStage(GameCore g) : IPostStage
 
     private readonly GpuPass _full = new("visor", PassBlend.Replace, "full"), _veil = new("visor", PassBlend.Veil, "veil");
 
-    public bool Enabled => g.Mode == "eva" && g.Get<Eva>("eva") is { VisorOn: true };
+    /// <summary>The first pictures, behind the loading screen, are drawn with it: compiling it later would stop the picture.</summary>
+    private int _warmUp = 2;
+
+    public bool Enabled => g.Get<Eva>("eva") is { } e && (_warmUp > 0 || g.Mode == "eva" && e.VisorOn);
 
     public void Render(PostFrame f)
     {
         var e = g.Get<Eva>("eva")!;
+        if (_warmUp > 0) _warmUp--;
         var light = g.Light;
         Span<float> v = stackalloc float[24];
         // The rim sinks out of the view when looking down, and rises when looking up.
