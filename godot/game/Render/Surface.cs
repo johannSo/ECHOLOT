@@ -63,7 +63,7 @@ public sealed class Surface(GameCore g, RenderHost host, SunShadows shadows) : I
             }
         }
         terrain.Node.Visible = here && g.SurfaceReady && !Hidden;
-        host.SunLit = here ? terrain.Tree.Far.SunLit(g.View.FocusOn ? g.View.Focus : g.View.Pos) : 1;
+        host.SunLit = here ? terrain.SunLit(g.View.FocusOn ? g.View.Focus : g.View.Pos) : 1;
     }
 
     /// <summary>Loads heights, map and grain on a thread; replaces the old terrain when everything is there.</summary>

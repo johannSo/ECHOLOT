@@ -158,7 +158,7 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
             }
             shadows[i] = Make(shadow, _casterRows);
             var own = Make(picture, _rows);
-            terrain.ApplyLook(own);
+            terrain.Materials.ApplyLook(own);
             own.SetShaderParameter("uCol", from.AlbedoTexture);
             own.SetShaderParameter("uOrm", from.GetTexture(BaseMaterial3D.TextureParam.Roughness) ?? from.GetTexture(BaseMaterial3D.TextureParam.AmbientOcclusion));
             own.SetShaderParameter("uNor", from.NormalTexture);

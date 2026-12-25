@@ -4,7 +4,18 @@
 #ifndef PATCH
 #include "tile.gdshaderinc"
 #endif
-// PATCH: a piece of ground of a place. Normal, cavity and brightness come from its points instead of a tile.
+// The browser version replaces lines of its shader for places; here they are variants, chosen by GroundKind:
+//   PATCH       a piece of ground of a place. Normal, cavity and brightness come from its points instead of a tile.
+//   VOLUME      PATCH inside of a cave: light from the sky comes from a baked volume.
+//   CLIFF       PATCH as a wall (cliffMaterial in src/entities/sites/icekit.ts): level and dusty places look like the ground
+//               around, steep ones like broken, dirty ice with cracks and layers.
+//   CLIFF_EDGE  CLIFF without bare ice, only the cover: it dissolves into patches where little of it is left.
+#ifdef VOLUME
+#include "site_volume.gdshaderinc"
+#endif
+#ifdef CLIFF
+#include "cliff.gdshaderinc"
+#endif
 
 uniform sampler2DArray uNrm : filter_linear, repeat_disable;   // per layer 65 x 65: normal along T and B, cavity, brightness
 uniform sampler2DArray uDetA : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // grain: colour, height
@@ -53,6 +64,14 @@ const vec3 LUMA = vec3(.2126, .7152, .0722);
 uniform vec3 uFaceU;   // axis u of the side of the cube
 varying vec3 vNormal;
 varying vec3 vPoint;   // brightness, share of the sky, cavity
+varying vec3 vLocal;   // axes of the place
+#ifdef CLIFF
+uniform mat3 uRotL;    // axes of the place -> scene axes
+uniform vec4 uCl = vec4(1., .18, 6., 0.);   // relief finer than the mesh, brightness of the layers, their mean thickness in m
+uniform vec3 uCt = vec3(1.12, 1.14, 1.18);  // colour of the break relative to the dust
+uniform vec2 uSplits = vec2(7., 53.);       // ends of the two finest shadow splits in m
+varying float vCover;  // cover of dust or snow 0…1
+#endif
 
 void vertex() {
 	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
@@ -61,6 +80,10 @@ void vertex() {
 	vDet = CUSTOM0.xyz;
 	vDet2 = vec2(CUSTOM0.w, CUSTOM1.x);
 	vPoint = CUSTOM1.yzw;
+	vLocal = VERTEX;
+#ifdef CLIFF
+	vCover = UV.x;
+#endif
 	vH = CUSTOM0.z;
 	vAx = uFaceU;
 }
@@ -181,10 +204,28 @@ vec3 relief(vec2 p1, vec2 p2, vec3 up, float px) {
 }
 
 void fragment() {
+#ifdef CLIFF
+	// Coarse shadow maps know the relief only roughly: without distance towards the sun it flickers.
+	float depth = -(mat3(VIEW_MATRIX) * vRel).z;
+	LIGHT_VERTEX = mat3(VIEW_MATRIX) * (vRel + uSunDir * (depth < uSplits.x ? .03 : depth < uSplits.y ? .35 : 4.5));
+#else
 	LIGHT_VERTEX = mat3(VIEW_MATRIX) * vRel;
+#endif
 	vec3 V = normalize(-vRel), up = normalize(vDir), Tu = normalize(vAx - up * dot(vAx, up)), Bu = cross(up, Tu);
 	float dist = length(vRel);
-#ifdef PATCH
+#if defined(CLIFF)
+#ifdef CLIFF_EDGE
+	float rest = vCover - .04 - .92 * (.62 * vn3(vLocal * 1.7) + .38 * vn3(vLocal * 6.3));
+	if (rest < 0.) discard;
+#endif
+	float cav = vPoint.z * .6, ch = vPoint.x;
+	vec3 Ng = normalize(vNormal);
+	float kn = vn3(vLocal * 1.7) * .6 + vn3(vLocal * 5.3) * .4, cover = smoothstep(.30, .70, vCover + (kn - .5) * .55), st0 = 1. - dot(Ng, up);
+#ifdef CLIFF_EDGE
+	cover = 1.;
+#endif
+	float bare = (1. - cover) * smoothstep(.05, .22, st0 + (kn - .5) * .1);
+#elif defined(PATCH)
 	float cav = vPoint.z, ch = vPoint.x;
 	vec3 Ng = normalize(vNormal);
 #else
@@ -218,6 +259,9 @@ void fragment() {
 	float rk = uL3.x * mix(uL3.w < 1.5 ? 1. : .8, 1., smoothstep(20., 300., dist)) * sstep(20.5, 18.5, log2(pr * 860.)) * uFern.y;
 	vec3 rl = relief(vDet.xy, vDet2, up, pr) * rk;
 	ch += rl.z * uWet.z;
+#ifdef CLIFF
+	rl.xy *= 1. - smoothstep(.12, .4, st0);
+#endif
 
 	// Layers per pixel from the height: stay sharp where the normals are coarser than the screen.
 	if (uStrata.x > 0.) {
@@ -263,17 +307,23 @@ void fragment() {
 			D = blend(D, d, ws);
 			lay = step(.5, ws);
 		}
+#ifdef CLIFF
+		wr = smoothstep(.10, .30, slope);
+		float layer = 1., size = uSizes.y * 1.9, mean = uMeans.y;
+#else
 		wr = smoothstep(uL2.y, uL2.y + .08, slope + (D.h - .5) * .05 + cav * .03);
+		float layer = 2., size = uSizes.z, mean = uMeans.z;
+#endif
 		if (wr > .003) {
 			// Always projected from the side: so layers run level around the slope.
 			Det d;
 			float bx = smoothstep(-.12, .12, abs(dot(Ng, Tu)) - abs(dot(Ng, Bu)));
 			if (bx < .98) {
-				d = detail(vDet.xz, ddx.xz, ddy.xz, 2., uSizes.z, uMeans.z, dist);
+				d = detail(vDet.xz, ddx.xz, ddy.xz, layer, size, mean, dist);
 				d.n.y *= -sign(dot(Ng, Bu));
 			}
 			if (bx > .02) {
-				Det side = detail(vDet.yz, ddx.yz, ddy.yz, 2., uSizes.z, uMeans.z, dist);
+				Det side = detail(vDet.yz, ddx.yz, ddy.yz, layer, size, mean, dist);
 				side.n = vec2(-sign(dot(Ng, Tu)) * side.n.y, side.n.x);
 				d = bx < .98 ? blend(d, side, bx) : side;
 			}
@@ -289,6 +339,18 @@ void fragment() {
 	facing = dot(N, V);
 	if (facing < .04) N = normalize(N + V * (.04 - facing));
 
+#ifdef CLIFF
+	vec4 kl = vec4(0.);
+	float cr = 0.;
+	if (bare > .01) {
+		kl = kluft(vLocal, transpose(uRotL) * Ng, px, cr);
+		vec3 g = uRotL * kl.xyz;
+		N = normalize(N - (g - N * dot(g, N)) * bare * uCl.x);
+		facing = dot(N, V);
+		if (facing < .04) N = normalize(N + V * (.04 - facing));
+	}
+#endif
+
 	// Colour: the map gives the hue, the height function bright and dark units, the grain the rest.
 	const vec3 third = vec3(.3333);
 	float dl = dot(dc, third), tw = uTint.a * sstep(6000., 60., dist);
@@ -301,6 +363,17 @@ void fragment() {
 		float g = max(max(sstep(-.05, -.32, cav), sstep(.34, .26, dh)) * sstep(20., 6., dist), rim);
 		alb *= mix(vec3(1.), mix(uDark, uDark * uDark, g), uSalt * min(1., g * (.75 + .35 * a) + .1 * a * near));
 	}
+#ifdef CLIFF
+	if (bare > .01) {   // layers: of uneven thickness, shifted, hidden in places; bright fresh breaks, dark cracks
+		vec3 lw = vLocal * vec3(.045, .02, .045);
+		float wy = vLocal.y + 5. * vn3(lw) + 1.3 * vn3(vLocal * vec3(.21, .1, .21) + 3.), t = wy / uCl.z;
+		float l1 = vn2(vec2(t, 1.5)), l2 = vn2(vec2(t * 3.7, 9.5)), mk = smoothstep(.35, .65, vn3(vLocal * vec3(.09, .06, .09) + 11.));
+		float la = ((l1 - .5) * 1.3 + (l2 - .5) * .6 * mk) * uCl.y;
+		float fresh = smoothstep(.52, .72, vn3(vLocal * vec3(.33, .27, .33) + 5.) * .6 + vn3(vLocal * 1.3 + 2.) * .4);
+		vec3 ice = uCt * (1. + la) * (.90 + .22 * fresh) * (1. + kl.w * .22);
+		alb *= mix(vec3(1.), ice * (1. - .55 * cr), bare);
+	}
+#endif
 	alb *= uCast;
 	alb = max(mix(vec3(dot(alb, LUMA)), alb, uL2.w), 0.);
 	vec4 M = vec4(uL1.x, clamp(uL1.y * (.85 + .3 * dh), .06, 1.), uL1.z, uL2.z * (1. - .6 * wr));
@@ -341,6 +414,9 @@ void fragment() {
 		}
 	}
 #endif
+#ifdef CLIFF
+	sh *= mix(1., smoothstep(.0, .55, vPoint.y), .55) * (1. - .55 * cr * bare);
+#endif
 	vec3 sun = surfBRDF(alb, N, V, uSunDir, M);
 	// Glint: single crystal facets in a grid of the size of pixels.
 	if (uL3.y > 0. && dist < 60. && sh > 0.) {
@@ -356,17 +432,42 @@ void fragment() {
 #ifdef PATCH
 	ao *= vPoint.y;
 #endif
-	vec3 am = (uAmbSky * skyVis(N, up) + uAmbGround * (.09 + .71 * (1. - ha))) * ao;
+#ifdef CLIFF
+	ao *= 1. - .6 * cr * bare;
+#endif
+	vec3 am = uAmbSky * skyVis(N, up) + uAmbGround * (.09 + .71 * (1. - ha));
+#ifdef VOLUME
+	float skyShare;
+	am = volAmb(vLocal, N, am, skyShare);
+#endif
+	am *= ao;
 	vec3 col = alb / ECHO_PI * am * (1. + M.w * vec3(-.05, -.02, .17));
 	float fr = (.04 + .96 * pow(1. - max(dot(N, V), 0.), 5.)) * M.z * (1. - M.y * .8);
 #ifdef PATCH
 	fr *= vPoint.y;
 #endif
+#ifdef VOLUME
+	fr *= skyShare;
+#endif
 	col += uAmbSky * uSkyTint * fr * smoothstep(-.1, .3, dot(reflect(-V, N), up)) / ECHO_PI;
+#ifdef CLIFF
+	{   // The sunlit ground around shines faintly into the shaded sides, which would have no shape otherwise.
+		vec3 hs0 = normalize(uSunDir - up * dot(uSunDir, up) + up * .02);
+		float bo = max(0., .45 - .55 * dot(N, hs0) - .15 * dot(N, up)) * smoothstep(-.05, .3, dot(up, uSunDir));
+		col += alb / ECHO_PI * uSunColor * bo * .055 * (bare + .35) * vPoint.y * (1. - .5 * cr);
+	}
+#endif
 	for (int i = 0; i < 2; i++) {
 		vec3 L, light = lampIrradiance(i, vRel, L);
 		if (light.r + light.g + light.b > 0.) col += surfBRDF(alb, N, V, L, M) * light;
 	}
+#ifdef CLIFF_EDGE
+	{   // the thin edge lets the ice shine through
+		vec3 through = mix(vec3(.74, .80, .86), vec3(1.), smoothstep(0., .45, rest));
+		col *= through;
+		vSun *= through;
+	}
+#endif
 	ALBEDO = vec3(0.);
 	SPECULAR = 0.;
 	ROUGHNESS = 1.;

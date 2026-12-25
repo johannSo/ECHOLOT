@@ -175,8 +175,8 @@ public sealed class Daedalus(GameCore game, RenderHost host) : SiteBase(game, ho
 
     private void AddGround(Terrain terrain, Parts parts, ImageTexture relief)
     {
-        var wall = terrain.MakePatch(parts.Plan.Wall.Face);
-        Own(new Undo(() => terrain.DropPatch(wall)));
+        var wall = terrain.Materials.Make(GroundKind.Patch, parts.Plan.Wall.Face);
+        Own(new Undo(() => terrain.Materials.Drop(wall)));
         parts.Wall.SurfaceSetMaterial(0, wall);
         Add("Wall", parts.Wall, casts: false);
 

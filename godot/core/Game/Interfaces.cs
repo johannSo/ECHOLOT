@@ -27,6 +27,8 @@ public interface ITerrain
     int Drawn { get; }
     bool NearReady { get; }
     double? SeaLevel { get; }
+    /// <summary>Share 0…1 of the sun that distant mountains leave free at a true position (dust ring, own light of places).</summary>
+    double SunLit(in DVec3 pos) => 1;
 }
 
 public sealed record PromptOpts(string? Key = null, double? Progress = null)

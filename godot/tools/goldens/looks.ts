@@ -1,11 +1,12 @@
 // looks.json: what the ground of every body one can land on hands to its shaders, by the classes of the game itself:
-// all numbers of the material of the terrain, the look from a height, the tone of the picture and the set of rocks
-import { PerspectiveCamera, Texture, Vector3 } from 'three';
+// all numbers of the material of the terrain, the look from a height, the tone of the picture and the set of rocks; and a small volume of cave light, whose data are made up
+import { Matrix4, PerspectiveCamera, Quaternion, Texture, Vector3 } from 'three';
+import { OccVolume } from '../../../src/entities/sites/common';
 import { Assets } from '../../../src/render/assets';
 import { Rocks } from '../../../src/render/rocks';
 import { loadExtras, Terrain } from '../../../src/render/terrain';
 import { LOOKS } from '../../../src/world/looks';
-import { heightInit, LANDABLE, type Context, type Instance } from './common';
+import { heightInit, LANDABLE, m16, q4, v3, type Context, type Instance } from './common';
 
 /** Heights above the reference radius, in m or (ending in R) in radii */
 const METRES = [2, 250, 600, 1500, 3000, 5000, 60000];
@@ -28,7 +29,25 @@ export default async function (c: Context, me: Instance) {
     const extras = await loadExtras(assets, body.id, look);
     me.run(() => bodies.push({ id: body.id, style: body.style, relief: pictures[0], look, extras: { ...extras, relief: undefined }, ...measure(init, look, extras) }));
   }
-  c.write('looks.json', { metres: METRES, radii: RADII, bodies });
+  const cave = me.run(() => caveLight(c));
+  c.write('looks.json', { metres: METRES, radii: RADII, bodies, cave });
+}
+
+/** Light inside of a cave: OccVolume with random bytes, tilted in a tilted place */
+function caveLight(c: Context) {
+  const next = c.rng(5), grid: [number, number, number] = [4, 3, 5], data = Uint8Array.from({ length: 4 * 3 * 5 * 8 }, () => Math.floor(next() * 256));
+  const min = new Vector3(-28, -2, -26), max = new Vector3(28, 19, 18);
+  const matrix = new Matrix4().compose(new Vector3(12, -3, 40), new Quaternion().setFromAxisAngle(new Vector3(1, 2, -0.5).normalize(), 0.7), new Vector3(1.2, 1.2, 1.2));
+  const place = new Quaternion().setFromAxisAngle(new Vector3(-1, 0.3, 2).normalize(), 1.9), volume = new OccVolume(data, { min, max, grid, matrix }, place);
+  const points = Array.from({ length: 200 }, () => {
+    const p = new Vector3(...([0, 1, 2].map((i) => min.getComponent(i) + (next() * 1.2 - 0.1) * (max.getComponent(i) - min.getComponent(i))) as [number, number, number])).applyMatrix4(matrix);
+    return [p.x, p.y, p.z, volume.open(p)];
+  });
+  return {
+    grid, data: [...data], min: v3(min), max: v3(max), matrix: m16(matrix), place: q4(place), points,
+    uOv: [...volume.u.uOv.value.elements], uOn: [...volume.u.uOn.value.elements], uO0: v3(volume.u.uO0.value), uO1: v3(volume.u.uO1.value),
+    uOs: [...volume.u.uOs.value.image.data], uOg: [...volume.u.uOg.value.image.data],
+  };
 }
 
 /** Plain numbers of a uniform, null for a picture */

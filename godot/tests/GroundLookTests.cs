@@ -9,6 +9,7 @@ using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.World;
+using Echolot.Core.World.Sites;
 using Xunit.Abstractions;
 using static Echolot.Tests.Golden;
 
@@ -177,6 +178,32 @@ public class GroundLookTests(ITestOutputHelper output)
         Assert.Equal((1024, 1024), WebpSize(p.Relief));
         foreach (var picture in p.Albedo.Concat(p.Normal).Concat(p.Orm)) Assert.Equal((1024, 1024), WebpSize(picture));
         Assert.Equal((1024, 512), WebpSize($"bodies/{id}/color_lo.webp"));   // distant ball
+    }
+
+    // ---------- Light inside of caves ----------
+
+    [Fact]
+    public void CaveLight_MatchesWeb()
+    {
+        var web = Load("looks").GetProperty("cave");
+        var grid = web.Items("grid").Select(x => x.GetInt32()).ToArray();
+        byte[] Bytes(string key) => [.. web.Items(key).Select(x => x.GetByte())];
+        var volume = new OccVolume(Bytes("data"), (grid[0], grid[1], grid[2]), web.V("min"), web.V("max"), Numbers(web.GetProperty("matrix")), web.Q("place"));
+        Same(Numbers(web.GetProperty("uOv")), volume.FromPlace, "uOv");
+        Same(Numbers(web.GetProperty("uOn")), volume.FromScene, "uOn");
+        Near(web.V("uO0"), volume.Min);
+        Near(web.V("uO1"), volume.Size);
+        Assert.Equal(Bytes("uOs"), volume.Picture(0));
+        Assert.Equal(Bytes("uOg"), volume.Picture(1));
+        int inside = 0, rows = 0;
+        foreach (var row in web.Items("points"))
+        {
+            Near(row[3].D(), volume.Open(row.V()), 1e-9, what: $"open at {row}");
+            if (row[3].D() < 1) inside++;
+            rows++;
+        }
+        Assert.Equal(200, rows);
+        Assert.InRange(inside, 60, 190);
     }
 
     // ---------- Rocks ----------
