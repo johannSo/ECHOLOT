@@ -23,6 +23,9 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - `Main` builds the `GameCore` and calls `Step`. `Render/RenderHost` is its `IFrameHost`: camera, sun, global uniforms, then every `IRenderPart` in the order it was added. New parts get their own class and are added in `Main`; they do not change `RenderHost`.
 - The camera stands at (0, 0, 0). Nodes are moved only with `RenderHost.Place(node, truePos)`.
 - Shaders include `shaders/globals.gdshaderinc` (light, lamps) and work in scene axes with the camera at 0. Own lighting: everything but the sun goes to `EMISSION`; the sun goes to `SPECULAR_LIGHT` in `light()`, times `ATTENUATION`. Values from `fragment()` reach `light()` through varyings. Avoid names Godot already uses (`E`, `PI`, `TAU`).
+- Ground: `core/World/TileTree` and `RockField` decide (no Godot), `Render/Terrain` and `Render/Rocks` draw, `Render/Surface` loads and frees. Materials that lie on the ground include `shaders/surf.gdshaderinc` (reflection, light from the sky, far shadows) and take the look with `Terrain.ApplyLook`.
+- Casters: Godot draws all four shadow splits in every frame, so large things need tight boxes. `Render/SunShadows.Splits` tells what reaches a split, `Render/Chunks` divides large meshes.
+- `godot --gpu-profile … --check GroundCost` prints triangles, draw calls and times of the ground. `dotnet test --filter "Category!=Slow"` leaves out the 45 s descent.
 - Models use `shaders/standard.gdshader`.
 - `Render/Assets` loads files on threads and returns `GameTask`s.
 - Measured patterns and traps: `game/spikes/RESULTS.md`.
