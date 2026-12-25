@@ -3,6 +3,7 @@ render_mode unshaded, blend_add, cull_front, depth_test_disabled, depth_draw_nev
 // Exhaust of all engines: a cone is marched through inside a box per nozzle. EX_V and EX_F in src/entities/ship/fx.ts.
 // Every box is an instance: its transform leads from nozzle axes (z = where the gas goes, length 1) to the scene,
 // INSTANCE_CUSTOM = radius, thrust, kind (0 main, 1 lift, 2 attitude jet), random number.
+global uniform vec3 uScene;   // where the camera stands in the scene, see globals.gdshaderinc
 uniform sampler2D uDepth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float uNear = .05;
 uniform float uAir = 0.;       // 0 vacuum, 1 dense air
@@ -28,10 +29,10 @@ void vertex() {
 	vAxisX = MODEL_MATRIX[0].xyz;
 	vAxisY = MODEL_MATRIX[1].xyz;
 	vAxisZ = MODEL_MATRIX[2].xyz;
-	vec3 mouth = MODEL_MATRIX[3].xyz;
+	vec3 mouth = MODEL_MATRIX[3].xyz - uScene;
 	vFrom = -vec3(dot(mouth, vAxisX), dot(mouth, vAxisY), dot(mouth, vAxisZ));
 	VERTEX = vec3(VERTEX.xy * 2. * wide, (VERTEX.z + .5) * len);
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 }
 
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }

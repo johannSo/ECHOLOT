@@ -17,8 +17,8 @@ public interface IRenderPart
 }
 
 /// <summary>
-/// Draws the state of a <see cref="GameCore"/>. The camera stands at (0, 0, 0) in every frame and only turns; everything
-/// else is moved with <see cref="Place"/>. Exactly one light exists in the scene, the sun; lamps are uniforms.
+/// Draws the state of a <see cref="GameCore"/>. The camera stands at (0, 0, 0) in every frame, apart from <see cref="Shift"/>,
+/// and only turns; everything else is moved with <see cref="Place"/>. Exactly one light exists in the scene, the sun; lamps are uniforms.
 /// </summary>
 public sealed partial class RenderHost : Node3D, IFrameHost
 {
@@ -29,6 +29,8 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     private Vector2 _size;
     private PictureSize _picture = null!;
     private bool _closed;
+    private static readonly StringName SceneName = "uScene";
+    private DVec3 _shift;
 
     /// <summary>Everything between the scene and the screen; stages are added there.</summary>
     public EcholotPost Post { get; private set; } = null!;
@@ -45,6 +47,24 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     public double Seconds { get => _globals.Seconds; set => _globals.Seconds = value; }
     /// <summary>Share of the sunlight left by the shadow of distant mountains, for the light on models.</summary>
     public double SunLit { get; set; } = 1;
+
+    /// <summary>
+    /// Where the camera stands in the scene: up to a few metres beside the origin, so that shadows stand still (ShadowGrid).
+    /// Only the scene of the engine knows it. Shaders subtract uScene from places they take from MODEL_MATRIX.
+    /// </summary>
+    public DVec3 Shift
+    {
+        get => _shift;
+        set
+        {
+            _shift = value;
+            Camera.Position = value.ToGodot();
+            RenderingServer.GlobalShaderParameterSet(SceneName, Camera.Position);
+        }
+    }
+
+    /// <summary>Orientation of the sun's light; it shines along −Z.</summary>
+    public DQuat SunTurn { get; private set; } = DQuat.Identity;
 
     public void Setup(GameCore game)
     {
@@ -86,6 +106,7 @@ public sealed partial class RenderHost : Node3D, IFrameHost
         Visible = false;
         for (var i = _parts.Count - 1; i >= 0; i--) (_parts[i] as IDisposable)?.Dispose();
         _parts.Clear();
+        RenderingServer.GlobalShaderParameterSet(SceneName, Vector3.Zero);
         Post.Close();
     }
 
@@ -106,10 +127,10 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     }
 
     /// <summary>Moves a node to a true position. The only way from doubles into the scene.</summary>
-    public void Place(Node3D node, in DVec3 truePos) => node.Position = (truePos - g.World.Camera).ToGodot();
+    public void Place(Node3D node, in DVec3 truePos) => node.Position = (truePos - g.World.Camera + _shift).ToGodot();
 
     public void Place(Node3D node, in DVec3 truePos, in DQuat orientation) =>
-        node.Transform = new Transform3D(orientation.ToGodotBasis(), (truePos - g.World.Camera).ToGodot());
+        node.Transform = new Transform3D(orientation.ToGodotBasis(), (truePos - g.World.Camera + _shift).ToGodot());
 
     void IFrameHost.CameraFixed(double real)
     {
@@ -126,7 +147,8 @@ public sealed partial class RenderHost : Node3D, IFrameHost
         _globals.Update(g);
         // The light shines along −Z of its node. Its colour is only for foreign materials; ours read uSunColor.
         var toSun = g.Light.SunDir;
-        Sun.Quaternion = MathX.LookQuat(-toSun, Math.Abs(toSun.Y) < 0.9 ? DVec3.UnitY : DVec3.UnitX).ToGodot();
+        SunTurn = MathX.LookQuat(-toSun, Math.Abs(toSun.Y) < 0.9 ? DVec3.UnitY : DVec3.UnitX);
+        Sun.Quaternion = SunTurn.ToGodot();
         var strongest = Math.Max(g.Light.Sun.X, Math.Max(g.Light.Sun.Y, g.Light.Sun.Z));
         Sun.Visible = strongest > 2e-4 * g.Light.SunRaw.X;
         if (Sun.Visible)

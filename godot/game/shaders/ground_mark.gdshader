@@ -36,10 +36,10 @@ float hullDistance(vec2 p, vec2 b) {
 void vertex() {
 	vAt = UV;
 	vFacing = NORMAL;
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 	// Slightly in front of the ground, more with the distance. Depth is near / z.
 	float d = length(vRel);
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(vRel, 1.);
+	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * vRel, 1.);
 	POSITION.z *= d / (d - min(d * .4, .02 + .004 * d));
 }
 

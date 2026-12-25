@@ -16,7 +16,7 @@ varying vec3 vT;
 varying float vK;
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 	vN = mat3(MODEL_MATRIX) * NORMAL;
 	vT = mat3(MODEL_MATRIX) * vec3(CUSTOM0.x, 0., CUSTOM0.y);
 	vK = CUSTOM0.z;

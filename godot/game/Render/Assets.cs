@@ -128,9 +128,14 @@ public static class Assets
     /// <summary>Goes on in a later frame, to spread work that has to be done on the main thread.</summary>
     public static async GameTask NextFrame() => await Run(() => 0);
 
-    /// <summary>Colour space is decided by the shader (source_color); srgb only makes the mipmaps right.</summary>
-    public static async GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false) =>
-        ImageTexture.CreateFromImage(await Run(() => ReadImage(path, mipmaps, srgb)));
+    /// <summary>
+    /// The upload happens on the thread, too: the engine allows that for textures, and a large map would stop the picture.
+    /// Colour space is decided by the shader (source_color); srgb only makes the mipmaps right.</summary>
+    public static GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false) => Run(() =>
+    {
+        using var image = ReadImage(path, mipmaps, srgb);
+        return ImageTexture.CreateFromImage(image);
+    });
 
     /// <summary>A new copy of a model. The file is loaded once.</summary>
     public static async GameTask<Node3D> Model(string path)
@@ -163,16 +168,28 @@ public static class Assets
 /// </summary>
 public sealed class Shared<T>(Func<GameTask<T>> load)
 {
-    private GameTask<T>? _task;
-    private TaskQueue? _session;
+    private GameTask<T>? _done;
+    /// <summary>
+    /// Both weak: whoever waits for the task hangs on it, and the queue leads to the whole game. Held firmly, a session that
+    /// ends while something loads would stay in memory. Until it is done, the thread that loads keeps the task alive.
+    /// </summary>
+    private readonly WeakReference<GameTask<T>?> _running = new(null);
+    private readonly WeakReference<TaskQueue?> _session = new(null);
 
     /// <summary>The task if there is one; does not start it.</summary>
-    public GameTask<T>? Started => _task;
+    public GameTask<T>? Started => _done ?? (_running.TryGetTarget(out var task) ? task : null);
 
     public GameTask<T> Get()
     {
-        if (_task is { IsFailed: false } known && (known.IsDone || _session == TaskQueue.Current)) return known;
-        _session = TaskQueue.Current;
-        return _task = load();
+        if (_done is not null) return _done;
+        if (_running.TryGetTarget(out var known) && !known.IsFailed && _session.TryGetTarget(out var session) && session == TaskQueue.Current) return known;
+        var task = load();
+        _session.SetTarget(TaskQueue.Current);
+        _running.SetTarget(task);
+        task.Finally(() =>
+        {
+            if (!task.IsFailed) _done = task;
+        });
+        return task;
     }
 }

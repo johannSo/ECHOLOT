@@ -33,8 +33,8 @@ void vertex() {
 		} else {
 			way = b.xyz * t - uTop * (.5 * uGravity * t * t);
 		}
-		vec3 rel = (MODEL_MATRIX * vec4(a.xyz + way, 1.)).xyz;
-		VERTEX = (VIEW_MATRIX * vec4(rel, 1.)).xyz;
+		vec3 rel = (MODEL_MATRIX * vec4(a.xyz + way, 1.)).xyz - uScene;
+		VERTEX = mat3(VIEW_MATRIX) * rel;
 		// Once POSITION is set anywhere, the engine wants it always.
 		POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.);
 		float dist = max(.15, length(rel)), size = c.x + c.w * t, px = size * VIEWPORT_SIZE.y * .5 * abs(PROJECTION_MATRIX[1][1]) / dist, q = t / b.w;

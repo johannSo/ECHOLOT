@@ -82,8 +82,8 @@ public sealed class SurfaceRules
     /// <summary>Height above the ground from which on the far shadow splits have nothing to receive them.</summary>
     private const double HighAbove = 2200;
 
-    /// <summary>Half extent of the middle map and reach of the last split in m; with few splits the ground around only.</summary>
-    private const double MiddleExtent = 70, FarReach = 1400, ShortExtent = 150;
+    /// <summary>Half extent of the middle map and reach of the last two splits in m; with few splits the ground around only.</summary>
+    private const double MiddleExtent = 70, MiddleReach = 400, FarReach = 1400, ShortExtent = 150;
 
     /// <summary>
     /// Far end of a split that begins at a, so that the ball Godot fits around this slice of the view has the radius r.
@@ -93,6 +93,17 @@ public sealed class SurfaceRules
     {
         var q = 0.25 + k2;
         return (a / 2 + Math.Sqrt(Math.Max(0, a * a / 4 - 4 * q * (a * a / 4 - r * r)))) / (2 * q);
+    }
+
+    /// <summary>Radius of the ball around the slice from a to b, the inverse of <see cref="SliceEnd"/>.</summary>
+    public static double SliceRadius(double a, double b, double k2) => Math.Sqrt((b - a) * (b - a) / 4 + b * b * k2);
+
+    /// <summary>The next multiple of the radius before, so that the grids of all splits fit into each other (ShadowGrid).</summary>
+    private static double Fitting(double before, double wanted, double from, double leastEnd, double k2)
+    {
+        var n = Math.Max(1, Math.Round(wanted / before));
+        while (SliceEnd(from, n * before, k2) < leastEnd) n++;
+        return n * before;
     }
 
     /// <summary>
@@ -109,14 +120,20 @@ public sealed class SurfaceRules
         double tan = Math.Tan(v.Fov * Math.PI / 360), k2 = tan * tan * (1 + aspect * aspect);
         // Figure or ship seen from outside have to lie inside the finest split.
         var focus = v.FocusOn ? (v.Focus - v.Pos).Length + v.FineShadows * 0.5 : 0;
-        var first = Math.Max(SliceEnd(v.Near, v.FineShadows, k2), focus);
+        // In steps of a quarter octave: a radius that follows the distance of the camera would let all edges crawl.
+        var radius = v.FineShadows;
+        if (focus > SliceEnd(v.Near, radius, k2)) radius *= Math.Pow(2, Math.Ceiling(4 * Math.Log2(SliceRadius(v.Near, focus, k2) / radius) - 1e-9) / 4);
+        var first = SliceEnd(v.Near, radius, k2);
         var high = g.Ground is null || g.Altitude(v.Pos) > HighAbove;
         var simple = tier.Splits < 4;
         ends[0] = first;
-        ends[1] = Math.Max(first * 1.5, SliceEnd(first, simple && !high ? ShortExtent : MiddleExtent * tier.Reach, k2));
+        radius = Fitting(radius, simple && !high ? ShortExtent : MiddleExtent * tier.Reach, first, first * 1.5, k2);
+        ends[1] = SliceEnd(first, radius, k2);
         if (high || simple) return 2;
-        ends[2] = Math.Max(400, ends[1] * 2);
-        ends[3] = FarReach;
+        radius = Fitting(radius, SliceRadius(ends[1], Math.Max(MiddleReach, ends[1] * 2), k2), ends[1], ends[1] * 1.5, k2);
+        ends[2] = SliceEnd(ends[1], radius, k2);
+        radius = Fitting(radius, SliceRadius(ends[2], Math.Max(FarReach, ends[2] * 2), k2), ends[2], ends[2] * 1.5, k2);
+        ends[3] = SliceEnd(ends[2], radius, k2);
         return 4;
     }
 

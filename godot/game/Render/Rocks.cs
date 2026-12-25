@@ -226,7 +226,7 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
             _casterRows!.Upload();
             foreach (var group in _picture) group.Update();
         }
-        foreach (var group in _casters) group.Update(shift);
+        foreach (var group in _casters) group.Update(shift + _host.Shift.ToGodot());
         Milliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 

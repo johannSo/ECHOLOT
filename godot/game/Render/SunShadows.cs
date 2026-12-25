@@ -1,4 +1,5 @@
 using Echolot.Core.Game;
+using Echolot.Core.Maths;
 using Echolot.Core.World;
 using Godot;
 
@@ -17,7 +18,11 @@ public sealed class SunShadows(GameCore g, RenderHost host) : IRenderPart
     private int _count = -1, _size;
     private QualityTier? _tier;
 
+    private readonly ShadowGrid _grid = new();
+
     public ShadowSplits Splits { get; } = new();
+    /// <summary>Edges stand still while the camera moves. Off only to show the difference (check ShadowsStandStill).</summary>
+    public bool Still { get; set; } = true;
 
     void IRenderPart.CameraFixed(double real)
     {
@@ -31,9 +36,16 @@ public sealed class SunShadows(GameCore g, RenderHost host) : IRenderPart
             Splits.Clear();
             host.Sun.ShadowEnabled = false;
             _count = 0;
+            _grid.Move(g.World.Camera, DVec3.UnitX, DVec3.UnitY, 0);
+            host.Shift = _grid.Shift;
             return;
         }
         Splits.Update(ends, tier.Shadow, g.Light.SunDir, g.View.Quat, g.View.Fov, aspect, g.View.Near);
+        var k2 = (1 + aspect * aspect) / (projection.Y.Y * projection.Y.Y);
+        var radius = SurfaceRules.SliceRadius(ends[^2], ends[^1], k2);
+        var (across, along) = (DVec3.UnitX.Rotate(host.SunTurn), DVec3.UnitY.Rotate(host.SunTurn));
+        _grid.Move(g.World.Camera, across, along, Still ? ShadowGrid.Unit(radius, MapEdge(tier, ends.Length)) : 0);
+        host.Shift = _grid.Shift;
         if (tier != _tier)
         {
             _tier = tier;
@@ -49,6 +61,16 @@ public sealed class SunShadows(GameCore g, RenderHost host) : IRenderPart
         _count = ends.Length;
         ends.CopyTo(_ends);
         Configure(host.Sun, ends, g.View.Near);
+    }
+
+    /// <summary>
+    /// Longer edge of a split's map in texels, as the engine draws it: it rounds the atlas up to a power of two (3072 to 4096
+    /// at "mittel"), and with two splits each map takes the whole width.
+    /// </summary>
+    internal static int MapEdge(QualityTier tier, int splits)
+    {
+        var atlas = (int)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)tier.Shadow * 2);
+        return splits > 2 ? atlas / 2 : atlas;
     }
 
     internal static void Configure(DirectionalLight3D sun, ReadOnlySpan<double> ends, double near)

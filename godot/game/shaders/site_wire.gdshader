@@ -7,7 +7,7 @@ const float RADIUS = .009;
 varying float vFine;
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 	float pixel = 2. / abs(PROJECTION_MATRIX[1][1]) / VIEWPORT_SIZE.y, width = max(RADIUS, pixel * length(vRel) * .75);
 	VERTEX += NORMAL * (width - RADIUS);
 	vFine = RADIUS / width;

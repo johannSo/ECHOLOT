@@ -6,7 +6,7 @@ render_mode fog_disabled, ambient_light_disabled;
 uniform sampler2D uPicture : source_color, hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 }
 
 void fragment() {

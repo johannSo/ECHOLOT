@@ -12,7 +12,7 @@ varying float vSeen;
 #include "standard_body.gdshaderinc"
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 	vRest = UV2.x;
 	vSeen = IN_SHADOW_PASS ? 0. : 1.;
 }

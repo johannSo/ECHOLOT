@@ -1,5 +1,8 @@
 // The uniforms of src/render/shared.ts under the same names. Every lit shader includes this file.
 // All positions and directions are in scene axes = axes of the reference body, with the camera at (0, 0, 0).
+// Only the engine's own space is moved a little: place = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene, and for the
+// view mat3(VIEW_MATRIX) * place. In shadow passes VIEW_MATRIX * vec4(place + uScene, 1.).
+global uniform vec3 uScene;      // where the camera stands in the scene (RenderHost.Shift)
 global uniform float uTime;
 global uniform vec3 uSunDir;
 global uniform vec3 uSunColor;   // sunlight at the camera, through the air

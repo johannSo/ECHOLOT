@@ -75,7 +75,7 @@ float cpWindow(vec3 p) {
 }
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 	vCabin = cpToCabin(vRel - cpPlace);
 	if (IN_SHADOW_PASS && !cabinCasts(PROJECTION_MATRIX)) VERTEX = vec3(0.);
 }

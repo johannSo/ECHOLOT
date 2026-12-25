@@ -38,7 +38,7 @@ void vertex() {
 	vY = p.y;
 	vI = c.xyz;
 	NORMAL = mat3(VIEW_MATRIX) * normalize(vN);
-	VERTEX = (VIEW_MATRIX * vec4(vRel, 1.)).xyz;
+	VERTEX = mat3(VIEW_MATRIX) * vRel;
 }
 
 void fragment() {

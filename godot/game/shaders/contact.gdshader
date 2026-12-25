@@ -3,6 +3,7 @@ render_mode blend_mul, unshaded, depth_draw_never, fog_disabled, shadows_disable
 // Soft dark spots where soles and body keep the light of the sky away from the ground (contactMesh in src/entities/astronaut.ts).
 // Three quads, VERTEX.z = number of the spot.
 #include "ground_mark.gdshaderinc"
+global uniform vec3 uScene;   // where the camera stands in the scene, see globals.gdshaderinc
 
 uniform vec4 uSpot0;   // place in the axes of the figure, strength
 uniform vec4 uSpot1;
@@ -22,8 +23,8 @@ void vertex() {
 	vQ = VERTEX.xy;
 	vA = spot.w;
 	VERTEX = spot.xyz + x * vQ.x * size.x + z * vQ.y * size.y + n * .01;
-	vec3 rel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
-	POSITION = markPosition(PROJECTION_MATRIX * VIEW_MATRIX * vec4(rel, 1.), length(rel), .05, .006);
+	vec3 rel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
+	POSITION = markPosition(PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * rel, 1.), length(rel), .05, .006);
 }
 
 void fragment() {

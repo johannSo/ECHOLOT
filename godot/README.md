@@ -18,11 +18,13 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - `gpu-lock.sh` lets only one Godot or browser window render at a time. Hold it only while rendering, never while building.
 - `offscreen.sh` gives the window an invisible display on the real GPU. Frame times for the gates are measured in a visible window instead.
 - `--check` runs one of the tests that need the engine and exits with 0 or 1.
+- `--autoplay auto --watch` lists long frames and the pipelines compiled in them.
 
 ## How the picture is built
 - `Main` builds the `GameCore` and calls `Step`. `Render/RenderHost` is its `IFrameHost`: camera, sun, global uniforms, then every `IRenderPart` in the order it was added. New parts get their own class and are added in `Main`; they do not change `RenderHost`.
 - The camera stands at (0, 0, 0). Nodes are moved only with `RenderHost.Place(node, truePos)`.
-- Shaders include `shaders/globals.gdshaderinc` (light, lamps) and work in scene axes with the camera at 0. Own lighting: everything but the sun goes to `EMISSION`; the sun goes to `SPECULAR_LIGHT` in `light()`, times `ATTENUATION`. Values from `fragment()` reach `light()` through varyings. Avoid names Godot already uses (`E`, `PI`, `TAU`).
+- Only in the engine's own space the camera stands up to a few metres beside the origin (`RenderHost.Shift`, `uScene`), so that Godot's shadow grid lies still on the ground (`core/World/ShadowGrid`, check `ShadowsStandStill`). In shaders: `vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene`, own positions in view space are `mat3(VIEW_MATRIX) * vRel`, and shadow passes need `VIEW_MATRIX * vec4(vRel + uScene, 1.)`.
+- Shaders include `shaders/globals.gdshaderinc` (light, lamps) and work in scene axes with the camera at 0, see above. Own lighting: everything but the sun goes to `EMISSION`; the sun goes to `SPECULAR_LIGHT` in `light()`, times `ATTENUATION`. Values from `fragment()` reach `light()` through varyings. Avoid names Godot already uses (`E`, `PI`, `TAU`).
 - Models: `await ModelMaterials.Load("props/x.glb")` gives a copy with our materials (variants of `shaders/standard.gdshader`, the look of three.js). A material with effects of its own names a shader for its material name; that shader includes `standard.gdshaderinc` and gets the same maps.
 - three.js casts shadows with the back of things. Models with open walls need `CastShadow = DoubleSided`, or the sun shines through.
 - Pictures drawn at run time (cockpit displays): `Render/Canvas2D` has the methods of the browser's canvas, `Render/MipPicture` keeps the result with mip levels.
@@ -36,7 +38,10 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - Transparent objects behind an atmosphere are drawn after it, so they apply the haze themselves: `c *= texture(airT, SCREEN_UV).rgb`, with `Post.AirTransmission` in a `Texture2Drd` (see `EarthView`).
 - Distant bodies: `Render/FarBodies` draws every body as a ball. A body with a picture of its own gets an `IBodyView` through `SetView` (Earth has one). Rings and aurora belong into its `Node`.
 - Light from the surroundings for models comes from `Render/EnvSky`; the finest shadows from `View.FineShadows` (2.5 m in the cockpit, 12.5 outside, 9 on foot).
-- The program ends only through `Main.Quit`: an answer of the GPU that arrives while the engine shuts down would crash it.
+- The program ends only through `Main.Quit`: answers of the GPU and loading threads that are still in the engine while it shuts down would crash it. So work on threads goes through `Assets.Run`, never `Task.Run`. On Linux `LastResort` then ends the process without the engine's own shutdown, which hangs or crashes now and then. `tools/quit.sh` tests it.
+- A C# class derived from an engine resource (such as `PostEffect`) must let go of whatever leads back to it when the session closes. No garbage collector sees such a circle, and the whole session stays in memory (check `SessionsComeAndGo`).
+- What is first drawn during play is drawn once behind the loading screen, or the picture stops while the driver compiles: `WarmUp`, for the ground `GroundWarmUp`.
+- What all sessions share is loaded with `Shared<T>` (`Render/Assets.cs`), not kept as a static `GameTask`: a task of a session that has ended never finishes.
 - `--shot view out.png` also takes `--times` (GPU time per stage), `--quality niedrig` and `--exposure recorded`; `--shot all folder` takes all views.
 - `Render/Assets` loads files on threads and returns `GameTask`s.
 - Places of the story: `Entities/Sites`. What is calculated from the ground (`core/World/Sites`, on a thread) is separate from what is drawn; how to add one is described at `SiteBase`.

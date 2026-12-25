@@ -9,7 +9,7 @@ uniform float uCut = .5;
 
 #ifndef STD_VERTEX
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 }
 #endif
 

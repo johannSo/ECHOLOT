@@ -25,7 +25,7 @@ float cgScratch(vec2 p, vec2 s, float k) {
 }
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 	vPane = VERTEX;
 }
 

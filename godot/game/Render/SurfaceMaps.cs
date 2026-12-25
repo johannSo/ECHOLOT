@@ -6,8 +6,7 @@ namespace Echolot.Game.Render;
 
 /// <summary>
 /// Pictures and numbers a ground needs beside its heights: map of the world, grain in three layers, relief
-/// (loadExtras in src/render/terrain.ts, Game.detail and Assets.array). Load reads and decodes on a worker thread;
-/// Upload makes the textures on the main thread.
+/// (loadExtras in src/render/terrain.ts, Game.detail and Assets.array). Load reads, decodes and uploads on a worker thread.
 /// </summary>
 public sealed class SurfaceMaps
 {
@@ -53,6 +52,7 @@ public sealed class SurfaceMaps
             maps._relief = Flat(128, 128, 128, 255);
         }
         maps.ReadGrain(look, size, warn);
+        maps.Upload();
         return maps;
     }
 
@@ -108,8 +108,8 @@ public sealed class SurfaceMaps
 
     private static Image Flat(byte r, byte g, byte b, byte a) => Image.CreateFromData(1, 1, false, Image.Format.Rgba8, [r, g, b, a]);
 
-    /// <summary>On the main thread; frees the pictures in main memory.</summary>
-    public void Upload()
+    /// <summary>Frees the pictures in main memory.</summary>
+    private void Upload()
     {
         Map = ImageTexture.CreateFromImage(_map);
         Relief = ImageTexture.CreateFromImage(_relief);

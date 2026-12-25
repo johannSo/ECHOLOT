@@ -53,7 +53,7 @@ public sealed class Surface(GameCore g, RenderHost host, SunShadows shadows) : I
         {
             SurfaceRules.FocusGround(g, terrain.Tree.R, terrain.Tree.Focus);
             var start = System.Diagnostics.Stopwatch.GetTimestamp();
-            terrain.Update(g, View, shadows.Splits, real);
+            terrain.Update(g, View, shadows.Splits, host.Shift.ToGodot(), real);
             Milliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             if (terrain.Tree.WorkerError is { } error && error != _reported) g.Warn("terrain worker", _reported = error);
             if (!g.SurfaceReady && _rules.IsReady(terrain.NearReady, terrain.Pending, terrain.Drawn))
@@ -81,9 +81,12 @@ public sealed class Surface(GameCore g, RenderHost host, SunShadows shadows) : I
             var pictures = Assets.Run(() => SurfaceMaps.Load(id, look, size, warn));
             var init = await heights;
             var maps = await pictures;
-            if (_loading != id) return;   // meanwhile somewhere else
+            if (_loading != id)
+            {
+                maps.Free();
+                return;   // meanwhile somewhere else
+            }
             Drop();
-            maps.Upload();
             // As in the browser version: all but two processors, two or three threads.
             Terrain = new Terrain(init, look, maps, Math.Clamp(System.Environment.ProcessorCount - 2, 2, 3));
             host.AddChild(Terrain.Node);

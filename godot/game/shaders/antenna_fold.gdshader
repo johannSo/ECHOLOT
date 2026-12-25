@@ -37,5 +37,5 @@ void vertex() {
 			NORMAL = vec3(m * dir.x - nw * dir.y, NORMAL.y * c - nu * s, m * dir.y + nw * dir.x);
 		}
 	}
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 }

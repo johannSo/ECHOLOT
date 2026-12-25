@@ -55,7 +55,7 @@ varying vec3 vNormal;
 varying vec3 vPoint;   // brightness, share of the sky, cavity
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 	vDir = (vRel - uPlanet.xyz) / uPlanet.w;
 	vNormal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	vDet = CUSTOM0.xyz;
@@ -86,7 +86,7 @@ void vertex() {
 	vec3 up = normalize(vDir), T = normalize(vAx - up * dot(vAx, up));
 	vec2 nt = texelFetch(uNrm, ivec3(ivec2(grid + .5) * 2, vLay.x), 0).xy;
 	NORMAL = mat3(VIEW_MATRIX) * normalize(T * nt.x + cross(up, T) * nt.y + up * sqrt(max(.02, 1. - dot(nt, nt))));
-	VERTEX = (VIEW_MATRIX * vec4(rel, 1.)).xyz;
+	VERTEX = mat3(VIEW_MATRIX) * rel;
 }
 #endif
 
@@ -181,7 +181,7 @@ vec3 relief(vec2 p1, vec2 p2, vec3 up, float px) {
 }
 
 void fragment() {
-	LIGHT_VERTEX = (VIEW_MATRIX * vec4(vRel, 1.)).xyz;
+	LIGHT_VERTEX = mat3(VIEW_MATRIX) * vRel;
 	vec3 V = normalize(-vRel), up = normalize(vDir), Tu = normalize(vAx - up * dot(vAx, up)), Bu = cross(up, Tu);
 	float dist = length(vRel);
 #ifdef PATCH

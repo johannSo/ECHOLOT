@@ -42,7 +42,7 @@ void vertex() {
 	float a = textureLod(uHistory, vec2(uHead - min(age, 2.95) / 3.2, .5), 0.).r * step(0., y) * (1. - smoothstep(30., 64., r)) * smoothstep(0., .05, age) * uShare;
 	a *= min(1., 14. / length(w)) * (.3 + .7 * hash1(s2 * 5. + floor(uFlight.x * 23. + s1 * 9.) * .5));
 	vLight = vec4(uColour * (uSunColor * .5 * hull(w, uSunDir) + uAmbSky) * .6, a * (1. - end * .8));
-	POSITION = a > .004 ? PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.) : vec4(2., 2., 2., 1.);
+	POSITION = a > .004 ? PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * w, 1.) : vec4(2., 2., 2., 1.);
 }
 
 void fragment() {
