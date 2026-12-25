@@ -2,6 +2,7 @@ using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
 using Echolot.Core.World;
+using Echolot.Game.Entities.Gear;
 using Echolot.Game.Entities.Ship;
 using Echolot.Game.Render;
 using Godot;
@@ -10,15 +11,11 @@ namespace Echolot.Game.Entities;
 
 /// <summary>
 /// Draws what the story carries and leaves behind (props/horchposten.glb): the thing in the left hand, things put down
-/// (src/story/carry.ts), single pieces of a stage (src/story/prop.ts), and the listening posts near the camera
-/// (<see cref="Posts.Views"/>). Obstacles and places without rocks belong to those systems; only a single piece of a stage
+/// (src/story/carry.ts) with their cables, single pieces of a stage (src/story/prop.ts), and the listening posts
+/// (<see cref="PostsView"/>). Obstacles and places without rocks belong to those systems; only a single piece of a stage
 /// keeps its rocks away here.
 /// </summary>
-/// <remarks>
-/// Phase D8: preview of a post (<see cref="Posts.Session"/>), how it is folded while it is set up (<see cref="PostView.Shape"/>),
-/// and the cables between posts and things put down (Carry.Standing.WireTo).
-/// </remarks>
-public sealed class Things : IRenderPart
+public sealed class Things : IRenderPart, IDisposable
 {
     private const string Model = "props/horchposten.glb";
     /// <summary>Time in s the antenna takes to fold when it is picked up.</summary>
@@ -34,7 +31,6 @@ public sealed class Things : IRenderPart
         public required DVec3 Pos;
         public required DQuat Quat;
         public RockCircle? Circle;
-        public Glow? Lamp;
         public bool Seen;
     }
 
@@ -43,23 +39,33 @@ public sealed class Things : IRenderPart
     private readonly Astronaut _astronaut;
     private readonly AstronautPose _pose;
     private readonly List<Standing> _standing = [];
+    private readonly PostsView _posts;
+    private readonly CableView _cables;
+    private readonly Func<string, Node3D?> _copy;
     private Node3D? _source, _held;
     private ShaderMaterial? _folding;
     private string? _heldKind;
     private double _fold;
     private bool _loading;
 
-    public Things(GameCore game, RenderHost host, Astronaut astronaut, AstronautPose pose) => (g, _host, _astronaut, _pose) = (game, host, astronaut, pose);
+    public Things(GameCore game, RenderHost host, Astronaut astronaut, AstronautPose pose)
+    {
+        (g, _host, _astronaut, _pose) = (game, host, astronaut, pose);
+        (_posts, _cables, _copy) = (new PostsView(game, host), new CableView(game, host), Copy);
+    }
+
+    /// <summary>For checks.</summary>
+    public PostsView Posts => _posts;
+    public CableView Cables => _cables;
 
     private StorySystem? Story => g.Get<StorySystem>("story");
 
     void IRenderPart.FrameDone(double real)
     {
         if (Story is not { } story) return;
-        var posts = g.Get<Posts>("posts");
         if (_source is null)
         {
-            if (story.Carry.Held is not null || story.Carry.Shown.Count > 0 || story.Props.Count > 0 || posts is { Views.Count: > 0 }) Load();
+            if (story.Carry.Held is not null || story.Carry.Shown.Count > 0 || story.Props.Count > 0 || PostsView.Needed(g)) Load();
             return;
         }
         var dt = g.Paused ? 0 : real;
@@ -75,7 +81,8 @@ public sealed class Things : IRenderPart
             if (!p.Visible) continue;
             if (Show(p, p.Node, p.Pos, p.Quat) is { } made) made.Circle ??= g.Get<IRocks>("rocks")?.Exclude(p.Foot, p.Pose.Clear > 0 ? p.Pose.Clear : 0.2);
         }
-        if (posts is not null) ShowPosts(posts);
+        _posts.Update(_copy);
+        _cables.Update(story.Carry);
         for (var i = _standing.Count - 1; i >= 0; i--)
         {
             var s = _standing[i];
@@ -133,14 +140,19 @@ public sealed class Things : IRenderPart
         _held.AddChild(turned);
         if (kind == "antenne" && thing is MeshInstance3D mesh)
         {
-            _folding = (ShaderMaterial)mesh.GetActiveMaterial(0).Duplicate();
-            _folding.Shader = ModelMaterials.Shader("antenna_fold");
-            _folding.SetShaderParameter(Fold, 0f);
-            mesh.MaterialOverride = _folding;
+            mesh.MaterialOverride = _folding = Folding(mesh);
             _fold = 0;
         }
         _astronaut.Cargo = _held;
         _pose.Cargo = new Cargo(kind switch { "quelle" => 0.24, "antenne" => 0.14, _ => 0.13 });
+    }
+
+    private static ShaderMaterial Folding(MeshInstance3D antenna)
+    {
+        var made = (ShaderMaterial)antenna.GetActiveMaterial(0).Duplicate();
+        made.Shader = ModelMaterials.Shader("antenna_fold");
+        made.SetShaderParameter(Fold, 0f);
+        return made;
     }
 
     // ---------- In the terrain ----------
@@ -169,36 +181,28 @@ public sealed class Things : IRenderPart
         if (s.Circle is not null) g.Get<IRocks>("rocks")?.Include(s.Circle);
     }
 
-    // ---------- Posts ----------
+    // ---------- Warm-up ----------
 
-    private void ShowPosts(Posts posts)
+    /// <summary>Loads the model behind the loading screen and compiles what posts, cables and folding need.</summary>
+    public async GameTask<IEnumerable<Node3D>> Samples()
     {
-        // As bright to the eye as the displays of the cockpit
-        var bright = Math.Min(1 / Math.Max(1e-9, g.Pipeline.Exposure), g.Pipeline.RefLum * 3);
-        for (var i = 0; i < posts.Views.Count; i++)
+        _loading = true;
+        _source ??= await ModelMaterials.Load(Model);
+        List<Node3D> samples = [.. _posts.Samples(_copy)];
+        if (Copy("antenne") is MeshInstance3D antenna)
         {
-            var v = posts.Views[i];
-            if (Show(v, v.Kind, v.Foot, v.Turn) is not { } made) continue;
-            var added = PostShape.LampAt(v.Kind);
-            made.Lamp ??= Lamp(made.Node, added?.ToGodot() ?? Vector3.Zero);
-            // The lamps that are added shine only once the post is up.
-            made.Lamp.Set(v.Build < 1 && added is not null ? 0 : bright * (0.04 + v.Lamp(g.Time)));
+            antenna.MaterialOverride = Folding(antenna);
+            samples.Add(antenna);
         }
+        return samples;
     }
 
-    /// <summary>The green lamp that beats: part of the model at a post, added at antenna and mast.</summary>
-    private static Glow Lamp(Node3D post, Vector3 at)
+    public void Dispose()
     {
-        var material = ModelMaterials.Plain(0x0a0806, 0, 0.25);
-        if (post.FindChild("led", true, false) is MeshInstance3D own) own.MaterialOverride = material;
-        else
-        {
-            post.AddChild(new MeshInstance3D
-            {
-                Name = "led", Position = at, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                Mesh = new SphereMesh { Radius = 0.015f, Height = 0.015f, IsHemisphere = true, RadialSegments = 10, Rings = 4 },
-            });
-        }
-        return new Glow(material, new Vector3(0.42f, 1, 0.55f));
+        for (var i = _standing.Count - 1; i >= 0; i--) Remove(i);
+        _posts.Dispose();
+        _cables.Dispose();
+        if (GodotObject.IsInstanceValid(_source)) _source?.Free();
+        _source = null;
     }
 }

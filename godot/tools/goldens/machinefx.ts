@@ -1,11 +1,12 @@
 // machinefx.json.gz: how the parts of a prospector stand on bumpy ground through all its phases, moved by the real MachineFx
-// with the nodes of schuerfer.glb and no meshes, and what it tells the ring of dust.
+// with the nodes of schuerfer.glb and no meshes, what it tells the ring of dust, and the way of cables over the same ground.
 import fs from 'node:fs';
 import path from 'node:path';
 import { Object3D, Quaternion, Vector3 } from 'three';
-import { latLonToDir } from '../../../src/core/math';
+import { latLonToDir, lookQuat } from '../../../src/core/math';
 import { MachineFx } from '../../../src/entities/schuerfer';
 import { NUM, Prospector } from '../../../src/game/machines';
+import { Carry } from '../../../src/story/carry';
 import { BODY } from '../../../src/world/bodies';
 import { World } from '../../../src/world/world';
 import { q4, v3, type Context, type Instance } from './common';
@@ -15,7 +16,7 @@ export const height = (p: Vector3) => 0.05 * Math.sin((p.x / p.length()) * 2.2e6
 
 export default async function (c: Context, me: Instance) {
   const file = fs.readFileSync(path.join(c.home, 'public/assets/props/schuerfer.glb')), nodes = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()).nodes;
-  c.write('machinefx.json.gz', me.run(() => ({ rules: { ...NUM }, moving: run(nodes, false), found: run(nodes, true) })));
+  c.write('machinefx.json.gz', me.run(() => ({ rules: { ...NUM }, moving: run(nodes, false), found: run(nodes, true), cables: [cable(4, 0.3), cable(17.3, 2.2), cable(0.9, 4)] })));
 }
 
 /** The nodes of the model with their places, without meshes */
@@ -81,4 +82,14 @@ function run(nodes: any[], found: boolean) {
     });
   }
   return { nrm: v3(x.nrm), fwd: v3(x.fwd), view: v3(view.pos), rows, calls };
+}
+
+/** A thing and, so many metres away, the post its cable leads to */
+function cable(length: number, turn: number) {
+  const R = BODY.moon.R, up = latLonToDir(-31, 78), east = new Vector3(up.z, 0, -up.x).normalize(), north = new Vector3().crossVectors(up, east);
+  const on = (p: Vector3) => p.normalize().multiplyScalar(R + height(p)), pos = on(up.clone()), post = on(pos.clone().addScaledVector(east, length));
+  const quaternion = lookQuat(north.clone().multiplyScalar(Math.cos(turn)).addScaledVector(east, Math.sin(turn)), up), view: any = { rec: { wire: 'p' }, pos, root: { quaternion } };
+  const carry = Object.assign(Object.create(Carry.prototype), { cable: null, g: { terrain: { R, heightAt: height }, surfaceId: 'moon', world: { ref: BODY.moon, place() {} }, scene: { add() {} }, get: (n: string) => (n === 'posts' ? { at: () => post } : undefined) } });
+  carry.lay(view);
+  return { pos: v3(pos), post: v3(post), quat: q4(quaternion), way: view.wire.geometry.parameters.path.points.map(v3) };
 }

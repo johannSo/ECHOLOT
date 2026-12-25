@@ -4,6 +4,7 @@ using Echolot.Core.Game;
 using Echolot.Core.Story;
 using Echolot.Game.Checks;
 using Echolot.Game.Entities;
+using Echolot.Game.Entities.Gear;
 using Echolot.Game.Entities.Scenery;
 using Echolot.Game.Render;
 using Echolot.Game.Render.Post;
@@ -166,9 +167,14 @@ public partial class Main : Node
         var astronaut = new Astronaut(g, host, pose);
         host.Add(astronaut);
         host.Add(new FootprintsView(g, host, prints));
-        host.Add(new Things(g, host, astronaut, pose));
-        var machines = new MachineSparksView(host, g.Add(new MachineSparks(g)), astronaut);
+        var things = new Things(g, host, astronaut, pose);
+        host.Add(things);
+        var sparks = g.Add(new MachineSparks(g));
+        var machines = new MachineSparksView(host, sparks, astronaut);
         host.Add(machines);
+        var prospectors = new ProspectorsView(g, host, sparks);
+        host.Add(prospectors);
+        g.Add(new GearWarmUp(host, things, prospectors));
         g.Add(new WeatherWarmUp(host, "machineWarmUp", machines.Samples));
         host.Post.AddStage(VisorStage.Order, new VisorStage(g));
     }

@@ -78,6 +78,31 @@ public sealed class MachineMotionTests
             Golden.Near(new DVec3(last[3].D(), last[4].D(), last[5].D()), fx.Dust.At, 1e-12, 1, "place of the dust");
     }
 
+    [Fact]
+    public void Cable_LiesAsInTheWeb()
+    {
+        foreach (var cable in Web.Value.Items("cables"))
+        {
+            var ground = new Bumps();
+            var from = cable.V("pos");
+            var way = CableLay.Way(from, cable.Q("quat"), cable.V("post"), ground, Bodies.Get("moon").R);
+            var web = cable.Items("way").ToArray();
+            Assert.Equal(web.Length, way.Length);
+            for (var i = 0; i < way.Length; i++) Golden.Near(web[i].V(), way[i], 2e-8, 1, $"point {i}");
+
+            var (points, normals, indices) = CableLay.Tube(way);
+            Assert.Equal((way.Length - 1) * CableLay.Sides * 6, indices.Length);
+            DVec3 At(float[] list, int i) => new(list[i * 3], list[i * 3 + 1], list[i * 3 + 2]);
+            for (var i = 0; i < points.Length / 3; i++) Assert.Equal(CableLay.Radius, At(points, i).DistanceTo(way[i / CableLay.Sides]), 5);
+            // Every face looks outwards: Godot's front faces run clockwise.
+            for (var i = 0; i < indices.Length; i += 3)
+            {
+                var (a, b, c) = (At(points, indices[i]), At(points, indices[i + 1]), At(points, indices[i + 2]));
+                Assert.True((b - a).Cross(c - a).Dot(At(normals, indices[i])) < 0, $"face {i / 3}");
+            }
+        }
+    }
+
     /// <summary>Position and turn of a node as the browser version set them, against the model at rest moved by ours.</summary>
     private static void Same(JsonElement row, JsonElement body, MachineMotion m, string where)
     {
