@@ -100,7 +100,24 @@ async function filters() {
   m.connect(c.destination);
   s.start();
   const r = await c.startRendering();
-  return { hz: HZ, fixed: out, moving: { lowpass: pack(every(r.getChannelData(0), 7)), peaking: pack(every(r.getChannelData(1), 7)), step: 7 } };
+  return { hz: HZ, fixed: out, later: await later(), moving: { lowpass: pack(every(r.getChannelData(0), 7)), peaking: pack(every(r.getChannelData(1), 7)), step: 7 } };
+}
+
+/** The frequency begins to move while nothing goes through the filter; the sound comes `at` a later time */
+async function later() {
+  const out = [];
+  for (const [type, from, to, constant, at] of [['highpass', 20, 1700, 0.2, 0.1], ['lowpass', 20000, 900, 0.2, 0.1], ['lowpass', 20000, 900, 0.004, 0.15]] as [BiquadFilterType, number, number, number, number][]) {
+    const c = new OfflineAudioContext(1, 9600, RATE), b = c.createBuffer(1, 2000, RATE), f = c.createBiquadFilter(), s = source(c, b);
+    b.copyToChannel(noise(2000, 5), 0);
+    f.type = type;
+    f.Q.value = 0.5;
+    f.frequency.value = from;
+    f.frequency.setTargetAtTime(to, 0.02, constant);
+    s.connect(f).connect(c.destination);
+    s.start(at);
+    out.push({ type, from, to, constant, at, step: 3, out: pack(every((await c.startRendering()).getChannelData(0).subarray(at * RATE, at * RATE + 1900), 3)) });
+  }
+  return out;
 }
 
 /** Each list is carried out before the start, except those behind an `at` (time of a multiple of 128 samples) */
@@ -154,9 +171,11 @@ async function panner() {
 }
 
 interface Play { at: number; offset?: number; rate?: number; loop?: [number, number]; stop?: number; target?: [number, number, number] }
+/** The speed only moves per block, and Chromium lets it begin with the block after the event. The engine always starts ramps with a block. */
 const PLAYS: Record<string, Play> = {
   plain: { at: 0 }, later: { at: 0.02 }, between: { at: 0.0100104 }, offset: { at: 0.005, offset: 0.0123 }, offsetBetween: { at: 0.005, offset: 0.01230729 }, fast: { at: 0.005, rate: 1.37 }, slow: { at: 0.005, rate: 0.61 },
-  loop: { at: 0.003, loop: [0, 0.02] }, loopFast: { at: 0.003, loop: [0, 0.02], rate: 1.13, offset: 0.0151 }, loopSlow: { at: 0.003, loop: [0, 0.02], rate: 0.73 }, stop: { at: 0.003, stop: 0.0157 }, moving: { at: 0.003, loop: [0, 0.02], target: [1.8, 0.02, 0.02] },
+  loop: { at: 0.003, loop: [0, 0.02] }, loopFast: { at: 0.003, loop: [0, 0.02], rate: 1.13, offset: 0.0151 }, loopSlow: { at: 0.003, loop: [0, 0.02], rate: 0.73 }, loopOffset: { at: 0.003, loop: [0, 0.02], offset: 0.0151 }, fastOffset: { at: 0.005, rate: 1.37, offset: 0.0123 }, lateRate: { at: 0.005, offset: 0.0123, target: [1.2, 0.012, 0.004] },
+  stop: { at: 0.003, stop: 0.0157 }, moving: { at: 0.003, loop: [0, 0.02], target: [1.8, 1024 / RATE, 0.02] },
 };
 const TONE: Sound = { frames: 960, channels: 1, hz: 700, tone: 0.5, noise: 0.05, seed: 9 };
 
@@ -369,6 +388,15 @@ async function engine() {
   e.index = VOICES;
   // Lines and pieces are dropped from the cache after use, but the scene has them only here
   e.cache.delete = () => true;
+  // Chromium stops calculating a node when its last source has ended; a ramp that runs on it then stands still and goes on with the
+  // next sound. When exactly depends on the main thread, so it is not the same twice. It also begins filters anew when the first
+  // stereo sound arrives. A source of zeros in stereo keeps the nodes awake and in stereo.
+  const zero = c.createConstantSource(), zeros = c.createChannelMerger(2);
+  zero.offset.value = 0;
+  zero.connect(zeros, 0, 0);
+  zero.connect(zeros, 0, 1);
+  for (const node of [e.voiceHp, e.shotBus, e.layerBus, e.openLp, ...[...e.cats.values()].map((k: any) => k.input)]) zeros.connect(node);
+  zero.start();
   const notes: [number, string, any?][] = [], levels: number[] = [];
   let step = 0, shot: any = null;
   e.onVoiceEnd = (id: string) => notes.push([step, 'voiceEnd', id]);

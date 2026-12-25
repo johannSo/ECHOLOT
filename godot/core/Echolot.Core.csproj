@@ -10,4 +10,7 @@
     <EmbeddedResource Include="../../src/story/lines.json" LogicalName="lines.json" />
     <EmbeddedResource Include="../../src/story/log.json" LogicalName="log.json" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+  </ItemGroup>
 </Project>

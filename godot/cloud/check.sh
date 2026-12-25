@@ -24,9 +24,9 @@ finish() {
   done
   jobs=()
 }
-# The speed test is left out: it only means something on a quiet computer (review.sh runs it).
+# The speed tests are left out: they only mean something on a quiet computer (review.sh runs it).
 tests story "Category!=Slow&FullyQualifiedName~Story"
-tests others "Category!=Slow&FullyQualifiedName!~Story&FullyQualifiedName!~Under8ms"
+tests others "Category!=Slow&FullyQualifiedName!~Story&FullyQualifiedName!~Under8ms&FullyQualifiedName!~Under2ms"
 tests slow "Category=Slow"
 finish
 for name in ShadersCompile PostShadersCompile BodyViewsLoad GlobeMeetsTerrain ModelsConvert ShipGeometry; do check $name; done
