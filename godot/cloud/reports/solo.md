@@ -250,3 +250,43 @@ Logic only; the pictures belong to D3, D7, D8 and E1.
 
 **To look at with a graphics card**
 - `tools/review.sh`, `--check Ui_Flow`, `--check KeysPlayTheMenus`, `--check SessionsComeAndGo`; time per frame with `dev/hud.tscn -- --perf`; thin lines and small letters at 1920×1080 and above; gamepad in the hand.
+
+## D5: Sites in rock
+
+**Built**
+- Core, `World/Sites`: `CandorPlan`, `WallFilm`, `CandorLife`, `LigeiaPlan`, `LigeiaLife`, `SkyMap` (sky for reflections), `SitePlan.Rocks` (rocks of a place, `OnRock`), `SiteRockLook`; `World/GlbFile`. `Creatures/MarsMat`, `Creatures/TitanFilm`.
+- Picture: `Entities/Sites/{Candor,Ligeia,SkyPicture}.cs`, `Render/RockPictures.cs`, `Render/Creatures/{MarsMatView,TitanFilmView}.cs`. Shaders: `site_rock.gdshaderinc` (variants `site_rock`, `_cave`, `_wall`, `_scree`), `sky_map.gdshaderinc`, `methane`, `mars_mat.gdshaderinc`, `mars_veil`, `mars_knob`, `titan_film`.
+- Assets: `sites/candor_occ.bin`; the geometry of three models is also read by Core.
+- `Sites`: both places, warm-up of all places at the start, `OpenSky`, and the light from the surroundings that follows it (`EnvSky.Intensity`).
+- Hooks of the story: Candor `react`, `light` (does nothing, as in the browser version); Ligeia `free`, `measure`; all six anchors.
+- **For D6:** `SitePlan.Rocks` / `OnRock` and `SiteRockLook` in the plan, `RockMaterial` / `AddRocks` / `Undo` / `Indoor` in `SiteBase`, `RockPictures.Load`, `SkyPicture`, `WarmUp.Sample` for `Prepare`, `sitekit.ts` for the exporter. The terrain now also loads without a graphics card, so a place can be built in a headless check as in `RockSitesLoad`.
+- Shared or foreign files changed: `Assets.Model` (two users of one model: a model given back while another waits is loaded again), `RowTexture.cs`/`RingTexture.cs` (work without a graphics card), `WarmUp`, `MeshConvert` (colours), `GroundMaterials.Set` (internal), `TriBvh.ClosestPoint` (`alsoBeyond`), `CreatureContext.Fill` (voices, player), `flesh*.gdshaderinc` (`uCrAmbient`), `GameCore.Time` (public setter) and `Shot.cs` (sets the recorded game time), `check.sh` (`RockSitesLoad`), `run.mjs`, `plan.mjs`.
+
+**Tests**
+- Exporter `rocksites.ts` → `goldens/rocksites.json.gz` (139 kB), identical in two runs.
+- `CandorTests` (9), `LigeiaTests` (8), all passed: anchors 1 mm, meshes 0.2 mm, cave light, veil, rafts, storm, `free`. The real `Eva` walks through the cave in, out and along the walls, and along the shore: every leg arrives within 30 frames of the browser version and 0.15 m of its place.
+- Most of these tests were written after the code of Core, not before it. 3 of 17 failed at first. Fixed: the test had not made the suit active; and the nearest point of a mesh now follows the rule of three-mesh-bvh (one block lay 5 mm off).
+- `RockSitesLoad` (headless, in `check.sh`): each place is built, looked at up close and taken down twice; 47 resources of the engine after every round; `Sites` allocates 0 bytes per frame inside of both.
+- `RockSitesShow` (needs a picture; run with software rendering): passes at "niedrig" and "mittel"; the veil changes 26 to 27 % of a small picture, the rafts 14 %, the sea 50 %, the storm 94 %.
+- `SessionsComeAndGo` with software rendering: BAD, only because the ground did not load within its 30 s; its memory limit held (203, 302, 219 MB after the three sessions), which says little while the ground is missing. Not run again with the longer limit E1 has set since.
+- `check.sh` on the pushed state: all passed (slow 12, others 591, story 126, 14 engine checks).
+
+**Software rendering**, against the recorded pictures (`compare.py`)
+- `site_candor`: exposure 15.33 (recorded 15.44), luminance ratio 0.996, structure 0.999.
+- `site_ligeia`: exposure 43.86 (recorded 45.45), luminance ratio 0.976, structure 0.994.
+- Looked at: walls, veil with its glints, sand, sea, rafts and pebbles are where the recorded pictures have them. The rafts lie a few pixels off, probably because they drift by the seconds since loading, which are not recorded.
+
+**Decisions and deviations**
+- The sky map is calculated on a thread instead of by the graphics card (tables and map together under 1 s). It cannot be recorded in node, so its test only checks symmetry and the irradiance (within a factor of 3 of the simple sky model). While it is made anew the old one stays.
+- Large blocks cast into shadow maps by the size of the map (`uCastWithin`), as in the browser version. `thriftyCasters` (heavy meshes left out of coarse maps) is not ported: Godot leaves out by box.
+- The knobs of the veil take no shadows, as in the browser version; the glints in the dark of the cave come from that.
+
+**Open points**
+- The glitter of the wet shore at Ligeia is drawn out more than in the browser version, and the ground there is up to 9 % darker in the lower part of the picture. That is the shader of the terrain, not this task. The tiny disc of the sun in Titan's haze is missing in the sky.
+- In the storm a bright strip two pixels high stays at the horizon, where the sea lies beyond the band of rain. There is no recorded picture of this to compare with.
+- Not measured: frame times on a graphics card.
+
+**To look at with a graphics card**
+- `--shot site_candor,site_ligeia`, `--check RockSitesShow`, `--check StationLoads` (no long frame on the way there).
+- Candor: the veil from 2 m while the lamp drives it back; the seam between sand and rock; light on the way in.
+- Ligeia: the sea with the gust front in it and behind it; rafts from close by; costs of the sea at "niedrig" on a weak GPU.
