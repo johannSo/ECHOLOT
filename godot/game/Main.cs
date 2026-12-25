@@ -1,8 +1,10 @@
 using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Game.Checks;
+using Echolot.Game.Entities;
 using Echolot.Game.Entities.Scenery;
 using Echolot.Game.Render;
+using Echolot.Game.Render.Post;
 using Godot;
 using Surface = Echolot.Game.Render.Surface;
 
@@ -89,7 +91,14 @@ public partial class Main : Node
     /// <summary>Systems that belong to the picture (ship, figure, rocks, places), in the order of src/main.ts.</summary>
     internal static void AddPictureSystems(Node parent, GameCore g, RenderHost host)
     {
+        var pose = g.Add(new AstronautPose(g));
+        var prints = g.Add(new Footprints(g));
         host.Add(g.Add(new Sites(g, host)));
+        var astronaut = new Astronaut(g, host, pose);
+        host.Add(astronaut);
+        host.Add(new FootprintsView(g, host, prints));
+        host.Add(new Things(g, host, astronaut, pose));
+        host.Post.AddStage(VisorStage.Order, new VisorStage(g));
     }
 
     private void Start()

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b3cmby3vfce2i"
+path="res://.godot/imported/visor.glsl-ace855d6e594a13b1730f2c39e014c5d.res"
+
+[deps]
+
+source_file="res://shaders/post/visor.glsl"
+dest_files=["res://.godot/imported/visor.glsl-ace855d6e594a13b1730f2c39e014c5d.res"]
+
+[params]
+
