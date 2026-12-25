@@ -73,6 +73,7 @@ public sealed class StorySystem : IStoryGoal
     public string Name => "story";
     public GameCore G { get; }
     public Radio Radio { get; }
+    public bool RadioBusy => Radio.Busy;
     public Barks Barks { get; }
     /// <summary>What is carried, and what stays where it was put down.</summary>
     public Carry Carry { get; }

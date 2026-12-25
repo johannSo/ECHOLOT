@@ -37,7 +37,21 @@ public sealed record PromptOpts(string? Key = null, double? Progress = null);
 /// <param name="MinDist">Hidden when closer than this, in m.</param>
 /// <param name="Edge">Stays at the edge of the picture when outside; null = all kinds except "poi" and "life".</param>
 /// <param name="Bare">Only a direction, without the distance.</param>
-public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, double MinDist = 0, bool? Edge = null, bool Bare = false);
+public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, double MinDist = 0, bool? Edge = null, bool Bare = false)
+{
+    /// <summary>A label that changes, instead of Label. Asked every frame: return finished texts, build none.</summary>
+    public Func<string>? Caption { get; init; }
+    /// <summary>Kind "gauge": what the ring around the place shows now.</summary>
+    public Func<MarkerGauge>? Gauge { get; init; }
+    public string Text => Caption?.Invoke() ?? Label;
+}
+
+/// <summary>Ring around a marker of the kind "gauge" (Gauge in src/ui/markers.ts).</summary>
+/// <param name="P">How far the beam has got, 0…1.</param>
+/// <param name="On">The beam works now.</param>
+/// <param name="N">Hits so far, and Of = needed ones.</param>
+/// <param name="R">Radius of the target in m.</param>
+public readonly record struct MarkerGauge(double P, bool On, int N, int Of, double R);
 
 public sealed record ChoiceOption(string Id, string Label, string? Detail = null);
 
@@ -159,6 +173,8 @@ public interface IStoryGoal : IGameSystem
     bool Choosing { get; }
     /// <summary>Name of the running mission ("m0" … "m9", "free"), or null.</summary>
     string? Step => null;
+    /// <summary>Somebody is talking on the radio, or a line is waiting.</summary>
+    bool RadioBusy => false;
 }
 
 /// <summary>What guide, bot and story need of the system "ice" (src/game/ice.ts).</summary>
@@ -341,6 +357,19 @@ public interface IGas : IGameSystem
     IGasView? View(string id);
 }
 
+/// <summary>One flash of lightning in the clouds (flashes in src/render/clouds.ts).</summary>
+public sealed class CloudFlash
+{
+    /// <summary>True position.</summary>
+    public DVec3 Pos;
+    /// <summary>Strength now: luminance in the core.</summary>
+    public double W;
+    /// <summary>Seconds since the stroke.</summary>
+    public double T = 9;
+    /// <summary>Greatest strength, and how it flickers.</summary>
+    public double Amp, Seed;
+}
+
 /// <summary>Cloud worlds: their scenes serve as places (system "clouds", phase D).</summary>
 public interface IClouds : IGameSystem
 {
@@ -349,6 +378,8 @@ public interface IClouds : IGameSystem
     /// <summary>How much of the volume is there, 0…1; the rest is the globe.</summary>
     double Fade => 0;
     ISite? Scene(string id);
+    /// <summary>The two flashes of lightning of the clouds, always the same objects; null = none here.</summary>
+    IReadOnlyList<CloudFlash>? Flashes => null;
     /// <summary>The dark streaks in the clouds of Venus, or null.</summary>
     IVenusStreaks? Streaks => null;
 }

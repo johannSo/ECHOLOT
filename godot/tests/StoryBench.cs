@@ -60,6 +60,8 @@ internal sealed class StoryBench
             G.Add(new FakeMachines(G, world));
             G.Add(new FakePosts(G, world));
         }
+        G.Add(new IceFight(G));
+        G.Add(new Jolts(G));
         G.Add(new Logbook(G));
         G.Add(Ui);
         Story = G.Add(new StorySystem(G));
@@ -92,11 +94,15 @@ internal sealed class StoryBench
         if (name == "save" && payload is SaveEvent s) Saves.Add(new Entry(Tick, $"{s.Step}/{s.Stage}", JsonNode.Parse(G.Storage.Get(SaveGame.Key)!)));
     }
 
-    public void Step()
+    public void Step(double dt = Dt)
     {
-        G.Step(Dt);
+        G.Step(dt);
         Tick++;
     }
+
+    public Eva Eva => G.Get<Eva>("eva")!;
+    public Flight Flight => G.Get<Flight>("flight")!;
+    public Scan Scan => G.Get<Scan>("scan")!;
 
     /// <summary>Steps until the condition holds; false after so many seconds.</summary>
     public bool RunUntil(Func<bool> condition, double seconds = 600)

@@ -11,7 +11,7 @@ public sealed class ScanPoint
     /// <summary>True position; null = not there at the moment.</summary>
     public required Func<DVec3?> Pos { get; init; }
     /// <summary>Size of the target in m.</summary>
-    public required double Radius { get; init; }
+    public required double Radius { get; set; }
     /// <summary>Reach in m.</summary>
     public required Func<double> Range { get; init; }
     /// <summary>Asked every frame: return finished texts, build none.</summary>

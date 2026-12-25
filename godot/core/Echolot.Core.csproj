@@ -4,6 +4,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Echolot.Tests" />
     <EmbeddedResource Include="World/Data/*.json" LogicalName="%(Filename)%(Extension)" />
     <!-- The texts of the story: one source for both versions, read where it stands. -->
     <EmbeddedResource Include="../../src/story/lines.json" LogicalName="lines.json" />

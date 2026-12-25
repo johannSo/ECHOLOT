@@ -32,6 +32,18 @@ public sealed record PropEvent(string Kind, string N, [property: JsonIgnore(Cond
 public sealed record PostEvent(string Id, string Kind, DVec3? Pos, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DVec3? From = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Alone = false);
 /// <summary>Prospector: wake, drive, anchor, blow, ring, listen, close, hit, off, struck, jam.</summary>
 public sealed record MachineEvent(string Id, string Kind, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? N, DVec3 Pos);
+/// <summary>A stroke of lightning in m from the camera; Near = beside the ship (src/game/jolts.ts).</summary>
+public sealed record LightningEvent(double Distance, double Power, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Near = false);
+/// <summary>The N-th close stroke since Jolts.Arm.</summary>
+public sealed record JoltEvent(int N);
+/// <summary>Fight with the ice: spawn, crack, break, hit (then with Calm), wave (N = its number), done (Sample = how full).</summary>
+public sealed record IceEvent(
+    string Kind,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Big = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DVec3? Pos = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? N = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Sample = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Calm = null);
 /// <summary>One beat of the rhythm in the Listener.</summary>
 public sealed record PulseEvent(int Voices, double Level, bool Omni);
 

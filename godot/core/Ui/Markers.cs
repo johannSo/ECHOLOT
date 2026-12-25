@@ -232,7 +232,7 @@ public sealed class Markers
             if (v is not null) v.Opacity = 0;
             return;
         }
-        v = View(v?.Key ?? "m:" + id, m.Kind, m.Label, out var fresh);
+        v = View(v?.Key ?? "m:" + id, m.Kind, m.Text, out var fresh);
         var d = (p - g.View.Pos).Length;
         if (slow || fresh) SetDistance(v, m.Bare ? null : d);
         // The key in front of a thing already names it.
@@ -245,7 +245,7 @@ public sealed class Markers
         {
             var t = v.Tag;
             (t.X, t.Y) = (s.X, s.Y);
-            t.W = _rem * Math.Max(3, m.Label.Length * 0.5);
+            t.W = _rem * Math.Max(3, m.Text.Length * 0.5);
             t.H = _rem * (m.Bare ? 1.25 : 2.35);
             t.Gap = _rem * 3.1;
             v.Tagged = true;
@@ -331,7 +331,7 @@ public sealed class Markers
         {
             for (var i = 0; i < _near.Count; i++)
             {
-                if ((string)_near[i].Body.Name != m.Label) continue;
+                if ((string)_near[i].Body.Name != m.Text) continue;
                 _near.RemoveAt(i);
                 break;
             }
