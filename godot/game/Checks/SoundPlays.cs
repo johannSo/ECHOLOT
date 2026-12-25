@@ -49,6 +49,7 @@ public sealed class SoundPlays : Check
         {
             await Listen();
             await Vanish();
+            await Repeat();
         }
         finally
         {
@@ -107,6 +108,48 @@ public sealed class SoundPlays : Check
         output.StreamPaused = false;
         await Frames(output, 0.5, tasks);
         Expect(e.Clock == ClockSource.Output, "nobody has noticed that the output is back");
+        await End(output);
+    }
+
+    /// <summary>Sessions that end in the middle of loading, music and speech leave no engine, stream or thread behind.</summary>
+    private async Task Repeat()
+    {
+        const int times = 4;
+        var engines = new List<WeakReference>();
+        double first = 0, last = 0;
+        for (var i = 0; i < times; i++)
+        {
+            await Briefly(engines, 0.05 + 0.4 * i);
+            for (var round = 0; round < 3; round++)
+            {
+                await NextFrame(3);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+            last = Performance.GetMonitor(Performance.Monitor.ObjectCount);
+            if (i == 0) first = last;
+        }
+        // The last one may still hang on this frame.
+        var alive = engines.Count(e => e.IsAlive);
+        GD.Print($"info after {times} sessions {alive} in memory, {first} objects of the engine after the first, {last} after the last");
+        Expect(alive <= 1, $"{alive} of {times} engines are still in memory");
+        Expect(last <= first + 2, $"{last - first} objects of the engine are left over");
+    }
+
+    private async Task Briefly(List<WeakReference> engines, double seconds)
+    {
+        var tasks = new TaskQueue();
+        TaskQueue.Current = tasks;
+        var output = Open();
+        var e = output.Engine;
+        engines.Add(new WeakReference(e));
+        e.SetMedium(Medium.Cabin);
+        e.SetMusic("cruise", new MusicOptions { Fade = 0.1 });
+        e.Prefetch("moon");
+        e.Loop("cabin_loop").Set(new LoopSettings { Gain = 0.5 });
+        _ = e.Voice("m0_01");
+        _ = e.PlayOneShotMusic("discovery");
+        await Frames(output, seconds, tasks);
         await End(output);
     }
 
