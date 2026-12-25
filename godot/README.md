@@ -28,6 +28,9 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - Pictures drawn at run time (cockpit displays): `Render/Canvas2D` has the methods of the browser's canvas, `Render/MipPicture` keeps the result with mip levels.
 - `dev/ship.tscn` repeats scenes recorded by `tools/shipweb.mjs` in linear light, `dev/compare_hdr.py` compares them number by number.
 - `Render/Assets` loads files on threads and returns `GameTask`s.
+- Places of the story: `Entities/Sites`. What is calculated from the ground (`core/World/Sites`, on a thread) is separate from what is drawn; how to add one is described at `SiteBase`.
+- Systems that belong to the picture are added in `Main.AddPictureSystems`. `dev/site.tscn` rebuilds the scenes of `tools/site_scenes.json` that `tools/siteweb.mjs` has taken in the browser version.
+- `godot --headless` compiles shaders far enough to find mistakes, without the graphics lock.
 - Measured patterns and traps: `game/spikes/RESULTS.md`.
 
 ## Rules for code

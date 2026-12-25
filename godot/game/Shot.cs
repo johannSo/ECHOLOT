@@ -61,6 +61,7 @@ public sealed class Shot(Node root, string[] args)
             g.Tasks.Run();
             await NextFrame();
         }
+        await NextFrame();
 
         OS.AddLogger(_errors);
         var failures = 0;
