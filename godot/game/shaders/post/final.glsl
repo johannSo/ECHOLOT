@@ -1,5 +1,10 @@
+#[versions]
+single = "";
+multisampled = "#define MULTISAMPLED";
+
 #[vertex]
 #version 450
+#VERSION_DEFINES
 // The same for all pixels, so computed at the three corners only: exposure and how much of the sun is hidden.
 #include "common.glslinc"
 #include "meter.glslinc"
@@ -7,7 +12,8 @@ layout(location = 0) out vec2 vUv;
 layout(location = 1) flat out float vExposure;
 layout(location = 2) flat out float vFlare;
 layout(set = 0, binding = 1, std430) readonly buffer Meter { MeterData m; };
-layout(set = 0, binding = 2) uniform sampler2D uDepth;
+#define DEPTH_BINDING 2
+#include "depth.glslinc"
 void main() {
 	vec2 p = vec2(gl_VertexIndex == 1 ? 3. : -1., gl_VertexIndex == 2 ? 3. : -1.);
 	vUv = p * .5 + .5;
@@ -21,7 +27,7 @@ void main() {
 			for (int i = 0; i < 9; i++) {
 				float k = float(i) * 2.4;
 				vec2 q = uSunS.xy + vec2(cos(k) * uSizes.y / uSizes.x, -sin(k)) * .0021 * sqrt(float(i));
-				if (textureLod(uDepth, q, 0.).r <= 1e-9) open++;
+				if (depthAt(q) <= 1e-9) open++;
 			}
 			vFlare *= open / 9.;
 		}

@@ -1,12 +1,18 @@
+#[versions]
+single = "";
+multisampled = "#define MULTISAMPLED";
+
 #[compute]
 #version 450
+#VERSION_DEFINES
 // SKY_FRAG of src/render/atmosphere.ts: light scattered into each ray (oL) and what is left of the light behind it (oT), at reduced size.
 #include "common.glslinc"
 #include "air.glslinc"
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(set = 0, binding = 1, rgba16f) writeonly uniform image2D oL;
 layout(set = 0, binding = 2, rgba16f) writeonly uniform image2D oT;
-layout(set = 0, binding = 3) uniform sampler2D uDepth;
+#define DEPTH_BINDING 3
+#include "depth.glslinc"
 layout(set = 0, binding = 4) uniform sampler2D uTlut;
 layout(set = 0, binding = 5) uniform sampler2D uMlut;
 #include "air_lut.glslinc"
@@ -15,13 +21,13 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .0058
 ivec2 px;
 void put(vec3 L, vec3 T) { imageStore(oL, px, vec4(L, 1.)); imageStore(oT, px, vec4(T, 1.)); }
 void main() {
-	px = ivec2(gl_GlobalInvocationID.xy);
+	px = ivec2(gl_GlobalInvocationID.xy) + ivec2(uRegion.xy);   // only the part of the picture that holds the body
 	ivec2 lo = imageSize(oL);
 	if (any(greaterThanEqual(px, lo))) return;
 	vec2 uv = (vec2(px) + .5) / vec2(lo);
 	vec3 rd = rayDir(uv), ro = uCamRg.xyz;
 	// The centre lies exactly between four texels; the offset picks the same one as compose.glsl does.
-	float d = textureLod(uDepth, uv + vec2(.25, -.25) / vec2(textureSize(uDepth, 0)), 0.).r;
+	float d = depthAt(uv + vec2(.25, -.25) / uSizes.xy);
 	float tScene = d <= 0. ? 1e12 : sceneDist(d, rd);
 	// Flattened body: stretch space along the axis of the poles
 	vec3 pole = uPoleFlat.xyz;

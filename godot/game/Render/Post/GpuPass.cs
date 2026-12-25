@@ -30,19 +30,28 @@ public static class Gpu
         MinFilter = RenderingDevice.SamplerFilter.Linear,
     }));
 
-    /// <summary>Notes something that lives until the end of the program.</summary>
+    /// <summary>Notes something that lives as long as the picture.</summary>
     public static Rid Keep(Rid resource)
     {
         Kept.Add(resource);
         return resource;
     }
 
-    /// <summary>Frees everything of ours before the program ends. Nothing can be drawn afterwards.</summary>
+    /// <summary>Frees one of them early.</summary>
+    public static void Free(Rid resource)
+    {
+        Kept.Remove(resource);
+        Rd.FreeRid(resource);
+    }
+
+    /// <summary>Frees everything of ours. A new picture (new session, next check) starts from nothing.</summary>
     public static void Shutdown()
     {
         foreach (var resource in Kept) Rd.FreeRid(resource);   // takes pipelines and uniform sets with it
         Kept.Clear();
         Shaders.Clear();
+        GpuPass.ForgetPipelines();
+        _nearest = _linear = _repeat = default;
     }
 
     /// <summary>For pictures with mipmaps that repeat sideways, such as maps of the sky.</summary>
@@ -68,7 +77,7 @@ public static class Gpu
         return Shaders[(name, version)] = Keep(Rd.ShaderCreateFromSpirV(code, name));
     }
 
-    /// <summary>A texture that lives until the end of the program.</summary>
+    /// <summary>A texture that lives as long as the picture.</summary>
     public static Rid Texture(int width, int height, RenderingDevice.DataFormat format, RenderingDevice.TextureUsageBits usage) =>
         Keep(Rd.TextureCreate(new RDTextureFormat { Width = (uint)width, Height = (uint)height, Format = format, UsageBits = usage }, new RDTextureView()));
 }
@@ -79,6 +88,12 @@ public static class Gpu
 /// </summary>
 public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Replace, string version = "")
 {
+    internal static void ForgetPipelines()
+    {
+        Pipelines.Clear();
+        ComputePipelines.Clear();
+    }
+
     private struct Slot
     {
         public RenderingDevice.UniformType Type;
@@ -146,9 +161,11 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     /// <summary>Work groups of 8 x 8 for every pixel.</summary>
     public void Dispatch(Vector2I size) => Dispatch((size.X + 7) / 8, (size.Y + 7) / 8);
 
-    public void Draw(Rid framebuffer, ReadOnlySpan<float> constants = default, int vertices = 3)
+    /// <summary>scissor: the only part of the picture that changes, in pixels.</summary>
+    public void Draw(Rid framebuffer, ReadOnlySpan<float> constants = default, int vertices = 3, Rect2? scissor = null)
     {
         var list = Gpu.Rd.DrawListBegin(framebuffer);
+        if (scissor is { } part) Gpu.Rd.DrawListEnableScissor(list, part);
         Draw(list, framebuffer, constants, vertices);
         Gpu.Rd.DrawListEnd();
     }

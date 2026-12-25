@@ -4,6 +4,7 @@ using Echolot.Core.Story;
 using Echolot.Game.Checks;
 using Echolot.Game.Entities.Scenery;
 using Echolot.Game.Render;
+using Echolot.Game.Render.Post;
 using Godot;
 using Surface = Echolot.Game.Render.Surface;
 
@@ -56,6 +57,7 @@ public partial class Main : Node
             for (var i = 0; i < LastFrames && !host.Post.Measured.Idle; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             host.Close();
         }
+        Gpu.Shutdown();
         GetTree().Quit(code);
     }
 
@@ -82,11 +84,20 @@ public partial class Main : Node
         parent.AddChild(host);
         host.Setup(g);
         host.Add(new AirChoice(g));
+        g.Add(new CloudTone(g));
         var shadows = new SunShadows(g, host);
         host.Add(shadows);
         var surface = new Surface(g, host, shadows);
         host.Add(surface);
         host.Add(g.Add(new Rocks(g, host, surface, shadows)));
+        var stars = new StarSky(g);
+        host.Add(stars);
+        host.Post.AddStage(-10, stars);
+        host.Add(new SunView(g, host));
+        var bodies = new FarBodies(g, host);
+        bodies.SetView("earth", new EarthView(g, host));
+        host.Add(bodies);
+        host.Add(host.Sky = new EnvSky(g, host.Environment));
         _host = host;
         return host;
     }
