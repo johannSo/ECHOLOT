@@ -74,6 +74,14 @@ public static class ModelMaterials
         return made;
     }
 
+    /// <summary>A copy with another shader that includes standard.gdshaderinc, for one user of a model that others show as well.</summary>
+    public static ShaderMaterial Copy(ShaderMaterial source, string shader)
+    {
+        var made = (ShaderMaterial)source.Duplicate();
+        made.Shader = Shader(shader);
+        return made;
+    }
+
     /// <summary>A material without pictures. The colour is given as in CSS (sRGB), like three's.</summary>
     public static ShaderMaterial Plain(uint rgb, double metalness, double roughness)
     {

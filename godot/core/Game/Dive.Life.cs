@@ -1,3 +1,4 @@
+using Echolot.Core.Creatures;
 using Echolot.Core.Maths;
 using static Echolot.Core.Game.DiveLayout;
 
@@ -16,6 +17,7 @@ public sealed partial class Dive
     private readonly double[] _waves = [0, 0];
     private int _wave, _beatN;
     private readonly List<DiveEcho> _echoes = [];
+    private readonly CreatureContext _grazing = new();
 
     /// <summary>Brightness of the headlights, 0…1 (lenses of the outer model); above 0.3 the animals notice them.</summary>
     public double LampLevel { get; private set; }
@@ -75,6 +77,14 @@ public sealed partial class Dive
         Water.Beat = phase;
         Singers.Update(dt, g.Time, phase, _p, _v, Water);
         GrazersShown = MathX.Hypot(_p.X - Graze.X, _p.Z - Graze.Z) < 95;
+        if (GrazersShown)
+        {
+            var c = _grazing;
+            (c.Time, c.Pulse, c.BeatPhase, c.LampOn) = (g.Time, Rhythm.PulseAtPhase(count), phase, LampLevel > 0.3);
+            c.PlayerPos = c.LampPos = _p - new DVec3(Graze.X, GrazeY, Graze.Z);
+            c.LampDir = Forward;
+            Grazers.Update(dt, c);
+        }
         Sonar(dt);
         if (_revealT >= 0) Waves(dt, beat);
         Wreck.Boost = MathX.Damp(Wreck.Boost, 1, 1.1, dt);

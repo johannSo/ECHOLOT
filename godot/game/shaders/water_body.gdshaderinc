@@ -5,7 +5,6 @@
 //   LAKE_PAINT    has void lakePaint(inout StdSurface s, vec3 wL): changes the surface
 //   LAKE_GLOW     has vec3 lakeGlow(StdSurface s, vec3 wL): light of its own
 //   LAKE_SSS      vec3, light that enters the material and comes back, whatever the angle
-//   LAKE_UV_UP    v runs upwards, as in pictures from CreatureArt.Load; without it downwards as in glTF
 //   STD_BLEND     transparent            W_DRY   inside the cabin: no water on the way
 // Comes after lake.gdshaderinc and these functions.
 #ifndef LAKE_VERTEX
@@ -20,14 +19,12 @@ vec3 lakeNormal(vec3 map, vec2 uv, vec3 N, vec3 v, float side) {
 	float z = sqrt(max(0., 1. - dot(xy, xy)));
 	vec3 q0 = dFdx(vRel), q1 = dFdy(vRel);
 	vec2 a = dFdx(uv), b = dFdy(uv);
-	float hand = dot(cross(q0, q1), v) < 0. ? -side : side;   // the picture may run upwards or downwards
+	float hand = dot(cross(q0, q1), v) < 0. ? -side : side;   // dFdy runs downwards or upwards, depending on the renderer
 	vec3 q1p = cross(q1, N), q0p = cross(N, q0), T = q1p * a.x + q0p * b.x, B = q1p * a.y + q0p * b.y;
 	float d = max(dot(T, T), dot(B, B));
 	if (d <= 0.) return N;
 	xy *= uNormalScale * hand * inversesqrt(d);
-#ifndef LAKE_UV_UP
-	xy.y = -xy.y;
-#endif
+	xy.y = -xy.y;   // v runs downwards
 	return normalize(T * xy.x + B * xy.y + N * z);
 }
 

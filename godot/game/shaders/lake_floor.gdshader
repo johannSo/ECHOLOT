@@ -3,7 +3,6 @@ render_mode fog_disabled, specular_occlusion_disabled, shadows_disabled;
 // The lake bed (seegrund in src/entities/dive/floor.ts): ice under salty mud, with glowing mats
 #define LAKE_PAINT
 #define LAKE_GLOW
-#define LAKE_UV_UP
 #define LAKE_SSS vec3(.004, .012, .014)
 #include "lake.gdshaderinc"
 

@@ -42,7 +42,7 @@ float wFilm(vec2 q) {
 // How far the ice has woken up at a distance from the wreck
 float wAwake(float distance_, float awake) { return sstep(awake, awake - 9., distance_); }
 
-// Irradiance of small light i at p: three's PointLight. 0 glow of the nearest animal, 1 wreck, 2 stern, 3 cabin
+// Irradiance of small light i at p: three's PointLight. 0 glow of the nearest animal, 1 stern, 2 wreck, 3 cabin
 vec3 wPoint(int i, vec3 p, out vec3 L, out float far) {
 	vec4 colour = wRow(12 + i);
 	L = vec3(0., 1., 0.);

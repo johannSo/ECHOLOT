@@ -355,6 +355,39 @@ public class DiveTests(ITestOutputHelper output)
         Assert.Equal(DivePhase.Descent, dive.Phase);
     }
 
+    /// <summary>put() of the browser version, with the look the reference views need.</summary>
+    [Fact]
+    public void Put_StandsStillWhereItIsTold()
+    {
+        var b = new Bench();
+        b.Down();
+        var at = b.Dive.Anchor("graze")!.Value + new DVec3(1.5, -3.6, 6.5);
+        b.Dive.Put(at, 0.4, 0.3);
+        Assert.Equal((at, DVec3.Zero), (b.Dive.Pos, b.Dive.Vel));
+        Near(new DVec3(Math.Sin(0.4) * Math.Cos(0.3), Math.Sin(0.3), -Math.Cos(0.4) * Math.Cos(0.3)), b.Dive.Forward, 1e-12, 1, "direction");
+    }
+
+    [Fact]
+    public void Grazers_MoveOnlyWhileTheCapsuleIsNear()
+    {
+        var b = new Bench();
+        b.Down();
+        b.G.Settings.Quality = "hoch";
+        Assert.Equal(14, b.Dive.Grazers.Flock.Length);
+        var gait = b.Dive.Grazers.Flock[0].Gait;
+        b.Step();
+        Assert.False(b.Dive.GrazersShown);
+        Assert.Equal(gait, b.Dive.Grazers.Flock[0].Gait);
+        b.Dive.Put(b.Dive.Anchor("graze")!.Value + new DVec3(0.5, -2, 1.5), 0);
+        for (var i = 0; i < 30; i++) b.Step();
+        Assert.True(b.Dive.GrazersShown);
+        Assert.Contains(b.Dive.Grazers.Flock, a => a.Gait != gait);
+        Assert.Equal(b.Dive.Water.Beat, b.Dive.Grazers.Beat);
+        // The nearest ones are drawn finely, all others coarsely, and none twice.
+        Assert.Equal(14, b.Dive.Grazers.Near.Count + b.Dive.Grazers.Far.Count);
+        Assert.True(b.Dive.Grazers.Near.Count > 0);
+    }
+
     [Fact]
     public void Frame_AllocatesNothing()
     {
@@ -362,6 +395,23 @@ public class DiveTests(ITestOutputHelper output)
         b.Down();
         b.G.Input.Virtual["forward"] = 1;
         for (var i = 0; i < 200; i++) b.Step();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 300; i++)
+        {
+            b.Dive.Update(1 / 60.0);
+            b.Dive.Late(1 / 60.0);
+        }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    [Fact]
+    public void FrameAtTheGrazers_AllocatesNothing()
+    {
+        var b = new Bench();
+        b.Down();
+        b.Dive.Put(b.Dive.Anchor("graze")!.Value + new DVec3(1.5, -3.6, 6.5), 0);
+        for (var i = 0; i < 200; i++) b.Step();
+        Assert.True(b.Dive.GrazersShown);
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 300; i++)
         {

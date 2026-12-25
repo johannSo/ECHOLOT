@@ -1,3 +1,4 @@
+using Echolot.Core.Creatures;
 using Echolot.Core.Maths;
 using static Echolot.Core.Game.DiveLayout;
 
@@ -48,6 +49,8 @@ public sealed partial class Dive : IDive
     public Singers Singers { get; private set; } = null!;
     public NereusWreck Wreck { get; private set; } = null!;
     public DiveBubbles Bubbles { get; private set; } = null!;
+    /// <summary>The flock on the ice, in the axes of a place at (Graze.X, GrazeY, Graze.Z).</summary>
+    public EuropaGrazers Grazers { get; private set; } = null!;
     public DiveWater Water { get; } = new();
     /// <summary>Height of the ice above the grazers (local y); their flock is counted from (Graze.X, GrazeY, Graze.Z).</summary>
     public double GrazeY { get; private set; }
@@ -146,7 +149,9 @@ public sealed partial class Dive : IDive
         Wreck = new NereusWreck(Ice);
         Bubbles = new DiveBubbles(g);
         Water.Nereus = Wreck.Middle;
-        GrazeY = Ice.HeightAt(Graze.X, Graze.Z);
+        var ice = Ice;
+        var above = GrazeY = ice.HeightAt(Graze.X, Graze.Z);
+        Grazers = new EuropaGrazers(g.Settings.Quality == "niedrig" ? 9 : 14, 21, 3.9, 0.7, 1.5, (x, z) => ice.HeightAt(Graze.X + x, Graze.Z + z) - above + 0.02);
         if (Scene is { } scene) await scene.Load();
         Ready = true;
         if (g.World.Ref.Id != "europa" && Phase == DivePhase.Off) Unload(); // has flown on in the meantime
@@ -163,6 +168,7 @@ public sealed partial class Dive : IDive
         Singers = null!;
         Wreck = null!;
         Bubbles = null!;
+        Grazers = null!;
     }
 
     // ---------- Switching the world ----------
@@ -463,5 +469,19 @@ public sealed partial class Dive : IDive
         return null;
     }
 
-    // Phase G: clear() (free way to a friend), put() (joining the group) and berth (own place at the wreck).
+    /// <summary>Moves the capsule, which then stands still.</summary>
+    /// <param name="at">True position.</param>
+    /// <param name="yaw">rad</param>
+    /// <param name="pitch">For reference views: up or down in rad.</param>
+    public void Put(in DVec3 at, double yaw, double pitch = 0)
+    {
+        _p = at;
+        _p.Y -= RY;
+        Pos = at;
+        _v = DVec3.Zero;
+        _yaw = _capsuleYaw = yaw;
+        _pitch = _capsulePitch = pitch;
+    }
+
+    // Phase G: clear() (free way to a friend), put() when joining the group, and berth (own place at the wreck).
 }

@@ -3,7 +3,6 @@ render_mode fog_disabled, specular_occlusion_disabled, shadows_disabled, cull_di
 // Wall of the shaft the capsule melts through the ice (schacht in src/entities/dive/ceiling.ts): its layers run past with uScroll.
 #define LAKE_PAINT
 #define LAKE_GLOW
-#define LAKE_UV_UP
 #define LAKE_SSS vec3(.02, .07, .09)
 #include "lake.gdshaderinc"
 uniform float uScroll;
