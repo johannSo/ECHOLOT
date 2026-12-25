@@ -12,7 +12,7 @@ namespace Echolot.Game.Checks;
 /// <summary>
 /// Particles, lightning, ice, sparks, tracks and the gust front, as far as they go without a picture: every view builds its
 /// meshes, shows and hides itself with the state of the game, hands every number to its shader, and leaves nothing behind.
-/// Works with --headless.
+/// Works with --headless; with a graphics card it also counts the memory there.
 /// </summary>
 public sealed class WeatherLoads : Check
 {
@@ -22,13 +22,19 @@ public sealed class WeatherLoads : Check
     protected override async Task Run()
     {
         await Round();
+        await Round();
         var before = await Objects();
+        var memory = Memory();
         await Round();
         await Round();
         var after = await Objects();
-        GD.Print($"info {before} objects of the engine after the first round, {after} after the third");
+        GD.Print($"info {before} objects of the engine after the second round, {after} after the fourth; {memory:0.0} and {Memory():0.0} MB on the graphics card");
         Expect(after <= before + 5, $"{after - before} objects are left over");
+        Expect(Memory() <= memory + 1, $"{Memory() - memory:0.0} MB are left over on the graphics card");
     }
+
+    /// <summary>In MB; 0 with --headless.</summary>
+    private static double Memory() => RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1e6;
 
     private async Task<double> Objects()
     {
