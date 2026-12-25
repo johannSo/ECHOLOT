@@ -12,5 +12,7 @@ if [ -d "$cache" ]; then
   for script in import/pack_pictures.gd import/rock_pictures.gd; do
     find "$cache" -maxdepth 1 -name '*.glb-*' ! -newer "$script" -delete
   done
+  # It also writes the pictures with labels, German and English
+  [ -e assets/labels_en/hull_base.en.res ] || rm -f "$cache"/*.glb-*
 fi
 exec godot --headless --path . --import "$@"

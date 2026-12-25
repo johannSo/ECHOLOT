@@ -509,6 +509,9 @@ public sealed class Canvas2D : ICanvas
         _ => _letters.Find(c, false, out var glyph) ? glyph.Advance : Space,
     };
 
+    /// <summary>The font of the displays has this letter.</summary>
+    internal bool Knows(char c) => _letters.Find(c, false, out _);
+
     /// <summary>Width in units of the page.</summary>
     public double MeasureText(string text)
     {

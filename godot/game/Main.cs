@@ -177,6 +177,7 @@ public partial class Main : Node
         g.Add(new GearWarmUp(host, things, prospectors));
         g.Add(new WeatherWarmUp(host, "machineWarmUp", machines.Samples));
         host.Post.AddStage(VisorStage.Order, new VisorStage(g));
+        host.Add(new LabelsView(g));
     }
 
     private async void QuitAfter(double seconds)

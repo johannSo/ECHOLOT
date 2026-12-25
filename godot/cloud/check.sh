@@ -29,7 +29,7 @@ tests story "Category!=Slow&FullyQualifiedName~Story"
 tests others "Category!=Slow&FullyQualifiedName!~Story&FullyQualifiedName!~Under8ms&FullyQualifiedName!~Under2ms"
 tests slow "Category=Slow"
 finish
-for name in ShadersCompile PostShadersCompile BodyViewsLoad GlobeMeetsTerrain ModelsConvert ShipGeometry AllGroundsLoad WeatherLoads GearLoads; do check $name; done
+for name in ShadersCompile PostShadersCompile BodyViewsLoad GlobeMeetsTerrain ModelsConvert ShipGeometry AllGroundsLoad WeatherLoads GearLoads CockpitLoads; do check $name; done
 finish
 check ModelsReload
 finish

@@ -39,6 +39,18 @@ public static class ModelMaterials
     {
         var root = await Assets.Model(path);
         Apply(root, own);
+        try
+        {
+            await Labels.Apply(path, root);
+        }
+        catch (StageCancelled)
+        {
+            throw;   // the program ends
+        }
+        catch (Exception e)
+        {
+            GD.PushWarning($"{path}: labels stay German: {e.Message}");
+        }
         return root;
     }
 
