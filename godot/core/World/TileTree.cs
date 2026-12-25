@@ -91,8 +91,10 @@ public sealed partial class TileTree : IDisposable
     private const double FinestSpacing = 0.3;
     /// <summary>A tile that has not been used for so many frames may be given up.</summary>
     private const int IdleFrames = 30;
-    /// <summary>Jobs per worker that may be on their way.</summary>
-    private const int JobsPerWorker = 3;
+    /// <summary>Jobs per worker that may be on their way: few, so that the order stays up to date, but enough for one frame.</summary>
+    private const int FewestJobs = 3, MostJobs = 40;
+    /// <summary>Uploads per frame while loading and afterwards at 60 frames per second; longer frames may take more, up to a limit.</summary>
+    private const int LoadingUploads = 16, SteadyUploads = 6, MostUploads = 64;
 
     private static readonly Comparison<Tile> ByPriority = (a, b) =>
     {
@@ -110,7 +112,7 @@ public sealed partial class TileTree : IDisposable
     private static readonly Comparison<(Tile Tile, TileData Data)> UploadOrder = (a, b) => ByPriority(a.Tile, b.Tile);
     private readonly Dictionary<RockJob, Action<List<Rock>>> _rockRequests = [];
     private readonly DVec3[] _sides = new DVec3[4];
-    private int _frame, _busy;
+    private int _frame, _busy, _jobsPerWorker = FewestJobs;
     /// <summary>Adjustment in case the layers do not suffice, and its lowest value.</summary>
     private double _fit = 1;
     private readonly double _leastFit;
@@ -165,14 +167,19 @@ public sealed partial class TileTree : IDisposable
     }
 
     /// <summary>
-    /// One frame: uploads, choice of tiles, new jobs. budget = most uploads, null = as in the browser version (16 while
-    /// loading, 6 afterwards). splits = null leaves out the casters.
+    /// One frame: uploads, choice of tiles, new jobs. splits = null leaves out the casters. real = duration of the frame in
+    /// s: the browser version uploads a fixed number per frame (16 while loading, 6 afterwards), which starves the ground at
+    /// low frame rates. budget = most uploads, null = by duration.
     /// </summary>
-    public void Update(WorldModel world, in TileView view, ShadowSplits? splits, ITileStore store, int? budget = null)
+    public void Update(WorldModel world, in TileView view, ShadowSplits? splits, ITileStore store, double real = 1 / 60.0, int? budget = null)
     {
         _frame++;
+        // Workers that have run dry while there was more to do need more jobs per frame; otherwise fewer keep the order fresh.
+        if (_workers.InFlight == 0 && _queue.Count > 0) _jobsPerWorker = Math.Min(MostJobs, _jobsPerWorker * 2);
+        else if (_workers.InFlight > _workers.Count * FewestJobs) _jobsPerWorker = Math.Max(FewestJobs, _jobsPerWorker - 1);
         Collect(store);
-        Upload(store, budget ?? (NearReady ? 6 : 16));
+        var usual = NearReady ? SteadyUploads : LoadingUploads;
+        Upload(store, budget ?? Math.Clamp((int)Math.Ceiling(usual * real * 60 - 1e-6), usual, MostUploads));
 
         _camera = view.Position;
         var distance = _camera.Length;
@@ -236,6 +243,11 @@ public sealed partial class TileTree : IDisposable
 
     private void Upload(ITileStore store, int budget)
     {
+        if (_uploads.Count > budget)
+        {
+            // What the last frame no longer asked for comes last.
+            foreach (var (t, _) in _uploads) t.Priority = Distance(t) / t.Edge + t.Level * 0.03 + (t.Used >= _frame - 1 ? 0 : 1000);
+        }
         if (_uploads.Count > 1) _uploads.Sort(UploadOrder);
         var n = Math.Min(budget, _uploads.Count);
         for (var i = 0; i < n; i++)
@@ -499,7 +511,7 @@ public sealed partial class TileTree : IDisposable
         }
     }
 
-    private bool Idle => _busy < _workers.Count * JobsPerWorker;
+    private bool Idle => _busy < _workers.Count * _jobsPerWorker;
 
     /// <summary>
     /// Has a cell of rocks computed; done gets the list during a later Update and must copy what it keeps. False = no

@@ -122,14 +122,14 @@ public sealed class Terrain : ITerrain, IDisposable
     }
 
     /// <summary>One frame, after all systems.</summary>
-    public void Update(GameCore g, in TileView view, ShadowSplits splits)
+    public void Update(GameCore g, in TileView view, ShadowSplits splits, double real)
     {
         var tier = QualityTier.Of(g.Settings);
         (Tree.Lod, Tree.Tol, Tree.CastTol) = (tier.Lod, tier.Tol, tier.CastTol);
         var shader = tier.Micro ? Full : Low;
         if (Material.Shader != shader) Material.Shader = shader;
 
-        Tree.Update(g.World, view, splits, _textures);
+        Tree.Update(g.World, view, splits, _textures, real);
         _rows.Upload();
         _casterRows.Upload();
         foreach (var group in _picture) group.Update();

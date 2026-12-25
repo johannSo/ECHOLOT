@@ -47,7 +47,7 @@ public sealed class Surface(GameCore g, RenderHost host, SunShadows shadows) : I
         if (here)
         {
             SurfaceRules.FocusGround(g, terrain.Tree.R, terrain.Tree.Focus);
-            terrain.Update(g, View, shadows.Splits);
+            terrain.Update(g, View, shadows.Splits, real);
             if (terrain.Tree.WorkerError is { } error && error != _reported) g.Warn("terrain worker", _reported = error);
             if (!g.SurfaceReady && _rules.IsReady(terrain.NearReady, terrain.Pending, terrain.Drawn))
             {
