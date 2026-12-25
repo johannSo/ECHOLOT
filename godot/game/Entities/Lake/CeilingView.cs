@@ -31,10 +31,12 @@ public sealed class CeilingView
     private readonly Kind[] _kinds;
     private readonly Node3D[] _slots;
     private readonly MeshInstance3D[][] _parts;
+    /// <summary>Of ceiling and brinicles; empty for the coarse tiles.</summary>
+    private readonly MeshInstance3D[][] _casting;
     private readonly float[] _texels = new float[Cells * Cells * 4 * 2];
     private readonly Shapes _shapes;
 
-    private CeilingView(LakeKit kit, Node3D root, Kind[] kinds, RockPictures ice)
+    private CeilingView(LakeKit kit, Node3D root, LampShadows shadows, Kind[] kinds, RockPictures ice)
     {
         _kinds = kinds;
         _shapes = kit.Keep(new Shapes(_tiles.Count * 2));
@@ -43,16 +45,20 @@ public sealed class CeilingView
             foreach (var part in kind.Whole) kit.Keep(part.Mesh);
             foreach (var part in kind.Hole ?? []) kit.Keep(part.Mesh);
         }
-        var fine = Ice(kit, ice);
+        var fine = shadows.Fall(Ice(kit, ice));
         var coarse = Ice(kit, ice);
         coarse.SetShaderParameter(ModelMaterials.Color, new Vector4(0.72f, 0.83f, 0.86f, 1));
         var plates = kit.Material("lake_platelets", -2);
         plates.SetShaderParameter(ModelMaterials.Color, new Vector4(0.62f, 0.78f, 0.84f, 0.4f));
         plates.SetShaderParameter(ModelMaterials.Roughness, 0.16f);
         plates.SetShaderParameter(Shape, _shapes.Texture);
+        shadows.Fall(plates);
+        var bent = kit.Material("lake_cast_ice");
+        bent.SetShaderParameter(Shape, _shapes.Texture);
 
         _slots = new Node3D[_tiles.Count];
         _parts = new MeshInstance3D[_tiles.Count][];
+        _casting = new MeshInstance3D[_tiles.Count][];
         foreach (var slot in _tiles.Full.Concat(_tiles.Coarse))
         {
             var node = _slots[slot.Index] = new Node3D { Name = $"tile_{slot.Index}", Visible = false };
@@ -60,6 +66,7 @@ public sealed class CeilingView
             _parts[slot.Index] = slot.Fine
                 ? [.. Names.Select((name, i) => LakeKit.Show(node, name, null, i == 2 ? plates : fine))]
                 : [LakeKit.Show(node, "low", null, coarse)];
+            _casting[slot.Index] = slot.Fine ? [shadows.Cast(_parts[slot.Index][0], own: bent), shadows.Cast(_parts[slot.Index][1], own: bent)] : [];
         }
         _tiles.Shaped += Lay;
     }
@@ -73,11 +80,11 @@ public sealed class CeilingView
         return made;
     }
 
-    public static async GameTask<CeilingView> Load(LakeKit kit, Node3D root)
+    public static async GameTask<CeilingView> Load(LakeKit kit, Node3D root, LampShadows shadows)
     {
         var pictures = await RockPictures.Load("props/ice_ceiling_a.glb", Names[0]);
         var kinds = await Assets.Run(() => (Kind[])[Read("props/ice_ceiling_a.glb", false), Read("props/ice_ceiling_b.glb", true)]);
-        return new CeilingView(kit, root, kinds, pictures[0][0]);
+        return new CeilingView(kit, root, shadows, kinds, pictures[0][0]);
     }
 
     /// <param name="path">The model.</param>
@@ -117,12 +124,19 @@ public sealed class CeilingView
         for (var i = 0; i < parts.Length; i++)
         {
             var (mesh, from, to) = meshes[slot.Fine ? i : Low];
-            parts[i].Mesh = mesh;
-            parts[i].SetInstanceShaderParameter(Tile, numbers);
             float low = (float)(_shape.Lowest + from) - 0.1f, high = (float)(_shape.Highest + to) + 0.1f;
-            parts[i].CustomAabb = new Aabb(new Vector3(-half, low, -half), new Vector3(2 * half, high - low, 2 * half));
+            var box = new Aabb(new Vector3(-half, low, -half), new Vector3(2 * half, high - low, 2 * half));
+            Set(parts[i], mesh, numbers, box);
+            if (i < _casting[slot.Index].Length) Set(_casting[slot.Index][i], mesh, numbers, box);
         }
         _slots[slot.Index].Position = slot.Middle.ToGodot();
+    }
+
+    private static void Set(MeshInstance3D node, ArrayMesh mesh, Vector4 numbers, Aabb box)
+    {
+        node.Mesh = mesh;
+        node.SetInstanceShaderParameter(Tile, numbers);
+        node.CustomAabb = box;
     }
 
     /// <param name="camera">Local.</param>

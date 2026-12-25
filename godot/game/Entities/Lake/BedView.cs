@@ -22,7 +22,7 @@ public sealed class BedView
     private readonly List<(LakeBed.Chunk Chunk, MeshInstance3D Node)> _chunks = [];
     private readonly List<(MeshInstance3D Node, DVec3 At)> _standing = [];
 
-    private BedView(LakeKit kit, Node3D root, Made made, ShaderMaterial ground, ShaderMaterial chimney, ShaderMaterial block)
+    private BedView(LakeKit kit, Node3D root, LampShadows shadows, Made made, ShaderMaterial ground, ShaderMaterial chimney, ShaderMaterial block)
     {
         _root = new Node3D { Name = "bed" };
         root.AddChild(_root);
@@ -33,12 +33,14 @@ public sealed class BedView
             var at = new DVec3(s.X, s.Y, s.Z);
             node.Transform = new Transform3D(new Basis(Vector3.Up, (float)s.Turn).ScaledLocal(Chimneys.Scale(s).ToGodot()), at.ToGodot());
             _standing.Add((node, at));
+            shadows.Cast(node);
         }
         foreach (var (mesh, at) in made.Heaps)
         {
             var node = LakeKit.Show(_root, $"blocks_{_standing.Count}", kit.Keep(mesh), block);
             node.Position = at.ToGodot();
             _standing.Add((node, at));
+            shadows.Cast(node);
         }
         _bed.Made += chunk =>
         {
@@ -48,7 +50,7 @@ public sealed class BedView
         };
     }
 
-    public static async GameTask<BedView> Load(LakeKit kit, Node3D root)
+    public static async GameTask<BedView> Load(LakeKit kit, Node3D root, LampShadows shadows)
     {
         var ground = await Own(kit, "lake_floor", "regolith_gravel", 0.9f, 1.3f);
         var chimney = await Own(kit, "lake_chimney", "ice_rough_granular", 0.82f, 1.6f);
@@ -64,7 +66,7 @@ public sealed class BedView
                 [.. Enumerable.Range(0, Chimneys.Shapes).Select(i => LakeKit.Upright(Chimneys.Shape(i)).ToGodot())],
                 [.. Chimneys.Blocks().Select(heap => (Chimneys.Bake(heap, rocks[heap.Rock]).ToGodot(), heap.At))]);
         });
-        return new BedView(kit, root, made, ground, chimney, block);
+        return new BedView(kit, root, shadows, made, shadows.Fall(ground), shadows.Fall(chimney), shadows.Fall(block));
     }
 
     private static async GameTask<ShaderMaterial> Own(LakeKit kit, string shader, string surface, float roughness, float relief)

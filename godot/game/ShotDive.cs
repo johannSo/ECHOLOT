@@ -19,6 +19,9 @@ internal static class ShotDive
     /// <param name="Reveal">Frames of the pulse of the wreck, 0 = without.</param>
     private sealed record Way(string Anchor, DVec3 Off, int Frames, int Reveal);
 
+    /// <summary>The recording let the scene run on for so many steps while the exposure settled (FRAMES in tools/shots.mjs).</summary>
+    private const int Settling = 120;
+
     /// <summary>As in godot/tools/views.mjs.</summary>
     private static readonly Dictionary<string, Way> Ways = new()
     {
@@ -31,12 +34,13 @@ internal static class ShotDive
     /// <param name="g">The game; it runs meanwhile.</param>
     /// <param name="name">The view.</param>
     /// <param name="view">Its record.</param>
+    /// <param name="quality">Level for this dive; the number of lamps with shadows hangs on it.</param>
     /// <param name="frame">Waits for the engine, for what is loaded on other threads.</param>
-    public static async Task Go(GameCore g, string name, JsonElement view, Func<Task> frame)
+    public static async Task Go(GameCore g, string name, JsonElement view, string quality, Func<Task> frame)
     {
         var (anchor, off, frames, reveal) = Ways[name];
         var dive = g.Get<Dive>("dive")!;
-        g.Settings.Quality = view.GetProperty("settings").GetProperty("quality").GetString()!;
+        g.Settings.Quality = quality;
         g.SetRef("europa");
         g.SetMode("eva");
         g.Paused = false;
@@ -55,7 +59,7 @@ internal static class ShotDive
         }
 
         // The beat of the animals hangs on the time of the game.
-        g.Time = view.GetProperty("time").GetDouble() - (frames + reveal) * Dt;
+        g.Time = view.GetProperty("time").GetDouble() - (frames + reveal + Settling) * Dt;
         var at = dive.Anchor(anchor)!.Value;
         var from = at + off;
         var d = at - from;
@@ -63,6 +67,7 @@ internal static class ShotDive
         for (var i = 0; i < frames; i++) g.Step(Dt);
         if (reveal > 0) dive.Call("reveal");
         for (var i = 0; i < reveal; i++) g.Step(Dt);
+        for (var i = 0; i < Settling; i++) g.Step(Dt);
         g.Paused = true;
 
         var recorded = view.GetProperty("dive");

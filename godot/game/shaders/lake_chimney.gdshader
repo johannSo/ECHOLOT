@@ -5,6 +5,7 @@ render_mode fog_disabled, specular_occlusion_disabled, shadows_disabled;
 #define LAKE_PAINT
 #define LAKE_GLOW
 #define LAKE_SSS vec3(.006, .02, .02)
+#define LAKE_SHADOW
 #include "lake.gdshaderinc"
 varying vec3 vMarks;
 

@@ -378,6 +378,33 @@ public class DiveTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>
+    /// The two dives of goldens/views.json, driven like godot/tools/views.mjs and shots.mjs did it: 120 steps of 1/30 s while
+    /// the exposure settled come on top of those of the view.
+    /// </summary>
+    [Theory]
+    [InlineData("dive_grazers", "graze", 1.5, -3.6, 6.5, 40, false)]
+    [InlineData("dive_reveal", "nereus", -4.4, -4.4, 7.4, 420, true)]
+    public void ReferenceViews_EndWhereTheyWereRecorded(string name, string anchor, double x, double y, double z, int frames, bool reveal)
+    {
+        var view = Golden.Load("views").GetProperty("views").GetProperty(name);
+        var b = new Bench();
+        b.Down();
+        b.G.Time = view.D("time") - (frames + 120) / 30.0;
+        var a = b.Dive.Anchor(anchor)!.Value;
+        var from = a + new DVec3(x, y, z);
+        var d = a - from;
+        b.Dive.Put(from, Math.Atan2(d.X, -d.Z), Math.Atan2(d.Y, MathX.Hypot(d.X, d.Z)));
+        if (reveal) b.Dive.Call("reveal");
+        for (var i = 0; i < frames + 120; i++) b.G.Step(1 / 30.0);
+        var pos = (b.Dive.Pos - view.GetProperty("dive").V("pos")).Length;
+        var eye = (b.G.View.Pos - view.GetProperty("camera").V("pos")).Length;
+        output.WriteLine($"RES {name}: capsule {pos:E2} m, eye {eye:E2} m");
+        Assert.InRange(pos, 0, 1e-6);
+        Assert.InRange(eye, 0, 1e-6);
+        Assert.Equal(view.GetProperty("camera").D("fov"), b.G.View.Fov, 1e-9);
+    }
+
     /// <summary>put() of the browser version, with the look the reference views need.</summary>
     [Fact]
     public void Put_StandsStillWhereItIsTold()

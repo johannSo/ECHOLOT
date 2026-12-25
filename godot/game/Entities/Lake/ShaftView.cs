@@ -19,7 +19,7 @@ public sealed class ShaftView
         _material = material.GetRid();
     }
 
-    public static async GameTask<ShaftView> Load(LakeKit kit, Node3D root, IceUnderside ice)
+    public static async GameTask<ShaftView> Load(LakeKit kit, Node3D root, LampShadows shadows, IceUnderside ice)
     {
         var color = await kit.Surface("clear_deep_ice_albedo", true);
         var normal = await kit.Surface("ice_fractured_normal", false);
@@ -27,7 +27,7 @@ public sealed class ShaftView
         material.SetShaderParameter(ModelMaterials.Roughness, 0.3f);
         material.SetShaderParameter(ModelMaterials.NormalScale, 0.9f);
         var mesh = await Assets.Run(() => LakeKit.Upright(new IceShaft(ice).Mesh).ToGodot());
-        return new ShaftView(kit, root, mesh, material);
+        return new ShaftView(kit, root, mesh, shadows.Fall(material));
     }
 
     public void Update(Dive dive)

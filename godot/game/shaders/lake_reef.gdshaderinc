@@ -1,6 +1,7 @@
 // The reef that has grown around the probe, and its colonies (colony in src/entities/dive/nereus.ts)
 #define LAKE_GLOW
 #define LAKE_SSS vec3(.02, .03, .025)
+#define LAKE_SHADOW
 #include "lake.gdshaderinc"
 
 vec3 lakeGlow(StdSurface s, vec3 wL) {

@@ -5,8 +5,12 @@
 //   LAKE_PAINT    has void lakePaint(inout StdSurface s, vec3 wL): changes the surface
 //   LAKE_GLOW     has vec3 lakeGlow(StdSurface s, vec3 wL): light of its own
 //   LAKE_SSS      vec3, light that enters the material and comes back, whatever the angle
+//   LAKE_SHADOW   shadows of the lamps fall on it
 //   STD_BLEND     transparent            W_DRY   inside the cabin: no water on the way
 // Comes after lake.gdshaderinc and these functions.
+#ifdef LAKE_SHADOW
+#include "lake_shadow.gdshaderinc"
+#endif
 #ifndef LAKE_VERTEX
 void vertex() {
 	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
@@ -39,7 +43,7 @@ void fragment() {
 	mat3 toScene = mat3(INV_VIEW_MATRIX);
 	ROUGHNESS = stdRoughness(s.roughness, NORMAL);
 	METALLIC = s.metal;
-	vec3 N = lakeNormal(s.normalMap, UV, toScene * NORMAL, v, FRONT_FACING ? 1. : -1.);
+	vec3 flat_ = toScene * NORMAL, N = lakeNormal(s.normalMap, UV, flat_, v, FRONT_FACING ? 1. : -1.);
 	NORMAL = N * toScene;
 
 	vec3 lit = s.emissive;
@@ -49,6 +53,9 @@ void fragment() {
 	for (int i = 0; i < W_LIGHTS; i++) {
 		vec3 L, light = wLight(i, vRel, L);
 		if (light.r + light.g + light.b <= 1e-6) continue;
+#ifdef LAKE_SHADOW
+		if (i < 2) light *= lakeShadow(i, vRel, flat_, FRAGCOORD.xy);
+#endif
 		lit += stdBRDF(s.albedo, ROUGHNESS, s.metal, N, v, L, light);
 #ifdef LAKE_SSS
 		lit += light * s.albedo * LAKE_SSS;

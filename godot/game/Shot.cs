@@ -135,7 +135,7 @@ public sealed class Shot(Node root, string[] args)
         if (ShotDive.Has(name))
         {
             _camera = null;
-            await ShotDive.Go(g, name, view, NextFrame);
+            await ShotDive.Go(g, name, view, Value("--quality") ?? view.GetProperty("settings").GetProperty("quality").GetString()!, NextFrame);
         }
         Apply(view);
         ApplyShip(view.GetProperty("ship"));

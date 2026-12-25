@@ -16,17 +16,25 @@ public sealed class WreckView
     private readonly NereusWreck _wreck;
     private readonly Rid _led;
 
-    private WreckView(LakeKit kit, Node3D root, NereusWreck wreck, Node3D probe, ArrayMesh[] reef, RockPictures[][] pictures)
+    private WreckView(LakeKit kit, Node3D root, LampShadows shadows, NereusWreck wreck, Node3D probe, ArrayMesh[] reef, RockPictures[][] pictures)
     {
         _wreck = wreck;
         _root = new Node3D { Name = "nereus", Position = wreck.Pos.ToGodot() };
         root.AddChild(_root);
         _root.AddChild(probe);
-        _led = LakeModels.Dress(kit, probe, name => (name == Led ? "lake_thing" : "lake_wreck", 0))[Led].GetRid();
-        for (var i = 0; i < reef.Length; i++) LakeKit.Show(_root, Parts[i], kit.Keep(reef[i]), kit.Material(Shaders[i], pictures[i][0]));
+        var materials = LakeModels.Dress(kit, probe, name => (name == Led ? "lake_thing" : "lake_wreck", 0));
+        _led = materials[Led].GetRid();
+        shadows.Fall(materials["nereus"]);
+        foreach (var node in probe.FindChildren("*", nameof(MeshInstance3D), true, false))
+            if (node.Name != Led) shadows.Cast((MeshInstance3D)node);
+        for (var i = 0; i < reef.Length; i++)
+        {
+            var node = LakeKit.Show(_root, Parts[i], kit.Keep(reef[i]), shadows.Fall(kit.Material(Shaders[i], pictures[i][0])));
+            shadows.Cast(node, twoSided: i == 1);
+        }
     }
 
-    public static async GameTask<WreckView> Load(LakeKit kit, Node3D root, IceUnderside ice, NereusWreck wreck)
+    public static async GameTask<WreckView> Load(LakeKit kit, Node3D root, LampShadows shadows, IceUnderside ice, NereusWreck wreck)
     {
         var pictures = await RockPictures.Load(Growth, Parts);
         var reef = await Assets.Run(() =>
@@ -39,7 +47,7 @@ public sealed class WreckView
                 return mesh.ToGodot();
             });
         });
-        return new WreckView(kit, root, wreck, await LakeModels.Load(Probe), reef, pictures);
+        return new WreckView(kit, root, shadows, wreck, await LakeModels.Load(Probe), reef, pictures);
     }
 
     public void Update(Dive dive)

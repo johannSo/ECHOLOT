@@ -4,6 +4,7 @@ render_mode fog_disabled, specular_occlusion_disabled, shadows_disabled, cull_di
 #define LAKE_PAINT
 #define LAKE_GLOW
 #define LAKE_SSS vec3(.02, .07, .09)
+#define LAKE_SHADOW
 #include "lake.gdshaderinc"
 uniform float uScroll;
 uniform float uDay;
