@@ -290,3 +290,42 @@ Logic only; the pictures belong to D3, D7, D8 and E1.
 - `--shot site_candor,site_ligeia`, `--check RockSitesShow`, `--check StationLoads` (no long frame on the way there).
 - Candor: the veil from 2 m while the lamp drives it back; the seam between sand and rock; light on the way in.
 - Ligeia: the sea with the gust front in it and behind it; rafts from close by; costs of the sea at "niedrig" on a weak GPU.
+
+## D8: Ship and gear
+
+**Built**
+- *Displays of the cockpit*: the pages are in core (`Game/Displays/CockpitPages*`, `Ui/ICanvas`, `DisplayNumbers`, `DisplayTurns`); `Canvas2D` implements `ICanvas`, so dive/cabin.ts can use the same class. `CockpitScreens` only copies the pictures.
+- *Prospectors*: `MachineMotion`, `MachineSparks` (core), `ProspectorModel`, `ProspectorsView`, with contact shadow, dust and the ring.
+- *Posts*: `PostsView`, `PostModel` (folding, lamp), `PostPreview`, `MastRigView` (ropes, anchors), `CableView` with `CableLay` (core), `GearWarmUp`.
+- *Ship*: `EntryGlow`, `DustCloud`, `LampHaze`, `TileNoise` (core); `ShipAir` with `EntryGas`, `LampCones`, `LandingDust` in one half-size picture; hull glows through `ship_skin`.
+- *Labels*: `Render/Labels.cs`. The import script `pack_pictures.gd` writes the 18 pictures with writing in both languages (`assets/labels_en/*.de.res`, `*.en.res`, 57 MB). The contents of the picture change with `Loc.Lang`, without a restart. Every model of labelsEn.ts that exists is covered; `astronaut_fp.glb` is loaded by nobody.
+- Scanner beam: `MachineSparksView` already started at `Astronaut.Muzzle`; compared, nothing to do.
+- Fixed on the way: planets that are not drawn left a dark or bright dot of a few pixels in the top left corner with software rendering (0 / 0 in `stars.glsl`).
+- Shared files changed: `Main.cs`, `Interfaces.cs` (`IClouds.Here`), `Things.cs`, `GpuPass.cs` (`PassBlend.Over`), `ModelMaterials.cs` (asks `Labels`), `Shot.cs` (`--lang en`), `stars.glsl`, `standard_body.gdshaderinc` (`STD_EMIT`), `pack_pictures.gd`, `import.sh`, `assets.mjs` (knows the new `.res` files), `run.mjs`, `check.sh`.
+
+**Tests**
+- `cloud/check.sh`: "All passed." (591 + 126 + 12 tests), on cloud/solo at effeae3, which contains all of D8.
+- Unit tests against recordings of the browser version: `DisplayTests` (calls, numbers, turns, and that all texts fit, both languages), `MachineMotionTests`, `ShipFxTests`. Exporters `displays`, `machinefx`, `shipfx`.
+- `GearLoads` (headless, in check.sh): gear appears, moves, folds, goes; no objects left. It was unreliable at first, because it did not wait for the figure that loads at the same time; since then 26 of 26 runs passed, 12 of them with four at a time.
+- `CockpitLoads` (in check.sh): letters and widths of the font, pages, labels of all 12 models there and back. Headless it cannot load the cabin or compare the contents of textures; with software rendering it does both, and passed.
+- `GearShows` (needs a picture, so not in check.sh; `checks.sh` finds it): passed with software rendering. It only measures that things change the picture; I looked at the pictures myself.
+- Displays at 1280×720 with software rendering, cockpit_orbit and cockpit_moon, German and English: all readable by eye. German compared with the browser version: same layout; exposure +0.3 % and −1.3 %. There is no English recording of the browser version to compare with.
+- `SessionsComeAndGo` with software rendering **failed** with its limit of 30 s per session: nothing had loaded in full, and 79 MB more were in use after the third session than after the first. With 300 s instead (local change, not committed) it passed: 483 MB after the first full session, 484 MB after the third. It has to be run with a graphics card with its own limit.
+
+**Decisions and deviations**
+- Pictures of the hull are not shrunk below "hoch": block-compressed with 4096 pixels they take no more memory than the shrunk, uncompressed ones of the browser version (calculated, not measured).
+- Rings of a cable lie at every point of the curve instead of at equal distances.
+- Grit and flames are drawn before the soft layers (dust, gas, cones); the order in the browser version differs.
+- Normals of a post stay as at rest while it bends, as in the browser version.
+- `WallLights` stays 0 in `CockpitRig` (an error of the browser version that shapes its picture).
+- If labels cannot be loaded, the old ones stay and a warning is written.
+
+**Open points**
+- Phase G: `person()` and `sensors()`.
+- After pulling, run `node godot/tools/assets.mjs` and `godot/tools/import.sh` once: all models are imported again, and only that writes the label files. If a picture in `labels_en` changes later, its model has to be imported again by hand.
+- `--shot` has no `Receiver`, so the receiver shows "EMPFÄNGER AUS" there, unlike in the recording. In the game it exists.
+
+**To look at with a graphics card**
+- `GearShows` with `ECHOLOT_OUT=<folder>`: glow of an entry, dust of a landing on Mars, light cones in haze on Titan, preview, ropes. None of these has been compared with the browser version.
+- Time of `ShipAir` on a weak GPU: not measured.
+- Changing the language in the settings while a model is in view: whether the picture stops for a moment (up to 2 pictures of 4096 pixels at once).
