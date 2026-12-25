@@ -19,8 +19,6 @@ public sealed class WeatherShows : Check
 {
     private const int Width = 480, Height = 270;
     private const double LongestWait = 90, Jd = 2480825.26;
-    /// <summary>2025: the plumes of Triton lie in the sun, which leaves the southern hemisphere in 2046.</summary>
-    private const double Summer = 2460676.5;
 
     private readonly string _folder = OS.GetEnvironment("ECHOLOT_OUT"), _only = OS.GetEnvironment("ECHOLOT_ONLY");
     private GameCore g = null!;
@@ -55,8 +53,10 @@ public sealed class WeatherShows : Check
         {
             await Plume("enceladus", 60e3, 260e3);
             await Plume("io", 200e3, 1500e3);
-            g.World.Jd = Summer;
-            await Plume("triton", 5e3, 60e3);
+            g.World.Jd = Noon("triton");
+            _fov = 40; // Triton's are only drawn while the moon fills more than 500 pixels.
+            await Plume("triton", 5e3, 45e3);
+            _fov = 60;
             g.World.Jd = Jd;
         }
         if (Wanted("ice")) await Ice();
@@ -75,6 +75,21 @@ public sealed class WeatherShows : Check
         g.SetRef(id);
         g.World.Update(0);
         g.SetMode(mode);
+    }
+
+    /// <summary>When the sun stands highest above the first plume, within the longest day of the three moons.</summary>
+    private double Noon(string id)
+    {
+        var (best, highest) = (Jd, -2.0);
+        for (var day = 0.0; day < 6; day += 0.1)
+        {
+            g.World.Jd = Jd + day;
+            Go(id);
+            var height = PlumeSources.Of(id)[0].Dir.Rotate(g.World.BodyQuat(id)).Dot(ToSun);
+            if (height > highest) (best, highest) = (g.World.Jd, height);
+        }
+        GD.Print($"info {id}: sun {Math.Asin(highest) * 180 / Math.PI:0} degrees high");
+        return best;
     }
 
     private DVec3 ToSun => (g.World.BodyPos("sun") - g.World.BodyPos(g.World.Ref.Id)).Normalized();
