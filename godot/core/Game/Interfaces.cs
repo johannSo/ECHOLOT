@@ -301,11 +301,16 @@ public interface IScan : IGameSystem
     bool Active { get; }
 }
 
-/// <summary>What the suit needs of the system "rocks" (src/render/rocks.ts).</summary>
+/// <summary>What suit, machines and places need of the system "rocks" (src/render/rocks.ts).</summary>
 public interface IRocks : IGameSystem
 {
     /// <summary>Pushes an upright figure of this radius out of the rocks and takes the speed towards them away.</summary>
     void Push(ref DVec3 pos, ref DVec3 vel, in DVec3 up, double radius);
+    /// <summary>Rocks from 0.3 m in diameter within radius, the nearest first. The next call reuses the list.</summary>
+    IReadOnlyList<RockHit> Nearest(in DVec3 pos, double radius) => [];
+    /// <summary>Keeps a circle free of scattered rocks until Include is called with it. Survives a change of the body.</summary>
+    RockCircle Exclude(in DVec3 center, double radius) => new(center, radius);
+    void Include(RockCircle circle) { }
 }
 
 /// <summary>The renderer's part of a frame; null in tests without graphics.</summary>
