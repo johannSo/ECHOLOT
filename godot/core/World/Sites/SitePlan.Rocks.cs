@@ -74,7 +74,8 @@ public abstract partial class SitePlan
     /// <param name="items">Where they lie.</param>
     /// <param name="fineFrom">From this size on with the fine mesh.</param>
     /// <param name="solidFrom">From this size on one can stand on them and not walk through.</param>
-    protected List<RockTile> Rocks(RockSet set, List<RockItem> items, double fineFrom = 0.5, double solidFrom = 0.45)
+    /// <param name="surface">What they sound like under the boots.</param>
+    protected List<RockTile> Rocks(RockSet set, List<RockItem> items, double fineFrom = 0.5, double solidFrom = 0.45, Surface surface = Surface.Rock)
     {
         var tiles = new Dictionary<(double, double, int), RockTile>();
         var order = new List<RockTile>();
@@ -107,7 +108,7 @@ public abstract partial class SitePlan
             bare.Indices.AddRange(coarse.Indices);
             solid.Append(bare.Placed(pos, turn, scale));
         }
-        if (solid.Points > 0) Solids.Add(new SolidPart(solid.ToBvh(), Surface.Rock));
+        if (solid.Points > 0) Solids.Add(new SolidPart(solid.ToBvh(), surface));
         return order;
     }
 }

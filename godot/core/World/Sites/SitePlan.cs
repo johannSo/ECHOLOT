@@ -48,13 +48,36 @@ public abstract partial class SitePlan
     public DVec3 ToWorld(in DVec3 local) => local.Rotate(Quat) + Origin;
     public DVec3 ToLocal(in DVec3 pos) => (pos - Origin).Rotate(_inverse);
 
-    /// <summary>Height of the ground as local y at (x, z).</summary>
-    public double Ground(double x, double z)
+    /// <summary>Height of the ground as local y at (x, z). Places with walls of their own raise it.</summary>
+    public virtual double Ground(double x, double z)
     {
         var p = ToWorld(new DVec3(x, 0, z));
         var l = p.Length;
         var h = _field.Height(p.X / l, p.Y / l, p.Z / l);
         return ToLocal(p * ((_field.R + h) / l)).Y;
+    }
+
+    /// <summary>Radius of the body in m.</summary>
+    protected double BodyRadius => _field.R;
+
+    /// <summary>How bright or dark the ground is at (x, z), −1…1.</summary>
+    protected double Brightness(double x, double z)
+    {
+        Ground(x, z);
+        return _field.Alb;
+    }
+
+    /// <summary>Port of put: something stands on the ground and leans with it.</summary>
+    /// <param name="x">Towards the east.</param>
+    /// <param name="z">Towards the south.</param>
+    /// <param name="turn">Around the vertical, in rad.</param>
+    /// <param name="lean">0 = upright, 1 = as steep as the ground.</param>
+    /// <param name="above">Height above the ground.</param>
+    /// <param name="eps">Half the distance over which the slope is taken.</param>
+    protected (DVec3 Pos, DQuat Turn) Stand(double x, double z, double turn, double lean, double above = 0, double eps = 0.6)
+    {
+        var up = Normal(x, z, eps).Lerp(DVec3.UnitY, 1 - lean).Normalized();
+        return (OnGround(x, z, above), DQuat.FromUnitVectors(DVec3.UnitY, up) * DQuat.FromAxisAngle(DVec3.UnitY, turn));
     }
 
     /// <summary>A point on the ground.</summary>
@@ -219,7 +242,7 @@ public abstract partial class SitePlan
 /// <summary>A piece of ground. Grain: ground coordinates for the grain (2), height, wide coordinate u; Look: wide v, brightness, share of the sky, cavity.</summary>
 public sealed class GroundPatch
 {
-    public MeshData Mesh { get; private init; } = new();
+    public MeshData Mesh { get; internal init; } = new();
     public List<float> Grain { get; } = [];
     public List<float> Look { get; } = [];
     /// <summary>Side of the cube the coordinates belong to.</summary>

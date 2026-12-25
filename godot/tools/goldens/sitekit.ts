@@ -30,7 +30,7 @@ export async function loadModel(path: string): Promise<Group> {
     }
     return materials.get(m)!;
   };
-  const NAMES: Record<string, string> = { POSITION: 'position', NORMAL: 'normal', TEXCOORD_0: 'uv', COLOR_0: 'color' };
+  const NAMES: Record<string, string> = { POSITION: 'position', NORMAL: 'normal', TEXCOORD_0: 'uv', COLOR_0: 'color', _AFAN: '_afan' };
   const surface = async (p: any) => {
     const g = new BufferGeometry();
     for (const semantic of p.listSemantics()) {
@@ -131,7 +131,8 @@ export function measure(geometry: BufferGeometry, samples = 12) {
   return { points: p.count, triangles: (index ?? p).count / 3, indexSum, min, max, sums, at, samples: samples ? some : undefined };
 }
 
-const NUMBERS = ['uR', 'uR2', 'uSf', 'uSt', 'uWet', 'uCl'];
+/** Uniforms of our own materials that hold the numbers of a place */
+const NUMBERS: Record<string, string[]> = { 'site-rock': ['uR', 'uR2', 'uSf', 'uSt', 'uWet', 'uCl'], 'bruch-eis': ['uOld', 'uFresh', 'uFrost', 'uStain', 'uK', 'uS', 'uGl', 'uPit'], bruchwand: ['uCl', 'uCt'] };
 /** Everything visible of a place, in the order in which it was added */
 export function describe(site: SiteBase) {
   const meshes: any[] = [];
@@ -139,9 +140,9 @@ export function describe(site: SiteBase) {
     const m = o as Mesh;
     if (!m.isMesh) return;
     const u = (m.material as any).uniforms, numbers: Record<string, number[]> = {};
-    if ((m.material as any).name === 'site-rock') for (const k of NUMBERS) {
+    for (const k of NUMBERS[(m.material as any).name] ?? []) {
       const v = u[k].value;
-      numbers[k] = v.isColor ? [v.r, v.g, v.b] : v.toArray();
+      numbers[k] = typeof v === 'number' ? [v] : v.isColor ? [v.r, v.g, v.b] : v.toArray();
     }
     meshes.push({ name: m.name, parent: m.parent === site.root ? null : m.parent!.name, visible: m.visible, casts: m.castShadow, order: m.renderOrder, matrix: m16(m.matrix), material: (m.material as any).name, defines: (m.material as any).defines && Object.keys((m.material as any).defines), numbers, ...measure(m.geometry) });
   });
@@ -166,6 +167,8 @@ export function walk(stage: Stage, site: SiteBase, name: string, from: [number, 
   eva.active = true;
   eva.vel.set(0, 0, 0);
   eva.setPose(start, 0);
+  // setPose looks for the ground without the obstacles (snap() has already changed the position when it asks for the height).
+  if (from[2] !== undefined) eva.pos.copy(start);
   const samples: number[][] = [], arrived: (number | null)[] = [];
   for (const leg of legs) {
     const goal = site.toWorld(leg.to[0], site.ground(leg.to[0], leg.to[1]), leg.to[1]);

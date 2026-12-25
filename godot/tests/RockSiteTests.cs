@@ -83,7 +83,9 @@ public static class RockSites
     {
         Assert.Equal(web.GetProperty("points").GetInt32(), positions.Count / 3);
         Assert.Equal(web.GetProperty("triangles").GetInt32(), indices.Count() / 3);
-        Assert.Equal(web.GetProperty("indexSum").GetInt32(), IndexSum(indices));
+        // 0: a mesh without shared points, which has no index in the web.
+        var sum = web.GetProperty("indexSum").GetInt32();
+        if (sum != 0) Assert.Equal(sum, IndexSum(indices));
         DVec3 min = new(1e9, 1e9, 1e9), max = new(-1e9, -1e9, -1e9);
         for (var i = 0; i < positions.Count; i += 3)
         {
@@ -138,10 +140,26 @@ public static class RockSites
     {
         Assert.True(plan.Origin.DistanceTo(web.V("origin")) < 1e-3, $"origin {plan.Origin}");
         Near(web.Q("quat"), plan.Quat, 1e-12, "quat");
+        SameAnchorsAndCircles(web, plan);
+        SameSolids([.. web.Items("colliders")], plan);
+    }
+
+    public static void SameAnchorsAndCircles(JsonElement web, SitePlan plan)
+    {
         var anchors = web.GetProperty("anchors").EnumerateObject().ToArray();
         Assert.Equal(plan.Anchors.Count, anchors.Length);
         foreach (var a in anchors) Assert.True(plan.Anchors[a.Name].DistanceTo(a.Value.V()) < 1e-3, $"{a.Name}: {plan.Anchors[a.Name]}, web {a.Value.V()}");
-        var solids = web.Items("colliders").ToArray();
+        var rocks = web.Items("rocks").ToList();
+        Assert.Equal(rocks.Count, plan.Clear.Count);
+        foreach (var (r, c) in rocks.Zip(plan.Clear))
+        {
+            Assert.True(r.V("center").DistanceTo(c.Center) < 1e-3, $"circle at {plan.ToLocal(c.Center)}");
+            Assert.Equal(r.D("radius"), c.Radius);
+        }
+    }
+
+    public static void SameSolids(JsonElement[] solids, SitePlan plan)
+    {
         Assert.Equal(solids.Length, plan.Solids.Count);
         foreach (var (w, s) in solids.Zip(plan.Solids))
         {
@@ -150,13 +168,6 @@ public static class RockSites
             var p = s.Mesh.Vertices.ToArray();
             Assert.Equal(w.GetProperty("points").GetInt32(), p.Length / 3);
             SameValues(w, "position", p, 3, 0, "collider");
-        }
-        var rocks = web.Items("rocks").ToList();
-        Assert.Equal(rocks.Count, plan.Clear.Count);
-        foreach (var (r, c) in rocks.Zip(plan.Clear))
-        {
-            Assert.True(r.V("center").DistanceTo(c.Center) < 1e-3, $"circle at {plan.ToLocal(c.Center)}");
-            Assert.Equal(r.D("radius"), c.Radius);
         }
     }
 
@@ -169,10 +180,12 @@ public static class RockSites
         var walk = site.Items("walks").First(w => w.S("name") == name);
         var from = walk.GetProperty("from");
         double x = from[0].D(), z = from[1].D();
-        var start = plan.ToWorld(new DVec3(x, plan.Ground(x, z), z));
+        // A third number is a height: the suit stands on something, not on the ground below.
+        var start = plan.ToWorld(new DVec3(x, from.GetArrayLength() > 2 ? from[2].D() : plan.Ground(x, z), z));
         eva.SetPose(start, 0);
         g.SetMode("eva");
         eva.SetPose(start, 0);
+        if (from.GetArrayLength() > 2) eva.Pos = start;
         var samples = walk.Items("samples").ToArray();
         var frames = walk.Items("frames").ToArray();
         int next = 0, leg = 0;

@@ -61,6 +61,19 @@ public sealed class MeshParts
         return this;
     }
 
+    /// <summary>The same, then scaled, turned and moved.</summary>
+    public MeshParts Box(in DVec3 center, double width, double height, double depth, in DVec3 move, in DQuat turn, double scale)
+    {
+        var first = _vertices.Count;
+        Box(center, width, height, depth);
+        for (var i = first; i < _vertices.Count; i += 3)
+        {
+            var p = (new DVec3(_vertices[i], _vertices[i + 1], _vertices[i + 2]) * scale).Rotate(turn) + move;
+            (_vertices[i], _vertices[i + 1], _vertices[i + 2]) = ((float)p.X, (float)p.Y, (float)p.Z);
+        }
+        return this;
+    }
+
     private void Side(in DVec3 center, in DVec3 u, in DVec3 v, in DVec3 outwards)
     {
         var first = _vertices.Count / 3;
