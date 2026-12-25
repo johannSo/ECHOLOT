@@ -39,7 +39,8 @@ internal sealed class StoryBench
 
     /// <param name="storage">Holds the save game; null = empty.</param>
     /// <param name="without">Names of systems to leave out.</param>
-    public StoryBench(IStorage? storage = null, IReadOnlyList<string>? without = null)
+    /// <param name="sound">Makes the sound; it runs in front of "interact" but hears every event last (godot/tools/goldens/score.ts).</param>
+    public StoryBench(IStorage? storage = null, IReadOnlyList<string>? without = null, Func<GameCore, ISound>? sound = null)
     {
         G = new RoundWorlds(storage ?? new MemoryStorage());
         G.Warn = (text, e) => Warnings.Add($"{text}: {e}");
@@ -52,6 +53,7 @@ internal sealed class StoryBench
         G.Add(new Eva(G));
         Dive = G.Add(new FakeDive(G));
         G.Add(new LampSun(G, sun));
+        var slot = sound is null ? null : G.Add(new SoundSlot());
         G.Add(new Interact(G));
         G.Add(new Scan(G));
         G.Add(new Receiver(G));
@@ -63,6 +65,7 @@ internal sealed class StoryBench
         G.Add(new Logbook(G));
         G.Add(Ui);
         Story = G.Add(new StorySystem(G));
+        if (slot is not null) slot.Sound = sound!(G);
         _ = G.Init();
         G.Tasks.Run();
         G.SetMode("flight");
@@ -72,6 +75,18 @@ internal sealed class StoryBench
         {
             if (without?.Contains(system.Name) != true) G.Add(system);
         }
+    }
+
+    private sealed class SoundSlot : ISound
+    {
+        public ISound Sound = null!;
+        public string Name => "sound";
+        public void Update(double dt) => Sound.Update(dt);
+        public void PreloadVoice(IReadOnlyList<string> ids) => Sound.PreloadVoice(ids);
+        public GameTask<double> Voice(string id) => Sound.Voice(id);
+        public void StopVoice() => Sound.StopVoice();
+        public void Pulse(int voices, double level) => Sound.Pulse(voices, level);
+        public void Knocks(in DVec3 pos) => Sound.Knocks(pos);
     }
 
     /// <summary>

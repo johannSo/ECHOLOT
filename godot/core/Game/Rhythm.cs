@@ -34,9 +34,13 @@ public static class Rhythm
         new(0.2, 0.7, 0.9, 0.2, 5),
     ];
 
-    /// <summary>Set by the sound only: Shift (s) moves the visible beat onto the bars of the music, Loose scales the drift.</summary>
-    public static double Shift { get; set; }
-    public static double Loose { get; set; } = 1;
+    // One game runs on one thread; several run side by side only in tests.
+    [ThreadStatic] private static double _shift, _tight;
+
+    /// <summary>Set by the sound only: moves the visible beat onto the bars of the music, in s.</summary>
+    public static double Shift { get => _shift; set => _shift = value; }
+    /// <summary>Set by the sound only: scales the drift, 0…1.</summary>
+    public static double Loose { get => 1 - _tight; set => _tight = 1 - value; }
 
     /// <summary>
     /// Is the voice that joins at "from" heard? A number below 0 picks single ones: −(1 heart + 2 Enceladus + 4 Titan +
