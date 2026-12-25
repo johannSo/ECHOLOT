@@ -9,7 +9,8 @@ namespace Echolot.Game.Checks;
 /// <summary>
 /// Edges of shadows keep their place on the ground while the camera moves in small steps. The camera looks straight down on
 /// level ground and moves by whole pixels, so the way can be taken out exactly: what then still changes is crawling. Once
-/// per split; for comparison the same without ShadowGrid. ECHOLOT_OUT=folder saves pictures of the changes.
+/// per split; for comparison the same without ShadowGrid. Averages over 5 x 5 pixels, because the engine turns the pattern
+/// of its shadow filter from pixel to pixel of the screen. ECHOLOT_OUT=folder saves pictures of the changes.
 /// </summary>
 public sealed class ShadowsStandStill : GroundCheck
 {
@@ -77,14 +78,16 @@ public sealed class ShadowsStandStill : GroundCheck
     /// <summary>Mean change per frame of the pixels at an edge in percent of the full contrast, the way of the camera taken out.</summary>
     private static double Compare(List<byte[]> views, string? file)
     {
-        const int margin = 120;
-        int mostX = (Frames - 1) * StepX, mostY = (Frames - 1) * StepY;
+        // Only the shadow on the ground: the sides of the post move against it.
+        const int margin = 120, left = 880;
+        int mostY = (Frames - 1) * StepY;
+        for (var i = 0; i < views.Count; i++) views[i] = Smooth(views[i]);
         var changes = Image.CreateEmpty(Width, Height, false, Image.Format.L8);
         double sum = 0, lowest = 255, highest = 0;
         var edges = 0;
         for (var y = margin; y < Height - margin - mostY; y++)
         {
-            for (var x = margin + mostX; x < Width - margin; x++)
+            for (var x = left; x < Width - margin; x++)
             {
                 int low = 255, high = 0, before = -1;
                 double change = 0;
@@ -104,13 +107,28 @@ public sealed class ShadowsStandStill : GroundCheck
                 {
                     foreach (var o in (ReadOnlySpan<int>)[y * Width + x + k, (y + k) * Width + x]) (near, far) = (Math.Min(near, views[0][o]), Math.Max(far, views[0][o]));
                 }
-                if (far - near < 60) continue;
+                if (far - near < 40) continue;
                 edges++;
                 sum += change / (Frames - 1);
             }
         }
         if (file is not null) changes.SavePng(file);
-        return edges == 0 ? 100 : 100 * sum / edges / Math.Max(1, highest - lowest);
+        return edges < 200 ? 100 : 100 * sum / edges / Math.Max(1, highest - lowest);
+    }
+
+    private static byte[] Smooth(byte[] from)
+    {
+        var to = new byte[from.Length];
+        for (var y = 2; y < Height - 2; y++)
+        {
+            for (var x = 2; x < Width - 2; x++)
+            {
+                var sum = 12;
+                for (var j = -2; j <= 2; j++) for (var i = -2; i <= 2; i++) sum += from[(y + j) * Width + x + i];
+                to[y * Width + x] = (byte)(sum / 25);
+            }
+        }
+        return to;
     }
 
     private sealed class Level : ITerrain

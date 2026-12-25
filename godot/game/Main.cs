@@ -15,7 +15,8 @@ namespace Echolot.Game;
 /// <summary>
 /// The only node with logic of its own: builds the game and calls its step once per frame.
 /// Arguments after "--": --check Name (test, exit code 0 or 1), --shot view out.png (see Shot),
-/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] (the bot plays, exit code 0 = without errors),
+/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] [--watch] (the bot plays, exit code 0 = without
+/// errors; --watch lists long frames and compiled pipelines),
 /// --perf (frame times, see Perf), --quit-after seconds (closes the window like Alt+F4, see tools/quit.sh).
 /// </summary>
 public partial class Main : Node
@@ -171,6 +172,7 @@ public partial class Main : Node
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         var errors = new ErrorCounter();
         OS.AddLogger(errors);
+        FrameWatch? watch = null;
         _session = new GameSession
         {
             Name = "Session",
@@ -190,6 +192,7 @@ public partial class Main : Node
             {
                 foreach (var note in result.Log) GD.Print($"{note.T,8:0.0}  {note.Kind} {note.What} {note.More}");
                 foreach (var error in result.Errors) GD.Print("ERROR IN STORY ", error);
+                watch?.Summary();
                 var failures = _session!.Failures;
                 foreach (var failure in failures) GD.Print("ERROR ", failure);
                 GD.Print($"{result.Result} after {result.T / 60:0.0} min of play, {errors.Count} errors of the engine {errors.First}");
@@ -197,6 +200,7 @@ public partial class Main : Node
             },
         };
         AddChild(_session);
+        if (Array.IndexOf(args, "--watch") >= 0) AddChild(watch = new FrameWatch(_session));
     }
 
     /// <summary>Back to the main menu: a new session. The old one has saved itself.</summary>
