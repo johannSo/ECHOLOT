@@ -109,6 +109,7 @@ public partial class Main : Node
         var pose = g.Add(new AstronautPose(g));
         var prints = g.Add(new Footprints(g));
         host.Add(g.Add(new Sites(g, host)));
+        host.Add(g.Add(new ShipView(g, host)));
         var astronaut = new Astronaut(g, host, pose);
         host.Add(astronaut);
         host.Add(new FootprintsView(g, host, prints));

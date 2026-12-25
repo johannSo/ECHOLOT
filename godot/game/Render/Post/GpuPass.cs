@@ -37,6 +37,9 @@ public static class Gpu
         return resource;
     }
 
+    /// <summary>Called before everything is freed: materials let go of textures that belong to us.</summary>
+    public static event Action? Closing;
+
     /// <summary>Frees one of them early.</summary>
     public static void Free(Rid resource)
     {
@@ -47,6 +50,8 @@ public static class Gpu
     /// <summary>Frees everything of ours. A new picture (new session, next check) starts from nothing.</summary>
     public static void Shutdown()
     {
+        Closing?.Invoke();
+        Closing = null;
         foreach (var resource in Kept) Rd.FreeRid(resource);   // takes pipelines and uniform sets with it
         Kept.Clear();
         Shaders.Clear();
@@ -75,6 +80,14 @@ public static class Gpu
         var error = file.BaseError + code.CompileErrorCompute + code.CompileErrorVertex + code.CompileErrorFragment;
         if (error.Length > 0) throw new InvalidOperationException($"{name}.glsl: {error}");
         return Shaders[(name, version)] = Keep(Rd.ShaderCreateFromSpirV(code, name));
+    }
+
+    /// <summary>One of our textures for use in Godot's materials.</summary>
+    public static Texture2Drd ForMaterials(Rid texture)
+    {
+        var made = new Texture2Drd { TextureRdRid = texture };
+        Closing += () => made.TextureRdRid = default;
+        return made;
     }
 
     /// <summary>A texture that lives as long as the picture.</summary>
@@ -146,7 +159,7 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     }
 
     /// <summary>Runs a compute shader over this many work groups.</summary>
-    public void Dispatch(int x, int y)
+    public void Dispatch(int x, int y, ReadOnlySpan<float> constants = default)
     {
         Prepare();
         var rd = Gpu.Rd;
@@ -154,12 +167,13 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
         var list = rd.ComputeListBegin();
         rd.ComputeListBindComputePipeline(list, pipeline);
         rd.ComputeListBindUniformSet(list, _set, 0);
+        if (constants.Length > 0) rd.ComputeListSetPushConstant(list, MemoryMarshal.AsBytes(constants), (uint)constants.Length * 4);
         rd.ComputeListDispatch(list, (uint)x, (uint)y, 1);
         rd.ComputeListEnd();
     }
 
     /// <summary>Work groups of 8 x 8 for every pixel.</summary>
-    public void Dispatch(Vector2I size) => Dispatch((size.X + 7) / 8, (size.Y + 7) / 8);
+    public void Dispatch(Vector2I size, ReadOnlySpan<float> constants = default) => Dispatch((size.X + 7) / 8, (size.Y + 7) / 8, constants);
 
     /// <summary>scissor: the only part of the picture that changes, in pixels.</summary>
     public void Draw(Rid framebuffer, ReadOnlySpan<float> constants = default, int vertices = 3, Rect2? scissor = null)

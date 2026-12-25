@@ -82,6 +82,8 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     {
         if (_closed) return;
         _closed = true;
+        // Nothing may be drawn with the textures that go now.
+        Visible = false;
         for (var i = _parts.Count - 1; i >= 0; i--) (_parts[i] as IDisposable)?.Dispose();
         _parts.Clear();
         Post.Close();

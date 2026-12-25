@@ -116,6 +116,9 @@ async function numbers() {
     result.poses.push({ gear, hatch, capsule, comp: [...X.comp], tilt: X.tilt.map((q) => [q.x, q.y, q.z, q.w]), hi: bones(X.hi), lo: bones(X.lo) });
   }
 
+  X.comp.fill(0);
+  X.tilt.forEach((q) => q.identity());
+
   // Collider: size, sums of the corners and questions to it
   const body = [...g.get('eva').colliders].find((c) => c.surface === 'metal')?.mesh ?? g.get('eva').ship?.mesh ?? X.collider();
   const geometry = X.collider().geometry, P = geometry.attributes.position.array, I = geometry.index.array;
