@@ -212,3 +212,41 @@ Logic only; the pictures belong to D3, D7, D8 and E1.
 **To look at with a graphics card**
 - `SessionsComeAndGo`: with software rendering the session ran with all systems and without an engine error, but the ground did not load within the 30 s of the check, so it did not pass; it was stopped after session 2.
 - Posts on the Moon and Mars: place, orientation, beating lamp. Nothing of C1 has been looked at as a picture.
+
+## E1: Interface
+
+**Built**
+- `core/Ui` (decides, no Godot): `SettingsPage`, `Controls`, `CreditsText` with `CreditsRoll`, `LogPages`, `MenuTexts`, `MapInfo`, `SystemMap`, `PhotoCamera`, `Facts`, `Fmt` (now also in `FmtText.cs`), `BootProgress`; `Readouts` now also has the capsule.
+- `game/Ui` (draws): menus with all pages (`Menus`, `Shell`, `Pane`, `Blocks`, `Stops`, `ScrollArea`, `UiButton`), map (`MapScreen`, `MapCanvas`), logbook with recordings (`LogScreen`), photo mode (`PhotoScreen`), credits (`RollScreen`), last page, loading screen with its page for a failed start (`BootScreen`).
+- Displays that were calculated but not drawn: ring and pips on prospectors (`GaugeRing`), ice sample with both rings (`IceParts`), glowing prompts, depth/heading/pressure of the capsule with the plumb line between ice and lake bed (`Dials`).
+- `IUi` is complete: `Pick`, `Credits`, `OpenMap`, `OpenLog`, `Markers`. The bot notes "marke" by looking at the real list of markers.
+- Changing the language rebuilds the interface; during a game it saves and returns to the main menu. All uses of `Loc` in fields, constructors and `Init` were looked through: none keeps an old text.
+- Shared files changed: `GameSession` (loading screen, free flight), `RenderHost` (`ReadyShare`), `PictureSize` and `PipelineState` (`FullSize` for photos), `GameEvents` (`PhotoTaken`), `Interfaces` (`IUi.Markers`, `MarkerDef.AtEdge`), `Bot`, `StoryBench`, `cloud/check.sh`, `README`.
+
+**Tests**
+- `ScreensTests` and `UiTests`: contents of every menu page, map, logbook, credits and photo camera compared with the browser version in both languages (`goldens/screens`, `goldens/ui`, the latter now with 48 readings of the capsule).
+- `--check Ui_AllTextsFit` (headless, in `check.sh`): every screen, all bodies of the map and all pages of the logbook, de and en, 1280×720, 1920×1080, 2560×1080: 1218 pages with 70602 texts, none clipped.
+- `--check Ui_KeyboardOnly` (headless, in `check.sh`): every entry, all 13 settings, all bodies and destinations, all logbook pages, photo mode and choices by keyboard; menus, sliders and photo camera by gamepad.
+- With software rendering: `--check Ui_Flow` (way of `tests/ui-flow.mjs`), `--check KeysPlayTheMenus`, `dev/hud.tscn -- --check` (no allocations in eight states):
+  - `Ui_Flow` and `KeysPlayTheMenus` passed; the first run of `KeysPlayTheMenus` ran into its limit of 20 s for the first line, which is now 180 s because software rendering is slow. `dev/hud.tscn -- --check` passed, 0 bytes in 600 frames in all eight states; it ran before the last small change to the pips.
+  - `SessionsComeAndGo` as committed (30 s) FAILS here: the ground is not loaded in time, and the sessions then stop at different points, so its memory comparison ("99 MB left behind") says nothing. With 150 s, not committed, it passed: 483 MB after session 1, 484 MB after session 3.
+- `godot/cloud/check.sh`: "All passed.", 729 unit tests and 16 engine checks, both of the interface among them.
+- Pictures (software rendering): menus, map, logbook, radio, photo mode, credits, last page, loading screen, choice, and the hud in flight, landing, suit, cruise, dive, prospector fight and ice compared with the browser version side by side at 1280×720 in German. Warnings, title and the test page of the markers were only looked at, not compared. Nearly all states looked at in English, twelve also at 2560×1080 in English. 1920×1080 was only measured by `Ui_AllTextsFit`, not looked at.
+
+**Decisions and deviations**
+- The browser version cannot rebind keys, it only shows them. So there is no rebinding here either.
+- New: "Beenden/Quit" in both menus (a browser has its tab); pages of text move with arrows and Page keys; the left stick turns the photo camera; after a photo the place of the file is shown (`Pictures/ECHOLOT`), because no browser shows a download.
+- The page for a failed start names Vulkan, Direct3D 12 and Metal instead of browsers. "Graphics card lost" is left out: Godot does not report it.
+- The note under the language setting says that the game returns to the main menu (the browser version reloads the page).
+- While landing the prompts stand above the subtitle; in the browser version they overlap (from B7).
+- `Ui_AllTextsFit` leaves out two things on purpose: markers and names on the map follow objects and may overlap others, and the credits are only checked for width, because they roll.
+
+**Open points**
+- The rings and pips on prospectors and the displays of ice and capsule were drawn with made-up states of `dev/hud.tscn`, not in a played fight or dive.
+- The pips change at once; the browser version fades them over 0.25 s.
+- Phase G: everything behind `g.crew` is marked in the code.
+- E3: a changed setting arrives as event "settings" (payload `Settings`), a photo as "photo". The calls to `sound` are where the browser version has them.
+- The displays of the cockpit belong to D8.
+
+**To look at with a graphics card**
+- `tools/review.sh`, `--check Ui_Flow`, `--check KeysPlayTheMenus`, `--check SessionsComeAndGo`; time per frame with `dev/hud.tscn -- --perf`; thin lines and small letters at 1920×1080 and above; gamepad in the hand.
