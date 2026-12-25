@@ -33,8 +33,8 @@ public sealed class AirStage : IPostStage
 
     /// <summary>0…1. Gas giants fade to a shell in their own shader when far away.</summary>
     public double Strength { get; set; } = 1;
-    /// <summary>The body with air is drawn as a globe whose shader darkens the rim (globe.gdshaderinc), not as terrain.</summary>
-    public bool SoftRim { get; set; }
+    /// <summary>Radius of the globe the body with air is drawn as, if its shader darkens the rim (globe.gdshaderinc); 0 = terrain.</summary>
+    public double SoftRim { get; set; }
 
     /// <summary>Finds the region for this picture. Seen from the Moon the Earth is a small disc, and most of the time not in view at all.</summary>
     internal void Locate(GameCore g, Vector2I low, double aspect)

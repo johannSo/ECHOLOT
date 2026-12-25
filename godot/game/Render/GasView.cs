@@ -20,38 +20,14 @@ public sealed class GasView : IBodyView, IGasView
     private readonly Globe _globe;
     private readonly IReadOnlyList<BodyDef> _moons;
     private readonly DVec3[] _moonsAt = new DVec3[GasField.MaxMoons];
-    private readonly Load _maps = new(4), _fineMap = new(6), _ultraviolet = new(double.PositiveInfinity), _ringProfile = new(5);
+    private readonly RetryLoad _maps = new(4), _fineMap = new(6), _ultraviolet = new(double.PositiveInfinity), _ringProfile = new(5);
     private ImageTexture? _coarse, _fine;
     private RingsView? _rings;
-
-    /// <summary>A picture that is wanted once; after a failure it is asked for again some seconds later.</summary>
-    private sealed class Load(double pause)
-    {
-        private bool _running, _done;
-        private double _again;
-
-        /// <summary>Nothing is on its way.</summary>
-        public bool Quiet => !_running;
-
-        /// <summary>True once, if it is time to load.</summary>
-        public bool Begin()
-        {
-            if (_running || _done || Time.GetTicksMsec() / 1000.0 < _again) return false;
-            return _running = true;
-        }
-
-        public void End(bool success)
-        {
-            (_running, _done) = (false, success);
-            if (!success) _again = Time.GetTicksMsec() / 1000.0 + pause;
-        }
-
-        public void Forget() => _done = false;
-    }
 
     public Node3D Node { get; }
     public GasLook Look { get; }
     public bool Ready { get; private set; }
+    public double SoftRim => _globe.R;
     public bool Complete => _maps.Quiet && _fineMap.Quiet && _ultraviolet.Quiet && _ringProfile.Quiet;
     /// <summary>Colours of the world, the sharpest that is loaded: north at v = 0. The clouds read it, too.</summary>
     public ImageTexture? Map => _fine ?? _coarse;
@@ -189,7 +165,7 @@ public sealed class GasView : IBodyView, IGasView
         return RingProfile.Saturn(MemoryMarshal.Cast<byte, float>(Assets.Bytes("bodies/saturn/rings_tau.f32.bin")), image.GetData());
     }
 
-    private void Failed(Load load, string what, Exception e)
+    private void Failed(RetryLoad load, string what, Exception e)
     {
         load.End(false);
         g.Warn($"{what} of {Id}", e);

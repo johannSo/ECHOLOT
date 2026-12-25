@@ -14,11 +14,12 @@ public sealed class EarthView : IBodyView
     private readonly RenderHost _host;
     private readonly Globe _globe, _glow;
     private readonly AuroraView _aurora;
-    private bool _started;
+    private readonly RetryLoad _maps = new(5);
 
     public Node3D Node { get; } = new() { Name = "earth", Visible = false };
     public bool Ready { get; private set; }
-    public bool Complete => Ready || !_started;
+    public double SoftRim => _globe.R;
+    public bool Complete => _maps.Quiet;
 
     public EarthView(GameCore game, RenderHost host)
     {
@@ -38,9 +39,7 @@ public sealed class EarthView : IBodyView
 
     public void Want(double px)
     {
-        if (_started || px <= 1.5) return;
-        _started = true;
-        Load();
+        if (px > 1.5 && _maps.Begin()) Load();
     }
 
     private async void Load()
@@ -55,9 +54,11 @@ public sealed class EarthView : IBodyView
             _globe.Material.SetShaderParameter("uWater", await water);
             _globe.Material.SetShaderParameter("uTile", await tile);
             Ready = true;
+            _maps.End(true);
         }
         catch (Exception e)
         {
+            _maps.End(false);
             g.Warn("maps of the Earth", e);
         }
     }

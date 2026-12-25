@@ -13,8 +13,8 @@ public interface IBodyView
     bool Ready { get; }
     /// <summary>Nothing the present size asks for is still on its way (sharp map, rings). Reference pictures wait for it.</summary>
     bool Complete => Ready;
-    /// <summary>Its shader darkens the outline with rimOf (globe.gdshaderinc); the atmosphere has to know.</summary>
-    bool SoftRim => true;
+    /// <summary>Radius of its globe, whose shader darkens the outline with rimOf (globe.gdshaderinc); the atmosphere has to know. 0 = no such globe.</summary>
+    double SoftRim { get; }
     /// <summary>In every frame, drawn or not: px = radius of the disc in pixels. Loads what will be needed.</summary>
     void Want(double px);
     /// <summary>Only while drawn. coarse: small enough for a simple mesh.</summary>
@@ -89,7 +89,8 @@ public sealed class FarBodies : IRenderPart, IDisposable
         // Angle of the horizon below the horizontal, lowered for valleys
         var dip = terrain is null ? 9 : Math.Acos(Math.Min(1, R0 * (R0 < 4e5 ? 0.95 : 0.985) / r0));
         var air = _host.Post.Air;
-        air.SoftRim = air.BelowHorizon = false;
+        air.SoftRim = 0;
+        air.BelowHorizon = false;
         air.Strength = 1;
         foreach (var b in _balls)
         {
@@ -110,7 +111,7 @@ public sealed class FarBodies : IRenderPart, IDisposable
                 if (own)
                 {
                     view.Update(px < 900 && d > body.R * 3);
-                    if (view.SoftRim && g.Atmos?.Body.Id == body.Id) air.SoftRim = true;
+                    if (g.Atmos?.Body.Id == body.Id) air.SoftRim = view.SoftRim;
                 }
             }
             var plain = b.Shown && !own;
