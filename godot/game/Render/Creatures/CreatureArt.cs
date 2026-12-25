@@ -38,7 +38,7 @@ public static class CreatureArt
     }
 
     /// <summary>
-    /// position, normal and uv go where Godot has them, attributes of four numbers to CUSTOM0, CUSTOM1 … in their order.
+    /// position, normal and uv go where Godot has them, all others to CUSTOM0, CUSTOM1 … in their order, filled up to four numbers.
     /// Works on every thread.
     /// </summary>
     public static ArrayMesh Mesh(MeshData data)
@@ -61,8 +61,7 @@ public static class CreatureArt
                     arrays[(int)Godot.Mesh.ArrayType.TexUV] = MemoryMarshal.Cast<float, Vector2>(values).ToArray();
                     break;
                 default:
-                    if (size != 4) throw new ArgumentException($"{name} has {size} numbers per point, not 4");
-                    arrays[(int)Godot.Mesh.ArrayType.Custom0 + custom] = values;
+                    arrays[(int)Godot.Mesh.ArrayType.Custom0 + custom] = Fours(size, values);
                     format |= (long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << ((int)Godot.Mesh.ArrayFormat.FormatCustom0Shift + custom * (int)Godot.Mesh.ArrayFormat.FormatCustomBits);
                     custom++;
                     break;
@@ -77,5 +76,14 @@ public static class CreatureArt
             from = to;
         }
         return mesh;
+    }
+
+    private static float[] Fours(int size, float[] values)
+    {
+        if (size == 4) return values;
+        if (size > 4) throw new ArgumentException($"{size} numbers per point, at most 4 have room");
+        var all = new float[values.Length / size * 4];
+        for (var i = 0; i < values.Length; i++) all[i / size * 4 + i % size] = values[i];
+        return all;
     }
 }

@@ -55,6 +55,11 @@ public sealed class EcholotPost
     public Rid CloudDistance { get; set; }
     /// <summary>Leaves out the stages of this order (a check compares the picture with and without).</summary>
     internal int? Without { get; set; }
+    /// <summary>
+    /// If set, only this stage runs before bloom and exposure: under the ice there is neither sky nor air (Dive.late() of the
+    /// browser version turns the other passes off in every frame).
+    /// </summary>
+    public IPostStage? Only { get; set; }
     /// <summary>What the meter found last: exposure without protection of the highlights, and their luminance.</summary>
     public ExposureMeter Measured => _meter;
 
@@ -98,7 +103,7 @@ public sealed class EcholotPost
     private void RunStages(bool before)
     {
         foreach (var (order, stage) in _stages)
-            if (order < AfterTransparent == before && order != Without && stage.Enabled) stage.Render(_frame);
+            if (order < AfterTransparent == before && order != Without && (Only is null || Only == stage) && stage.Enabled) stage.Render(_frame);
     }
 
     private void BeforeTransparent(RenderSceneBuffersRD buffers)

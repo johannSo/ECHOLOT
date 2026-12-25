@@ -29,20 +29,20 @@ public sealed class BedView
         foreach (var mesh in made.Chimneys) kit.Keep(mesh);
         foreach (var s in DiveLayout.Spires)
         {
-            var node = LakeKit.Show(_root, "chimney", made.Chimneys[s.Variant], chimney);
+            var node = LakeKit.Show(_root, $"chimney_{_standing.Count}", made.Chimneys[s.Variant], chimney);
             var at = new DVec3(s.X, s.Y, s.Z);
             node.Transform = new Transform3D(new Basis(Vector3.Up, (float)s.Turn).ScaledLocal(Chimneys.Scale(s).ToGodot()), at.ToGodot());
             _standing.Add((node, at));
         }
         foreach (var (mesh, at) in made.Heaps)
         {
-            var node = LakeKit.Show(_root, "blocks", kit.Keep(mesh), block);
+            var node = LakeKit.Show(_root, $"blocks_{_standing.Count}", kit.Keep(mesh), block);
             node.Position = at.ToGodot();
             _standing.Add((node, at));
         }
         _bed.Made += chunk =>
         {
-            var node = LakeKit.Show(_root, "ground", kit.Keep(LakeKit.Upright(chunk.Mesh).ToGodot()), ground);
+            var node = LakeKit.Show(_root, $"ground_{chunk.I}_{chunk.J}", kit.Keep(LakeKit.Upright(chunk.Mesh).ToGodot()), ground);
             node.Position = chunk.Corner.ToGodot();
             _chunks.Add((chunk, node));
         };

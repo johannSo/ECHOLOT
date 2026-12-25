@@ -6,6 +6,7 @@ using Echolot.Core.Story;
 using Echolot.Core.Ui;
 using Echolot.Core.World;
 using Echolot.Game.AudioOut;
+using Echolot.Game.Entities.Lake;
 using Echolot.Game.Render;
 using Echolot.Game.Ui;
 using Godot;
@@ -64,7 +65,7 @@ public sealed partial class GameSession : Node
         // Its own row of random numbers: the sound draws in every frame, and the story must not depend on that.
         _sound = G.Add(new Sound(G, output.Engine, new Rng(Seed ^ 0x5011e)));
         AddChild(output);
-        G.Add(new Dive(G, LoadIce)); // Phase D7: sets Dive.Scene
+        AddDive(G, Host);
         var interact = G.Add(new Interact(G));
         G.Add(new Scan(G));
         var receiver = G.Add(new Receiver(G));
@@ -85,6 +86,16 @@ public sealed partial class GameSession : Node
             if (!Manual) Ui.StartBoot(() => Host.ReadyShare, Leave);
         }
         _ = Load();
+    }
+
+    /// <summary>The dive below the ice of Europa with its picture.</summary>
+    internal static Dive AddDive(GameCore g, RenderHost host)
+    {
+        var dive = new Dive(g, LoadIce);
+        var scene = new DiveScene(g, host, dive);
+        dive.Scene = scene;
+        host.Add(scene);
+        return g.Add(dive);
     }
 
     /// <summary>Heights of the ice above the lake of Europa, calculated beside the game.</summary>

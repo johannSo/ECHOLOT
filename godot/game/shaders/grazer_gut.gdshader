@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, fog_disabled, shadows_disabled;
+render_mode cull_front, fog_disabled, shadows_disabled;
 // Gut of the grazers. It glows with the beat; that is how one finds them on the ceiling.
 #define CR_F0 .006
 #define CR_ROUGHNESS .6

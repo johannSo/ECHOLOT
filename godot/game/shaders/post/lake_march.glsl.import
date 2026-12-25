@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://xoabmuq86oy7"
+path="res://.godot/imported/lake_march.glsl-6d8a0fb4bde2549755b8c4ab719e990f.res"
+
+[deps]
+
+source_file="res://shaders/post/lake_march.glsl"
+dest_files=["res://.godot/imported/lake_march.glsl-6d8a0fb4bde2549755b8c4ab719e990f.res"]
+
+[params]
+

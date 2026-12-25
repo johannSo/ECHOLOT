@@ -14,7 +14,7 @@ namespace Echolot.Game.Entities.Lake;
 /// lays around the camera. All tiles of a kind share their meshes; ice_tile.gdshaderinc bends them with the coarse grid of
 /// their place, so changing a tile costs two small uploads and no new points.
 /// </summary>
-public sealed class IceView
+public sealed class CeilingView
 {
     private const int Cells = IceTile.Points - 1, Low = 3;
     private static readonly string[] Names = ["ceiling", "brinicles", "platelets"];
@@ -34,7 +34,7 @@ public sealed class IceView
     private readonly float[] _texels = new float[Cells * Cells * 4 * 2];
     private readonly Shapes _shapes;
 
-    private IceView(LakeKit kit, Node3D root, Kind[] kinds, RockPictures ice)
+    private CeilingView(LakeKit kit, Node3D root, Kind[] kinds, RockPictures ice)
     {
         _kinds = kinds;
         _shapes = kit.Keep(new Shapes(_tiles.Count * 2));
@@ -73,11 +73,11 @@ public sealed class IceView
         return made;
     }
 
-    public static async GameTask<IceView> Load(LakeKit kit, Node3D root)
+    public static async GameTask<CeilingView> Load(LakeKit kit, Node3D root)
     {
         var pictures = await RockPictures.Load("props/ice_ceiling_a.glb", Names[0]);
         var kinds = await Assets.Run(() => (Kind[])[Read("props/ice_ceiling_a.glb", false), Read("props/ice_ceiling_b.glb", true)]);
-        return new IceView(kit, root, kinds, pictures[0][0]);
+        return new CeilingView(kit, root, kinds, pictures[0][0]);
     }
 
     /// <param name="path">The model.</param>
