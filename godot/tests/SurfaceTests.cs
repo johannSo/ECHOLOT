@@ -291,6 +291,33 @@ public class TileTreeTests(ITestOutputHelper output)
         Assert.True(reached <= 12, $"{reached} m");
     }
 
+    /// <summary>
+    /// The remedy above is for few layers only. A jump of the camera fills even the planned number for some frames: there the
+    /// tree has to behave like that of the browser version.
+    /// </summary>
+    [Theory]
+    [InlineData(TileTree.DefaultLayers, false)]
+    [InlineData(256, true)]
+    public void OnlyFewLayers_DisplaceWaitingTiles(int layers, bool displaces)
+    {
+        using var g = new TestGround("moon", 3, layers);
+        g.Look(-5.8, 179.18, 2);
+        var most = 0;
+        for (var jump = 0; jump < 4; jump++)
+        {
+            g.Look(-5.8, 179.18 - 40 * jump, 2);
+            for (var i = 0; i < 150; i++)
+            {
+                g.Frame(null, 1 / 25.0);
+                most = Math.Max(most, g.Tree.LayersInUse);
+                Thread.Sleep(10);
+            }
+        }
+        output.WriteLine($"{layers} layers: {most} in use, {g.Tree.Displaced} displaced");
+        Assert.Equal(layers, most);
+        Assert.Equal(displaces, g.Tree.Displaced > 0);
+    }
+
     [Theory]
     [MemberData(nameof(TerrainTests.BodyIds), MemberType = typeof(TerrainTests))]
     public void EveryBody_LoadsAndStops(string id)

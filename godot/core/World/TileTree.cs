@@ -118,6 +118,8 @@ public sealed partial class TileTree : IDisposable
     /// <summary>Adjustment in case the layers do not suffice, and its lowest value.</summary>
     private double _fit = 1;
     private readonly double _leastFit;
+    /// <summary>The graphics card has fewer layers than planned. Only then the ground may lack layers for good; see Displace.</summary>
+    private readonly bool _scarce;
     private bool _loading = true, _hole, _disposed;
 
     // Values of the running frame, so that the recursion does not carry them along.
@@ -147,6 +149,8 @@ public sealed partial class TileTree : IDisposable
     /// <summary>0…1: how much the look from a height applies (from a few km up to orbit).</summary>
     public double Aerial { get; private set; }
     public int LayersInUse => _loaded.Count;
+    /// <summary>Waiting tiles that had to make room so far; always 0 with DefaultLayers.</summary>
+    internal int Displaced { get; private set; }
     /// <summary>Tiles the present view needs.</summary>
     public int LayersNeeded => _loaded.Count - IdleTiles();
     /// <summary>In this frame every piece of ground has a tile, however coarse.</summary>
@@ -160,6 +164,7 @@ public sealed partial class TileTree : IDisposable
         Layers = layers;
         // Fewer layers than planned: the number of tiles goes with the square of the distance at which they are split.
         _leastFit = 0.6 * Math.Min(1, Math.Sqrt((double)layers / DefaultLayers));
+        _scarce = layers < DefaultLayers;
         Field = new HeightField(init);
         Far = new FarShadows(R);
         _free = new Stack<int>(layers);
@@ -255,7 +260,7 @@ public sealed partial class TileTree : IDisposable
         for (var i = 0; i < n; i++)
         {
             var (tile, data) = _uploads[i];
-            if (_free.TryPop(out var layer) || Evict(out layer) || Displace(tile, out layer))
+            if (_free.TryPop(out var layer) || Evict(out layer) || _scarce && Displace(tile, out layer))
             {
                 store.Tile(layer, data);
                 Load(tile, data, layer);
@@ -297,7 +302,8 @@ public sealed partial class TileTree : IDisposable
     /// <summary>
     /// Every layer is in use, but some tiles only wait for their brothers. If families wait for each other like that, none ever
     /// gets complete and the ground stays coarse for good. So the least urgent one that waits makes room for a more urgent one.
-    /// It is not in the picture, so no hole appears. The browser version can get stuck here.
+    /// It is not in the picture, so no hole appears. The browser version can get stuck here. With all layers this never lasts:
+    /// at most 1309 are needed at a time, and what a jump of the camera leaves behind is given up after IdleFrames.
     /// </summary>
     private bool Displace(Tile wanted, out int layer)
     {
@@ -312,6 +318,7 @@ public sealed partial class TileTree : IDisposable
             urgency = u;
             last = i;
         }
+        if (last >= 0) Displaced++;
         return GiveUp(last, out layer);
     }
 
@@ -438,7 +445,7 @@ public sealed partial class TileTree : IDisposable
                 if (k.State == Tile.Phase.Absent) _queue.Add(k);
             }
             // Too few layers for everything: the neighbours may never come as far, so nobody waits for them any more.
-            if (complete && _loading && _fit > _leastFit && !Balanced(t)) complete = false;
+            if (complete && _loading && !(_scarce && _fit <= _leastFit) && !Balanced(t)) complete = false;
             if (complete || t.State != Tile.Phase.Loaded)
             {
                 foreach (var k in children) if (k.State == Tile.Phase.Loaded) Visit(k);
