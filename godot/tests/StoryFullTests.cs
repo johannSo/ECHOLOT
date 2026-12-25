@@ -16,7 +16,7 @@ public sealed class StoryFullTests(ITestOutputHelper output) : IDisposable
     private static readonly string[] Styles = ["normal", "auto", "ruhig", "eilig"], Endings = ["answer", "listen"];
 
     // Removed as soon as machines, posts and storm are there (C1).
-    private const string Missing = "machines, posts and storm are still being ported";
+    private const string Missing = "the storm is still being ported";
 
     public void Dispose() => Loc.Lang = Lang.De;
 
