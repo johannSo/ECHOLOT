@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Echolot.Core.Maths;
 
 namespace Echolot.Core.Game;
 
@@ -17,8 +18,22 @@ public sealed record Bump(string Reason, double V);
 public sealed record SpeedEvent(double V);
 public sealed record TravelTarget(string Body, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Place = null);
 public sealed record CruiseStart(string Body, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Place, double Days, double Distance);
+/// <summary>Oxygen of the suit has fallen below 25 % (1), 12 % (2) or 5 % (3).</summary>
+public sealed record OxygenEvent(int Level, double O2);
 public sealed record Scanned(string Id, bool Life);
-public sealed record SaveEvent(string Step, string? Stage);
+public sealed record SaveEvent(string Step, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Stage);
+public sealed record HoldEvent(string Id, double Progress);
+/// <summary>Beam on or off (scan:start, scan:stop); Id is null without a target.</summary>
+public sealed record BeamEvent(string? Id);
+public sealed record LogUnlocked(string Id, string Title, bool First);
+/// <summary>Something is carried ("take") or put down ("set").</summary>
+public sealed record PropEvent(string Kind, string N, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Id = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DVec3? Pos = null);
+/// <summary>Listening post: "start", "placed", "taken" or "moved" (then with From; Alone = without what hangs on its cable).</summary>
+public sealed record PostEvent(string Id, string Kind, DVec3? Pos, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DVec3? From = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Alone = false);
+/// <summary>Prospector: wake, drive, anchor, blow, ring, listen, close, hit, off, struck, jam.</summary>
+public sealed record MachineEvent(string Id, string Kind, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? N, DVec3 Pos);
+/// <summary>One beat of the rhythm in the Listener.</summary>
+public sealed record PulseEvent(int Voices, double Level, bool Omni);
 
 public static class GameJson
 {

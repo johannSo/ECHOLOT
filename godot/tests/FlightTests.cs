@@ -87,6 +87,14 @@ public class FlightTests(ITestOutputHelper output)
     {
         public string Name => "eva";
         public DVec3 Pos { get; set; }
+        public bool Active => true;
+        public DVec3 Eye => Pos;
+        public bool Grounded => true;
+        public double JumpT => -1;
+        public bool Lamp { get; set; }
+        public bool LampAuto { get; set; }
+        public string? Clip => null;
+        public GameTask PlayClip(string name) => GameTask.Completed;
         public bool Locked { get; set; }
         public WalkGoal? Goal { get; set; }
         public DVec3 Hatch;
