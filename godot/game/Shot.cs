@@ -164,6 +164,11 @@ public sealed class Shot(Node root, string[] args)
                 steady = 0;
                 SetOutside();
                 g.Get<ShipView>("shipView")!.Settle();
+                // Creatures and eyes at places adapt slowly: godot/tools/shots.mjs let 120 pictures of 1/30 s go by.
+                if (g.Get<ISites>("sites") is { } sites)
+                {
+                    for (var i = 0; i < 120; i++) sites.Late(1 / 30.0);
+                }
             }
             if (_host.Post.Measured.Results == seen) continue;
             seen = _host.Post.Measured.Results;
