@@ -31,11 +31,10 @@ public sealed record GroundResponse(double Dust, double Give, Vector3 Scour, dou
 
 /// <summary>
 /// Dust and grit that the lift engines blow over the ground, and the mark that stays. Port of dust() in
-/// src/entities/shipView.ts and of the dust in src/entities/ship/fx.ts. The dust is a stage of the picture chain (order 14)
-/// at half size, active only while there is some; the grit is a mesh of lines.
+/// src/entities/shipView.ts and of the dust in src/entities/ship/fx.ts. The dust, with a rolling cloud where there is air, is
+/// a layer of <see cref="ShipAir"/>; the grit is a mesh of lines.
 /// </summary>
-/// <remarks>Phase D8: the rolling cloud in an atmosphere (BILLOW), light cones in haze, glow of the entry.</remarks>
-public sealed class LandingDust : IPostStage
+public sealed class LandingDust
 {
     private const int MapSize = 32, HistorySize = 64;
     private const double MapHalf = 64, HistoryStep = 0.05, HistorySpan = HistorySize * HistoryStep;
@@ -58,29 +57,33 @@ public sealed class LandingDust : IPostStage
     private string _body = "";
     private DVec3 _hit;
 
-    private readonly Rid _mapTexture, _historyTexture, _streakTexture, _repeat;
+    private readonly Rid _mapTexture, _historyTexture, _streakTexture, _noise, _repeat;
     private readonly ShaderMaterial _grit = new() { Shader = ModelMaterials.Shader("ship_grains") };
-    private readonly Vector4[] _rows = new Vector4[19];
+    private readonly Vector4[] _rows = new Vector4[20];
     private Rid _buffer;
-    private readonly GpuPass _dust = new("dust"), _soften = new("soften", PassBlend.Veil);
+    private readonly GpuPass _sheets = new("dust", PassBlend.Over, "sheets"), _billow = new("dust", PassBlend.Over, "cloud");
 
     public MeshInstance3D Grit { get; }
-    public bool Enabled { get; private set; }
+    /// <summary>The dust has to be drawn.</summary>
+    public bool Visible { get; private set; }
+    /// <summary>The cloud where there is air.</summary>
+    public DustCloud Cloud { get; } = new();
 
-    public LandingDust(GameCore game, ShipSystems systems, GroundMark mark)
+    /// <param name="game">Ship, light and ground.</param>
+    /// <param name="systems">Thrust of the lift engines.</param>
+    /// <param name="mark">The mark that stays on the ground.</param>
+    /// <param name="noise"><see cref="TileNoise"/> on the graphics card.</param>
+    /// <param name="repeat">Sampler that repeats in all directions.</param>
+    public LandingDust(GameCore game, ShipSystems systems, GroundMark mark, Rid noise, Rid repeat)
     {
         g = game;
         _systems = systems;
         _mark = mark;
+        (_noise, _repeat) = (noise, repeat);
         const RenderingDevice.TextureUsageBits usage = RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanUpdateBit;
         _mapTexture = Gpu.Texture(MapSize, MapSize, RenderingDevice.DataFormat.R32Sfloat, usage);
         _historyTexture = Gpu.Texture(HistorySize, 1, RenderingDevice.DataFormat.R8Unorm, usage);
         _streakTexture = Streaks();
-        _repeat = Gpu.Keep(Gpu.Rd.SamplerCreate(new RDSamplerState
-        {
-            MagFilter = RenderingDevice.SamplerFilter.Linear, MinFilter = RenderingDevice.SamplerFilter.Linear, MipFilter = RenderingDevice.SamplerFilter.Linear,
-            RepeatU = RenderingDevice.SamplerRepeatMode.Repeat, RepeatV = RenderingDevice.SamplerRepeatMode.Repeat, MaxLod = 8,
-        }));
         _grit.SetShaderParameter("uHistory", Gpu.ForMaterials(_historyTexture));
         _grit.SetShaderParameter("uGround", Gpu.ForMaterials(_mapTexture));
         _grit.RenderPriority = 5;
@@ -187,7 +190,7 @@ public sealed class LandingDust : IPostStage
     /// <param name="shown">False in the water below the ice.</param>
     public void Late(double dt, in DVec3 ship, bool shown)
     {
-        Enabled = false;
+        Visible = false;
         Grit.Visible = false;
         if (!shown) return;
         var s = g.Ship;
@@ -198,6 +201,7 @@ public sealed class LandingDust : IPostStage
             _body = body.Id;
             _mapReady = false;
             _nextAt = -1;
+            Cloud.Clear();
             Array.Clear(_history);
             _historyChanged = true;
         }
@@ -223,18 +227,19 @@ public sealed class LandingDust : IPostStage
             if (_mark.Live && _mark.Origin.DistanceToSq(_hit) > 25) StartMark(false);
             _mark.ScourTo(response.Dust * MathX.Smoothstep(5, 1.2, s.RadarAlt));
         }
-        var strength = Math.Sqrt(lift) * MathX.Smoothstep(0.02, 0.1, lift) * Math.Pow(MathX.Smoothstep(40, 3, s.RadarAlt), 1.5);
+        var strength = DustCloud.Source(lift, s.RadarAlt);
         if (dt > 0) Source(strength * 1.15, dt);
 
-        if (near && (!_mapReady || _anchor.DistanceToSq(_hit) > 900) && _nextAt < 0)
+        if ((near || Cloud.Live) && (!_mapReady || _anchor.DistanceToSq(_hit) > 900) && _nextAt < 0)
         {
             _nextAt = 0;
             _nextAnchor = _hit;
         }
         if (_nextAt >= 0) Fill(_nextAt == 0 && !_mapReady ? 256 : 96);
-        if (!_mapReady || !Lingering) return;
-        Enabled = true;
-        Grit.Visible = response.Grit > 0;
+        Cloud.Update(strength, s.Pressure, dt);
+        if (!_mapReady || !(Lingering || Cloud.Live)) return;
+        Visible = true;
+        Grit.Visible = Lingering && response.Grit > 0;
         Write(response, ship, lift);
     }
 
@@ -296,7 +301,7 @@ public sealed class LandingDust : IPostStage
         var origin = _anchor.AddScaled(_east, jx).AddScaled(_south, jz) - g.World.Camera;
         // One step behind, so that nothing is ever read beyond the head
         var head = (_head - 0.5) / HistorySize + _sinceStep / HistorySpan;
-        var air = s.Pressure > 60;
+        var air = s.Pressure > DustCloud.Air;
         var tint = Looks.Get(body.Style).Tint;
         var colour = new DVec3(tint[0], tint[1], tint[2]) * (tint[0] < 0.2 ? 2.1 : tint[0] < 0.4 ? 1.7 : 1.25);
         var place = ship - g.World.Camera;
@@ -306,7 +311,7 @@ public sealed class LandingDust : IPostStage
         Row(1, _east, jx);
         Row(2, _up, response.Dust * (air ? 1.5 : 2.1));
         Row(3, _south, jz);
-        Row(4, place, 2.6);
+        Row(4, place, Cloud.Top(s.Pressure));
         Row(5, x, reach);
         Row(6, y, speed);
         Row(7, z, g.Pipeline.RefLum * lift * 5 * MathX.Smoothstep(30, 4, s.RadarAlt));
@@ -314,7 +319,8 @@ public sealed class LandingDust : IPostStage
         Row(9, l.Sun, 0);
         Row(10, l.AmbientSky, 0);
         Row(11, l.AmbientGround, 0);
-        Row(18, l.SunDir, 0);
+        Row(18, l.SunDir, g.Settings.Quality switch { "hoch" => 16, "niedrig" => 8, _ => 12 });
+        Row(19, new DVec3(Cloud.Density(s.Pressure), Cloud.Radius, Cloud.Height), Cloud.Age);
         for (var i = 0; i < 2; i++)
         {
             var lamp = g.Lamps[i];
@@ -328,7 +334,7 @@ public sealed class LandingDust : IPostStage
         _grit.SetShaderParameter(Names.Normal, _up.ToGodot());
         _grit.SetShaderParameter(Names.South, _south.ToGodot());
         _grit.SetShaderParameter(Names.Impact, new Vector2((float)jx, (float)jz));
-        _grit.SetShaderParameter(Names.Flight, new Vector4((float)g.Time, (float)(body.Mu / (body.R * body.R)), s.Pressure > 1e4 ? 5 : air ? 1.1f : 0, air ? 11 : 20));
+        _grit.SetShaderParameter(Names.Flight, new Vector4((float)g.Time, (float)(body.Mu / (body.R * body.R)), s.Pressure > DustCloud.Dense ? 5 : air ? 1.1f : 0, air ? 11 : 20));
         _grit.SetShaderParameter(Names.Head, (float)head);
         _grit.SetShaderParameter(Names.Share, (float)response.Grit);
         _grit.SetShaderParameter(Names.Colour, colour.ToGodot());
@@ -346,7 +352,8 @@ public sealed class LandingDust : IPostStage
             Share = "uShare", Colour = "uColour", ShipPos = "uShipPos", ShipX = "uShipX", ShipY = "uShipY", ShipZ = "uShipZ";
     }
 
-    public void Render(PostFrame f)
+    /// <summary>Hands the changed numbers to the graphics card; before the layers are drawn.</summary>
+    public void Upload()
     {
         var rd = Gpu.Rd;
         if (_mapChanged) rd.TextureUpdate(_mapTexture, 0, MemoryMarshal.AsBytes<float>(_next));
@@ -355,11 +362,23 @@ public sealed class LandingDust : IPostStage
         var bytes = MemoryMarshal.AsBytes<Vector4>(_rows);
         if (_buffer.IsValid) rd.BufferUpdate(_buffer, 0, (uint)bytes.Length, bytes);
         else _buffer = Gpu.Keep(rd.UniformBufferCreate((uint)bytes.Length, bytes));
+    }
 
-        PostProfile.Mark("dust");
-        var low = f.Texture("dust", PostFrame.Half, new Vector2I(Math.Max(2, f.Size.X / 2), Math.Max(2, f.Size.Y / 2)));
-        _dust.Uniforms(0, f.Uniforms).Texture(1, Gpu.Nearest, f.Depth).Texture(2, Gpu.Linear, _mapTexture).Texture(3, _repeat, _historyTexture)
-            .Texture(4, _repeat, _streakTexture).Uniforms(5, _buffer).Draw(f.Framebuffer(low));
-        _soften.Texture(1, Gpu.Linear, low).Texture(2, Gpu.Nearest, f.Depth).Draw(f.Target);
+    /// <summary>Worlds with air get the version with the cloud.</summary>
+    public void Draw(PostFrame f, long list, Rid target) => Draw(f, list, target, g.World.Ref.Atmo is { P0: > DustCloud.Air });
+
+    /// <summary>Both versions once, so that neither is compiled during a landing.</summary>
+    public void Compile(PostFrame f, long list, Rid target)
+    {
+        Draw(f, list, target, false);
+        Draw(f, list, target, true);
+    }
+
+    private void Draw(PostFrame f, long list, Rid target, bool cloud)
+    {
+        var pass = (cloud ? _billow : _sheets).Uniforms(0, f.Uniforms).Texture(1, Gpu.Nearest, f.Depth).Texture(2, Gpu.Linear, _mapTexture).Texture(3, _repeat, _historyTexture)
+            .Texture(4, _repeat, _streakTexture).Uniforms(5, _buffer);
+        if (cloud) pass.Texture(6, _repeat, _noise);
+        pass.Draw(list, target);
     }
 }

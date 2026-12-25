@@ -16,7 +16,8 @@ layout(set = 0, binding = 5, std140) uniform Dust {
 	vec4 uLampPos[2];  // w = cosine of the inner cone
 	vec4 uLampDir[2];  // w = cosine of the outer cone
 	vec4 uLampCol[2];
-	vec4 uToSun;       // the frame's own uSunDir is only set where there is air
+	vec4 uToSun;       // the frame's own uSunDir is only set where there is air; w = steps in the cloud
+	vec4 uCloud;       // amount, radius, height, age
 };
 #define uHead uOrigin.w
 #define uImpact vec2(uEast.w, uSouth.w)
@@ -26,3 +27,4 @@ layout(set = 0, binding = 5, std140) uniform Dust {
 #define uSpeed uShipY.w
 #define uGlow uShipZ.w
 #define uSteps uColour.w
+#define uCloudSteps uToSun.w

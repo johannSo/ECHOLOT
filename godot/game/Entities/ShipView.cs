@@ -29,6 +29,8 @@ public sealed class ShipView : IShipView, IRenderPart
     private ShipLights _lights = null!;
     private GroundMark _mark = null!;
     private LandingDust _dust = null!;
+    private ShipAir _air = null!;
+    private readonly EntryGlow _entry = new();
 
     public string Name => "shipView";
     public ShipSystems Systems { get; }
@@ -103,11 +105,16 @@ public sealed class ShipView : IShipView, IRenderPart
         _host.AddChild(_lights.Node);
         _mark = new GroundMark(g, _host);
         _host.AddChild(_mark.Node);
-        _dust = new LandingDust(g, Systems, _mark);
+        _air = new ShipAir(g, Systems, _mark, _entry);
+        _dust = _air.Dust;
         _host.AddChild(_dust.Grit);
-        _host.Post.AddStage(EcholotPost.AfterTransparent, _dust);
+        _host.Post.AddStage(EcholotPost.AfterTransparent, _air);
         g.Get<Eva>("eva")?.SetShipBody(Ext.Collider());
-        g.Events.On("touchdown", (Touchdown? e) => Stance.Hit(e?.V ?? 1));
+        g.Events.On("touchdown", (Touchdown? e) =>
+        {
+            Stance.Hit(e?.V ?? 1);
+            _dust.Cloud.Touchdown(e?.V ?? 0, g.Ship.Pressure);
+        });
         g.Events.On("liftoff", _ => Stance.LiftOff());
         // The computer switches the landing lights on by itself in the dark.
         g.Events.On("gear", (double down) =>
@@ -182,8 +189,9 @@ public sealed class ShipView : IShipView, IRenderPart
         var distance = (Pos - g.World.Camera).Length;
         _host.Place(Ext.Root, Pos, s.Quat);
         _host.Place(_lights.Node, Pos, s.Quat);
-        // Phase D8: glow of the entry, on the hull and in the air around it (heat, 0…1).
-        Cockpit.Late(dt, ToWorld(Anchors.Eye), 0);
+        _entry.Late(g, Systems.HullT, day, Inside);
+        Ext.Glow(_entry.Skin, _entry.LocalFlow);
+        Cockpit.Late(dt, ToWorld(Anchors.Eye), _entry.Cabin);
         Lamps.Update(dt, Pos, _power, Inside);
         var look = new ExteriorLook
         {
@@ -203,5 +211,6 @@ public sealed class ShipView : IShipView, IRenderPart
         if (Inside) _plumes.Node.Visible = false;
         _mark.Update(dt, s.Landed || s.RadarAlt < 1.5);
         _dust.Late(dt, Pos, !submerged);
+        _air.Late(Pos, Lamps.Level);
     }
 }

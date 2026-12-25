@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ljg6m8hufb8o"
+path="res://.godot/imported/lamp_haze.glsl-42615a67fec1047d544ca90caa9fc40b.res"
+
+[deps]
+
+source_file="res://shaders/post/lamp_haze.glsl"
+dest_files=["res://.godot/imported/lamp_haze.glsl-42615a67fec1047d544ca90caa9fc40b.res"]
+
+[params]
+

@@ -388,6 +388,8 @@ public interface IClouds : IGameSystem
     string? Id => null;
     /// <summary>How much of the volume is there, 0…1; the rest is the globe.</summary>
     double Fade => 0;
+    /// <summary>How dense they are at the camera, 0…1.</summary>
+    double Here => 0;
     /// <summary>Range of sight at the camera in m.</summary>
     double Visibility => 1e6;
     ISite? Scene(string id);

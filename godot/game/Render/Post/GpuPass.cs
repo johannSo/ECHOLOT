@@ -11,6 +11,8 @@ public enum PassBlend
     Add,
     /// <summary>there * second output + first output: light through a haze without reading the picture.</summary>
     Veil,
+    /// <summary>there * (1 - alpha) + new: layers of light that already has its share, one over the other.</summary>
+    Over,
 }
 
 /// <summary>What all passes share: samplers, shaders and the timing of the stages.</summary>
@@ -233,9 +235,9 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
         {
             EnableBlend = blend != PassBlend.Replace,
             SrcColorBlendFactor = RenderingDevice.BlendFactor.One,
-            DstColorBlendFactor = blend == PassBlend.Veil ? RenderingDevice.BlendFactor.Src1Color : RenderingDevice.BlendFactor.One,
+            DstColorBlendFactor = blend switch { PassBlend.Veil => RenderingDevice.BlendFactor.Src1Color, PassBlend.Over => RenderingDevice.BlendFactor.OneMinusSrcAlpha, _ => RenderingDevice.BlendFactor.One },
             SrcAlphaBlendFactor = RenderingDevice.BlendFactor.One,
-            DstAlphaBlendFactor = blend == PassBlend.Veil ? RenderingDevice.BlendFactor.Zero : RenderingDevice.BlendFactor.One,
+            DstAlphaBlendFactor = blend switch { PassBlend.Veil => RenderingDevice.BlendFactor.Zero, PassBlend.Over => RenderingDevice.BlendFactor.OneMinusSrcAlpha, _ => RenderingDevice.BlendFactor.One },
         };
         var depth = new RDPipelineDepthStencilState
         {

@@ -1,6 +1,6 @@
 // The same for all variants of standard.gdshader: STD_BLEND = transparent, STD_CUT = holes where alpha is below uCut.
 // For shaders that only move points or leave some out: STD_VERTEX = has a vertex() of its own (which sets vRel),
-// STD_SKIP = condition under which a pixel is left out.
+// STD_SKIP = condition under which a pixel is left out. STD_EMIT = light that comes on top, may read s.
 #include "standard.gdshaderinc"
 
 #ifdef STD_CUT
@@ -36,6 +36,9 @@ void fragment() {
 	ALBEDO = s.albedo * mix((1. - layer) * stdBounce(s.ao, s.albedo * (1. - s.metal)), mirror, s.metal);
 	SPECULAR = .5 * sqrt(mirror.g * uMirrorGain);
 
+#ifdef STD_EMIT
+	s.emissive += STD_EMIT;
+#endif
 	mat3 toScene = mat3(INV_VIEW_MATRIX);
 	EMISSION = s.emissive + stdLamps(s.albedo, ROUGHNESS, s.metal, vRel, toScene * NORMAL, normalize(-vRel));
 #ifdef STD_BLEND
