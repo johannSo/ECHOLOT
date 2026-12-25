@@ -286,6 +286,10 @@ public interface IMachine
     DVec3 Pos { get; }
     /// <summary>True position of the mouth of the horn.</summary>
     DVec3 Horn { get; }
+    /// <summary>Direction of the ground below it.</summary>
+    DVec3 Nrm { get; }
+    /// <summary>Where it drives and strikes.</summary>
+    DVec3 Fwd { get; }
     bool Off { get; }
     bool Awake { get; }
     /// <summary>The horn is open: the beam works.</summary>
@@ -362,6 +366,8 @@ public interface ISound : IGameSystem
     void StopVoice();
     /// <summary>One heartbeat in the Listener.</summary>
     void Pulse(int voices, double level);
+    /// <summary>Three blows of a prospector out of the distance (sound.action.knocks).</summary>
+    void Knocks(in DVec3 pos) { }
 }
 
 /// <summary>Something that can be used with F. Pos gives the true position, or null while it does not exist.</summary>

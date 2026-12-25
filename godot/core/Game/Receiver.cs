@@ -7,7 +7,7 @@ public sealed class SoundSource
 {
     /// <summary>True position; null = silent or unknown.</summary>
     public required Func<DVec3?> Pos { get; init; }
-    public int Voices { get; init; } = 1;
+    public int Voices { get; set; } = 1;
     public double Strength { get; set; }
     /// <summary>Distance in m at which half is left; null = no loss.</summary>
     public double? Range { get; init; }

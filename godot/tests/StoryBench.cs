@@ -430,6 +430,8 @@ internal sealed class StoryBench
             public string Id => Order.Id;
             public DVec3 Pos { get; set; }
             public DVec3 Horn => Pos.AddScaled(Pos.Normalized(), 1.345);
+            public DVec3 Nrm => Pos.Normalized();
+            public DVec3 Fwd => DVec3.UnitZ;
             public bool Off => false;
             public bool Awake { get; set; }
             public bool Open => Phase == "horcht";

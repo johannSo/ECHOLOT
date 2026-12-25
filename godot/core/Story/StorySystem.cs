@@ -263,7 +263,7 @@ public sealed class StorySystem : IStoryGoal
         else if (Done) Save();
     }
 
-    private void Save(string? stage = null)
+    internal void Save(string? stage = null)
     {
         if (!Done) stage ??= _saveStage;
         if (stage is not null) _saveStage = stage;
