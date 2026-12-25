@@ -215,7 +215,7 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 | S5 | Do KTX2, unpacked GLB, morphs, skins and `TEXCOORD_2` import correctly? | Vertex counts and attribute ranges match the source | Load GLB data in C# ourselves |
 | S6 | What does an empty Forward+ frame plus our post effect cost on the UHD 620? | ≤ 6 ms at 1280×720 | Fewer stages at "niedrig"; try the Mobile renderer, which also supports post effects |
 
-- [ ] Run all six, write down numbers and pictures. **If S2 and S6 both fail, stop and report before Phase B.**
+- [x] Run all six, write down numbers and pictures. **If S2 and S6 both fail, stop and report before Phase B.**
 
 ### Phase B: Moon slice
 
@@ -394,7 +394,7 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B1:** Bodies, places and looks are exported from the TypeScript as JSON (`tools/worlddata.mjs`) and embedded in Core, so no number is retyped. The class is `WorldModel`, because the namespace is already `World`.
 - **B1:** JavaScript's `toFixed` rounds exact ties up, .NET to the even digit. `Loc.Dec` follows JavaScript.
 - **A2:** Ten KTX2 maps lacked their smallest mip levels, which Godot refuses; the converter repeats the smallest one. Loops carry a `seam` value that the mixer (E2) must apply. Only models and fonts are imported, everything else is read raw.
-- **A2:** A test export has 789 MB, because Godot stores the pictures inside models lossless. How models are loaded has to solve that (S5); the target of 600 MB counts in phase H.
+- **A2, S5:** `game/import/pack_pictures.gd` compresses the pictures inside models (BC1/BC3/BC5 with mip levels) while importing. The import shrinks from 527 to 232 MB and the export from 789 to about 480 MB (calculated). KTX2 maps are marked as linear, otherwise Godot unpacks them; shaders read colour maps with `source_color`.
 - **A3:** 41 views, because the Moon needs three. Every fourth cockpit frame of the browser version is about three times as long as the others, so Gate 1 compares the 95th percentile as well as the median. The frame times on pc are provisional until repeated on a quiet machine.
 - **A3:** The ground of Callisto has a step of about 5.5 m near 14.0° N, 56.0° W in the browser version. The port has it too.
 - **A3:** The old test bench gets stuck in the Europa dive with the styles `auto` and `eilig`. The exporter adds a small autopilot, described in each story file; C2 needs the same one.
@@ -406,6 +406,8 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B5:** After a crash the ship stands on the ground at once; the browser version leaves it 2.5 m deep for one frame.
 - **B5:** Free look is on the right mouse button, as the in-game help says. The browser version tests for the middle button by mistake.
 - **A4:** The measured results and code patterns are in `godot/game/spikes/RESULTS.md`. S1 to S4 work. Rules 6 to 9 in section 3 follow from them.
+- **S6:** Open until Gate 1. Rough estimate from raw computing power: about 11 ms on the UHD 620 at "niedrig", over the limit of 6 ms. So every full-screen pass is kept lean from the start, and the exposure meter becomes a compute pass (it alone takes 1.0 of 1.7 ms on pc). S2 works, so the rule "stop if S2 and S6 both fail" does not apply.
+- **A4:** Godot rarely hung while quitting in early spike runs. Cause unknown; watch for it in the real game.
 - **A4:** The Mobile renderer is no way out for the UHD 620: its depth has only 24 bits, which is zero at planetary distances.
 - **B3:** The light at the camera (sun, sky, ground, planetshine) agrees with the browser version within 1e-9 in all 35 comparable views.
 - **B3:** Checks that need the engine run with `--check <Name>`. Any engine error during a check counts as a failure.

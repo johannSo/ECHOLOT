@@ -1,4 +1,6 @@
 // Godot only loads KTX2 maps whose mip chain goes down to 1×1. Some of ours stop one or two steps earlier.
+// It also unpacks every map marked sRGB to RGBA8 (Moon: 178 instead of 44 MB) and converts it to linear in 8 bits. So all
+// maps are marked linear here, and the shader reads colour maps with source_color.
 
 const LEVELS = 80; // the level index follows the fixed header, 24 bytes per level
 const IMAGE = 20; // size of the BasisLZ global header and of each image description after it
@@ -60,6 +62,22 @@ export function completeMips(b) {
   }
   return Buffer.concat(chunks);
 }
+
+const SRGB = 2;
+const LINEAR = 1;
+/** Place of the transfer function in the data format descriptor. */
+const transferAt = (b) => b.readUInt32LE(48) + 14;
+
+export function markLinear(b) {
+  const at = transferAt(b);
+  if (b[at] === LINEAR) return b;
+  if (b[at] !== SRGB) throw new Error('unknown transfer function ' + b[at]);
+  const out = Buffer.from(b);
+  out[at] = LINEAR;
+  return out;
+}
+
+export const isLinear = (b) => b[transferAt(b)] === LINEAR;
 
 /** True if all levels of `src` are in `out` unchanged and `out` goes down to 1×1. */
 export function sameMips(src, out) {

@@ -10,7 +10,7 @@
  *                         Godot joins both into CUSTOM0. Embedded pictures (all WebP, no KTX2) stay as they are.
  *   .webm                 → .ogg (Vorbis q6, 48 kHz), cut to start..end, loops healed first like healSeam() in AudioEngine.ts
  *   .gz                   unpacked
- *   .ktx2                 copied; where the last mip levels (2x1, 1x1) are missing, the smallest one is repeated, because
+ *   .ktx2                 marked as linear (else Godot unpacks them; shaders read colour maps with source_color); where the last mip levels (2x1, 1x1) are missing, the smallest one is repeated, because
  *                         Godot refuses incomplete chains
  *   .webp .png .bin .json copied unchanged. height.bin and site_*.bin are gzip streams inside, as in the
  *                         browser version: look for 1f 8b and use GZipStream.
@@ -32,7 +32,8 @@
  *
  * GODOT: imported or raw?
  *   Imported (ResourceLoader): .glb and .woff2. Raw (FileAccess): everything else; .ktx2 also loads through ResourceLoader.
- *   Settings for models are in SCENE_PARAMS below; pictures stay inside the scene, lossless.
+ *   Settings for models are in SCENE_PARAMS below; pictures stay inside the scene, block-compressed
+ *   with mip levels by game/import/pack_pictures.gd.
  *   Godot would import .webp, .png and .ogg by itself, so these get a `.import` file with importer="keep", which also puts
  *   them into an export unchanged. .ktx2 and .json need nothing. .bin and .txt only reach an export through the preset's
  *   include filter: include_filter="assets/*". Never use .gdignore here: it would keep the files out of the export.
@@ -46,11 +47,11 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { applySeam, bends, convertAudio, decodeAll, intended, seamOf } from './assets/audio.mjs';
 import { compareGlb, convertGlb } from './assets/glb.mjs';
-import { completeMips, sameMips } from './assets/ktx2.mjs';
+import { completeMips, isLinear, markLinear, sameMips } from './assets/ktx2.mjs';
 import { eachClip, makePlan, readJson } from './assets/plan.mjs';
 
 /** Raise the number when the rule changes, so that old results are replaced. */
-const VERSION = { copy: 1, gunzip: 1, ktx2: 1, glb: 1, audio: 1 };
+const VERSION = { copy: 1, gunzip: 1, ktx2: 2, glb: 2, audio: 1 };
 const PARALLEL = 3;
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -68,7 +69,8 @@ const SCENE_PARAMS = {
   'nodes/use_name_suffixes': 'false', // names like "x_col" are plain names here
   'nodes/use_node_type_suffixes': 'false',
   'meshes/generate_lods': 'false', // the game has its own steps, and shaders move the vertices
-  'gltf/embedded_image_handling': '3', // inside the scene and lossless; 1 would write them next to our files
+  'gltf/embedded_image_handling': '3', // inside the scene and lossless …
+  'import_script/path': '"res://import/pack_pictures.gd"', // … until this packs them as BC1/BC3/BC5 with mip levels
 };
 
 const sha = (bytes) => createHash('sha1').update(bytes).digest('hex');
@@ -122,7 +124,7 @@ async function convert(batch, worker) {
   }
   const [{ kind, out, src }] = batch;
   const bytes = readFileSync(src);
-  const rules = { copy: (b) => b, gunzip: gunzipSync, ktx2: completeMips, glb: convertGlb };
+  const rules = { copy: (b) => b, gunzip: gunzipSync, ktx2: (b) => markLinear(completeMips(b)), glb: convertGlb };
   const result = await rules[kind](bytes);
   put(out, result);
   return [{ hash: sha(result) }];
@@ -260,7 +262,7 @@ async function check(plan) {
       else if (state[job.out].hash !== sha(out)) errors.push(`${job.out}: result was changed by something else`);
       else if (job.kind === 'copy' && !out.equals(src)) errors.push(`${job.out}: is not the same as its source`);
       else if (job.kind === 'gunzip' && !out.equals(gunzipSync(src))) errors.push(`${job.out}: is not the same as its source`);
-      else if (job.kind === 'ktx2' && !sameMips(src, out)) errors.push(`${job.out}: mip levels differ from the source`);
+      else if (job.kind === 'ktx2' && !(sameMips(src, out) && isLinear(out))) errors.push(`${job.out}: mip levels differ from the source, or not marked linear`);
       else if (job.kind === 'glb') {
         const { errors: different, counts } = await compareGlb(src, out);
         for (const d of different) errors.push(`${job.out}: ${d}`);
