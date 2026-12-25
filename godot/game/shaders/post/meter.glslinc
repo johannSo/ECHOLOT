@@ -1,0 +1,12 @@
+// Counters and result of the exposure meter. Render/Post/Meter.cs reads the last four floats.
+struct MeterData {
+	uint histogram[32];
+	int sumLog;          // fixed point, see METER_ONE
+	int sumWeight;
+	int pad0, pad1;
+	float exposure;      // as the final stage uses it, before exposureBias and sceneGain
+	float unprotected;   // without protecting the highlights
+	float highlight;     // luminance of the brightest parts
+	float ready;         // 0 until the first measurement
+};
+const float METER_ONE = 262144.;

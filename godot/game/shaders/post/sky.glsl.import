@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dri8ja6toja60"
+path="res://.godot/imported/sky.glsl-db1eb9965c2c17d0a89ca4fb7122b983.res"
+
+[deps]
+
+source_file="res://shaders/post/sky.glsl"
+dest_files=["res://.godot/imported/sky.glsl-db1eb9965c2c17d0a89ca4fb7122b983.res"]
+
+[params]
+

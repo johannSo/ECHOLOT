@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c5i6xcnv1lf3x"
+path="res://.godot/imported/lut_m.glsl-b976393938fc32f5e0f502dbb2a7ce85.res"
+
+[deps]
+
+source_file="res://shaders/post/lut_m.glsl"
+dest_files=["res://.godot/imported/lut_m.glsl-b976393938fc32f5e0f502dbb2a7ce85.res"]
+
+[params]
+

@@ -1,0 +1,36 @@
+// The uniform buffer of all stages. Render/Post/PostUniforms.cs writes it once per frame in the same order.
+layout(set = 0, binding = 0, std140) uniform Frame {
+	vec4 uRayX;     // ray through a point of the picture: uRayZ + x * uRayX + y * uRayY, x and y from -1 to 1, y downwards
+	vec4 uRayY;
+	vec4 uRayZ;     // view axis (length 1); w = near plane
+	vec4 uCamRg;    // camera relative to the centre of the body with air; w = radius of the ground
+	vec4 uSunRt;    // direction to the sun; w = radius of the top of the air
+	vec4 uSunE;     // sunlight without air; w = strength of the atmosphere stage
+	vec4 uRayHr;
+	vec4 uMieHm;
+	vec4 uMieAbsG;
+	vec4 uAbsC;
+	vec4 uGroundW;  // ground albedo, width of the absorbing layer
+	vec4 uPoleFlat; // axis of the poles, flattening
+	vec4 uSizes;    // full picture, picture of the sky
+	vec4 uAir;      // steps, 1 = Titan, 1 = the body is a globe with a soft rim (globe.gdshaderinc), 0
+	vec4 uSunS;     // sun in the picture (as vUv), how much of it is visible, strength of the flare
+	vec4 uSunC;     // sunlight at the camera; w = uTime
+	vec4 uFadeCol;  // w = fade
+	vec4 uLift;     // w = hurt
+	vec4 uGain;     // w = saturation
+	vec4 uLook;     // bloom, grain, vignette, aberration
+	vec4 uTone;     // exposureBias * sceneGain, contrast, sharpening, keepGrain
+	vec4 uMeter;    // reference luminance, rate, lowest and highest exposure
+	vec4 uMeter2;   // measure afresh, share kept near the ground, gain, fixed exposure (0 = measure)
+};
+#define uNear uRayZ.w
+#define uRg uCamRg.w
+#define uRt uSunRt.w
+#define uSunDir uSunRt.xyz
+#define uTime uSunC.w
+const float PI = 3.14159265359;
+
+// Depth is near/z, 0 = infinity.
+vec3 rayDir(vec2 uv) { vec2 p = uv * 2. - 1.; return normalize(uRayZ.xyz + p.x * uRayX.xyz + p.y * uRayY.xyz); }
+float sceneDist(float depth, vec3 rd) { return depth <= 0. ? 1e13 : uNear / depth / max(.05, dot(rd, uRayZ.xyz)); }

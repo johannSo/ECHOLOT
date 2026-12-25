@@ -1,0 +1,5 @@
+// ATMO_LUT_FN of src/render/atmosphere.ts. The including file declares uTlut before this.
+vec3 sunT(float r, float mu) {
+	float s = sqrt(max(0., 1. - (uRg / r) * (uRg / r)));
+	return textureLod(uTlut, tUv(r, mu), 0.).rgb * smoothstep(-.012, .012, mu + s);
+}
