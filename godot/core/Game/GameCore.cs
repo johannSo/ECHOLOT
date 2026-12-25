@@ -83,6 +83,7 @@ public class GameCore
         Rng = new Rng(seed);
         Tasks.Unhandled = e => Warn("task", e);
         TaskQueue.Current = Tasks;
+        Rhythm.Reset();
     }
 
     /// <summary>Terrain under the camera's reference body, or null.</summary>

@@ -25,8 +25,6 @@ public sealed partial class Sound : ISound, IDisposable
         g = game;
         e = engine;
         _ear = ear ?? new GameEar(game);
-        // The visible beat belongs to one game; the browser version loads its page again.
-        ResetBeat();
         Score = new Score(g, e, _ear, rng);
         Foley = new Foley(g, e, _ear, rng);
         Action = new ActionSounds(g, e, Foley, _ear, rng);
@@ -123,17 +121,11 @@ public sealed partial class Sound : ISound, IDisposable
         _recovering = recovering;
     }
 
-    private static void ResetBeat()
-    {
-        Rhythm.Shift = 0;
-        Rhythm.Loose = 1;
-    }
-
     /// <summary>Ends listening; the engine belongs to whoever made it.</summary>
     public void Dispose()
     {
         _listeners.Dispose();
-        ResetBeat();
+        Rhythm.Reset();
     }
 }
 

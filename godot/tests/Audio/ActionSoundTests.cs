@@ -11,8 +11,11 @@ namespace Echolot.Tests.Audio;
 /// Port of tests/action_sound.ts, tests of the same names: fight, building and thrills with the real systems and the real sound
 /// direction, whose silent engine writes down what is played.
 /// </summary>
-public class ActionSoundTests(ITestOutputHelper output)
+public sealed class ActionSoundTests(ITestOutputHelper output) : IDisposable
 {
+    /// <summary>The next test on this thread finds the beat as it was.</summary>
+    public void Dispose() => Rhythm.Reset();
+
     private const double Dt = 1 / 60.0;
 
     private sealed class Hit

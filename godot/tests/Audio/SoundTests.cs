@@ -8,8 +8,11 @@ using static Echolot.Tests.ActionKit;
 namespace Echolot.Tests.Audio;
 
 /// <summary>What only the port knows: settings, interface, the generator of the sound, memory.</summary>
-public class SoundTests(ITestOutputHelper output)
+public sealed class SoundTests(ITestOutputHelper output) : IDisposable
 {
+    /// <summary>The next test on this thread finds the beat as it was.</summary>
+    public void Dispose() => Rhythm.Reset();
+
     /// <summary>Remembers ids and makes nothing new when a sound is played.</summary>
     private sealed class Quiet(GameCore g) : SilentEngine(g), IShot
     {
@@ -74,6 +77,16 @@ public class SoundTests(ITestOutputHelper output)
             return (uint)(b.G.Rng.Next() * uint.MaxValue);
         }
         Assert.Equal(Next(false), Next(true));
+    }
+
+    /// <summary>The visible beat belongs to one game: what the sound of the last one did to it must not go on in the next.</summary>
+    [Fact]
+    public void NewGame_BeginsWithTheBeatOfTheBrowserVersion()
+    {
+        Rhythm.Shift = 0.7;
+        Rhythm.Loose = 0.2;
+        _ = new GameCore(new MemoryStorage(), 1);
+        Assert.Equal((0.0, 1.0), (Rhythm.Shift, Rhythm.Loose));
     }
 
     /// <summary>On foot, in flight, in a fight and in a storm: no new object in any frame in which nothing begins.</summary>

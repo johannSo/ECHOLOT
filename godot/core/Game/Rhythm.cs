@@ -42,6 +42,13 @@ public static class Rhythm
     /// <summary>Set by the sound only: scales the drift, 0…1.</summary>
     public static double Loose { get => 1 - _tight; set => _tight = 1 - value; }
 
+    /// <summary>The beat of a new game, before any music has moved it.</summary>
+    public static void Reset()
+    {
+        Shift = 0;
+        Loose = 1;
+    }
+
     /// <summary>
     /// Is the voice that joins at "from" heard? A number below 0 picks single ones: −(1 heart + 2 Enceladus + 4 Titan +
     /// 8 Uranus + 16 Triton).
