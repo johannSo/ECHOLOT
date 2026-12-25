@@ -27,6 +27,7 @@ Written by `node godot/tools/goldens/run.mjs [name…]` (all exporters without a
 | `wire-records.json.gz` | encoder and decoder of every binary format, texts that must be refused, tables, marks and names |
 | `wire-<scene>.json.gz` | packets three simulated players sent (`data`) and what the check of the receiver makes of them (`decoded`). One packet in `wire-dive` is refused (`null`): the stand-in for the dive reports a wrong place for one frame |
 | `score.json.gz` | what the sound director asks of the audio engine during the story; `about` explains the entries |
+| `ui.json.gz` | from the classes of `src/ui`: `de`/`en` hold formatted numbers, subtitles split into pages at four lengths and keys in hints; `stack` = labels that make room for each other; `markers` = 72 scenes in three window sizes with camera, ship and markers, then place, opacity, edge and texts of every marker after 1 and 8 frames (px, rounded to 0.1 as in the browser) |
 
 ## For the comparison
 
