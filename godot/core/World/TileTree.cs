@@ -28,6 +28,8 @@ public sealed class Tile
     public double Radius, CenterHeight, MinHeight, MaxHeight;
     /// <summary>Last frame in which it was looked at; in which it was shown or replaced by its children; and in which it was shown.</summary>
     public int Used, Reached, Shown;
+    /// <summary>Last frame in which it belonged to the ground below the camera, the ship or the figure.</summary>
+    internal int Chained;
     /// <summary>Distance to the camera, or urgency while it is waiting.</summary>
     public double Priority;
     internal Tile[]? Children, Neighbours;
@@ -253,7 +255,7 @@ public sealed partial class TileTree : IDisposable
         for (var i = 0; i < n; i++)
         {
             var (tile, data) = _uploads[i];
-            if (_free.TryPop(out var layer) || Evict(out layer))
+            if (_free.TryPop(out var layer) || Evict(out layer) || Displace(tile, out layer))
             {
                 store.Tile(layer, data);
                 Load(tile, data, layer);
@@ -289,13 +291,44 @@ public sealed partial class TileTree : IDisposable
             if (q.Used >= _frame - IdleFrames || q.Level <= 2 || oldest >= 0 && q.Used >= _loaded[oldest].Used || HasLoadedChild(q)) continue;
             oldest = i;
         }
+        return GiveUp(oldest, out layer);
+    }
+
+    /// <summary>
+    /// Every layer is in use, but some tiles only wait for their brothers. If families wait for each other like that, none ever
+    /// gets complete and the ground stays coarse for good. So the least urgent one that waits makes room for a more urgent one.
+    /// It is not in the picture, so no hole appears. The browser version can get stuck here.
+    /// </summary>
+    private bool Displace(Tile wanted, out int layer)
+    {
+        var urgency = Urgency(wanted);
+        var last = -1;
+        for (var i = 0; i < _loaded.Count; i++)
+        {
+            var q = _loaded[i];
+            if (q.Shown >= _frame - 1 || q.Level <= 2 || HasLoadedChild(q)) continue;
+            var u = Urgency(q);
+            if (u <= urgency) continue;
+            urgency = u;
+            last = i;
+        }
+        return GiveUp(last, out layer);
+    }
+
+    /// <summary>As in Dispatch, without the difference between visible and invisible.</summary>
+    private double Urgency(Tile t) => t.Chained >= _frame - 1 ? ChainUrgency(t) : Distance(t) / t.Edge + t.Level * 0.03;
+    private static double ChainUrgency(Tile t) => -1 + t.Level * 0.02;
+
+    /// <summary>Frees the layer of a loaded tile; false if there is none (index below 0).</summary>
+    private bool GiveUp(int index, out int layer)
+    {
         layer = -1;
-        if (oldest < 0) return false;
-        var old = _loaded[oldest];
+        if (index < 0) return false;
+        var old = _loaded[index];
         layer = old.Layer;
         old.State = Tile.Phase.Absent;
         old.Layer = -1;
-        _loaded[oldest] = _loaded[^1];
+        _loaded[index] = _loaded[^1];
         _loaded.RemoveAt(_loaded.Count - 1);
         return true;
     }
@@ -404,7 +437,8 @@ public sealed partial class TileTree : IDisposable
                 complete = false;
                 if (k.State == Tile.Phase.Absent) _queue.Add(k);
             }
-            if (complete && _loading && !Balanced(t)) complete = false;
+            // Too few layers for everything: the neighbours may never come as far, so nobody waits for them any more.
+            if (complete && _loading && _fit > _leastFit && !Balanced(t)) complete = false;
             if (complete || t.State != Tile.Phase.Loaded)
             {
                 foreach (var k in children) if (k.State == Tile.Phase.Loaded) Visit(k);
@@ -481,9 +515,9 @@ public sealed partial class TileTree : IDisposable
             var children = ChildrenOf(t);
             foreach (var k in children)
             {
-                k.Used = _frame;
+                k.Used = k.Chained = _frame;
                 if (k.State != Tile.Phase.Absent) continue;
-                k.Priority = -1 + k.Level * 0.02;
+                k.Priority = ChainUrgency(k);
                 _queue.Add(k);
             }
             t = children[(x & 1) + 2 * (y & 1)];

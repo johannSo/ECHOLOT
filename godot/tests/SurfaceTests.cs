@@ -268,6 +268,29 @@ public class TileTreeTests(ITestOutputHelper output)
         Assert.True(reached <= spacing, $"{reached} m");
     }
 
+    /// <summary>Half loaded families of tiles must not wait for each other for ever, whatever the order in which the workers deliver.</summary>
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 24)]
+    [InlineData(3, 0)]
+    [InlineData(3, 16)]
+    [InlineData(4, 8)]
+    public void FewLayers_NeverGetStuck(int workers, int pause)
+    {
+        using var g = new TestGround("moon", workers, 256);
+        g.Look(TestGround.Lat, TestGround.Lon, 100);
+        var clock = Stopwatch.StartNew();
+        double reached = double.MaxValue;
+        while (reached > 12 && clock.Elapsed.TotalSeconds < 20)
+        {
+            g.Frame();
+            if (g.Tree.ShownAt(g.World.Camera.Normalized()) is { } t) reached = t.Edge / TileData.Quads;
+            Thread.Sleep(pause);
+        }
+        output.WriteLine($"{reached:F2} m after {clock.Elapsed.TotalSeconds:F1} s");
+        Assert.True(reached <= 12, $"{reached} m");
+    }
+
     [Theory]
     [MemberData(nameof(TerrainTests.BodyIds), MemberType = typeof(TerrainTests))]
     public void EveryBody_LoadsAndStops(string id)

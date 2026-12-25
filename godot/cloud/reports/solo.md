@@ -182,11 +182,12 @@ Logic only; the pictures belong to D3, D7, D8 and E1.
 - The grazers of the dive are not part of the recording.
 
 **Open points**
-- `FewLayers_LeaveNoHoles(256)` (ground tiles, not touched by C1) is unreliable: it failed in 2 of 9 finished runs, both times stuck at 20.82 m between points until its 15 s were over. Three runs alone passed.
 - D7: picture of the dive (ceiling, shaft, choir, floor, snow, grazers, cabin) and the display of depth and heading in the HUD. Until then a dive runs without a picture.
 - D8: models of prospectors, preview and folding of posts, cables (`Carry.Standing.WireTo`).
 - E1: draw the gauge, the ice display and hot prompts. The values are there, nothing is drawn yet.
 - Phase G: parts behind `g.crew` are left out and marked.
+
+**Fault found and fixed: ground that stays coarse for good.** `FewLayers_LeaveNoHoles(256)` failed now and then. With very few layers half loaded families of tiles held all of them and waited for each other: 13 of 24 runs with different numbers of workers and frame rates were still stuck after 20 s. Now a tile that only waits makes room for a more urgent one, the ground below the camera comes first, and at the lowest setting nobody waits for neighbours (`TileTree.Displace`). Afterwards 48 of 48 runs were done within 2 s; test `FewLayers_NeverGetStuck`. The browser version can get stuck in the same way. Graphics cards with 1536 layers or more never got there.
 
 **To look at with a graphics card**
 - `SessionsComeAndGo`: with software rendering the session ran with all systems and without an engine error, but the ground did not load within the 30 s of the check, so it did not pass; it was stopped after session 2.
