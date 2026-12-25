@@ -1,3 +1,4 @@
+using System.Globalization;
 using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Story;
@@ -14,13 +15,14 @@ namespace Echolot.Game;
 /// <summary>
 /// The only node with logic of its own: builds the game and calls its step once per frame.
 /// Arguments after "--": --check Name (test, exit code 0 or 1), --shot view out.png (see Shot),
-/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] [--pictures folder] (the bot plays, exit code 0 = without errors),
-/// --perf (frame times, see Perf).
+/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] [--watch] [--pictures folder] (the bot plays, exit code 0 = without
+/// errors; --watch lists long frames and compiled pipelines),
+/// --perf (frame times, see Perf), --quit-after seconds (closes the window like Alt+F4, see tools/quit.sh).
 /// </summary>
 public partial class Main : Node
 {
-    /// <summary>Frames to wait at most for the last answers of the GPU before quitting.</summary>
-    private const int LastFrames = 10;
+    /// <summary>Longest time to wait for the last answers of the GPU and for loading threads before quitting, in ms.</summary>
+    private const ulong LongestWait = 900;
 
     private static RenderHost? _host;
     private GameSession? _session;
@@ -34,7 +36,8 @@ public partial class Main : Node
         else if (Option(args, "--shot") is not null) TakeShots(args);
         else if (Option(args, "--autoplay") is { } style) RunBot(style, args);
         else if (Array.IndexOf(args, "--perf") >= 0) RunPerf(args);
-        else Start();
+        else if (Option(args, "--quit-after") is { } seconds) QuitAfter(double.Parse(seconds, CultureInfo.InvariantCulture));
+        else Start(new FileStorage(OS.GetUserDataDir()));
     }
 
     private static string? Option(string[] args, string name, int offset = 1)
@@ -46,7 +49,20 @@ public partial class Main : Node
     public override void _Notification(int what)
     {
         if (what != NotificationWMCloseRequest) return;
-        _session?.Save();
+        SaveAndQuit();
+    }
+
+    private void SaveAndQuit()
+    {
+        if (_quitting) return;
+        try
+        {
+            _session?.Save();
+        }
+        catch (Exception e)
+        {
+            GD.PushError("saving: " + e);
+        }
         Quit(0);
     }
 
@@ -55,14 +71,25 @@ public partial class Main : Node
     {
         if (_quitting) return;
         _quitting = true;
-        _session?.Stop(); // no further step may touch what is freed below
-        if (_host is { } host)
+        LastResort.Arm(code);
+        try
         {
-            host.Post.Measured.Stopped = true;
-            for (var i = 0; i < LastFrames && !host.Post.Measured.Idle; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            host.Close();
+            Assets.Stopping = true;
+            _session?.Stop(); // no further step may touch what is freed below
+            var start = Time.GetTicksMsec();
+            if (_host is { } host)
+            {
+                host.Post.Measured.Stopped = true;
+                while (!(host.Post.Measured.Idle && Assets.Idle) && Time.GetTicksMsec() - start < LongestWait) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                host.Close();
+            }
+            Gpu.Shutdown();
         }
-        Gpu.Shutdown();
+        catch (Exception e)
+        {
+            GD.PushError("quitting: " + e); // the window has to close anyway
+        }
+        LastResort.Leave(code);
         GetTree().Quit(code);
     }
 
@@ -121,18 +148,22 @@ public partial class Main : Node
         host.Post.AddStage(VisorStage.Order, new VisorStage(g));
     }
 
-    private void Start()
+    private async void QuitAfter(double seconds)
+    {
+        Start(new MemoryStorage());
+        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        GD.Print("closing");
+        GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
+    }
+
+    private void Start(IStorage storage)
     {
         _session = new GameSession
         {
             Name = "Session",
-            Storage = new FileStorage(OS.GetUserDataDir()),
+            Storage = storage,
             Leave = () => Callable.From(Restart).CallDeferred(),
-            Quit = () =>
-            {
-                _session?.Save();
-                Quit(0);
-            },
+            Quit = SaveAndQuit,
         };
         AddChild(_session);
     }
@@ -165,6 +196,7 @@ public partial class Main : Node
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         var errors = new ErrorCounter();
         OS.AddLogger(errors);
+        FrameWatch? watch = null;
         _session = new GameSession
         {
             Name = "Session",
@@ -185,6 +217,7 @@ public partial class Main : Node
             {
                 foreach (var note in result.Log) GD.Print($"{note.T,8:0.0}  {note.Kind} {note.What} {note.More}");
                 foreach (var error in result.Errors) GD.Print("ERROR IN STORY ", error);
+                watch?.Summary();
                 var failures = _session!.Failures;
                 foreach (var failure in failures) GD.Print("ERROR ", failure);
                 GD.Print($"{result.Result} after {result.T / 60:0.0} min of play, {errors.Count} errors of the engine {errors.First}");
@@ -192,6 +225,7 @@ public partial class Main : Node
             },
         };
         AddChild(_session);
+        if (Array.IndexOf(args, "--watch") >= 0) AddChild(watch = new FrameWatch(_session));
     }
 
     /// <summary>Back to the main menu: a new session. The old one has saved itself.</summary>
@@ -200,6 +234,6 @@ public partial class Main : Node
         var old = _session!;
         RemoveChild(old);
         old.QueueFree();
-        Start();
+        Start(old.Storage);
     }
 }
