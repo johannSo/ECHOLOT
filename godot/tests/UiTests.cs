@@ -215,6 +215,69 @@ public class UiTests : IDisposable
     }
 
     [Fact]
+    public void Gauge_MatchesWeb()
+    {
+        int free = 0, held = 0;
+        foreach (var (s, index) in Data.Items("gauges").Select((s, i) => (s, i)))
+        {
+            var g = new GameCore(new MemoryStorage(), 1);
+            g.World.SetRef("moon");
+            g.SetMode("eva");
+            var view = s.GetProperty("view");
+            (g.View.Pos, g.View.Quat, g.View.Fov) = (view.V("pos"), view.Q("quat"), view.D("fov"));
+            var e = s.GetProperty("gauge");
+            var gauge = new MarkerGauge(e.D("p"), e.GetProperty("on").GetBoolean(), (int)e.D("n"), (int)e.D("of"), e.D("r"));
+            DVec3? at = s.V("at"), near = s.V("near");
+            var markers = new Markers(g, new HudSources());
+            markers.Set("ring", new MarkerDef(() => at, "Schürfer", "gauge") { Gauge = () => gauge });
+            markers.Set("poi", new MarkerDef(() => near, "Felsblock", "poi"));
+            markers.Set("ship", new MarkerDef(() => near, "Kormoran", "ship"));
+            for (var f = 0; f < 8; f++) markers.Update(s.D("w"), s.D("h"), s.D("rem"), false);
+            foreach (var n in s.GetProperty("out").EnumerateObject())
+            {
+                var v = markers.Views.Single(x => x.Key == n.Name);
+                var what = $"gauge {index} {n.Name}";
+                var pos = n.Value.Items("at").Select(x => x.D()).ToArray();
+                Near(pos[0], v.X, 1e-7, 0.051 / 1e-7, what);
+                Near(pos[1], v.Y, 1e-7, 0.051 / 1e-7, what);
+                Near(n.Value.D("up"), v.Up, 1e-9, 1, what);
+                Near(n.Value.D("op"), v.Opacity, 1e-9, 1, what);
+                Assert.True(n.Value.S("edge") == EdgeName(v.Edge) && n.Value.S("dist") == v.Distance.Text, what);
+            }
+            var ring = s.GetProperty("ring");
+            var shown = markers.Views.Single(x => x.Key == "m:ring");
+            Near(ring.D("g"), shown.Radius);
+            Near(ring.D("p"), shown.Fill);
+            Assert.Equal(ring.GetProperty("open").GetBoolean(), shown.Open);
+            Assert.Equal(ring.Items("pips").Select(x => x.GetBoolean()), Enumerable.Range(0, shown.Pips).Select(i => i < shown.PipsOn));
+            if (shown.Edge == MarkerEdge.None) free++;
+            else held++;
+        }
+        _output.WriteLine($"{free} in the picture, {held} at its edge");
+        Assert.True(free >= 40 && held >= 10);
+    }
+
+    [Fact]
+    public void ShipMarkerAtTheEdge_IsHiddenDuringAFight()
+    {
+        var g = new GameCore(new MemoryStorage(), 1);
+        var scan = g.Add(new Scan(g));
+        var markers = new Markers(g, new HudSources());
+        DVec3? behind = g.View.Pos + new DVec3(0, 0, 100), ahead = g.View.Pos + new DVec3(0, 0, -100);
+        markers.Set("ship", new MarkerDef(() => behind, "Kormoran", "ship"));
+        markers.Set("goal", new MarkerDef(() => behind, "Tür", "goal"));
+        g.SetMode("eva");
+        scan.Fight = true;
+        markers.Update(1280, 720, 16, false);
+        Assert.Equal([0.0, 1.0], markers.Views.Select(v => v.Opacity));
+        behind = ahead;
+        markers.Update(1280, 720, 16, false);
+        Assert.Equal([1.0, 1.0], markers.Views.Select(v => v.Opacity));
+        Assert.Equal(0.09 * 720, HudLayout.PromptBottom(720, 16, false, false, false, true), 9);
+        Assert.Equal(0.21 * 720, HudLayout.PromptBottom(720, 16, false, false, true, true), 9);
+    }
+
+    [Fact]
     public void Markers_StayTheSameObject_AndGoWhenTakenAway()
     {
         var g = new GameCore(new MemoryStorage(), 1);
@@ -322,6 +385,12 @@ public class UiTests : IDisposable
         Assert.Equal(["Einsteigen", "Abheben", "Kein Messziel im Strahl"], ui.Prompts.Select(p => p.Text));
         Assert.Equal(["F", "Leertaste", ""], ui.Prompts.Select(p => p.Key));
         Assert.Equal([false, false, true], ui.Prompts.Select(p => p.Bare));
+        var version = ui.PromptVersion;
+        ui.Prompt("mission", "LEER  Abheben", new PromptOpts { Hot = true });
+        Assert.Equal([false, true, false], ui.Prompts.Select(p => p.Hot));
+        Assert.True(ui.PromptVersion > version);
+        ui.Prompt("mission", "LEER  Abheben");
+        Assert.DoesNotContain(ui.Prompts, p => p.Hot);
         g.Input.Pad.Connected = true;
         g.Input.Pad.Buttons[0] = 1;
         g.Input.BeginFrame(0.02);
@@ -501,6 +570,115 @@ public class UiTests : IDisposable
         KeyNames.Layout = null;
     }
 
+    private sealed class RecordedIce(JsonElement e) : IIceDisplay
+    {
+        public string? Label => e.GetProperty("label").GetString();
+        public string Note => e.S("note");
+        public double Sample => e.D("sample");
+
+        public double Ring(out DVec3 at)
+        {
+            var sight = e.GetProperty("sight");
+            at = sight.ValueKind == JsonValueKind.Object ? sight.V("at") : default;
+            return sight.ValueKind == JsonValueKind.Object ? sight.D("r") : 0;
+        }
+
+        public (DVec3 Pos, double R, double Crack)? Grip =>
+            e.GetProperty("held") is { ValueKind: JsonValueKind.Object } h ? (h.V("at"), h.D("r"), h.D("crack")) : null;
+    }
+
+    [Fact]
+    public void IceDisplay_MatchesWeb()
+    {
+        int rings = 0, locks = 0;
+        foreach (var (s, index) in Data.Items("ice").Select((s, i) => (s, i)))
+        {
+            var g = new GameCore(new MemoryStorage(), 1);
+            g.SetMode(s.S("mode"));
+            var view = s.GetProperty("view");
+            (g.View.Pos, g.View.Quat, g.View.Fov) = (view.V("pos"), view.Q("quat"), view.D("fov"));
+            var e = s.GetProperty("out");
+            var r = new IceReadout(g);
+            r.Update(new RecordedIce(s.GetProperty("in")), s.GetProperty("chase").GetBoolean(), s.D("w"), s.D("h"), s.D("rem"));
+            var what = $"ice {index}";
+            Assert.True(e.GetProperty("on").GetBoolean() == r.On, what);
+            Assert.True(e.GetProperty("note").GetBoolean() == r.Note.Length > 0, what);
+            Compare(e.GetProperty("sight"), r.SightOn, r.SightX, r.SightY, r.SightRadius, what + " sight");
+            Compare(e.GetProperty("lock"), r.LockOn, r.LockX, r.LockY, r.LockRadius, what + " lock");
+            Assert.True(e.GetProperty("hit").GetBoolean() == r.LockOn, what);
+            if (r.SightOn) rings++;
+            if (r.LockOn)
+            {
+                locks++;
+                Near(1 - e.D("arc"), r.Crack, 1e-9, 0.00051 / 1e-9, what);
+            }
+            if (!r.On) continue;
+            Near(e.D("p"), r.Sample, 1e-9, 0.00051 / 1e-9, what);
+            Assert.True(e.GetProperty("inside").GetBoolean() == r.Below is not null, what);
+            if (r.Below is { } below) Near(e.D("y"), below, 1e-9, 1, what);
+        }
+        _output.WriteLine($"{rings} × ring to aim with, {locks} × ring around a piece");
+        Assert.True(rings >= 24 && locks >= 18);
+
+        // The browser version rounds to a tenth of a pixel; the diameter therefore twice as fine as the radius.
+        static void Compare(JsonElement ring, bool on, double x, double y, double radius, string what)
+        {
+            Assert.True(ring.ValueKind == JsonValueKind.Object == on, what);
+            if (!on) return;
+            var at = ring.Items("at").Select(v => v.D()).ToArray();
+            Near(at[0], x, 1e-7, 0.051 / 1e-7, what);
+            Near(at[1], y, 1e-7, 0.051 / 1e-7, what);
+            Near(ring.D("d"), radius * 2, 1e-7, 0.051 / 1e-7, what);
+        }
+    }
+
+    private sealed class FakePlacing : IPlacing
+    {
+        public string Id => "moon";
+        public string Kind => "posten";
+        public bool Done => false;
+        public double Level => 0;
+        public string? Word { get; set; } = "Zu nah am Schiff";
+        public bool Close { get; set; } = true;
+        public DVec3 Pos => default;
+        public void Cancel() { }
+    }
+
+    [Fact]
+    public void Listener_ShowsTheWordOfAPost()
+    {
+        var g = new GameCore(new MemoryStorage(), 1);
+        g.SetMode("eva");
+        var level = 0.6;
+        var source = false;
+        var placing = new FakePlacing();
+        IPlacing? now = null;
+        string? sending = null;
+        var hud = new Readouts(g, new HudSources
+        {
+            Listener = new ListenerSource { Shown = () => true, Level = () => level, Wave = new float[8], HasSource = () => source },
+            Placing = () => now, Sending = () => sending,
+        });
+        string Text()
+        {
+            for (var i = 0; i < 5; i++) hud.Update();
+            return hud.Reception.Text;
+        }
+
+        Assert.Equal("Empfang 60 %", Text());
+        now = placing;
+        Assert.Equal("Zu nah am Schiff", Text());
+        placing.Close = false;
+        Assert.Equal("Empfang 60 %", Text());
+        now = null;
+        sending = "Horchposten sendet";
+        Assert.Equal("Empfang 60 %", Text());
+        level = 0.01;
+        Assert.Equal("Horchposten sendet", Text());
+        source = true;
+        Assert.Equal("nur Rauschen", Text());
+    }
+
     [Fact]
     public void NothingChanges_NothingIsAllocated()
     {
@@ -520,6 +698,7 @@ public class UiTests : IDisposable
         var opts = new PromptOpts("F", 0.5);
         markers.Set("goal", new MarkerDef(() => goal, "Station", "goal"));
         markers.Set("ship", new MarkerDef(() => goal, "Kormoran", "ship"));
+        markers.Set("ring", new MarkerDef(() => goal, "Schürfer", "gauge") { Gauge = () => new MarkerGauge(0.4, true, 1, 3, 0.2) });
         ui.Subtitle("lot", "Ein langer Satz für die ganze Zeit.", 1000);
         ui.Notify("Hinweis");
 

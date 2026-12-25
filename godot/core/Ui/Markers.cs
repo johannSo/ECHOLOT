@@ -16,7 +16,10 @@ public sealed class MarkerView
 
     /// <summary>"m:" and the id for a marker of the game, "b:" and the body, or "p:nav" for the destination.</summary>
     public string Key { get; internal init; } = "";
-    /// <summary>"goal", "ship", "poi", "life", "target" or "body" (a planet or moon with a ring around it).</summary>
+    /// <summary>
+    /// "goal", "ship", "poi", "life", "target", "body" (a planet or moon with a ring around it) or "gauge" (ring on a prospector
+    /// that fills up, without label and plumb line; at the edge of the picture arrow and label instead).
+    /// </summary>
     public string Kind { get; internal set; } = "";
     public string Name { get; internal set; } = "";
     public TextCell Distance { get; } = new();
@@ -32,8 +35,15 @@ public sealed class MarkerView
     public double Turn { get; internal set; }
     /// <summary>So much further up the label stands (px), because of another one.</summary>
     public double Up { get; internal set; }
-    /// <summary>Radius of the ring around a body in px.</summary>
+    /// <summary>Radius of the ring around a body or of a gauge in px.</summary>
     public double Radius { get; internal set; }
+    /// <summary>Gauge: how full the ring is, 0…1 in steps of 0.01.</summary>
+    public double Fill { get; internal set; }
+    /// <summary>Gauge: the ring is shown, because the beam works now; the pips above it always are.</summary>
+    public bool Open { get; internal set; }
+    /// <summary>Gauge: hits that are needed, and how many of them have been made.</summary>
+    public int Pips { get; internal set; }
+    public int PipsOn { get; internal set; }
     /// <summary>Without its label.</summary>
     public bool Quiet { get; internal set; }
 }
@@ -45,7 +55,7 @@ public sealed class MarkerView
 /// <remarks>The Godot side draws <see cref="Views"/> and the ring of the direction of flight (<see cref="ProgradeOn"/>).</remarks>
 public sealed class Markers
 {
-    // Phase C: the kind "gauge" (progress ring on a prospector). Phase G: "crew", and markers that dodge the list of players.
+    // Phase G: "crew", and markers that dodge the list of players.
     private const int SlowEvery = 6;
 
     private readonly GameCore g;
@@ -61,7 +71,7 @@ public sealed class Markers
     private int _frame;
     private double _width = 1280, _height = 720, _rem = 16, _scale;
     private DQuat _toCamera;
-    private bool _talking, _listener;
+    private bool _talking, _listener, _duel;
 
     public Markers(GameCore game, HudSources sources)
     {
@@ -192,6 +202,8 @@ public sealed class Markers
         v.X = x + w / 2;
         v.Y = y + h / 2;
         v.Quiet = mute || (y < r * 7.5 - h / 2 && (x < r * 25 - w / 2 || x > w / 2 - r * 21));
+        // During a fight it would lie below the prompts; the way to the ship stands on the right.
+        if (_duel && v.Kind == "ship" && side != MarkerEdge.None) opacity = 0;
         v.Opacity = MathX.Round(opacity * 20) / 20;
     }
 
@@ -203,6 +215,7 @@ public sealed class Markers
         _frame++;
         (_width, _height, _rem, _talking) = (width, height, rem, talking);
         _listener = _sources.Listener?.Shown() == true;
+        _duel = g.Mode == "eva" && g.Get<Scan>("scan")?.Fight == true;
         _toCamera = g.View.Quat.Inverse();
         _scale = height / Math.Tan(g.View.Fov * Math.PI / 360) / 2;
         var slow = _frame % SlowEvery == 0;
@@ -235,13 +248,14 @@ public sealed class Markers
         v = View(v?.Key ?? "m:" + id, m.Kind, m.Text, out var fresh);
         var d = (p - g.View.Pos).Length;
         if (slow || fresh) SetDistance(v, m.Bare ? null : d);
+        if (m.Gauge is { } gauge) SetGauge(v, gauge(), d);
         // The key in front of a thing already names it.
         var mute = use is { } thing && thing.DistanceToSq(p) < 0.5;
         var s = Project(p);
         var opacity = (m.MinDist > 0 ? MathX.Smoothstep(m.MinDist * 0.7, m.MinDist * 1.25, d) : 1) * (Hidden(p, null) ? 0.45 : 1);
         if (m.Kind == "poi") opacity *= MathX.Smoothstep(2500, 1200, d);
         Put(v, s.X, s.Y, opacity, EdgeOf(m), s.Z > 0, mute);
-        if (v.Opacity > 0 && v.Edge == MarkerEdge.None && !v.Quiet && s.Z > 0)
+        if (v.Opacity > 0 && v.Edge == MarkerEdge.None && !v.Quiet && m.Gauge is null && s.Z > 0)
         {
             var t = v.Tag;
             (t.X, t.Y) = (s.X, s.Y);
@@ -256,6 +270,14 @@ public sealed class Markers
             v.SmoothUp = 0;
             v.Up = 0;
         }
+    }
+
+    private void SetGauge(MarkerView v, in MarkerGauge gauge, double d)
+    {
+        v.Radius = MathX.Round(Math.Max(_rem * 1.5, Math.Min(_height * 0.2, gauge.R / Math.Max(d, 0.3) * _scale)));
+        v.Fill = MathX.Round(gauge.P * 100) / 100;
+        v.Open = gauge.On;
+        (v.Pips, v.PipsOn) = (gauge.Of, gauge.N);
     }
 
     private static void SetDistance(MarkerView v, double? d)

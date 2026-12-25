@@ -203,6 +203,7 @@ public sealed partial class PromptsPart : Part
         if (state.PromptVersion == _version) return;
         _version = state.PromptVersion;
         _rows.Clear();
+        // Phase E1: PromptView.Hot (.prompt.hot in src/ui/style.css).
         foreach (var p in state.Prompts) _rows.Add(new Row(p.Key, p.Text, p.Progress, p.Bare));
         QueueRedraw();
     }

@@ -17,6 +17,21 @@ public sealed class IcePiece : IceChunk
     public ScanPoint Point { get; internal set; } = null!;
 }
 
+/// <summary>What the display of the ice sample reads from the fight with the ice (src/ui/hud.ts).</summary>
+public interface IIceDisplay
+{
+    /// <summary>Line for the sample, or null = no fight.</summary>
+    string? Label { get; }
+    /// <summary>What stands below it; empty = nothing.</summary>
+    string Note { get; }
+    /// <summary>The sample, 0…1.</summary>
+    double Sample { get; }
+    /// <summary>True position of the ring to aim with and its radius in m, 0 = none.</summary>
+    double Ring(out DVec3 at);
+    /// <summary>The piece in the beam: true position, radius in m and how far it has cracked, 0…1.</summary>
+    (DVec3 Pos, double R, double Crack)? Grip { get; }
+}
+
 /// <summary>
 /// Port of src/game/ice.ts: chunks of ice in the plume of Enceladus. The collector takes 45 s; meanwhile chunks come towards
 /// the ship in waves until it is almost full. The beam blows them apart; a hit shakes the ship and costs some of the sample,
@@ -27,7 +42,7 @@ public sealed class IcePiece : IceChunk
 /// For the picture: <see cref="Pieces"/> with Live, <see cref="Debris"/> (null while nothing is to be drawn) and
 /// <see cref="Hot"/>. For the display: <see cref="Ring"/>, <see cref="Held"/>, <see cref="Label"/>, <see cref="Note"/>.
 /// </remarks>
-public sealed class IceFight : IIce
+public sealed class IceFight : IIce, IIceDisplay
 {
     private readonly GameCore g;
     private readonly IcePiece[] _pieces = new IcePiece[6];
@@ -150,6 +165,8 @@ public sealed class IceFight : IIce
             return null;
         }
     }
+
+    (DVec3 Pos, double R, double Crack)? IIceDisplay.Grip => Held is { } p ? (p.Pos, p.R, p.Crack) : null;
 
     // ---------- Beginning and end ----------
 

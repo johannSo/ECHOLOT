@@ -7,6 +7,7 @@ import { lookQuat, latLonToDir } from '../../../src/core/math';
 import { Events } from '../../../src/core/events';
 import { LANG } from '../../../src/core/i18n';
 import * as F from '../../../src/ui/fmt';
+import { Hud } from '../../../src/ui/hud';
 import { Markers } from '../../../src/ui/markers';
 import { stack } from '../../../src/ui/stack';
 import { BODY } from '../../../src/world/bodies';
@@ -24,10 +25,12 @@ export default async function (c: Context) {
     de: one(de), en: one(en),
     stack: de.run(() => de.module.stacks(c.rng(7))),
     markers: SCREENS.flatMap(([w, h], i) => de.run(() => de.module.scenes(w, h, c.rng(100 + i)))),
+    gauges: SCREENS.flatMap(([w, h], i) => de.run(() => de.module.gauges(w, h, c.rng(200 + i)))),
+    ice: SCREENS.flatMap(([w, h], i) => de.run(() => de.module.ice(w, h, c.rng(300 + i)))),
   };
   de.free();
   en.free();
-  c.log(`${result.de.pages.length} texts, ${result.stack.length} stacks, ${result.markers.length} marker scenes`);
+  c.log(`${result.de.pages.length} texts, ${result.stack.length} stacks, ${result.markers.length} marker scenes, ${result.gauges.length} gauges, ${result.ice.length} times ice`);
   c.write('ui.json.gz', result);
 }
 
@@ -136,4 +139,71 @@ function read(m: any) {
     };
   }
   return { nodes, pro: m.pro._s ? numbers(m.pro.style.transform) : null };
+}
+
+function screen(W: number, H: number) {
+  const rem = Math.min(44, Math.max(14, 6 + Math.min(0.0078 * W, 0.0139 * H)));
+  Object.assign(globalThis, { innerWidth: W, innerHeight: H, getComputedStyle: () => ({ fontSize: rem + 'px' }), Node: document.createElement('i').constructor });
+  return rem;
+}
+
+/** The ring of a prospector in front of, beside and behind the camera, together with two other markers near it. */
+export function gauges(W: number, H: number, next: () => number) {
+  const rem = screen(W, H);
+  const between = (a: number, b: number) => a + (b - a) * next();
+  return Array.from({ length: 24 }, (_, k) => {
+    const world = new World();
+    world.setRef('moon');
+    const up = latLonToDir(between(-60, 60), between(-180, 180));
+    const view = { pos: up.clone().multiplyScalar(BODY.moon.R + 1.7), quat: new Quaternion(), fov: k % 5 === 4 ? 42 : 62 };
+    const dir = new Vector3(between(-1, 1), between(-1, 1), between(-1, 1)).normalize();
+    dir.addScaledVector(up, -dir.dot(up)).normalize();
+    lookQuat(dir, up, view.quat);
+    const parts: any = { flight: { cam: 'chase' }, receiver: { shown: false }, story: { nav: null } };
+    const g: any = { world, ship: new ShipState(), view, mode: 'eva', events: new Events(), terrain: null, surfaceId: null, crew: null, get: (n: string) => parts[n], camera: { quaternion: view.quat, fov: view.fov } };
+    const m = new Markers({ g, talking: false } as any);
+    const distance = [0.2, 1, 3, 8, 30][k % 5];
+    const at = view.pos.clone().addScaledVector(dir, k % 6 === 5 ? -distance : distance).add(new Vector3(between(-0.4, 0.4), between(-0.4, 0.4), between(-0.4, 0.4)).multiplyScalar(distance));
+    const gauge = { p: next(), on: k % 2 === 0, n: k % 4, of: 3 + (k % 2), r: 0.2 };
+    const near = at.clone().addScaledVector(dir, distance * 0.05);
+    m.set('ring', { pos: () => at, label: 'Schürfer', kind: 'gauge', edge: true, gauge: () => gauge });
+    m.set('poi', { pos: () => near, label: 'Felsblock', kind: 'poi' });
+    m.set('ship', { pos: () => near, label: 'Kormoran', kind: 'ship' });
+    world.camera.copy(view.pos);
+    for (let f = 0; f < 8; f++) m.update();
+    const n = (m as any).nodes.get('m:ring');
+    return {
+      w: W, h: H, rem, view: { pos: v3(view.pos), quat: q4(view.quat), fov: view.fov }, at: v3(at), near: v3(near), gauge, out: read(m).nodes,
+      ring: { g: parseFloat(n.el.style['--g']), p: Number(n.el.style['--p']), open: n.el.classList.contains('open'), pips: n.pips.children.map((x: any) => x.classList.contains('on')) },
+    };
+  });
+}
+
+/** Display of the ice sample with the ring to aim with and the ring around the piece in the beam. */
+export function ice(W: number, H: number, next: () => number) {
+  const rem = screen(W, H);
+  const between = (a: number, b: number) => a + (b - a) * next();
+  return Array.from({ length: 16 }, (_, k) => {
+    const view = { pos: new Vector3(between(-1, 1), between(-1, 1), between(-1, 1)).multiplyScalar(3e5), quat: new Quaternion(), fov: k % 3 ? 62 : 75 };
+    const dir = new Vector3(between(-1, 1), between(-1, 1), between(-1, 1)).normalize();
+    lookQuat(dir, new Vector3(0, 1, 0), view.quat);
+    const g: any = { mode: k === 15 ? 'eva' : 'flight', view, world: { camera: view.pos }, events: new Events(), camera: { quaternion: view.quat, fov: view.fov } };
+    const hudEl = document.createElement('div');
+    const hud: any = new Hud({ g, hudEl } as any);
+    const place = (d: number) => view.pos.clone().addScaledVector(dir, d).add(new Vector3(between(-1, 1), between(-1, 1), between(-1, 1)).multiplyScalar(d * 0.4));
+    const label = k === 14 ? null : `Eisprobe ${k} %`;
+    const sight = k % 7 === 6 ? null : { at: v3(place(k % 5 === 4 ? -80 : between(60, 450))), r: between(8, 60) };
+    const held = k % 2 ? { at: v3(place([1.5, 20, 200, 440][k % 4])), r: k % 4 === 1 ? 8 : 4, crack: next() } : null;
+    const sample = next(), note = k % 3 === 0 ? 'Treffer' : '', chase = k % 4 < 2;
+    hud.ice({
+      label, note, sample, ring: (out: Vector3) => (sight ? (out.fromArray(sight.at as number[]), sight.r) : 0),
+      held: held && { pos: new Vector3(...(held.at as [number, number, number])), r: held.r, crack: held.crack },
+    }, chase);
+    const on = (e: any) => e.classList.contains('on');
+    const ring = (e: any) => (on(e) ? { d: parseFloat(e.style['--d']), at: (e.style.transform.match(/-?[\d.]+(?=px)/g) ?? []).map(Number) } : null);
+    return {
+      w: W, h: H, rem, mode: g.mode, chase, view: { pos: v3(view.pos), quat: q4(view.quat), fov: view.fov }, in: { label, note, sample, sight, held },
+      out: { on: on(hud.probe), note: on(hud.pbN), inside: hud.probe.classList.contains('in'), y: chase || !label ? null : parseFloat(hud.probe.style['--y']), p: label ? Number(hud.pbB.style['--p']) : null, sight: ring(hud.sight), hit: hud.sight.classList.contains('hit'), lock: ring(hud.lock), arc: on(hud.lock) ? Number(hud.arc.style.strokeDashoffset) : null },
+    };
+  });
 }

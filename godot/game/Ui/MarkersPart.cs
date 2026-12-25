@@ -66,7 +66,7 @@ public sealed partial class MarkerNode(MarkerView view) : Control
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        _arrow.Color = View.Kind is "goal" or "target" ? Style.Sig : Style.Ink;
+        _arrow.Color = View.Kind is "goal" or "target" or "gauge" ? Style.Sig : Style.Ink;
         AddChild(_arrow);
     }
 
@@ -107,6 +107,8 @@ public sealed partial class MarkerNode(MarkerView view) : Control
     {
         var r = _m.Rem;
         var body = View.Kind == "body";
+        // Phase E1: ring (Radius, Fill, Open) and pips above it (Pips, PipsOn), .mk .gr and .pp in src/ui/style.css.
+        if (View.Kind == "gauge" && _edge == MarkerEdge.None) return;
         if (_edge == MarkerEdge.None)
         {
             if (body) DrawArc(Vector2.Zero, (float)_radius, 0, Mathf.Tau, Mathf.Clamp((int)_radius * 2, 24, 128), _target ? Style.Sig : Style.Faint, _m.Line, true);

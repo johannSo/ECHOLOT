@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
@@ -11,11 +10,13 @@ namespace Echolot.Game.Entities;
 
 /// <summary>
 /// Draws what the story carries and leaves behind (props/horchposten.glb): the thing in the left hand, things put down
-/// (src/story/carry.ts), single pieces of a stage (src/story/prop.ts), and the listening posts that stand.
+/// (src/story/carry.ts), single pieces of a stage (src/story/prop.ts), and the listening posts near the camera
+/// (<see cref="Posts.Views"/>). Obstacles and places without rocks belong to those systems; only a single piece of a stage
+/// keeps its rocks away here.
 /// </summary>
 /// <remarks>
-/// Posts are only a picture of the save game (flags.posts). Phase C: setting them up with preview and movement
-/// (src/game/posts.ts), then also the cables between them and things put down.
+/// Phase D8: preview of a post (<see cref="Posts.Session"/>), how it is folded while it is set up (<see cref="PostView.Shape"/>),
+/// and the cables between posts and things put down (Carry.Standing.WireTo).
 /// </remarks>
 public sealed class Things : IRenderPart
 {
@@ -32,7 +33,6 @@ public sealed class Things : IRenderPart
         public required Node3D Node;
         public required DVec3 Pos;
         public required DQuat Quat;
-        public Collider? Solid;
         public RockCircle? Circle;
         public Glow? Lamp;
         public bool Seen;
@@ -46,7 +46,7 @@ public sealed class Things : IRenderPart
     private Node3D? _source, _held;
     private ShaderMaterial? _folding;
     private string? _heldKind;
-    private double _fold, _wait;
+    private double _fold;
     private bool _loading;
 
     public Things(GameCore game, RenderHost host, Astronaut astronaut, AstronautPose pose) => (g, _host, _astronaut, _pose) = (game, host, astronaut, pose);
@@ -56,9 +56,10 @@ public sealed class Things : IRenderPart
     void IRenderPart.FrameDone(double real)
     {
         if (Story is not { } story) return;
+        var posts = g.Get<Posts>("posts");
         if (_source is null)
         {
-            if (story.Carry.Held is not null || story.Carry.Shown.Count > 0 || story.Props.Count > 0 || story.Flags["posts"] is JsonObject { Count: > 0 }) Load();
+            if (story.Carry.Held is not null || story.Carry.Shown.Count > 0 || story.Props.Count > 0 || posts is { Views.Count: > 0 }) Load();
             return;
         }
         var dt = g.Paused ? 0 : real;
@@ -67,14 +68,14 @@ public sealed class Things : IRenderPart
         for (var i = 0; i < story.Carry.Shown.Count; i++)
         {
             var s = story.Carry.Shown[i];
-            Show(s, s.Kind, s.Pos, s.Quat, Carry.Holds[s.Kind].Radius, Carry.Holds[s.Kind].Height);
+            Show(s, s.Kind, s.Pos, s.Quat);
         }
         foreach (var p in story.Props)
         {
             if (!p.Visible) continue;
-            Show(p, p.Node, p.Pos, p.Quat, 0, 0, p.Pose.Clear, p.Foot);
+            if (Show(p, p.Node, p.Pos, p.Quat) is { } made) made.Circle ??= g.Get<IRocks>("rocks")?.Exclude(p.Foot, p.Pose.Clear > 0 ? p.Pose.Clear : 0.2);
         }
-        Posts(story, dt);
+        if (posts is not null) ShowPosts(posts);
         for (var i = _standing.Count - 1; i >= 0; i--)
         {
             var s = _standing[i];
@@ -144,7 +145,7 @@ public sealed class Things : IRenderPart
 
     // ---------- In the terrain ----------
 
-    private Standing? Show(object key, string node, in DVec3 pos, in DQuat quat, double radius, double height, double clear = 0, DVec3? foot = null)
+    private Standing? Show(object key, string node, in DVec3 pos, in DQuat quat)
     {
         foreach (var known in _standing)
         {
@@ -156,13 +157,6 @@ public sealed class Things : IRenderPart
         if (Copy(node) is not { } copy) return null;
         _host.AddChild(copy);
         var made = new Standing { Key = key, Node = copy, Pos = pos, Quat = quat, Seen = true };
-        if (radius > 0)
-        {
-            var body = new MeshParts().Cylinder(new DVec3(0, height / 2, 0), DQuat.Identity, radius, radius, height, 8).Build();
-            made.Solid = new Collider(body, pos, quat);
-            g.Get<Eva>("eva")?.Colliders.Add(made.Solid);
-        }
-        made.Circle = g.Get<IRocks>("rocks")?.Exclude(foot ?? pos, clear > 0 ? clear : radius + 0.2);
         _standing.Add(made);
         return made;
     }
@@ -172,73 +166,24 @@ public sealed class Things : IRenderPart
         var s = _standing[i];
         _standing.RemoveAt(i);
         s.Node.QueueFree();
-        if (s.Solid is not null) g.Get<Eva>("eva")?.Colliders.Remove(s.Solid);
         if (s.Circle is not null) g.Get<IRocks>("rocks")?.Include(s.Circle);
     }
 
     // ---------- Posts ----------
 
-    private void Posts(StorySystem story, double dt)
+    private void ShowPosts(Posts posts)
     {
-        if (story.Flags["posts"] is not JsonObject { Count: > 0 } posts || g.Ground is null) return;
-        // Known ones only have to be marked; the save game is searched twice a second.
-        var search = (_wait -= dt) <= 0;
-        if (search) _wait = 0.5;
-        foreach (var s in _standing)
+        // As bright to the eye as the displays of the cockpit
+        var bright = Math.Min(1 / Math.Max(1e-9, g.Pipeline.Exposure), g.Pipeline.RefLum * 3);
+        for (var i = 0; i < posts.Views.Count; i++)
         {
-            if (s.Key is not JsonObject record || !search && record.Parent != posts || search && !IsHere(record, posts)) continue;
-            s.Seen = true;
-            var beat = Rhythm.Pulse(g.Time);
-            // As bright to the eye as the displays of the cockpit
-            var bright = Math.Min(1 / Math.Max(1e-9, g.Pipeline.Exposure), g.Pipeline.RefLum * 3);
-            s.Lamp?.Set(bright * (0.04 + beat * beat * 1.6));
+            var v = posts.Views[i];
+            if (Show(v, v.Kind, v.Foot, v.Turn) is not { } made) continue;
+            var added = PostShape.LampAt(v.Kind);
+            made.Lamp ??= Lamp(made.Node, added?.ToGodot() ?? Vector3.Zero);
+            // The lamps that are added shine only once the post is up.
+            made.Lamp.Set(v.Build < 1 && added is not null ? 0 : bright * (0.04 + v.Lamp(g.Time)));
         }
-        if (!search) return;
-        foreach (var (_, node) in posts)
-        {
-            if (node is not JsonObject record || !IsHere(record, posts) || _standing.Exists(s => s.Key == record)) continue;
-            var kind = Text(record, "k") ?? "posten";
-            var (foot, radius, height, lamp) = kind switch
-            {
-                "antenne" => (0.4, 0.3, 2.0, new Vector3(0, 1.87f, 0)),
-                "mast" => (0.5, 0.36, 5.5, new Vector3(0.045f, 1.638f, -0.125f)),
-                _ => (0.62, 0.42, 2.2, Vector3.Zero),
-            };
-            var (pos, quat) = Feet(Place(record), Number(record, "h") ?? 0, foot);
-            if (Show(record, kind, pos, quat, radius, height) is not { } made) continue;
-            made.Lamp = Lamp(made.Node, lamp);
-        }
-    }
-
-    private static string? Text(JsonObject r, string key) => r[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
-    private static double? Number(JsonObject r, string key) => r[key] is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
-
-    private bool IsHere(JsonObject record, JsonObject posts) =>
-        record.Parent == posts && Text(record, "body") == g.World.Ref.Id && Number(record, "lat") is not null && Number(record, "lon") is not null && Place(record).DistanceTo(g.View.Pos) < Near;
-
-    private DVec3 Place(JsonObject r)
-    {
-        var dir = MathX.LatLonToDir(Number(r, "lat")!.Value, Number(r, "lon")!.Value);
-        return dir * (g.World.Ref.R + g.Ground!.HeightAt(dir) + (Number(r, "y") ?? 0));
-    }
-
-    /// <summary>Stands on three legs: mean plane through six points at the distance of the feet (ground() in src/game/posts.ts).</summary>
-    private (DVec3 Pos, DQuat Quat) Feet(in DVec3 pos, double heading, double foot)
-    {
-        var up = pos.Normalized();
-        var (east, north) = MathX.EastNorth(up);
-        double here = g.Ground!.HeightAt(up), gx = 0, gy = 0, sum = 0;
-        for (var i = 0; i < 6; i++)
-        {
-            double c = Math.Cos(i * Math.PI / 3), s = Math.Sin(i * Math.PI / 3), h = g.Ground.HeightAt(pos.AddScaled(east, c * foot).AddScaled(north, s * foot));
-            gx += h * c;
-            gy += h * s;
-            sum += h;
-        }
-        var mean = sum / 6;
-        var normal = up.AddScaled(east, -gx / (3 * foot)).AddScaled(north, -gy / (3 * foot)).Normalized();
-        var front = (north * Math.Cos(heading)).AddScaled(east, Math.Sin(heading));
-        return (up * (g.World.Ref.R + mean * 0.7 + Math.Min(here, mean) * 0.3), MathX.LookQuat(front, normal));
     }
 
     /// <summary>The green lamp that beats: part of the model at a post, added at antenna and mast.</summary>

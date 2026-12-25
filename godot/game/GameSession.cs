@@ -85,11 +85,11 @@ public sealed partial class GameSession : Node
     }
 
     /// <summary>Heights of the ice above the lake of Europa, calculated beside the game.</summary>
-    private static GameTask<IceUnderside> LoadIce() => GameTask.From(Task.Run(() =>
+    private static GameTask<IceUnderside> LoadIce() => Assets.Run(() =>
     {
         using GlbFile a = new(Assets.Bytes("props/ice_ceiling_a.glb")), b = new(Assets.Bytes("props/ice_ceiling_b.glb"));
         return new IceUnderside(a, b);
-    }));
+    });
 
     private async GameTask Load()
     {
@@ -123,7 +123,10 @@ public sealed partial class GameSession : Node
             Level = () => receiver.Level,
             Wave = receiver.Wave,
             Bearing = () => (receiver.Source ?? receiver.Ambient) is { Omni: false } source ? source.Pos() : null,
+            HasSource = () => receiver.Source is not null,
         },
+        Placing = () => G.Get<IPosts>("posts")?.Placing,
+        Sending = () => G.Get<Posts>("posts")?.Sending,
     };
 
     private MenuActions Actions() => new()

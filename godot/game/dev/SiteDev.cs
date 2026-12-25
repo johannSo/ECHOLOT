@@ -81,6 +81,7 @@ public partial class SiteDev : Node
         g.Add(new Eva(g));
         Main.AddPictureSystems(this, g, _host);
         g.Add(new Scan(g));
+        g.Add(new Posts(g));
         _story = g.Add(new StorySystem(g));
         g.SetRef("moon");
         g.SetMode("cinematic");

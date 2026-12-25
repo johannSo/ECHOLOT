@@ -27,6 +27,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
     private readonly MenuFlow _flow;
     private readonly Markers _markers;
     private readonly Readouts _readouts;
+    private readonly IceReadout _ice; // Phase E1: draws it
 
     private readonly GoalPart _goal = new();
     private readonly PromptsPart _prompts = new();
@@ -61,6 +62,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
         _menus = new Menus(g, this, _flow, actions ?? new MenuActions());
         _markers = new Markers(g, _sources);
         _readouts = new Readouts(g, _sources);
+        _ice = new IceReadout(g);
         _markersPart = new MarkersPart(_markers);
         _speed = new SpeedPart(_readouts);
         _horizon = new HorizonPart(_readouts);
@@ -311,15 +313,18 @@ public sealed partial class GameUi : CanvasLayer, IUi
         foreach (var part in _parts) part.Tick(real);
     }
 
+    /// <summary>Fight with a prospector.</summary>
+    private bool Duel => g.Mode == "eva" && g.Get<Scan>("scan")?.Fight == true;
     private bool LandingAid => State.HudShown && _readouts.Landing;
 
     private void ShowHud(float real)
     {
         _markers.Update(_m.Width, _m.Height, _m.Rem, State.Talking);
         _readouts.Update();
+        _ice.Update(g.Get<IIce>("ice") as IIceDisplay, _readouts.Outside, _m.Width, _m.Height, _m.Rem);
         _markersPart.Refresh();
         _goal.Refresh(State.ObjectiveText, State.ObjectiveHint, State.ObjectiveFresh);
-        _prompts.Refresh(State, (float)HudLayout.PromptBottom(_m.Height, _m.Rem, State.Boxed, LandingAid, State.Talking), real);
+        _prompts.Refresh(State, (float)HudLayout.PromptBottom(_m.Height, _m.Rem, State.Boxed, LandingAid, State.Talking, Duel), real);
         _warnings.Refresh(_readouts, real);
         _speed.Refresh(_readouts.Outside, _readouts.FlightVersion);
         _horizon.Refresh();

@@ -25,7 +25,7 @@ public struct BarValue
 /// <remarks>In the cockpit the screens of the ship show all this, so the HUD has nothing there, as in the original.</remarks>
 public sealed class Readouts
 {
-    // Phase C: fight with the ice (target ring, lock, sample). Phase D: dive.
+    // Phase D7: dive (diveTick in src/ui/hud.ts). The fight with the ice has a class of its own, IceReadout.
     private const int TextEvery = 5;
 
     private readonly GameCore g;
@@ -358,7 +358,16 @@ public sealed class Readouts
         }
         else Bearing = null;
         if (!texts) return;
-        // Phase C: while a post is being placed its own word stands here.
+        if (_sources.Placing?.Invoke() is { Close: true } placing)
+        {
+            Reception.Set(placing.Word ?? "");
+            return;
+        }
+        if (ReceptionLevel < 0.05 && !r.HasSource() && _sources.Sending?.Invoke() is { } sending)
+        {
+            Reception.Set(sending);
+            return;
+        }
         var peak = 0f;
         foreach (var v in r.Wave) peak = Math.Max(peak, Math.Abs(v));
         var w = new CharWriter(stackalloc char[32]);

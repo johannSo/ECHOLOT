@@ -15,6 +15,8 @@ public sealed class PromptView
     public string Text { get; internal set; } = "";
     /// <summary>How far the key has been held, 0…1; null = there is nothing to hold.</summary>
     public double? Progress { get; internal set; }
+    /// <summary>Now is the moment: large and orange.</summary>
+    public bool Hot { get; internal set; }
     /// <summary>Only a text, neither key nor progress.</summary>
     public bool Bare => Key.Length == 0 && Progress is null;
 }
@@ -177,6 +179,12 @@ public sealed partial class UiState
             var match = string.IsNullOrEmpty(opts?.Key) ? LeadingKey().Match(text) : Match.Empty;
             p.Text = match.Success ? match.Groups[2].Value : text;
             p.RawName = match.Success ? match.Groups[1].Value : opts?.Key ?? "";
+            PromptVersion++;
+        }
+        var hot = opts?.Hot == true;
+        if (p.Hot != hot)
+        {
+            p.Hot = hot;
             PromptVersion++;
         }
         var key = g.Input.OnPad ? KeyNames.OnPad(p.RawName) : p.RawName;
