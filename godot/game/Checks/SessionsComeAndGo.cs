@@ -1,0 +1,101 @@
+using System.Diagnostics;
+using Echolot.Core;
+using Echolot.Core.Game;
+using Echolot.Core.Maths;
+using Echolot.Core.Story;
+using Echolot.Game.Render;
+using Echolot.Game.Render.Post;
+using Godot;
+using Surface = Echolot.Game.Render.Surface;
+
+namespace Echolot.Game.Checks;
+
+/// <summary>
+/// "To the main menu" at every possible moment: sessions end while models, Earth or ground are still loading, and the next
+/// one still loads everything. Meanwhile quality, window and body change. The last sessions leave no memory and no threads.
+/// </summary>
+public sealed class SessionsComeAndGo : Check
+{
+    private GameSession Open() => new()
+    {
+        Name = "Session", Storage = new MemoryStorage(), Seed = 12345, Leave = () => { }, Quit = () => { }, Manual = true, Autoplay = new BotOptions { Fresh = false },
+    };
+
+    /// <summary>Loads the game, stands on the Moon and waits for the ground; stops after so many seconds.</summary>
+    private async Task<bool> Play(GameSession session, double seconds, bool disturb)
+    {
+        var clock = Stopwatch.StartNew();
+        var window = Root.GetWindow();
+        var g = session.G;
+        for (var i = 0; clock.Elapsed.TotalSeconds < seconds; i++)
+        {
+            session.Step(1 / 60.0);
+            await NextFrame();
+            if (!session.Loaded) continue;
+            if (g.World.Ref.Id != "moon" && !(disturb && i % 40 > 30))
+            {
+                g.SetRef("moon");
+                g.SetMode("cinematic");
+                var up = MathX.LatLonToDir(-5.7, 179.3);
+                g.View.Pos = up * (g.World.Ref.R + 6000);
+                g.View.Quat = MathX.LookQuat(-up, DVec3.UnitY);
+            }
+            if (disturb)
+            {
+                if (i % 7 == 0) g.Settings.Quality = (i / 7 % 3) switch { 0 => "niedrig", 1 => "mittel", _ => "hoch" };
+                if (i % 11 == 0) window.Size = i % 22 == 0 ? new Vector2I(900, 500) : new Vector2I(1280, 720);
+                if (i % 50 == 25) window.Mode = i % 100 == 25 ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
+                if (i % 40 == 30)
+                {
+                    g.SetRef("mars");
+                    g.View.Pos = new DVec3(0, 0, g.World.Ref.R + 5000);
+                }
+            }
+            else if (g.SurfaceReady && g.SurfaceId == "moon" && session.Host.AllReady)
+            {
+                return true;
+            }
+        }
+        return disturb;
+    }
+
+    private async Task Close(GameSession session)
+    {
+        var tree = session.Host.Part<Surface>().Terrain?.Tree;
+        Root.RemoveChild(session);
+        session.QueueFree();
+        await NextFrame(3);
+        Expect(tree is null || tree.WorkersAlive == 0, "threads of the ground are still running");
+    }
+
+    private static double Megabytes() => Gpu.Rd.GetMemoryUsage(RenderingDevice.MemoryType.Total) / 1048576.0;
+
+    protected override async Task Run()
+    {
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        // Cut off at ever later moments of loading, then twice in full
+        foreach (var seconds in (double[])[0.02, 0.15, 0.5, 1.2])
+        {
+            var short_ = Open();
+            Root.AddChild(short_);
+            await Play(short_, seconds, false);
+            await Close(short_);
+        }
+        var memory = new List<double>();
+        for (var i = 0; i < 3; i++)
+        {
+            var session = Open();
+            Root.AddChild(session);
+            Expect(await Play(session, 30, false), $"session {i + 1}: not everything has loaded after 30 s (ground {session.G.SurfaceReady})");
+            if (i == 1) await Play(session, 6, true);
+            foreach (var failure in session.Failures) Fail(failure);
+            await Close(session);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await NextFrame(6);
+            memory.Add(Megabytes());
+        }
+        GD.Print($"info memory of the graphics card after each full session: {string.Join(", ", memory.Select(m => $"{m:0}"))} MB");
+        Expect(memory[^1] < memory[0] + 40, "sessions leave memory behind");
+    }
+}

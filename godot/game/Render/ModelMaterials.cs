@@ -18,6 +18,9 @@ public static class ModelMaterials
     public static readonly StringName Color = "uColor", AlbedoMap = "uAlbedoMap", OrmMap = "uOrmMap", NormalMap = "uNormalMap", EmissiveMap = "uEmissiveMap",
         Emissive = "uEmissive", Roughness = "uRoughness", Metalness = "uMetalness", NormalScale = "uNormalScale", AoStrength = "uAoStrength", MirrorGain = "uMirrorGain", Cut = "uCut";
 
+    /// <summary>Occlusion that does not share the picture with roughness and metal. Only own shaders read it.</summary>
+    public static readonly StringName OcclusionMap = "uOcclusionMap";
+
     /// <summary>Where a source material remembers what it became.</summary>
     private static readonly StringName Converted = "echolot_material";
 
@@ -114,7 +117,11 @@ public static class ModelMaterials
         var occlusion = m.AOEnabled ? m.AOTexture : null;
         Map(made, OrmMap, orm);
         made.SetShaderParameter(AoStrength, occlusion is not null && occlusion == orm ? 1f : 0f);
-        if (shader is null && occlusion is not null && occlusion != orm) GD.PushWarning($"{m.ResourceName}: occlusion in a picture of its own needs an own shader");
+        if (occlusion is not null && occlusion != orm)
+        {
+            if (shader is null) GD.PushWarning($"{m.ResourceName}: occlusion in a picture of its own needs an own shader");
+            else Map(made, OcclusionMap, occlusion);
+        }
 
         if (m.NormalEnabled && m.NormalTexture is { } normal)
         {

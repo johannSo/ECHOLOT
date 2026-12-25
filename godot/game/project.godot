@@ -11,6 +11,7 @@ config/custom_user_dir_name="echolot"
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
 run/max_fps=0
+run/flush_stdout_on_print=true
 
 [display]
 

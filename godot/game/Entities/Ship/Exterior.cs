@@ -57,7 +57,7 @@ public sealed class Exterior
         _coarse = Take(await coarse);
         Ports = _fine.Ports();
         foreach (var mesh in _coarse.Meshes) if (Technical(mesh) || Hull(mesh)) _coarseCasters.Add(mesh);
-        foreach (var mesh in _fine.Meshes) if (Hull(mesh)) mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+        foreach (var mesh in _fine.Meshes) if (Hull(mesh)) mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
         Fixtures();
         Root.AddChild(_fixtures);
         Ready = true;
@@ -209,7 +209,7 @@ public sealed class Exterior
             // Close by the fine hull casts its own shadow, the coarse model only that of the mechanics.
             mesh.Visible = state == 1 || (casts && (state == 0 || Technical(mesh)));
             if (!casts) continue;
-            mesh.CastShadow = state == 1 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
+            mesh.CastShadow = state == 1 ? GeometryInstance3D.ShadowCastingSetting.DoubleSided : GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
             mesh.MaterialOverride = state switch { 0 => _cabinCaster, 1 => null, _ => _caster };
         }
     }

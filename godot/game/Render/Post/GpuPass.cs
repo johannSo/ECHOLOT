@@ -37,6 +37,12 @@ public static class Gpu
         return resource;
     }
 
+    /// <summary>Counts the pictures: what was made for an earlier one must not reach the GPU any more.</summary>
+    internal static int Generation { get; private set; }
+
+    /// <summary>Called before everything is freed: materials let go of textures that belong to us.</summary>
+    public static event Action? Closing;
+
     /// <summary>Frees one of them early.</summary>
     public static void Free(Rid resource)
     {
@@ -47,6 +53,9 @@ public static class Gpu
     /// <summary>Frees everything of ours. A new picture (new session, next check) starts from nothing.</summary>
     public static void Shutdown()
     {
+        Closing?.Invoke();
+        Closing = null;
+        Generation++;
         foreach (var resource in Kept) Rd.FreeRid(resource);   // takes pipelines and uniform sets with it
         Kept.Clear();
         Shaders.Clear();
@@ -77,6 +86,14 @@ public static class Gpu
         return Shaders[(name, version)] = Keep(Rd.ShaderCreateFromSpirV(code, name));
     }
 
+    /// <summary>One of our textures for use in Godot's materials.</summary>
+    public static Texture2Drd ForMaterials(Rid texture)
+    {
+        var made = new Texture2Drd { TextureRdRid = texture };
+        Closing += () => made.TextureRdRid = default;
+        return made;
+    }
+
     /// <summary>A texture that lives as long as the picture.</summary>
     public static Rid Texture(int width, int height, RenderingDevice.DataFormat format, RenderingDevice.TextureUsageBits usage) =>
         Keep(Rd.TextureCreate(new RDTextureFormat { Width = (uint)width, Height = (uint)height, Format = format, UsageBits = usage }, new RDTextureView()));
@@ -105,6 +122,10 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     private readonly Slot[] _slots = new Slot[8];
     private Rid _shader, _set;
     private bool _changed = true;
+    private readonly int _generation = Gpu.Generation;
+
+    /// <summary>Its picture is closed, and its shader freed.</summary>
+    private bool Gone => _generation != Gpu.Generation;
 
     /// <summary>Draws points instead of a triangle, and only where nothing stands in front of infinity.</summary>
     public bool Points { get; init; }
@@ -146,24 +167,27 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     }
 
     /// <summary>Runs a compute shader over this many work groups.</summary>
-    public void Dispatch(int x, int y)
+    public void Dispatch(int x, int y, ReadOnlySpan<float> constants = default)
     {
+        if (Gone) return;
         Prepare();
         var rd = Gpu.Rd;
         if (!ComputePipelines.TryGetValue(_shader, out var pipeline)) ComputePipelines[_shader] = pipeline = rd.ComputePipelineCreate(_shader);
         var list = rd.ComputeListBegin();
         rd.ComputeListBindComputePipeline(list, pipeline);
         rd.ComputeListBindUniformSet(list, _set, 0);
+        if (constants.Length > 0) rd.ComputeListSetPushConstant(list, MemoryMarshal.AsBytes(constants), (uint)constants.Length * 4);
         rd.ComputeListDispatch(list, (uint)x, (uint)y, 1);
         rd.ComputeListEnd();
     }
 
     /// <summary>Work groups of 8 x 8 for every pixel.</summary>
-    public void Dispatch(Vector2I size) => Dispatch((size.X + 7) / 8, (size.Y + 7) / 8);
+    public void Dispatch(Vector2I size, ReadOnlySpan<float> constants = default) => Dispatch((size.X + 7) / 8, (size.Y + 7) / 8, constants);
 
     /// <summary>scissor: the only part of the picture that changes, in pixels.</summary>
     public void Draw(Rid framebuffer, ReadOnlySpan<float> constants = default, int vertices = 3, Rect2? scissor = null)
     {
+        if (Gone) return;
         var list = Gpu.Rd.DrawListBegin(framebuffer);
         if (scissor is { } part) Gpu.Rd.DrawListEnableScissor(list, part);
         Draw(list, framebuffer, constants, vertices);
@@ -173,6 +197,7 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     /// <summary>The same inside a draw list that is already open.</summary>
     public void Draw(long list, Rid framebuffer, ReadOnlySpan<float> constants = default, int vertices = 3)
     {
+        if (Gone) return;
         Prepare();
         var rd = Gpu.Rd;
         rd.DrawListBindRenderPipeline(list, Pipeline(framebuffer));

@@ -8,6 +8,7 @@
  * WHAT HAPPENS TO WHICH FILE (rules: assets/plan.mjs)
  *   .glb                  meshopt unpacked, attributes as floats, _AFAN/_ARIG → TEXCOORD_2 (xy) + TEXCOORD_3 (zw).
  *                         Godot joins both into CUSTOM0. Embedded pictures (all WebP, no KTX2) stay as they are.
+ *   .geometry             second copy of the models in GEOMETRY without pictures, for our own code
  *   .webm                 → .ogg (Vorbis q6, 48 kHz), cut to start..end, loops healed first like healSeam() in AudioEngine.ts
  *   .gz                   unpacked
  *   .ktx2                 marked as linear (else Godot unpacks them; shaders read colour maps with source_color); where the last mip levels (2x1, 1x1) are missing, the smallest one is repeated, because
@@ -46,12 +47,12 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { applySeam, bends, convertAudio, decodeAll, intended, seamOf } from './assets/audio.mjs';
-import { compareGlb, convertGlb } from './assets/glb.mjs';
+import { compareGlb, convertGlb, geometryOnly } from './assets/glb.mjs';
 import { completeMips, isLinear, markLinear, sameMips } from './assets/ktx2.mjs';
 import { eachClip, makePlan, readJson } from './assets/plan.mjs';
 
 /** Raise the number when the rule changes, so that old results are replaced. */
-const VERSION = { copy: 1, gunzip: 1, ktx2: 2, glb: 2, audio: 1 };
+const VERSION = { copy: 1, gunzip: 1, ktx2: 2, glb: 2, geometry: 1, audio: 1 };
 const PARALLEL = 3;
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -124,7 +125,7 @@ async function convert(batch, worker) {
   }
   const [{ kind, out, src }] = batch;
   const bytes = readFileSync(src);
-  const rules = { copy: (b) => b, gunzip: gunzipSync, ktx2: (b) => markLinear(completeMips(b)), glb: convertGlb };
+  const rules = { copy: (b) => b, gunzip: gunzipSync, ktx2: (b) => markLinear(completeMips(b)), glb: convertGlb, geometry: geometryOnly };
   const result = await rules[kind](bytes);
   put(out, result);
   return [{ hash: sha(result) }];

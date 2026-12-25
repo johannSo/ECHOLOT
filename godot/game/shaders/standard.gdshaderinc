@@ -1,7 +1,7 @@
 // Body of the shaders for models: what three.js (r188) does with a MeshStandardMaterial, with our sun and our two lamps.
 // Light from the surroundings comes from Godot (radiance of the sky in Render/EnvSky, scaled like env.ts).
 // Render/ModelMaterials chooses between the variants standard*.gdshader, which only differ in render modes and STD_ defines.
-// Materials with effects of their own copy standard.gdshader and change the surface there.
+// Materials with effects of their own include this file, copy the body of standard_body.gdshaderinc and change the surface there.
 #include "globals.gdshaderinc"
 
 uniform vec4 uColor = vec4(1.);
@@ -49,7 +49,8 @@ float stdSpecularOcclusion(float nv, float ao, float roughness) {
 }
 
 // Outgoing radiance for an irradiance from direction L (all in the same space), GGX and Lambert as in three.js.
-vec3 stdBRDF(vec3 albedo, float roughness, float metal, vec3 N, vec3 V, vec3 L, vec3 irradiance) {
+// mirror scales the mirrored part alone.
+vec3 stdLit(vec3 albedo, float roughness, float metal, vec3 N, vec3 V, vec3 L, vec3 irradiance, float mirror) {
 	float nl = clamp(dot(N, L), 0., 1.);
 	if (nl <= 0.) return vec3(0.);
 	vec3 H = normalize(L + V);
@@ -63,7 +64,11 @@ vec3 stdBRDF(vec3 albedo, float roughness, float metal, vec3 N, vec3 V, vec3 L, 
 	vec3 specular = (f0 + (1. - f0) * grazing) * (.5 / max(g, 1e-6)) * (a2 / (ECHO_PI * d * d));
 	specular *= 1. + f0 * (1. / (dfg.x + dfg.y) - 1.);
 	vec3 diffuse = albedo * ((1. - metal) / ECHO_PI * (1. - .04 - .96 * grazing));
-	return (diffuse + specular) * irradiance * nl;
+	return (diffuse + specular * mirror) * irradiance * nl;
+}
+
+vec3 stdBRDF(vec3 albedo, float roughness, float metal, vec3 N, vec3 V, vec3 L, vec3 irradiance) {
+	return stdLit(albedo, roughness, metal, N, V, L, irradiance, 1.);
 }
 
 // Light from all around, given by the caller: irradiance / pi and radiance of the mirrored direction

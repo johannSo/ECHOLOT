@@ -30,6 +30,14 @@ export async function convertGlb(bytes) {
   return Buffer.from(await io.writeBinary(doc));
 }
 
+/** The same without pictures, for code that reads vertices, skeleton and clips itself. */
+export async function geometryOnly(bytes) {
+  const io = await getIo();
+  const doc = await io.readBinary(await convertGlb(bytes));
+  for (const texture of doc.getRoot().listTextures()) texture.dispose();
+  return Buffer.from(await io.writeBinary(doc));
+}
+
 const prims = (doc) => doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
 
 function splitCustom(doc, prim) {
