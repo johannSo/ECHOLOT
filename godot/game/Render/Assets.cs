@@ -15,12 +15,14 @@ public static class Assets
     private const string Root = "res://assets/";
     private static readonly ConcurrentDictionary<string, JsonNode> Json = new();
     private static readonly Dictionary<string, Shared<PackedScene>> Scenes = [];
-    private static int _running;
+    private static int _running, _lasting;
 
     /// <summary>The program ends: work that has not begun is given up. Threads in the engine while it shuts down would crash it.</summary>
     public static bool Stopping { get; set; }
     /// <summary>No thread is loading.</summary>
     public static bool Idle => Volatile.Read(ref _running) == 0;
+    /// <summary>Not even a lasting thread (<see cref="Thread"/>) is left: the engine may go.</summary>
+    public static bool AllEnded => Idle && Volatile.Read(ref _lasting) == 0;
 
     /// <summary>
     /// Whole file; height files that are packed inside are unpacked. Of a model it is the copy without pictures, since an
@@ -123,6 +125,25 @@ public static class Assets
                 Interlocked.Decrement(ref _running);
             }
         }));
+    }
+
+    /// <summary>A thread of its own that uses the engine for a long time. It has to end by itself as soon as Stopping is set.</summary>
+    public static System.Threading.Thread Thread(string name, ThreadPriority priority, Action work)
+    {
+        var thread = new System.Threading.Thread(() =>
+        {
+            try
+            {
+                work();
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _lasting);
+            }
+        }) { Name = name, Priority = priority, IsBackground = true };
+        Interlocked.Increment(ref _lasting);
+        thread.Start();
+        return thread;
     }
 
     /// <summary>Goes on in a later frame, to spread work that has to be done on the main thread.</summary>

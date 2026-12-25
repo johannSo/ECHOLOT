@@ -58,6 +58,8 @@ public class GameCore
     public bool Paused { get; set; }
     public double TimeScale { get; set; } = 1;
     public int FrameNo { get; private set; }
+    /// <summary>Length of this frame in s without pause and slow motion; the sound goes by it.</summary>
+    public double RealDt { get; private set; }
     /// <summary>Game time in s.</summary>
     public double Time { get; private set; }
 
@@ -160,6 +162,7 @@ public class GameCore
     {
         TaskQueue.Current = Tasks;
         FrameNo++;
+        RealDt = real;
         var dt = Paused ? 0 : real * TimeScale;
         Time += dt;
         Input.BeginFrame(real);

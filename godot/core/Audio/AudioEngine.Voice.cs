@@ -27,7 +27,7 @@ public sealed partial class AudioEngine
 
     private void LoadIndex()
     {
-        _indexAsked = Clock0;
+        _indexAsked = WallClock;
         _voiceFolder = Loc.L("voice/", "voice-en/");
         _indexTask = LoadIndexNow(_voiceFolder);
     }
@@ -48,7 +48,7 @@ public sealed partial class AudioEngine
     /// <summary>The language can change in the main menu, long after this has been built.</summary>
     private void FollowLanguage()
     {
-        if (_voiceFolder == Loc.L("voice/", "voice-en/") && (_index is not null || Clock0 - _indexAsked <= IndexPatience)) return;
+        if (_voiceFolder == Loc.L("voice/", "voice-en/") && (_index is not null || WallClock - _indexAsked <= IndexPatience)) return;
         if (_voiceFolder != Loc.L("voice/", "voice-en/")) _index = null;
         LoadIndex();
     }

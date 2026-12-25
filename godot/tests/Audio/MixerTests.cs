@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Echolot.Core;
 using Echolot.Core.Audio;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
@@ -139,10 +140,57 @@ public class RecordingTests(ITestOutputHelper output)
     }
 }
 
+/// <summary>The story with real recordings and without a sound card, through the small system that stands in for the sound direction.</summary>
+[Collection("Language")]
+public class PlainSoundTests
+{
+    [Fact]
+    public void Story_SpeaksThroughTheEngine()
+    {
+        var before = Loc.Lang;
+        try
+        {
+            Loc.Lang = Lang.De;
+            var bench = new StoryBench();
+            var warnings = new List<string>();
+            using var engine = new AudioEngine(Recordings.Files(), Recordings.Manifest(), new Rng(1), (text, _) => warnings.Add(text));
+            bench.G.Add(new PlainSound(bench.G, engine));
+            var ended = new List<string>();
+            engine.OnVoiceEnd = ended.Add;
+            foreach (var lang in (Lang[])[Lang.De, Lang.En])
+            {
+                Loc.Lang = lang;
+                var index = VoiceDef.ParseIndex(System.Text.Encoding.UTF8.GetString(Recordings.Read(Loc.L("voice/", "voice-en/") + "index.json")));
+                var line = index["m0_05"];
+                Assert.Equal(line.Duration, Clip.Decode(Recordings.Read(Loc.L("voice/", "voice-en/") + line.File), line.Samples).Duration, 0.002);
+                var done = bench.Story.Radio.Say("m0_05");
+                Assert.True(bench.RunUntil(() => engine.IsVoicePlaying, 2));
+                var from = bench.Tick;
+                Assert.Equal(line.Duration, engine.VoiceDuration("m0_05"));
+                bench.G.Paused = true;
+                for (var i = 0; i < 90; i++) bench.Step();
+                Assert.False(engine.IsVoicePlaying);
+                bench.G.Paused = false;
+                bench.Step();
+                Assert.True(engine.IsVoicePlaying);
+                Assert.True(bench.RunUntil(() => done.IsDone, 30));
+                // The line, three seconds of pause, and the usual moment after a line
+                Assert.InRange((bench.Tick - from) * StoryBench.Dt - 3 - line.Duration, 0.25, 0.5);
+            }
+            Assert.Equal(["m0_05", "m0_05"], ended);
+            Assert.Empty(warnings);
+        }
+        finally
+        {
+            Loc.Lang = before;
+        }
+    }
+}
+
 public class MixerTests(ITestOutputHelper output)
 {
     /// <summary>The most the game ever asks for: music with two stems, layers, twelve loops, speech, both rooms, and everything is moving.</summary>
-    private static AudioEngine Full(TaskQueue tasks)
+    internal static AudioEngine Full(TaskQueue tasks)
     {
         TaskQueue.Current = tasks;
         var files = new FakeFiles { Index = """{"line":{"file":"line.ogg","duration":60}}""" };
@@ -201,42 +249,6 @@ public class MixerTests(ITestOutputHelper output)
         Assert.True(Loudness.Peak(part) > 0.001);
     }
 
-    [Fact]
-    public void Mixer_10msBlock_Under2ms()
-    {
-        var tasks = new TaskQueue();
-        using var engine = Full(tasks);
-        var mixer = engine.Mixer!;
-        var part = new float[2 * 480];
-        for (var i = 0; i < 1500; i++) mixer.Render(part);
-        List<double> Measure(Action<int> before)
-        {
-            var times = new List<double>();
-            for (var i = 0; i < 400; i++)
-            {
-                before(i);
-                engine.Tick(0);
-                tasks.Run();
-                var start = Stopwatch.GetTimestamp();
-                mixer.Render(part);
-                times.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
-            }
-            times.Sort();
-            return times;
-        }
-        var calm = Measure(_ => { });
-        // Every filter moves
-        var moving = Measure(i =>
-        {
-            if (i % 40 == 0) engine.SetMedium(i % 80 == 0 ? Medium.SuitVacuum : Medium.Water, 1);
-            if (i % 40 == 0) engine.SetPaused(i % 80 == 0);
-        });
-        output.WriteLine($"10 ms of sound: calm median {calm[200]:0.000} ms, lower quartile {calm[100]:0.000}, slowest {calm[^1]:0.000}; everything moving median {moving[200]:0.000}, lower quartile {moving[100]:0.000}, slowest {moving[^1]:0.000}");
-        // The lower quartile, because other programs may share the processor.
-        Assert.True(calm[100] < 2, $"{calm[100]:0.000} ms");
-        Assert.True(moving[100] < 2, $"{moving[100]:0.000} ms");
-    }
-
     /// <summary>However loud it gets, nothing leaves the mixer above the ceiling (as measured in the browser: -2.6 dBTP).</summary>
     [Fact]
     public void Limiter_HoldsThePeak()
@@ -267,5 +279,46 @@ public class MixerTests(ITestOutputHelper output)
         for (var i = 24000; i < click.Length; i++) click[i] += 0.1f;
         Assert.Equal([0.5], Loudness.Clicks(click));
         Assert.Empty(Loudness.Clicks(Tone(48000, 200, 0.2)));
+    }
+}
+
+/// <summary>Alone, so that no other test takes the processor.</summary>
+[Collection("Speed")]
+public class MixerSpeedTests(ITestOutputHelper output)
+{
+    [Fact]
+    public void Mixer_10msBlock_Under2ms()
+    {
+        var tasks = new TaskQueue();
+        using var engine = MixerTests.Full(tasks);
+        var mixer = engine.Mixer!;
+        var part = new float[2 * 480];
+        for (var i = 0; i < 1500; i++) mixer.Render(part);
+        List<double> Measure(Action<int> before)
+        {
+            var times = new List<double>();
+            for (var i = 0; i < 400; i++)
+            {
+                before(i);
+                engine.Tick(0);
+                tasks.Run();
+                var start = Stopwatch.GetTimestamp();
+                mixer.Render(part);
+                times.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+            }
+            times.Sort();
+            return times;
+        }
+        var calm = Measure(_ => { });
+        // Every filter moves
+        var moving = Measure(i =>
+        {
+            if (i % 40 == 0) engine.SetMedium(i % 80 == 0 ? Medium.SuitVacuum : Medium.Water, 1);
+            if (i % 40 == 0) engine.SetPaused(i % 80 == 0);
+        });
+        output.WriteLine($"10 ms of sound: calm median {calm[200]:0.000} ms, lower quartile {calm[100]:0.000}, slowest {calm[^1]:0.000}; everything moving median {moving[200]:0.000}, lower quartile {moving[100]:0.000}, slowest {moving[^1]:0.000}");
+        // The lower quartile, because other programs may share the processor.
+        Assert.True(calm[100] < 2, $"{calm[100]:0.000} ms");
+        Assert.True(moving[100] < 2, $"{moving[100]:0.000} ms");
     }
 }

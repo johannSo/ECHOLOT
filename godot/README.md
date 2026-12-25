@@ -47,9 +47,12 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - What all sessions share is loaded with `Shared<T>` (`Render/Assets.cs`), not kept as a static `GameTask`: a task of a session that has ended never finishes.
 - `--shot view out.png` also takes `--times` (GPU time per stage), `--quality niedrig` and `--exposure recorded`; `--shot all folder` takes all views.
 - `Render/Assets` loads files on threads and returns `GameTask`s.
+- **Sound:** `core/Audio` calculates everything itself, sample by sample like Chromium's WebAudio (`goldens/webaudio.json.gz`, `goldens/audioengine.json.gz`, recorded by `tools/audioweb.mjs`). `AudioEngine` (game thread, behind `IAudioEngine`) decides and sends commands, `Mixer.Render` (sound thread) carries them out and allocates nothing. `game/AudioOut/MixerOutput` owns both the engine and the thread. Audio time is `IAudioEngine.Now`; without a sound card it follows the game, and with `--headless` always. Long music is unpacked while it plays (`MusicStream`), everything else is loaded whole. `Loudness` measures finished sound in LUFS and dBTP.
+- NVorbis finds places only in the middle of a file: seek through `VorbisPcm`, never through `VorbisReader.SeekTo`.
+- A thread that lasts as long as a session starts with `Assets.Thread` and ends by itself when `Assets.Stopping` is set.
 - Places of the story: `Entities/Sites`. What is calculated from the ground (`core/World/Sites`, on a thread) is separate from what is drawn; how to add one is described at `SiteBase`.
 - Systems that belong to the picture are added in `Main.AddPictureSystems`. `dev/site.tscn` rebuilds the scenes of `tools/site_scenes.json` that `tools/siteweb.mjs` has taken in the browser version.
-- `godot/cloud/check.sh` runs everything that needs no graphics card, among it the checks that work with `godot --headless` (shaders, models, ship geometry). How cloud sessions work: `godot/cloud/README.md`.
+- `godot/cloud/check.sh` runs everything that needs no graphics card, among it the checks that work with `godot --headless` (shaders, models, ship geometry, sound). How cloud sessions work: `godot/cloud/README.md`.
 - Measured patterns and traps: `game/spikes/RESULTS.md`.
 
 ## Rules for code

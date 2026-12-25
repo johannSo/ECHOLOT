@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Echolot.Core;
+using Echolot.Core.Audio;
 using Echolot.Core.Game;
-using Echolot.Game.AudioOut;
 using Echolot.Game.Render;
 using Godot;
 
@@ -68,18 +68,18 @@ public sealed class KeysPlayTheMenus : Check
         Expect(_mouse, "the mouse is not taken when the journey begins");
         await Until(() => G.Mode == "flight", "the journey");
         Expect(_mouse, "the mouse was given back before the journey began");
-        await Until(() => Voice.Playing, "the first line");
+        await Until(() => Sound.IsVoicePlaying, "the first line");
         var index = Assets.ReadJson(Loc.L("voice/", "voice-en/") + "index.json");
-        Near((double)index["m0_01"]!["duration"]!, Voice.Stream.GetLength(), 0.1, "length of the first line in the new language");
+        Near((double)index["m0_01"]!["duration"]!, Sound.VoiceDuration("m0_01"), 0.001, "length of the first line in the new language");
 
         await Tap(Key.Escape);
-        Expect(G.Paused && Voice.StreamPaused, "the pause does not stop the voice");
+        Expect(G.Paused && !Sound.IsVoicePlaying, "the pause does not stop the voice");
         Expect(!_mouse, "the menu lacks the mouse");
         var subtitle = _session.Ui.State.Talking;
         await Steps(60);
         Expect(subtitle && _session.Ui.State.Talking, "the subtitle ran on in the pause");
         await Tap(Key.Escape);
-        Expect(!G.Paused && !Voice.StreamPaused, "the voice does not go on after the pause");
+        Expect(!G.Paused && Sound.IsVoicePlaying, "the voice does not go on after the pause");
         Expect(_mouse, "the mouse is not taken after the pause");
 
         // Esc leads back out of a question, and then out of the menu.
@@ -109,7 +109,7 @@ public sealed class KeysPlayTheMenus : Check
         await NextFrame(2);
     }
 
-    private VoicePlayer Voice => _session.GetChildren().OfType<VoicePlayer>().Single();
+    private IAudioEngine Sound => G.Get<PlainSound>("sound")!.Engine;
 
     private async Task Open()
     {

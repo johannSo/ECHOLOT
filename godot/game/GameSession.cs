@@ -1,4 +1,5 @@
 using Echolot.Core;
+using Echolot.Core.Audio;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
@@ -57,8 +58,9 @@ public sealed partial class GameSession : Node
         G.Add(new Flight(G));
         G.Add(new Eva(G));
         Main.AddPictureSystems(this, G, Host);
-        var voice = G.Add(new VoicePlayer(G));
-        AddChild(voice);
+        var output = new MixerOutput(Seed, Report) { Name = "Output" };
+        G.Add(new PlainSound(G, output.Engine));
+        AddChild(output);
         var interact = G.Add(new Interact(G));
         G.Add(new Scan(G));
         var receiver = G.Add(new Receiver(G));

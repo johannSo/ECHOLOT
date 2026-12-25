@@ -33,7 +33,7 @@ public sealed partial class AudioEngine
 
     private static string MusicPath(ClipDef d) => "audio/music/" + d.File;
     private static string SfxPath(ClipDef d) => "audio/sfx/" + d.File;
-    private static double Clock0 => (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;
+    private static double WallClock => (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;
 
     /// <summary>A sound, whole. Null if it could not be loaded.</summary>
     private GameTask<Clip?> Load(string path, ClipDef? def)
@@ -44,7 +44,7 @@ public sealed partial class AudioEngine
             known.Used = Now;
             return known.Task;
         }
-        if (_missing.TryGetValue(path, out var until) && Clock0 < until) return GameTask.FromResult<Clip?>(null);
+        if (_missing.TryGetValue(path, out var until) && WallClock < until) return GameTask.FromResult<Clip?>(null);
         var entry = new Entry { Task = null!, Used = Now };
         _cache[path] = entry;
         entry.Task = LoadNow(path, def, entry);
@@ -77,7 +77,7 @@ public sealed partial class AudioEngine
     private void Failed(string path, Exception e)
     {
         if (!_disposed && e is not StageCancelled) Warn(path, $"cannot load {path}", e);
-        _missing[path] = Clock0 + Patience;
+        _missing[path] = WallClock + Patience;
     }
 
     /// <summary>Lets go of the sounds that have not been used for the longest time. What plays holds its samples itself.</summary>
@@ -163,7 +163,7 @@ public sealed partial class AudioEngine
     private async GameTask<MusicStream?> OpenStem(ClipDef s, bool loop, long offset)
     {
         var path = MusicPath(s);
-        if (_missing.TryGetValue(path, out var until) && Clock0 < until) return null;
+        if (_missing.TryGetValue(path, out var until) && WallClock < until) return null;
         Busy++;
         try
         {
@@ -216,10 +216,15 @@ public sealed partial class AudioEngine
         }
     }
 
+    /// <summary>Samples of music that came too late from the disk since the beginning.</summary>
+    public long Missed => _missed + _streams.Sum(s => s.Missed);
+    private long _missed;
+
     private void Release(IEnumerable<MusicStream> streams)
     {
         foreach (var s in streams)
         {
+            _missed += s.Missed;
             _streams.Remove(s);
             s.Dispose();
         }

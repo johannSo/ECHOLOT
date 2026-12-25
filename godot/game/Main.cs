@@ -80,7 +80,7 @@ public partial class Main : Node
             if (_host is { } host)
             {
                 host.Post.Measured.Stopped = true;
-                while (!(host.Post.Measured.Idle && Assets.Idle) && Time.GetTicksMsec() - start < LongestWait) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                while (!(host.Post.Measured.Idle && Assets.AllEnded) && Time.GetTicksMsec() - start < LongestWait) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 host.Close();
             }
             Gpu.Shutdown();

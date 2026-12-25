@@ -33,5 +33,7 @@ for name in ShadersCompile PostShadersCompile BodyViewsLoad GlobeMeetsTerrain Mo
 finish
 check ModelsReload
 finish
+check SoundPlays # runs in real time, so alone
+finish
 [ $bad = 0 ] && echo "All passed." || echo "NOT all passed."
 exit $bad

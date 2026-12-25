@@ -107,7 +107,7 @@ public interface IAudioEngine : IDisposable
     /// <summary>Fades out and lets time stand still; speech, music and game stay together.</summary>
     void Suspend();
     void Resume();
-    /// <summary>Once per frame. dt: game time that has passed; it drives the clock when there is no output.</summary>
+    /// <summary>Once per frame, in the pause too. dt: time that has passed (GameCore.RealDt); it drives the clock when there is no output.</summary>
     void Tick(double dt);
 
     void SetVolumes(Volumes v);
