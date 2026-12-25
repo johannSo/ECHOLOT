@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
+using Echolot.Core.Ui;
 using Godot;
+using Flat = System.Numerics.Vector2;
 
 namespace Echolot.Game.Render;
-
-public enum TextAlign { Left, Center, Right }
 
 /// <summary>
 /// Drawing with the methods of the browser's CanvasRenderingContext2D, so that code written for it can be ported line by
@@ -14,7 +14,7 @@ public enum TextAlign { Left, Center, Right }
 /// what End was told is already there, Godot draws nothing. Not covered, because nobody needs it: images, shadows, curves
 /// other than arcs, clipping to anything but a circle or an upright rectangle. A clip ends with Restore.
 /// </remarks>
-public sealed class Canvas2D
+public sealed class Canvas2D : ICanvas
 {
     private struct State
     {
@@ -52,8 +52,8 @@ public sealed class Canvas2D
     private float[] _dash = [];
 
     /// <summary>Colour of the next fill or stroke.</summary>
-    public Color FillStyle { set => _s.Fill = value; }
-    public Color StrokeStyle { set => _s.Stroke = value; }
+    public Rgba FillStyle { set => _s.Fill = Of(value); }
+    public Rgba StrokeStyle { set => _s.Stroke = Of(value); }
     public double LineWidth { set => _s.LineWidth = (float)value; }
     public double GlobalAlpha { set => _s.Alpha = (float)value; }
     /// <summary>Text size in units of the page.</summary>
@@ -230,13 +230,13 @@ public sealed class Canvas2D
     }
 
     /// <summary>Rectangle whose colour changes evenly from top to bottom.</summary>
-    public void FillRectVertical(double x, double y, double w, double h, Color top, Color bottom)
+    public void FillRectVertical(double x, double y, double w, double h, Rgba top, Rgba bottom)
     {
         var first = _points.Count;
-        Point(Pixel(x, y), top);
-        Point(Pixel(x + w, y), top);
-        Point(Pixel(x + w, y + h), bottom);
-        Point(Pixel(x, y + h), bottom);
+        Point(Pixel(x, y), Of(top));
+        Point(Pixel(x + w, y), Of(top));
+        Point(Pixel(x + w, y + h), Of(bottom));
+        Point(Pixel(x, y + h), Of(bottom));
         Triangle(first, first + 1, first + 2);
         Triangle(first, first + 2, first + 3);
     }
@@ -245,15 +245,15 @@ public sealed class Canvas2D
     /// Disc filled with a radial gradient (createRadialGradient): from a circle inside to the outer circle, which is the edge
     /// of the disc. The inner circle is filled with the first colour unless hollow.
     /// </summary>
-    public void FillDisc(double x0, double y0, double r0, Color inside, double x1, double y1, double r1, Color outside, bool hollow = false)
+    public void FillDisc(double x0, double y0, double r0, Rgba inside, double x1, double y1, double r1, Rgba outside, bool hollow = false)
     {
         const int sides = 48;
         var first = _points.Count;
         for (var i = 0; i < sides; i++)
         {
             var (sin, cos) = Math.SinCos(i * Math.Tau / sides);
-            Point(Pixel(x0 + r0 * cos, y0 + r0 * sin), inside);
-            Point(Pixel(x1 + r1 * cos, y1 + r1 * sin), outside);
+            Point(Pixel(x0 + r0 * cos, y0 + r0 * sin), Of(inside));
+            Point(Pixel(x1 + r1 * cos, y1 + r1 * sin), Of(outside));
         }
         for (var i = 0; i < sides; i++)
         {
@@ -265,15 +265,15 @@ public sealed class Canvas2D
     }
 
     /// <summary>Area between two lines with equally many points; the colour comes from a function of the place.</summary>
-    public void FillBetween(ReadOnlySpan<Vector2> upper, ReadOnlySpan<Vector2> lower, int rows, Func<Vector2, Color> color)
+    public void FillBetween(ReadOnlySpan<Flat> upper, ReadOnlySpan<Flat> lower, int rows, Func<Flat, Rgba> color)
     {
         var first = _points.Count;
         for (var i = 0; i < upper.Length; i++)
         {
             for (var k = 0; k <= rows; k++)
             {
-                var p = upper[i].Lerp(lower[i], (float)k / rows);
-                Point(_s.Matrix * p, color(p));
+                var p = Flat.Lerp(upper[i], lower[i], (float)k / rows);
+                Point(_s.Matrix * new Vector2(p.X, p.Y), Of(color(p)));
                 if (i == 0 || k == 0) continue;
                 int here = first + i * (rows + 1) + k, before = here - rows - 1;
                 Triangle(before - 1, here - 1, here);
@@ -468,6 +468,7 @@ public sealed class Canvas2D
     public bool Drawn => Engine.GetFramesDrawn() > _handedOver;
     private int _handedOver;
 
+    private static Color Of(in Rgba c) => new(c.R, c.G, c.B, c.A);
     private Color Faded(Color c) => c with { A = c.A * _s.Alpha };
 
     private void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
