@@ -54,11 +54,17 @@ public sealed partial class TileTree
     private const int MaxCasters = 1024;
     /// <summary>Splits that end further away than this only need casters for visible ground; things on it are at most StandingHeight tall.</summary>
     private const double FarSplit = 100, StandingHeight = 40;
-    /// <summary>Allowed deviation in texels per split: strictest close up, as in the browser version.</summary>
-    private static readonly double[] SplitTolerance = [0.5, 1, 0.8, 0.8];
+    /// <summary>
+    /// Allowed deviation in texels per split. Three times that of the browser version, twice in the last one: Godot draws
+    /// all splits in every frame, and in the reference views this changes less than one pixel in a thousand.
+    /// </summary>
+    private static readonly double[] SplitTolerance = [1.5, 3, 2.4, 1.6];
+    /// <summary>Groups of casters per mesh width, and tiles in one at most.</summary>
+    public const int CasterGroups = 32, CastersPerGroup = 256;
 
     private readonly byte[] _visibleStep = new byte[MaxDrawn];
     private readonly short[] _casterGroup = new short[MaxCasters];
+    private readonly int[] _casterKeys = new int[MaxCasters], _casterOrder = new int[MaxCasters];
 
     /// <summary>
     /// Picture, one group per mesh width. Texels: centre relative to the camera and layer · ground coordinates wrapped at
@@ -67,8 +73,8 @@ public sealed partial class TileTree
     /// </summary>
     public DrawRows Rows { get; } = new(4, MaxDrawn, 4);
 
-    /// <summary>Casters, group = range of splits (<see cref="CasterRange"/>) · 4 + mesh width. Texels: centre and layer · distance scale of the mesh.</summary>
-    public DrawRows CasterRows { get; } = new(2, MaxCasters, CasterRange.Count * 4);
+    /// <summary>Casters: <see cref="CasterGroups"/> groups per mesh width. Texels: centre and layer · distance scale of the mesh.</summary>
+    public DrawRows CasterRows { get; } = new(2, MaxCasters, 4 * CasterGroups);
 
     /// <summary>The coarsest mesh whose deviation stays below the limit.</summary>
     private static int StepFor(Tile t, double limit) => t.Error[2] < limit ? 3 : t.Error[1] < limit ? 2 : t.Error[0] < limit ? 1 : 0;
@@ -125,7 +131,11 @@ public sealed partial class TileTree
         }
     }
 
-    /// <summary>Casters, also behind the camera: only tiles whose shadow reaches a split, as coarse as the finest of these splits allows.</summary>
+    /// <summary>
+    /// Casters, also behind the camera: only tiles whose shadow reaches a split, as coarse as the finest of these splits
+    /// allows. Tiles that are needed in the same splits, of the same size and in the same quarter around the camera form a
+    /// group: its box is then tight enough for the engine to leave the group out of the other splits.
+    /// </summary>
     private void FillCasters(ShadowSplits? splits)
     {
         CasterRows.Clear();
@@ -137,8 +147,9 @@ public sealed partial class TileTree
             splits.LimitToReceivers(k);
             foreach (var t in _visible) splits.AddReceiver(k, t.BoxFrom(_camera), StandingHeight);
         }
-        var n = Math.Min(MaxCasters, _casters.Count);
-        for (var i = 0; i < n; i++)
+        var (side, north) = MathX.EastNorth(_up);
+        var n = 0;
+        for (var i = 0; i < _casters.Count && n < MaxCasters; i++)
         {
             var t = _casters[i];
             var box = t.BoxFrom(_camera);
@@ -149,19 +160,30 @@ public sealed partial class TileTree
                 if (low < 0) low = k;
                 high = k;
             }
-            _casterGroup[i] = -1;
             if (low < 0) continue;
             var step = StepFor(t, splits.Texel(low) * SplitTolerance[low] * CastTol);
-            var group = CasterRange.Of(low, high) * 4 + step;
+            var quarter = (box.Center.Dot(side) > 0 ? 1 : 0) + (box.Center.Dot(north) > 0 ? 2 : 0);
+            _casterKeys[n] = ((step * CasterRange.Count + CasterRange.Of(low, high)) * (MaxLevel + 1) + t.Level) * 4 + quarter;
+            _casterOrder[n++] = i;
+        }
+        Array.Sort(_casterKeys, _casterOrder, 0, n);
+        // First the sizes of the groups, then the rows.
+        for (int i = 0, group = -1; i < n; i++)
+        {
+            var step = _casterKeys[i] / ((MaxLevel + 1) * 4 * CasterRange.Count);
+            var first = step * CasterGroups;
+            if (group < first) group = first;
+            else if ((_casterKeys[i] != _casterKeys[i - 1] || CasterRows.Count[group] == CastersPerGroup) && group < first + CasterGroups - 1) group++;
+            if (CasterRows.Count[group] == CastersPerGroup) group = -1;
             _casterGroup[i] = (short)group;
-            CasterRows.Count[group]++;
+            if (group >= 0) CasterRows.Count[group]++;
         }
         CasterRows.Arrange();
         for (var i = 0; i < n; i++)
         {
             int group = _casterGroup[i];
             if (group < 0) continue;
-            var t = _casters[i];
+            var t = _casters[_casterOrder[i]];
             var row = CasterRows.Next(group);
             var c = t.Center - _camera;
             row[0] = (float)c.X;

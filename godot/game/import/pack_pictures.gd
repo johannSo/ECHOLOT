@@ -22,7 +22,7 @@ func walk(n: Node) -> void:
 			if m and not materials.has(m):
 				materials[m] = true
 				if rocks and m.albedo_texture:
-					m.set_meta("mean", RockPictures.mean(m.albedo_texture.get_image()))
+					m.set_meta("mean", RockPictures.MEAN[get_source_file().get_file().get_basename()])
 				for p in BaseMaterial3D.TEXTURE_MAX:
 					var t := m.get_texture(p)
 					if t is ImageTexture:

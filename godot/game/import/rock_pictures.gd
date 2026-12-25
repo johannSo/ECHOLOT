@@ -1,23 +1,12 @@
 @tool
 extends RefCounted
-## Port of fillAtlas and meanLum in src/render/rocks.ts, done once at import. About half of the pictures of the scattered rocks
+## Port of fillAtlas in src/render/rocks.ts, done once at import. About half of the pictures of the scattered rocks
 ## is black where no triangle lies. In the coarse mip levels the black bleeds into the rocks and makes them too dark from
 ## afar, so the gaps are filled first.
 
-## Mean linear brightness of the covered part, for the shader (uMean).
-static func mean(colour: Image) -> float:
-	var small := colour.duplicate() as Image
-	small.convert(Image.FORMAT_RGB8)
-	small.resize(48, 48, Image.INTERPOLATE_BILINEAR)
-	var d := small.get_data()
-	var sum := 0.0
-	var n := 0
-	for i in range(0, d.size(), 3):
-		var l := (d[i] + d[i + 1] + d[i + 2]) / 765.0
-		if l > .06:
-			sum += pow(l, 2.2)
-			n += 1
-	return sum / n if n else .15
+## uMean of the shader: mean linear brightness of the covered part, as measured by the browser version. Its canvas mixes some of
+## the gaps in while shrinking the picture to 48 x 48, which no filter here repeats exactly. The look is tuned to these values.
+const MEAN := {"rocks_basalt": .027718, "rocks_ice": .279496, "rocks_lunar": .057176, "rocks_mars": .058258}
 
 ## Gaps in the colour take the hue of the surroundings with the mean brightness.
 static func fill_colour(img: Image, brightness: float) -> void:

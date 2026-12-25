@@ -90,6 +90,9 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     /// <summary>The session ends (back to the main menu): the next one builds a picture of its own.</summary>
     public override void _ExitTree() => Close();
 
+    /// <summary>The part of this kind.</summary>
+    public T Part<T>() where T : class, IRenderPart => _parts.OfType<T>().First();
+
     /// <summary>All parts have what they need for the present view.</summary>
     public bool AllReady
     {
