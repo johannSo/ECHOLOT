@@ -146,3 +146,48 @@ Nobody has listened to it on loudspeakers yet.
 - Flight through Enceladus' plumes; Titan with the mast: wall, rain veils, cloud collar, spray, level drops, and GPU time of the stages "squall" and "rain" on the weakest computer.
 - Saturn's ring: facets and glow of the ice, beam from the bow. Jupiter: two bolts beside the middle. Prospector: beam, sparks, tracks; no stutter when they first appear.
 
+
+## C1: Remaining systems
+
+Logic only; the pictures belong to D3, D7, D8 and E1.
+
+**Built** (all in `core/Game`, no Godot)
+- **Ice, jolts, storm:** `IceFight`, `IceRules`, `Jolts`, `Storm`, `Storm.Mast`, `StormGround`. `Storm.WindFrom` is static.
+- **Prospectors:** `Machines` (3 files), `Prospector`, `MachineRules`.
+- **Posts:** `Posts`, `Posts.Placing`, `PostSession`, `PostGround`, `PostSearch`, `PostRules`, `PostView` (with `PostShape`: how a post is folded).
+- **Dive:** `Dive` (3 files), `DiveLayout`, `IceUnderside` (heights of the ice ceiling from the two models), `SingerSwim`, `Singers`, `DiveWater`, `DiveBubbles`. The simulation needs no picture. D7 implements `IDiveScene` and sets `Dive.Scene` before `Init`.
+- **HUD:** `core/Ui/IceReadout` (sample, ring to aim with, ring around the piece), gauge values in `MarkerView`, `PromptView.Hot`, word of a post in the display of the Listener, lower prompts during a fight.
+- `GameSession` registers dive, machines, posts, ice, jolts and storm in the order of `main.ts`. `Things.cs` draws the posts from `Posts.Views`.
+- Exporters: `dive.ts` → `goldens/dive.json.gz` (new); `ui.ts` also records 72 gauges and 48 ice displays, everything recorded before is unchanged.
+- **After pulling, run `node godot/tools/assets.mjs` and `godot/tools/import.sh`:** the two ice ceilings are now also needed as `.geometry` files (`tools/assets/plan.mjs`).
+- Shared files changed: `Interfaces.cs`, `GameEvents.cs`, `GameSession.cs`, `StoryBench.cs`, `StoryFullTests.cs`, `StorySystem.cs` (`LookAt`), `Carry.cs`, `SaveFile.cs`, `Scan.cs`, `Collider.cs`, `TriBvh.cs`, `Saturn.cs`, `GameUi.cs`, `Readouts.cs`, `Markers.cs`, `UiState.cs`, `HudLayout.cs`, `HudSources.cs`, `run.mjs`, `goldens/README.md`.
+
+**Tests**
+- The assertions of `tests/action_{ice,kit_check,machines,posts,storm}.ts` are ported with their names: `IceTests`, `JoltTests`, `ActionKitTests`, `MachineTests` (26), `PostTests` (15), `StormTests` (18). "Marken weichen einander aus" is covered by `UiTests.TagStack_MatchesWeb`.
+- Same numbers as the browser version: 12 fights of the average player (middle 41 s); places of posts at 62 points; 173 places for the mast, steepest 4.9°, lowest 0.27 m.
+- `Story_Full_MatchesWeb` runs with the real ice, jolts, machines, posts and storm: all 16 runs are equal in the same tick. The dive in it is C2's stand-in.
+- `DiveTests` (7): two scripted dives (6575 and 7145 ticks) against the real `dive.ts`; events and ticks equal, largest deviation about 1e-13. Also leaving, loading again after a failure, and no allocations per frame.
+- `UiTests`: gauges and ice display against the classes of `src/ui`.
+- Exporters `ui` and `dive` with `--twice`: identical.
+- **`check.sh` never said "All passed." at the end of this task.** Three runs, all on a busy machine (load 16 to 28 on 4 cores); everything else passed:
+  - Run 1 (before the last small change to `GameSession`): `FewLayers_LeaveNoHoles(256)` failed, see open points.
+  - Runs 2 and 3: `Story_Full_MatchesWeb` was over its limit of 30 s (43 and 36 s, then 33 s) with all contents equal. Alone it passed in 17.5 and 18.8 s.
+- No test was loosened.
+
+**Decisions and deviations**
+- No separate recording of ice, machines and posts: the 16 story runs already compare their events tick by tick.
+- Things put down and posts are obstacles in core; before, only the picture made them so.
+- Faults found on the way: a loading error of the dive was kept forever; triangle order of single cylinders differed from three-mesh-bvh; whole numbers in saves were not read.
+- `SpireR` returns 0 just above the tip of a spire, where the browser version gets NaN; both mean no collision.
+- The grazers of the dive are not part of the recording.
+
+**Open points**
+- `FewLayers_LeaveNoHoles(256)` (ground tiles, not touched by C1) is unreliable: it failed in 2 of 9 finished runs, both times stuck at 20.82 m between points until its 15 s were over. Three runs alone passed.
+- D7: picture of the dive (ceiling, shaft, choir, floor, snow, grazers, cabin) and the display of depth and heading in the HUD. Until then a dive runs without a picture.
+- D8: models of prospectors, preview and folding of posts, cables (`Carry.Standing.WireTo`).
+- E1: draw the gauge, the ice display and hot prompts. The values are there, nothing is drawn yet.
+- Phase G: parts behind `g.crew` are left out and marked.
+
+**To look at with a graphics card**
+- `SessionsComeAndGo`: with software rendering the session ran with all systems and without an engine error, but the ground did not load within the 30 s of the check, so it did not pass; it was stopped after session 2.
+- Posts on the Moon and Mars: place, orientation, beating lamp. Nothing of C1 has been looked at as a picture.
