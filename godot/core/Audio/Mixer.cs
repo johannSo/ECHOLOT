@@ -154,9 +154,13 @@ public sealed class Mixer
     public void Curve(Param p, float[] curve, double at, double duration) => Ask(new Command { Op = Op.Curve, Target = p, Extra = curve, A = at, B = duration });
     private void Approach(Param p, double value, double at, double timeConstant) => Ask(new Command { Op = Op.Approach, Target = p, A = value, B = at, C = timeConstant });
 
-    /// <summary>Exponential approach; after `seconds` about 95 % of the way is done. Begins at the present value, so it never clicks.</summary>
+    /// <summary>
+    /// Exponential approach; after `seconds` about 95 % of the way is done. Begins at the present value, so it never clicks.
+    /// Numbers that are none (WebAudio throws) are ignored: they would stay in the filters and silence everything from then on.
+    /// </summary>
     public void Ramp(Param p, double value, double seconds, double at = 0)
     {
+        if (!double.IsFinite(value + seconds + at)) return;
         var t = Math.Max(at, Now);
         Cancel(p, t);
         Approach(p, value, t, Math.Max(0.004, seconds / 3));

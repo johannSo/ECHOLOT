@@ -70,7 +70,14 @@ public sealed partial class AudioEngine
             return;
         }
         var start = Math.Max(Now, due);
-        double level = def.Gain * (o.Gain ?? 1), pan = o.Pan ?? 0, lowpass = o.Lowpass ?? MediumPaths.Open, from = Math.Max(0, o.From ?? 0);
+        double level = def.Gain * (o.Gain ?? 1), pan = o.Pan ?? 0, lowpass = o.Lowpass ?? MediumPaths.Open, from = Math.Max(0, o.From ?? 0), rate = Math.Clamp(o.Rate ?? 1, 0.1, 4);
+        if (!double.IsFinite(level + rate + start + from))
+        {
+            // WebAudio throws here. A number that is none would stay in the filters and silence everything from then on.
+            Warn("n:" + id, $"{id}: gain {level}, rate {rate}, start {start}, from {from}");
+            _atOnce[id]--;
+            return;
+        }
         shot.Gain = new Param(level);
         if (from > 0)
         {
@@ -81,10 +88,10 @@ public sealed partial class AudioEngine
         {
             Start = start,
             Offset = def.Start + from,
-            Rate = new Param(Math.Clamp(o.Rate ?? 1, 0.1, 4)),
+            Rate = new Param(rate),
             Lowpass = lowpass < MediumPaths.Open ? new Biquad(FilterKind.Lowpass, new Param(lowpass), 0.4) : null,
             Gain = shot.Gain,
-            Pan = pan != 0 ? new Param(Math.Clamp(pan, -1, 1)) : null,
+            Pan = pan != 0 && !double.IsNaN(pan) ? new Param(Math.Clamp(pan, -1, 1)) : null,
             OnEnded = () => _atOnce[id]--,
         };
         Start(shot.Player);

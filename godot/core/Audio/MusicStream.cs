@@ -7,8 +7,11 @@ namespace Echolot.Core.Audio;
 /// </summary>
 public sealed class MusicStream : SampleSource, IDisposable
 {
-    /// <summary>5.5 s</summary>
-    private const int Capacity = 1 << 18;
+    /// <summary>
+    /// 10.9 s. The game asks for more once per frame as soon as less than 3/4 are left, so the music outlasts 8 s in which the game
+    /// stands still (loading, a driver that compiles shaders).
+    /// </summary>
+    private const int Capacity = 1 << 19;
     private const int Part = 4096;
 
     private readonly IPcmReader _reader;
@@ -47,7 +50,7 @@ public sealed class MusicStream : SampleSource, IDisposable
     public long Ahead => Math.Max(0, Volatile.Read(ref _head) - Volatile.Read(ref _play));
     /// <summary>A loading thread is at work or was asked to. Belongs to the game thread.</summary>
     public bool Asked { get; set; }
-    public bool WantsMore => !_disposed && !Finished && Ahead < Capacity / 2;
+    public bool WantsMore => !_disposed && !Finished && Ahead < Capacity / 4 * 3;
     private bool Finished => !_loop && Volatile.Read(ref _head) >= _length - _offset;
     public long Bytes => 2L * Capacity * sizeof(float) + _reader.Bytes;
     /// <summary>Samples that were due but not there yet.</summary>

@@ -97,6 +97,60 @@ public class EngineStateTests(ITestOutputHelper output)
         Assert.Equal(200.5, e.Now, 0.01);
     }
 
+    /// <summary>
+    /// The game stands still for 8 s, for example while the driver compiles shaders: in the browser the music goes on, because it is
+    /// in memory whole. Here enough of it has to be ready at every moment.
+    /// </summary>
+    [Fact]
+    public void Music_OutlastsAStandstill()
+    {
+        using var e = Engine(ClockSource.Output);
+        e.SetMusic("piece");
+        Run(e, 0.1);
+        for (var i = 0; i < 12; i++)
+        {
+            e.Mixer!.Render(new float[2 * 8 * Dsp.Rate]);
+            Assert.True(e.Missed == 0, $"standstill {i}: {e.Missed} samples were missing");
+            Run(e, 0.1 + 0.3 * i);
+        }
+        Assert.True(e.MusicBar > 40);
+    }
+
+    /// <summary>
+    /// WebAudio refuses numbers that are none. A single one that got into a filter would stay there and silence everything until the
+    /// end of the session.
+    /// </summary>
+    [Fact]
+    public void BadNumbers_DoNotSilenceTheRest()
+    {
+        using var e = Engine(ClockSource.Offline);
+        e.SetMedium(Medium.Cabin, 0.01);
+        var loop = e.Loop("hum", null, new LoopOptions { Pan = true });
+        loop.Set(new LoopSettings { Gain = 0.5 });
+        Run(e, 0.2);
+        foreach (var bad in (double[])[double.NaN, double.PositiveInfinity, double.NegativeInfinity])
+        {
+            e.Play("knock", new PlayOptions { Gain = bad });
+            e.Play("knock", new PlayOptions { Rate = bad });
+            e.Play("knock", new PlayOptions { Lowpass = bad });
+            e.Play("knock", new PlayOptions { At = bad });
+            e.Play("knock", new PlayOptions { From = bad });
+            Run(e, 0.3);
+            loop.Set(new LoopSettings { Gain = bad, Rate = bad, Lowpass = bad, Pan = bad });
+            e.SetMix(bad, bad);
+            e.SetMedium(Medium.SuitAir, 0.1, new OutsideAir(bad, bad));
+            Run(e, 0.3);
+            e.SetMedium(Medium.Cabin, 0.1);
+            Assert.All(Run(e, 0.3), x => Assert.True(float.IsFinite(x)));
+        }
+        loop.Set(new LoopSettings { Gain = 0 });
+        Run(e, 2);
+        // A direction that is none is no direction, as in the browser; the sound itself is played.
+        e.Play("knock", new PlayOptions { Pan = double.NaN });
+        Assert.True(Loudness.Peak(Run(e, 0.2)) > 0.05);
+        Assert.Single(_warnings);
+    }
+
     /// <summary>Speech lowers the music by 5 dB, at 1500 Hz by up to 11, and gives it back afterwards; a line that is missing changes nothing.</summary>
     [Fact]
     public void Voice_DucksTheMusic()
