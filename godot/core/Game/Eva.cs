@@ -83,8 +83,10 @@ public sealed partial class Eva : IEva
     public bool Knocked;
     /// <summary>Co-op: 0…1 lying on the back.</summary>
     public double Lie;
-    /// <summary>Helmet lamp and golden visor.</summary>
-    public bool Lamp, Visor;
+    /// <summary>Helmet lamp.</summary>
+    public bool Lamp { get; set; }
+    /// <summary>Golden visor.</summary>
+    public bool Visor;
     /// <summary>The controls are blocked by a sequence.</summary>
     public bool Locked { get; set; }
     public double Exertion;
@@ -107,7 +109,7 @@ public sealed partial class Eva : IEva
     /// <summary>The head follows later: moves the rim of the helmet, rad.</summary>
     public double HeadLagX, HeadLagY;
     /// <summary>Clip that is playing once, or null.</summary>
-    public string? Clip;
+    public string? Clip { get; private set; }
     /// <summary>Springy sinking of the camera after landings, and offset in height that smooths steps, m.</summary>
     public double Dip, VisOff;
     /// <summary>Turning rate of the body, rad/s.</summary>
@@ -124,7 +126,7 @@ public sealed partial class Eva : IEva
     /// <summary>Walks backwards, the body keeps facing forward.</summary>
     public bool Backward { get; private set; }
     /// <summary>The lamp switches itself in the dark; a key press takes over until the next exit.</summary>
-    public bool LampAuto = true;
+    public bool LampAuto { get; set; } = true;
     /// <summary>The view through the helmet is on; mist on the pane and position of the golden visor, 0…1.</summary>
     public bool VisorOn { get; private set; }
     public double VisorFog { get; private set; }

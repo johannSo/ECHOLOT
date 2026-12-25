@@ -85,6 +85,13 @@ public class GameCore
         return system;
     }
 
+    /// <summary>Puts a system in front of all others, in place of the one with the same name (the bot plays before the frame).</summary>
+    public void AddFirst(IGameSystem system)
+    {
+        _systems.RemoveAll(s => s.Name == system.Name);
+        _systems.Insert(0, system);
+    }
+
     /// <summary>System by name, or null if it does not exist (yet) or is something else.</summary>
     public T? Get<T>(string name) where T : class
     {
@@ -132,7 +139,7 @@ public class GameCore
         return a > 60000 ? a : terrain.Altitude(p);
     }
 
-    public double EllipsoidRadius(in DVec3 p) => EllipsoidRadius(p, World.Ref);
+    public virtual double EllipsoidRadius(in DVec3 p) => EllipsoidRadius(p, World.Ref);
 
     public static double EllipsoidRadius(in DVec3 p, BodyDef body)
     {

@@ -31,7 +31,13 @@ public interface ITerrain
 
 public sealed record PromptOpts(string? Key = null, double? Progress = null);
 
-public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, double MinDist = 0, bool Edge = false, bool Bare = false);
+/// <param name="Pos">True position, or null while there is nothing to mark.</param>
+/// <param name="Label">Text beside the marker.</param>
+/// <param name="Kind">See <see cref="IUi"/>.</param>
+/// <param name="MinDist">Hidden when closer than this, in m.</param>
+/// <param name="Edge">Stays at the edge of the picture when outside; null = all kinds except "poi" and "life".</param>
+/// <param name="Bare">Only a direction, without the distance.</param>
+public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, double MinDist = 0, bool? Edge = null, bool Bare = false);
 
 public sealed record ChoiceOption(string Id, string Label, string? Detail = null);
 
@@ -87,10 +93,25 @@ public sealed class WalkGoal
     public GameTask<bool> Done { get; } = new();
 }
 
-/// <summary>What the guide needs of the system "eva" (src/game/eva.ts).</summary>
+/// <summary>What guide, story and the things to use need of the system "eva" (src/game/eva.ts).</summary>
 public interface IEva : IGameSystem
 {
+    /// <summary>The player is outside.</summary>
+    bool Active { get; }
     DVec3 Pos { get; }
+    /// <summary>True position of the eyes.</summary>
+    DVec3 Eye { get; }
+    /// <summary>Stands or slides on the ground.</summary>
+    bool Grounded { get; }
+    /// <summary>Seconds until the jump leaves the ground, negative = none.</summary>
+    double JumpT { get; }
+    bool Lamp { get; set; }
+    /// <summary>The lamp switches itself in the dark, until somebody presses the key.</summary>
+    bool LampAuto { get; set; }
+    /// <summary>Animation that is playing once, or null.</summary>
+    string? Clip { get; }
+    /// <summary>Plays an animation once; blocks the controls until it is done.</summary>
+    GameTask PlayClip(string name);
     /// <summary>The controls are blocked by a sequence.</summary>
     bool Locked { get; }
     WalkGoal? Goal { get; set; }
@@ -136,18 +157,123 @@ public interface IIce : IGameSystem
     void Assist();
 }
 
-/// <summary>What the guide needs of the system "posts" (src/game/posts.ts).</summary>
-public interface IPosts : IGameSystem
+/// <summary>What a listening post sounds like while its place is being searched.</summary>
+public sealed record PostSound(int Voices, bool Tone = false);
+
+/// <summary>Order to place a post by ear. Kinds: antenne, posten, mast.</summary>
+/// <param name="Id">Name of the post in the save game.</param>
+/// <param name="Body">World it stands on.</param>
+/// <param name="Kind">Model and size.</param>
+/// <param name="Best">Best place (true position), or null while there is none.</param>
+/// <param name="Sound">What the Listener plays.</param>
+/// <param name="Accept">So close to the best place it may be put down, in m.</param>
+public sealed record PostOrder(string Id, string Body, string Kind, Func<DVec3?> Best, PostSound Sound, double Accept = 4);
+
+/// <summary>A post that is being placed.</summary>
+public interface IPlacing
 {
-    /// <summary>A post is being placed right now (placing is set).</summary>
-    bool IsPlacing { get; }
+    string Id { get; }
+    string Kind { get; }
+    bool Done { get; }
+    /// <summary>How clear the reception is, 0…1.</summary>
+    double Level { get; }
+    /// <summary>Why it cannot stand here, or null = it can.</summary>
+    string? Word { get; }
+    /// <summary>Too close to the ship: no preview.</summary>
+    bool Close { get; }
+    DVec3 Pos { get; }
+    void Cancel();
 }
 
-/// <summary>What the guide needs of the system "machines" (src/game/machines.ts).</summary>
+/// <summary>What guide and story need of the system "posts" (src/game/posts.ts, phase C).</summary>
+public interface IPosts : IGameSystem
+{
+    IPlacing? Placing { get; }
+    /// <summary>A post is being placed right now (placing is set).</summary>
+    bool IsPlacing => Placing is not null;
+    int Count { get; }
+    int Total { get; }
+    bool Has(string id);
+    /// <summary>True position of the foot; null on another world.</summary>
+    DVec3? At(string id);
+    /// <summary>For old saves: the post counts as placed.</summary>
+    void Grant(string id);
+    /// <summary>A good, level place around a point. May be asked every frame.</summary>
+    DVec3? Spot(in DVec3 center, int seed = 0, double near = 15, double far = 35);
+    IPlacing Place(PostOrder order);
+    /// <summary>Free exploration: this world still lacks a post.</summary>
+    IPlacing? Offer(string body);
+}
+
+/// <summary>Order for a prospector (mining robot).</summary>
+/// <param name="Id">Name in the save game.</param>
+/// <param name="Body">World it stands on.</param>
+/// <param name="Need">Hits that shut it down.</param>
+/// <param name="Fixed">Cannot drive.</param>
+/// <param name="Near">Wakes by itself when the player is closer than this, in m; null = only when called.</param>
+/// <param name="At">Wanted place (true position).</param>
+/// <param name="Wait">Awake but neither driving nor striking while this is true.</param>
+public sealed record MachineOrder(string Id, string Body, int Need, bool Fixed = false, double? Near = null, Func<DVec3?>? At = null, Func<bool>? Wait = null);
+
+/// <summary>A prospector, as the story sees it.</summary>
+public interface IMachine
+{
+    string Id { get; }
+    DVec3 Pos { get; }
+    /// <summary>True position of the mouth of the horn.</summary>
+    DVec3 Horn { get; }
+    bool Off { get; }
+    bool Awake { get; }
+    /// <summary>The horn is open: the beam works.</summary>
+    bool Open { get; }
+    /// <summary>A ring of dust is on its way.</summary>
+    bool Rolling { get; }
+    /// <summary>Stands in the terrain; before that Pos is only the wanted place.</summary>
+    bool Placed { get; }
+    /// <summary>The battery is still in; is saved.</summary>
+    bool Battery { get; set; }
+    /// <summary>One sentence about what it is doing, for the line of keys.</summary>
+    string Hint { get; }
+}
+
+/// <summary>What guide and story need of the system "machines" (src/game/machines.ts, phase C).</summary>
 public interface IMachines : IGameSystem
 {
     /// <summary>How close the fight is, 0…1.</summary>
     double Heat { get; }
+    /// <summary>The one the player is dealing with.</summary>
+    IMachine? Active { get; }
+    /// <summary>Jumping now clears the ring.</summary>
+    bool Dodge { get; }
+    /// <summary>Orders a machine; one from the save game stands where it stood.</summary>
+    IMachine Spawn(MachineOrder order);
+    IMachine? Get(string id);
+    void Remove(string id);
+    void Wake(string id);
+}
+
+/// <summary>Cloud worlds: their scenes serve as places (system "clouds", phase D).</summary>
+public interface IClouds : IGameSystem
+{
+    ISite? Scene(string id);
+}
+
+/// <summary>What the story needs of the picture of the ship (system "shipView").</summary>
+public interface IShipView : IGameSystem
+{
+    /// <summary>Electric power on board, 0…1; values in between show the self-test of the screens.</summary>
+    void Power(double k);
+}
+
+/// <summary>What radio and receiver need of the sound (system "sound").</summary>
+public interface ISound : IGameSystem
+{
+    void PreloadVoice(IReadOnlyList<string> ids);
+    /// <summary>Speaks a line. The result comes when it starts: its length in s, or 0 if there is no recording.</summary>
+    GameTask<double> Voice(string id);
+    void StopVoice();
+    /// <summary>One heartbeat in the Listener.</summary>
+    void Pulse(int voices, double level);
 }
 
 /// <summary>Something that can be used with F. Pos gives the true position, or null while it does not exist.</summary>
