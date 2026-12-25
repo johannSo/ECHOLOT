@@ -93,6 +93,7 @@ internal sealed class StoryBench
     private void Record(string name, object? payload)
     {
         if (name == "step") return;
+        if (payload is ObjectiveChange shown) Shown = shown;
         Events.Add(new Entry(Tick, name, Plain(payload)));
         if (name == "save" && payload is SaveEvent s) Saves.Add(new Entry(Tick, $"{s.Step}/{s.Stage}", JsonNode.Parse(G.Storage.Get(SaveGame.Key)!)));
     }
@@ -102,6 +103,9 @@ internal sealed class StoryBench
         G.Step(dt);
         Tick++;
     }
+
+    /// <summary>What stands on the screen as the objective.</summary>
+    public ObjectiveChange Shown { get; private set; } = new(null, null);
 
     public Eva Eva => G.Get<Eva>("eva")!;
     public Flight Flight => G.Get<Flight>("flight")!;

@@ -64,12 +64,12 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     /// system of phase C (ruhig fights the prospector on the Moon in those runs).
     /// </summary>
     [Theory]
-    [InlineData("eilig", "de", "m3/posten")]
-    [InlineData("normal", "de", "m3/posten")]
-    [InlineData("auto", "de", "m3/posten")]
+    [InlineData("eilig", "de", "m3/schuerfer")]
+    [InlineData("normal", "de", "m3/schuerfer")]
+    [InlineData("auto", "de", "m3/schuerfer")]
     [InlineData("eilig", "en", "m2/anflug")]
-    [InlineData("ruhig", "de", "m3/posten")]
-    [InlineData("ruhig", "en", "m3/posten")]
+    [InlineData("ruhig", "de", "m3/schuerfer")]
+    [InlineData("ruhig", "en", "m3/schuerfer")]
     public void Story_OtherStyles_MatchWeb(string style, string lang, string until)
     {
         Loc.Lang = Loc.Parse(lang, Lang.De);
