@@ -89,6 +89,12 @@ public sealed class SessionsComeAndGo : Check
         {
             // In a method of its own, so that nothing here still holds the session when memory is counted
             await Whole(i);
+            // Always the same window, or the size of the picture's own buffers would count as a leak.
+            var window = Root.GetWindow();
+            window.Mode = Window.ModeEnum.Windowed;
+            await NextFrame(5);
+            window.Size = new Vector2I(1280, 720);
+            await NextFrame(10);
             var after = "";
             // A material that .NET lets go of releases its pictures only for the next round.
             for (var round = 0; round < 4; round++)
@@ -98,7 +104,7 @@ public sealed class SessionsComeAndGo : Check
                 await NextFrame(3);
                 after += $" {Megabytes():0}";
             }
-            GD.Print($"info session {i + 1}: MB on the graphics card after each collection:{after}; {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, {_games.Count(w => w.TryGetTarget(out _))} of {_games.Count} games still in memory");
+            GD.Print($"info session {i + 1}: MB on the graphics card after each collection:{after}; {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, {_games.Count(w => w.TryGetTarget(out _))} of {_games.Count} games still in memory, window {window.Size}");
             memory.Add(Megabytes());
         }
         Expect(memory[^1] < memory[0] + 40, $"sessions leave {memory[^1] - memory[0]:0} MB behind");
