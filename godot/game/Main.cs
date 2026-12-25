@@ -3,6 +3,7 @@ using Echolot.Core.Game;
 using Echolot.Game.Checks;
 using Echolot.Game.Render;
 using Godot;
+using Surface = Echolot.Game.Render.Surface;
 
 namespace Echolot.Game;
 
@@ -47,7 +48,7 @@ public partial class Main : Node
         {
             host.Post.Measured.Stopped = true;
             for (var i = 0; i < LastFrames && !host.Post.Measured.Idle; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            host.Post.Close();
+            host.Close();
         }
         GetTree().Quit(code);
     }
@@ -75,6 +76,11 @@ public partial class Main : Node
         parent.AddChild(host);
         host.Setup(g);
         host.Add(new AirChoice(g));
+        var shadows = new SunShadows(g, host);
+        host.Add(shadows);
+        var surface = new Surface(g, host, shadows);
+        host.Add(surface);
+        host.Add(g.Add(new Rocks(g, host, surface, shadows)));
         _host = host;
         return host;
     }

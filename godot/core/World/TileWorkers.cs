@@ -33,6 +33,9 @@ public sealed class TileWorkers : IDisposable
     /// <summary>Tiles and rock cells requested and not yet built.</summary>
     public int InFlight => Volatile.Read(ref _inFlight);
 
+    /// <summary>Threads that are still running, with the one for far shadows.</summary>
+    public int Alive => _threads.Count(t => t.IsAlive);
+
     /// <summary>The first error of a worker, or null. The game reports it; the threads go on with the next job.</summary>
     public Exception? Error { get; private set; }
 
