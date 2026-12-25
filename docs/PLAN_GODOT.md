@@ -228,8 +228,8 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 **Port:** `world/height.ts`, `world/terrain.worker.ts` → `core/World/{HeightField,TileBuilder,TileWorkers}.cs`.
 **Produces:** `HeightField.Height(x,y,z,spacing)` with `Alb`, `Rock`, `Pad`; `TileBuilder.Build(TileJob) → TileData`; `ScatterCell`.
 
-- [ ] Tests: `Height_MatchesWeb` (11 bodies), `Tile_MatchesWeb`, `Height_ThreadSafe` (four threads, one instance each, same result), `Tile_Under8ms`.
-- [ ] Mind `Math.imul`, `|0` and `>>>`: use `unchecked` `int`/`uint`. This is where a port usually drifts.
+- [x] Tests: `Height_MatchesWeb` (11 bodies), `Tile_MatchesWeb`, `Height_ThreadSafe` (four threads, one instance each, same result), `Tile_Under8ms`.
+- [x] Mind `Math.imul`, `|0` and `>>>`: use `unchecked` `int`/`uint`. This is where a port usually drifts.
 
 #### B3: Render core
 **Port:** `render/{shared,pipeline,atmosphere,env,sky,quality,csm}.ts`, `Game.lighting` → `game/Render/{Globals,EcholotPost,Atmosphere,EnvSky,StarSky,SunLight,Quality}.cs`, `shaders/post/*.glsl`.
@@ -397,6 +397,8 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B2:** The browser version keeps crater-wall roughness between calls of the height function, so a height there can depend on the call before. The port starts every call clean. That makes it thread-safe and keeps collision and picture equal. Heights still agree within 1e-9 m.
 - **B2:** Far shadows have a thread of their own with low priority.
 - **B5–B7:** The shared frame loop, input and interfaces are in `core/Game/`. `GameTask` is an awaitable type of its own instead of .NET's `Task`, because every `await` must take exactly one turn, as in JavaScript.
+- **B2:** A tile takes 1.9 ms (seen from orbit) to 8 ms (finest level) on one thread of pc's processor from 2010. The speed test warms up first and judges the lower quartile.
+- **B6:** Feet may slide up to 2.3 cm in two of twelve test walks (Mars uneven, Titan running), exactly as in the browser version. Two small faults of the browser version are not copied: the lost downhill vector near obstacles, and the golden visor that stays invisible in third person.
 - **B5:** After a crash the ship stands on the ground at once; the browser version leaves it 2.5 m deep for one frame.
 - **B5:** Free look is on the right mouse button, as the in-game help says. The browser version tests for the middle button by mistake.
 - Agents don't commit. Each task is committed after its review.
