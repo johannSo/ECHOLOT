@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c5w8yp68nd0dv"
+path="res://.godot/imported/milkyway.glsl-4f92844d3f37934e6832948f4b68a15e.res"
+
+[deps]
+
+source_file="res://shaders/post/milkyway.glsl"
+dest_files=["res://.godot/imported/milkyway.glsl-4f92844d3f37934e6832948f4b68a15e.res"]
+
+[params]
+

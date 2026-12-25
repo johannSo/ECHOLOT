@@ -48,11 +48,11 @@ public sealed class Shot(Node root, string[] args)
         window.Borderless = true;
         window.Size = new Vector2I(Width, Height);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        OS.AddLogger(_errors);
         g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => GD.PushWarning($"{text}: {error}"), Paused = true };
         _host = Main.BuildPicture(root, g);
         await NextFrame();
 
-        OS.AddLogger(_errors);
         var failures = 0;
         foreach (var name in names)
         {

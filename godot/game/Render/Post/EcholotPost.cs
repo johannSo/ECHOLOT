@@ -37,6 +37,12 @@ public sealed class EcholotPost
     public double Aspect { get; set; } = 16 / 9.0;
     /// <summary>Exposure to use instead of the measured one, 0 = measure (comparison with recorded views).</summary>
     public double FixedExposure { get; set; }
+    /// <summary>
+    /// Transmission of the air at low size, for objects drawn after it that lie behind it (airglow, rings, aurora): they
+    /// multiply their light by it. Invalid without air and before the first picture.
+    /// </summary>
+    public Rid AirTransmission => _frame.AirTransmission;
+    public Rid AirLight => _frame.AirLight;
     /// <summary>What the meter found last: exposure without protection of the highlights, and their luminance.</summary>
     public ExposureMeter Measured => _meter;
 

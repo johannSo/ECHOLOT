@@ -76,6 +76,13 @@ public partial class Main : Node
         parent.AddChild(host);
         host.Setup(g);
         host.Add(new AirChoice(g));
+        var stars = new StarSky(g);
+        host.Add(stars);
+        host.Post.AddStage(-10, stars);
+        host.Add(new SunView(g, host));
+        var bodies = new FarBodies(g, host);
+        bodies.SetView("earth", new EarthView(g, host));
+        host.Add(bodies);
         _host = host;
         return host;
     }
