@@ -77,6 +77,8 @@ public interface ISites : IGameSystem
     /// <summary>Completes once the place is loaded. The same object survives unloading.</summary>
     GameTask<ISite> WhenReady(string placeId);
     ISite? Site(string placeId);
+    /// <summary>How open the sky is above the player, 0…1: the smallest value of all loaded places (a cave closes it).</summary>
+    double OpenSky => 1;
 }
 
 /// <summary>A walk the suit makes by itself (eva.goal). Whoever ends it resolves Done: true = arrived, false = given up.</summary>
@@ -297,6 +299,38 @@ public interface IScan : IGameSystem
 {
     /// <summary>The beam is on.</summary>
     bool Active { get; }
+}
+
+/// <summary>Something that can be used with F. Pos gives the true position, or null while it does not exist.</summary>
+public sealed record Interactable(string Id, Func<DVec3?> Pos, double Radius, Func<string> Label, Action Use)
+{
+    /// <summary>Seconds the key has to be held, 0 = a press is enough.</summary>
+    public double Hold { get; init; }
+    public IReadOnlyList<string> Modes { get; init; } = ["eva"];
+    /// <summary>Works without looking at it.</summary>
+    public bool Anywhere { get; init; }
+    public Func<bool>? Enabled { get; init; }
+}
+
+/// <summary>What the suit needs of the system "interact" (src/game/interact.ts).</summary>
+public interface IInteract : IGameSystem
+{
+    /// <summary>Adds a target; one with the same id is replaced.</summary>
+    void Add(Interactable target);
+}
+
+/// <summary>What the figure needs of the system "scan" (src/game/scan.ts).</summary>
+public interface IScan : IGameSystem
+{
+    /// <summary>The beam is on.</summary>
+    bool Active { get; }
+}
+
+/// <summary>What the suit needs of the system "rocks" (src/render/rocks.ts).</summary>
+public interface IRocks : IGameSystem
+{
+    /// <summary>Pushes an upright figure of this radius out of the rocks and takes the speed towards them away.</summary>
+    void Push(ref DVec3 pos, ref DVec3 vel, in DVec3 up, double radius);
 }
 
 /// <summary>The renderer's part of a frame; null in tests without graphics.</summary>

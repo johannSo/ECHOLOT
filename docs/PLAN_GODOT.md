@@ -188,10 +188,10 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 #### A2: Asset conversion
 **Files:** create `godot/tools/assets.mjs`. **Produces:** `game/assets/**` with the old relative paths.
 
-- [ ] GLB: read with `@gltf-transform/core` and `MeshoptDecoder`, remove meshopt, `dequantize()`, rename `_AFAN`/`_ARIG` to `TEXCOORD_2` (plus `TEXCOORD_3` for components 3–4), write.
-- [ ] Audio: `ffmpeg` to Ogg Vorbis q6, 48 kHz, cut to `start`/`end`; voices likewise. Rewrite `manifest.json` with `start: 0`.
-- [ ] Copy KTX2, WebP, `.bin` and JSON unchanged; unpack `.gz`; fonts from `node_modules/@fontsource`. Leave out the old web bundles (`*-<hash>.js` and similar) in `public/assets`.
-- [ ] Check: the script counts inputs and outputs per type and fails on any difference. A second run changes nothing.
+- [x] GLB: read with `@gltf-transform/core` and `MeshoptDecoder`, remove meshopt, `dequantize()`, rename `_AFAN`/`_ARIG` to `TEXCOORD_2` (plus `TEXCOORD_3` for components 3–4), write.
+- [x] Audio: `ffmpeg` to Ogg Vorbis q6, 48 kHz, cut to `start`/`end`; voices likewise. Rewrite `manifest.json` with `start: 0`.
+- [x] Copy KTX2, WebP, `.bin` and JSON unchanged; unpack `.gz`; fonts from `node_modules/@fontsource`. Leave out the old web bundles (`*-<hash>.js` and similar) in `public/assets`.
+- [x] Check: the script counts inputs and outputs per type and fails on any difference. A second run changes nothing.
 
 #### A3: Reference data
 **Files:** create `godot/tools/goldens/{ephemeris,height,tiles,atmosphere,flight,eva,story,wire,score}.ts`, `godot/tools/shots.mjs`; output in `godot/goldens/`.
@@ -391,6 +391,8 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **A3, A4, Gate 1:** Frame times measured on "pc" only show regressions. S6 and the 1.15× / 1.5× limits need the laptop, so they are measured there at Gate 1, for both versions.
 - **B1:** Bodies, places and looks are exported from the TypeScript as JSON (`tools/worlddata.mjs`) and embedded in Core, so no number is retyped. The class is `WorldModel`, because the namespace is already `World`.
 - **B1:** JavaScript's `toFixed` rounds exact ties up, .NET to the even digit. `Loc.Dec` follows JavaScript.
+- **A2:** Ten KTX2 maps lacked their smallest mip levels, which Godot refuses; the converter repeats the smallest one. Loops carry a `seam` value that the mixer (E2) must apply. Only models and fonts are imported, everything else is read raw.
+- **A2:** A test export has 789 MB, because Godot stores the pictures inside models lossless. How models are loaded has to solve that (S5); the target of 600 MB counts in phase H.
 - **A3:** The old test bench gets stuck in the Europa dive with the styles `auto` and `eilig`. The exporter adds a small autopilot, described in each story file; C2 needs the same one.
 - **B2:** The browser version keeps crater-wall roughness between calls of the height function, so a height there can depend on the call before. The port starts every call clean. That makes it thread-safe and keeps collision and picture equal. Heights still agree within 1e-9 m.
 - **B2:** Far shadows have a thread of their own with low priority.
