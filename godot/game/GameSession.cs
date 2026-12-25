@@ -76,6 +76,7 @@ public sealed partial class GameSession : Node
         await G.Init();
         _loaded = true;
         if (Autoplay is not null) G.Events.On<StoryStep>("story", e => GD.Print($"{G.Time,8:0.0}  {e.Step}/{e.Stage}"));
+        if (Autoplay?.From is not null) G.SetMode("flight"); // a jump into the story starts from a running game
         if (BotDone is not null && Autoplay is not null) BotDone(await new Bot(G, Story).Run(Autoplay));
         else if (!Manual) Ui.OpenMainMenu();
     }
