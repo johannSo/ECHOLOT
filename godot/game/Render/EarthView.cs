@@ -84,9 +84,9 @@ public sealed class EarthView : IBodyView, IDisposable
 /// <summary>Port of loadTiles in src/render/globe.ts: pictures of structure for Earth and the cloud worlds, loaded once.</summary>
 public static class Tiles
 {
-    private static GameTask<ImageTexture>? _clouds;
+    private static readonly Shared<ImageTexture> All = new(Load);
 
-    public static GameTask<ImageTexture> Clouds() => _clouds ??= Load();
+    public static GameTask<ImageTexture> Clouds() => All.Get();
 
     private static async GameTask<ImageTexture> Load() => ImageTexture.CreateFromImage(await Assets.Run(Unstack));
 
