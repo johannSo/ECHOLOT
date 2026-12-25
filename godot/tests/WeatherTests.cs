@@ -313,4 +313,46 @@ public class WeatherTests
             frame++;
         }
     }
+
+    /// <summary>State of the gust front over time, and the drops: what the pictures and Titan's sea read.</summary>
+    [Fact]
+    public void SquallState_MatchesWeb()
+    {
+        var data = Data.GetProperty("squall");
+        var g = new GameCore(new MemoryStorage(), 1);
+        g.Light.Up = data.V("up");
+        g.Light.SunDir = data.V("sun");
+        g.Light.AmbientSky = new DVec3(0.05, 0.04, 0.02);
+        g.Light.Sun = new DVec3(0.02, 0.015, 0.006);
+        DVec3 mid = data.V("mid"), wind = data.V("dir");
+        var s = new Squall(g);
+        var frame = 0;
+        foreach (var row in data.Items("rows"))
+        {
+            var what = $"frame {frame}";
+            if (frame == 30) s.Reset();
+            g.World.Camera = row.V("camera");
+            (s.Front, s.K, s.Wind, s.Rain, s.Spray) = (row.D("front"), row.D("k"), row.D("wind"), row.D("rain"), row.D("spray"));
+            s.Update(mid, wind, data.D("sea"), row.D("dt"));
+            Golden.Near(row.D("dark"), s.Dark, 1e-9, what: what + " dark");
+            Assert.Equal(row.GetProperty("on").GetBoolean(), s.Enabled);
+            Golden.Near(row.V("drift"), s.Drift, 1e-9, what: what + " drift");
+            Golden.Near(row.V("vel"), s.DropSpeed, 1e-6, what: what + " speed");
+            Golden.Near(row.V("w"), s.W, 1e-9, what: what + " along");
+            Golden.Near(row.V("x"), s.X, 1e-9, what: what + " across");
+            Near([s.Ahead, s.Height, s.Strength, s.Length], row.GetProperty("a"), what + " uSqA");
+            Golden.Near(row.V("c"), s.Color, 1e-9, what: what + " colour");
+            Near([s.T.Seconds, s.T.Across, s.T.Spray, s.T.Way], row.GetProperty("t"), what + " uSqT");
+            Near([s.Sun.Along, s.Sun.Across], row.GetProperty("s"), what + " uSqS");
+            frame++;
+        }
+        Assert.Equal(40, frame);
+        Compare(data.GetProperty("drops"), SquallDrops.Numbers(), 1e-7, "drops");
+    }
+
+    private static void Near(double[] actual, System.Text.Json.JsonElement expected, string what)
+    {
+        Assert.Equal(expected.GetArrayLength(), actual.Length);
+        for (var i = 0; i < actual.Length; i++) Golden.Near(expected[i].D(), actual[i], 1e-8, what: $"{what} {i}");
+    }
 }

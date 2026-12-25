@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dcaeb6yh5innh"
+path="res://.godot/imported/plumes_over.glsl-b994ebe30b2e8a7ba8f395a66e39e803.res"
+
+[deps]
+
+source_file="res://shaders/post/plumes_over.glsl"
+dest_files=["res://.godot/imported/plumes_over.glsl-b994ebe30b2e8a7ba8f395a66e39e803.res"]
+
+[params]
+

@@ -130,10 +130,28 @@ public partial class Main : Node
         var bodies = new FarBodies(g, host);
         bodies.SetView("earth", new EarthView(g, host));
         g.Add(new GasSystem(g, host, bodies));
+        AddWeather(g, host);
         host.Add(bodies);
         host.Add(host.Sky = new EnvSky(g, host.Environment));
         _host = host;
         return host;
+    }
+
+    /// <summary>Plumes and the gust front of Titan.</summary>
+    private static void AddWeather(GameCore g, RenderHost host)
+    {
+        var plumes = g.Add(new Plumes(g));
+        host.Post.AddStage(PlumeStage.Order, new PlumeStage(g, plumes));
+        var squall = new SquallStage(g);
+        host.Add(squall);
+        host.Post.AddStage(SquallStage.Order, squall);
+        var flurry = new FlurryView(host, plumes.Flurry, Plumes.FlurryCount);
+        host.Add(flurry);
+        var bolt = new BoltView(g, host);
+        host.Add(bolt);
+        var ice = new IceView(g, host);
+        host.Add(ice);
+        g.Add(new WeatherWarmUp(host, "weatherWarmUp", () => [flurry.Sample(), bolt.Sample(), .. ice.Samples()]));
     }
 
     /// <summary>Systems that belong to the picture (ship, figure, rocks, places), in the order of src/main.ts.</summary>
@@ -149,6 +167,9 @@ public partial class Main : Node
         host.Add(astronaut);
         host.Add(new FootprintsView(g, host, prints));
         host.Add(new Things(g, host, astronaut, pose));
+        var machines = new MachineSparksView(host, g.Add(new MachineSparks(g)), astronaut);
+        host.Add(machines);
+        g.Add(new WeatherWarmUp(host, "machineWarmUp", machines.Samples));
         host.Post.AddStage(VisorStage.Order, new VisorStage(g));
     }
 

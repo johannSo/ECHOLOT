@@ -1,0 +1,18 @@
+// Written by Render/Post/SquallStage.cs. The first six rows are the global uniforms of ../squall.gdshaderinc.
+layout(set = 0, binding = 1, std140) uniform Squall {
+	vec4 uSqW4;
+	vec4 uSqX4;
+	vec4 uSqA;
+	vec4 uSqC4;
+	vec4 uSqT;
+	vec4 uSqS4;
+	vec4 uUp4;
+	vec4 uDropOff;    // where the camera is in the box of drops
+	vec4 uDropVel;    // their speed against the camera
+	vec4 uDropBox;    // edge of the box, amount of rain, exposure time, width of a pixel at 1 m
+};
+#define uSqW uSqW4.xyz
+#define uSqX uSqX4.xyz
+#define uSqC uSqC4.xyz
+#define uSqS uSqS4.xy
+#define uUp uUp4.xyz

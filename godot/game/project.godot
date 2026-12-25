@@ -96,6 +96,30 @@ uRefLum={
 "type": "float",
 "value": 3.0
 }
+uSqW={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+uSqX={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+uSqA={
+"type": "vec4",
+"value": Vector4(10000, 2, 0, 264)
+}
+uSqC={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uSqT={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uSqS={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 uLampPos0={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
