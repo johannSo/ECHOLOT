@@ -329,3 +329,54 @@ Logic only; the pictures belong to D3, D7, D8 and E1.
 - `GearShows` with `ECHOLOT_OUT=<folder>`: glow of an entry, dust of a landing on Mars, light cones in haze on Titan, preview, ropes. None of these has been compared with the browser version.
 - Time of `ShipAir` on a weak GPU: not measured.
 - Changing the language in the settings while a model is in view: whether the picture stops for a moment (up to 2 pictures of 4096 pixels at once).
+
+## D2: Clouds and creatures
+
+**Built**
+- Core: `Game/Clouds.cs`, `Clouds.Lightning.cs`, `CloudNumbers.cs`, `CloudLife.cs`, `FloaterHerd.cs`, `RetryPause.cs`; `World/CloudField.cs`, `CloudLooks.cs`, `CloudTiles.cs`, `VenusStreaks.cs`; `Creatures/CreatureContext.cs`, `CreatureModel.cs`, `Filaments.cs`, `Floaters.cs`, `MeshData.cs`. `Game/CloudTone.cs` is gone. `CloudLife` offers streaks, `Along`, `Strength`, anchors and scan targets to story and machines.
+- Picture: `Render/Post/CloudStage.cs` (order 10), `Render/Creatures/{CreatureArt,CloudLifeView,FilamentsView,FloatersView}.cs`; shaders `post/clouds*`, `post/cloud_field.glslinc`, `flesh*`, `hair`, `pulse`, `cloud_haze`, `floater_*`, `venus_*`.
+- Divisors (3, 4, 5), step counts and reprojection are those of the browser version at every quality level.
+- Shared files changed: `Main.cs` (clouds, their particles, creatures, warm-up), `RenderHost.cs` (see the bug below), `GameCore.cs` (setter of `Time` internal), `Interfaces.cs`, `Scan.cs`, `Markers.cs`, `EcholotPost.cs` (`CloudDistance`), `AirVeil.cs`, `GasView.cs` (`HasMap`), `Tiles.cs`, `Shot.cs` (clouds, herd, prints the light in clouds), `standard.gdshaderinc` (`STD_LIGHT_ONLY`), `cloud/check.sh` (`CloudsLoad`), `goldens/run.mjs`.
+- **Bug found in shared code:** `RenderHost` gave the engine's sun its colour before `Late`, so everything lit through `light()` in clouds got the full sun (0.38 instead of 0). The colour is now set in `FrameDone`. This also makes `SunLit` one picture more up to date.
+- **Bug of my own, found late:** with MSAA the clouds were not drawn at all, because Godot refuses pipelines that write `gl_SampleMask`. The headless shader checks cannot see that. Now one draw takes the pixels without an outline and a second one the outlines, sample by sample. `CloudsShow` always draws once at `hoch`.
+
+**Tests**
+- Unit tests against `goldens/clouds.json.gz` and `creatures.json.gz`: `Density_MatchesWeb`, `Looks_`, `Streaks_`, `Late_`, `Lightning_`, `Herd_`, `Threads_`, `Filaments_`, `Floaters_MatchWeb`, loading and retry, no allocation per frame, `PulseShader_HasTheVoicesOfRhythm`, `CreatureModels_KeepPlaceAndRig`.
+- `CloudsLoad` (headless, in check.sh): density with the real pictures at 200 points, largest difference 0.0000. Sun 30 km below the clouds: engine and game agree (fails with the old `RenderHost`). Objects of the engine: 1557 after the second round, 1557 after the fourth.
+- `CloudsShow` (needs a picture): passes in software rendering at quality `hoch` (4 samples per pixel) in one run, at `niedrig` in two (clouds; herd, lightning, threads).
+- Reference views, software rendering, 1280 x 720:
+
+| view | exposure | luminance | mean difference | structure |
+|---|---|---|---|---|
+| clouds_venus | +0.0 % | 0.999 | 0.62 of 255 | 0.999 |
+| clouds_jupiter | +1.0 % | 1.012 | 4.53 of 255 | 0.971 |
+| clouds_saturn | +2.1 % | 0.996 | 3.01 of 255 | 0.963 |
+
+- `WeatherShows` with lightning only: ok, the bolt changes 12.4 % of the picture.
+- **`PictureSizesDoNotLeak` not passed in software rendering:** textures 514.3 MB before and after 20 changes, but a change takes 851 ms, over its limit. Repeat with a graphics card.
+- **`SessionsComeAndGo` fails here with its limit of 30 s:** the ground is not loaded in time, and once "sessions leave 43 MB behind" because of that. With 150 s (tried, not committed) it passes: 483, 396, 484 MB.
+- `cloud/check.sh`: All passed.
+
+**Decisions and deviations**
+- S4 confirmed with the real animals: they are drawn after the clouds and dim themselves with `cloud_haze.gdshaderinc`. `CloudsShow` finds them in clear air (18.1 % of the picture) and in the middle of a cloud (14.6 %).
+- The globe has to be hidden inside the clouds: shown by force, it cuts through the towers of Neptune (47 % of the picture differs). My check first expected no difference. That was wrong, so it now expects one.
+- The repair of outlines in COMPOSITE is replaced by a second draw per sample. Its cost has to be measured.
+- Floaters are drawn in a fixed order: coarse skin, coarse siphon, fine skin, fine siphon, arms, sinkers.
+- The haze in front of cloud particles, Venus threads and lightning bolts is left out (estimated at 4 % at most).
+- `windOff`, which is always 0 in the browser version, is left out.
+- For D5 to D7: write `vertex()` and `crPaint()` between `flesh.gdshaderinc` and `flesh_body.gdshaderinc`; defines `CR_F0`, `CR_ROUGHNESS`, `CR_SOLID`, `CR_CLOUDS`, `CR_VOICES`. `CreatureArt` loads pictures, models and materials; attributes with four numbers arrive in `CUSTOM0` onwards. `FloatersView` is the example.
+
+**Open points**
+- Outlines of small clouds on Saturn and Jupiter are shifted by a few pixels. The cause is not found. It is not noise (0.35 of 255 between 53 and 104 summed pictures). Mip levels rounded differently change the shapes, but rounding them down made Jupiter worse, so nothing was changed.
+- Floaters in `clouds_jupiter` stand at another angle than in the web picture: `--shot` starts the clock of the game at 0, the web picture was taken at 118 s.
+- An animal inside a dense cloud can show a chequered pattern, because the distance of the clouds is read unsmoothed. The browser version reads it the same way. In the game the herd always has 11 km of clear air.
+- At low quality the edge of Jupiter is stepped from about 415 km up (`WeatherShows`, lightning). The clouds are off there; it goes away without the stage of the atmosphere (order 0) and at `hoch`. Not part of this task, not changed.
+- Views were compared at `mittel` only.
+- Speed was not measured: there was no graphics card.
+
+**To look at with a graphics card**
+- `clouds_venus`, `clouds_jupiter`, `clouds_saturn`; `CloudsShow` with `ECHOLOT_OUT`.
+- Dive into Jupiter and Neptune: no jump where the globe disappears (at the top of the clouds), no smearing when turning fast.
+- Floaters from close by: veins, fine skin fading in, arms and siphon. Threads of Venus from cockpit and outside.
+- Lightning on the night side of Jupiter: glow inside the cloud, bolt in front of it.
+- Time of the three cloud passes at 1080p on the slowest card (`--times`).

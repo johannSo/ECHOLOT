@@ -51,7 +51,7 @@ What to port and which tests to write is in section 8 of the plan. This is what 
 - **c1:** Interfaces for `posts` and `machines` exist in `Interfaces.cs`. Open places are marked `// Phase C`. The assertions are in `tests/action_*.ts`.
 - **c2:** `Missions/{Mission,Moon,InnerSystem}.cs` show the pattern. `Bot.cs` lacks the parts marked `// Phase C`. The Europa dive needs the small autopilot described in the `about` of the story files. Tests may take 60 s in total: run the 16 runs side by side.
 - **d1:** Earth, distant balls, the sun, stars and `Globe` exist. A body with a picture of its own is an `IBodyView` (see `EarthView`).
-- **d2:** `CloudTone` is a stand-in that this task replaces. Clouds are a full-screen stage of order 10, creatures are transparent objects after it (S4 in `game/spikes/RESULTS.md`).
+- **d2:** (Done; `Clouds` has replaced the stand-in `CloudTone`.) Clouds are a full-screen stage of order 10, creatures are transparent objects after it (S4 in `game/spikes/RESULTS.md`).
 - **d3:** Stages 8 (plumes) and 9 (squall) of the picture chain. If a stage only dims and adds light, use `PassBlend.Veil`.
 - **d4:** Height functions, tiles and looks of all bodies are ported and tested in Core. Find out first what the picture side (`Terrain`, `Rocks`, `Surface`, `terrain.gdshader`) still lacks for the other ten bodies.
 - **d5, d6:** `Sites/Daedalus.cs` with `DaedalusPlan.cs` is the pattern; `SiteBase` says how to add a place. Test anchors against data that is already in `goldens`; where none exists, say so in the report, because the exporter `godot/tools/siteweb.mjs` needs a graphics card.
