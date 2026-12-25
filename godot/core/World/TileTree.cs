@@ -302,8 +302,9 @@ public sealed partial class TileTree : IDisposable
     /// <summary>
     /// Every layer is in use, but some tiles only wait for their brothers. If families wait for each other like that, none ever
     /// gets complete and the ground stays coarse for good. So the least urgent one that waits makes room for a more urgent one.
-    /// It is not in the picture, so no hole appears. The browser version can get stuck here. With all layers this never lasts:
-    /// at most 1309 are needed at a time, and what a jump of the camera leaves behind is given up after IdleFrames.
+    /// It is not in the picture, so no hole appears. The browser version can get stuck here. The planned
+    /// number has room to spare (measured at one place of every world from 2 m to 20 km up: at most 1309 needed at a time);
+    /// there a jump of the camera fills it only until what it leaves behind has been idle for IdleFrames.
     /// </summary>
     private bool Displace(Tile wanted, out int layer)
     {
