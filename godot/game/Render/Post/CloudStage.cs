@@ -25,7 +25,7 @@ public sealed class CloudStage : IPostStage, IRenderPart, IDisposable
     private readonly CloudNumbers _numbers;
     private readonly GpuPass[] _march = [.. Versions.Select(v => new GpuPass("clouds_march", PassBlend.Replace, v))];
     private readonly GpuPass _resolve = new("clouds_resolve");
-    private readonly GpuPass[] _over = EcholotPost.Both("clouds_over", PassBlend.Veil);
+    private readonly GpuPass _over = new("clouds_over", PassBlend.Veil, "single"), _overEqual = new("clouds_over", PassBlend.Veil, "multisampled"), _overOutlines = new("clouds_over", PassBlend.Veil, "outlines");
     private readonly RetryLoad _load = new(4);
     private readonly Queue<(int Frame, Rid Texture)> _old = [];
     private readonly Rid[] _sum = new Rid[2];
@@ -159,21 +159,21 @@ public sealed class CloudStage : IPostStage, IRenderPart, IDisposable
             .Texture(5, Gpu.Repeat, map).Image(6, light).Image(7, distance);
     }
 
-    /// <summary>With several samples per pixel in two draws, the second one for the far side of outlines.</summary>
+    /// <summary>With several samples per pixel in two draws, the second one for the outlines.</summary>
     private void Over(PostFrame f, Rid sum, Rid distance, Rect2? part)
     {
-        var pass = _over[f.DepthMultisampled ? 1 : 0].Uniforms(0, f.Uniforms).Uniforms(1, _buffer).Texture(2, Gpu.Linear, sum).Texture(3, Gpu.Nearest, distance)
-            .Texture(4, Gpu.Nearest, f.RawDepth);
         if (!f.DepthMultisampled)
         {
-            pass.Draw(f.Target, scissor: part);
+            Over(_over, f, sum, distance, part);
             return;
         }
-        Span<float> rest = stackalloc float[4];
-        pass.Draw(f.Target, rest, scissor: part);
-        rest[0] = 1;
-        pass.Draw(f.Target, rest, scissor: part);
+        Over(_overEqual, f, sum, distance, part);
+        Over(_overOutlines, f, sum, distance, part);
     }
+
+    private void Over(GpuPass pass, PostFrame f, Rid sum, Rid distance, Rect2? part) => pass
+        .Uniforms(0, f.Uniforms).Uniforms(1, _buffer).Texture(2, Gpu.Linear, sum).Texture(3, Gpu.Nearest, distance).Texture(4, Gpu.Nearest, f.RawDepth)
+        .Draw(f.Target, scissor: part);
 
     private void Write()
     {

@@ -71,6 +71,11 @@ public sealed class CloudsShow : Check
             await Volume("neptune", 8e3);
             await Volume("venus", 72e3);
             await Volume("jupiter", 80e3);
+            // With several samples per pixel other shaders lay the clouds over the scene.
+            var before = g.Settings.Quality;
+            g.Settings.Quality = "hoch";
+            await Volume("jupiter", 80e3);
+            g.Settings.Quality = before;
         }
         if (Wanted("herd")) await Herd();
         if (Wanted("flash")) await Flash();

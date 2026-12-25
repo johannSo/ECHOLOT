@@ -1,6 +1,7 @@
 #[versions]
 single = "";
 multisampled = "#define MULTISAMPLED";
+outlines = "#define OUTLINES";
 
 #[vertex]
 #version 450
@@ -9,9 +10,13 @@ multisampled = "#define MULTISAMPLED";
 #[fragment]
 #version 450
 #VERSION_DEFINES
+#ifdef OUTLINES
+#define MULTISAMPLED
+#endif
 // Lays the clouds over the scene (COMPOSITE in src/render/clouds.ts). Dims it and adds light, without reading it. With
-// several samples per pixel two draws share the pixels at an outline: the first one takes the samples as far away as the
-// first sample, the second one the others. So nothing of the bright sky is left around a dark thing.
+// several samples per pixel there are two draws: "multisampled" takes the pixels whose samples are equally far away,
+// "outlines" the others, sample by sample. So nothing of the bright sky is left around a dark thing. (gl_SampleMask would
+// do it in fewer steps, but Godot takes it for a second colour and refuses the pipeline.)
 #include "common.glslinc"
 #include "clouds.glslinc"
 #define DEPTH_BINDING 4
@@ -22,23 +27,23 @@ layout(location = 0, index = 1) out vec4 oT;
 layout(set = 0, binding = 2) uniform sampler2D uCl;
 layout(set = 0, binding = 3) uniform sampler2D uDist;
 #ifdef MULTISAMPLED
-layout(push_constant, std430) uniform Params { vec4 uRest; };   // x > 0: second draw
-
-// near/z of the samples this draw is for, whose mask it sets
+// near/z, for the pixels this draw is for
 float mine() {
 	ivec2 p = ivec2(gl_FragCoord.xy);
-	int n = textureSamples(uDepth), mask = 0;
-	float first = texelFetch(uDepth, p, 0).r, chosen = first;
-	for (int i = 0; i < n; i++) {
+	int n = textureSamples(uDepth);
+	float first = texelFetch(uDepth, p, 0).r;
+	bool outline = false;
+	for (int i = 1; i < n && !outline; i++) {
 		float d = texelFetch(uDepth, p, i).r;
-		bool same = abs(d - first) <= .1 * max(d, first);
-		if (same == (uRest.x > 0.)) continue;
-		if (mask == 0) chosen = d;
-		mask |= 1 << i;
+		outline = abs(d - first) > .1 * max(d, first);
 	}
-	if (mask == 0) discard;
-	gl_SampleMask[0] = mask;
-	return chosen;
+#ifdef OUTLINES
+	if (!outline) discard;
+	return texelFetch(uDepth, p, gl_SampleID).r;
+#else
+	if (outline) discard;
+	return first;
+#endif
 }
 #else
 float mine() { return texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; }
