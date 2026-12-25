@@ -16,6 +16,7 @@ namespace Echolot.Game;
 ///   --shot view out.png | --shot view,view folder | --shot all folder
 ///   --exposure recorded     uses the exposure of the browser version, to tell errors of the meter from errors of the shading
 ///   --quality niedrig       instead of the recorded level
+///   --lang en               displays and labels in English
 ///   --times                 prints the GPU time of every stage
 /// </summary>
 public sealed class Shot(Node root, string[] args)
@@ -46,6 +47,7 @@ public sealed class Shot(Node root, string[] args)
         var single = target.EndsWith(".png");
         DirAccess.MakeDirRecursiveAbsolute(single ? Path.GetDirectoryName(Path.GetFullPath(target)) : target);
 
+        if (Value("--lang") is { } language) Loc.Lang = Loc.Parse(language, Lang.De);
         await Open();
         var failures = 0;
         foreach (var name in names)

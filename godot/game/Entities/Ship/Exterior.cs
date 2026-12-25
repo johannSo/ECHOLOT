@@ -52,6 +52,10 @@ public sealed class Exterior
         _cabinCaster.SetShaderParameter("uCast", new Vector2(CabinCascade, 1e9f));
     }
 
+    /// <remarks>
+    /// The browser version shrinks the pictures of the hull below "hoch". Here they are block-compressed: with 4096 pixels
+    /// they take no more memory than its shrunk ones, so they stay as they are.
+    /// </remarks>
     public async GameTask Load()
     {
         var fine = ModelMaterials.Load("ship/ship.glb", ShaderFor);
