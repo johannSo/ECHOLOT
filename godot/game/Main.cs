@@ -11,7 +11,8 @@ namespace Echolot.Game;
 /// <summary>
 /// The only node with logic of its own: builds the game and calls its step once per frame.
 /// Arguments after "--": --check Name (test, exit code 0 or 1), --shot view out.png (see Shot),
-/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] (the bot plays, exit code 0 = without errors).
+/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] (the bot plays, exit code 0 = without errors),
+/// --perf (frame times, see Perf).
 /// </summary>
 public partial class Main : Node
 {
@@ -28,6 +29,7 @@ public partial class Main : Node
         if (Option(args, "--check") is { } check) RunCheck(check);
         else if (Option(args, "--shot") is not null) TakeShots(args);
         else if (Option(args, "--autoplay") is { } style) RunBot(style, args);
+        else if (Array.IndexOf(args, "--perf") >= 0) RunPerf(args);
         else Start();
     }
 
@@ -107,6 +109,28 @@ public partial class Main : Node
             },
         };
         AddChild(_session);
+    }
+
+    private async void RunPerf(string[] args)
+    {
+        _session = new GameSession { Name = "Session", Storage = new MemoryStorage(), Seed = 12345, Leave = () => { }, Quit = () => { }, Manual = true, Autoplay = new BotOptions { Fresh = false } };
+        AddChild(_session);
+        var code = 1;
+        try
+        {
+            while (!_session.Loaded)
+            {
+                _session.G.Step(1e-9);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            await new Perf(_session, args).Run();
+            code = 0;
+        }
+        catch (Exception e)
+        {
+            GD.Print("FAILED ", e);
+        }
+        Quit(code);
     }
 
     private void RunBot(string style, string[] args)

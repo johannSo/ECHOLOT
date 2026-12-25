@@ -76,8 +76,8 @@ public sealed partial class GameSession : Node
         await G.Init();
         _loaded = true;
         if (Autoplay is not null) G.Events.On<StoryStep>("story", e => GD.Print($"{G.Time,8:0.0}  {e.Step}/{e.Stage}"));
-        if (Autoplay is not null) BotDone?.Invoke(await new Bot(G, Story).Run(Autoplay));
-        else Ui.OpenMainMenu();
+        if (BotDone is not null && Autoplay is not null) BotDone(await new Bot(G, Story).Run(Autoplay));
+        else if (!Manual) Ui.OpenMainMenu();
     }
 
     /// <summary>All systems have loaded.</summary>
