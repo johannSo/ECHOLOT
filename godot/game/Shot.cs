@@ -53,6 +53,7 @@ public sealed class Shot(Node root, string[] args)
         g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => GD.PushWarning($"{text}: {error}"), Paused = true };
         g.Add(new Flight(g) { Locked = true });
         _host = Main.BuildPicture(root, g);
+        Main.AddPictureSystems(root, g, _host);
         g.Add(new RecordedCamera(g, () => _camera));
         _ = g.Init();
         while (g.Get<ShipView>("shipView") is { Ready: false })

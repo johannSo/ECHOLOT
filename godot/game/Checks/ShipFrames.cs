@@ -20,7 +20,7 @@ public sealed class ShipFrames : Check
         var g = new GameCore(new MemoryStorage(), 1) { Warn = (text, e) => Fail($"{text}: {e}") };
         g.Settings.DynamicRes = false;
         var flight = g.Add(new Flight(g));
-        Main.BuildPicture(Root, g);
+        Main.AddPictureSystems(Root, g, Main.BuildPicture(Root, g));
         var ship = g.Get<ShipView>("shipView")!;
         g.SetRef("earth");
         g.SetMode("flight");

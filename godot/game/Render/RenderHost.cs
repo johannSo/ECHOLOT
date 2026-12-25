@@ -28,7 +28,6 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     private double _fov, _near;
     private Vector2 _size;
     private PictureSize _picture = null!;
-    private float _defaultSplit;
 
     /// <summary>Everything between the scene and the screen; stages are added there.</summary>
     public EcholotPost Post { get; private set; } = null!;
@@ -45,7 +44,7 @@ public sealed partial class RenderHost : Node3D, IFrameHost
 
     /// <summary>
     /// Half the edge in m of the finest shadow cascade the present view needs (extents[0] in csm.ts): 2.5 in the cockpit.
-    /// Null = Godot's own first split. Whoever writes the view sets it in Update.
+    /// Null = the usual first split of SunShadows. Whoever writes the view sets it in Update.
     /// </summary>
     public double? FineShadow { get; set; }
 
@@ -73,10 +72,19 @@ public sealed partial class RenderHost : Node3D, IFrameHost
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
         };
         AddChild(Sun);
-        _defaultSplit = Sun.DirectionalShadowSplit1;
     }
 
     public void Add(IRenderPart part) => _parts.Add(part);
+
+    /// <summary>Ends drawing for good: parts stop their threads and free what they hold on the GPU, the last one first.</summary>
+    public void Close()
+    {
+        // Nothing may be drawn with the textures that go now.
+        Visible = false;
+        for (var i = _parts.Count - 1; i >= 0; i--) (_parts[i] as IDisposable)?.Dispose();
+        _parts.Clear();
+        Post.Close();
+    }
 
     /// <summary>All parts have what they need for the present view.</summary>
     public bool AllReady
@@ -105,7 +113,6 @@ public sealed partial class RenderHost : Node3D, IFrameHost
             Projection = FarCamera.Apply(Camera, _fov, _near, size);
         }
         Camera.Quaternion = g.View.Quat.ToGodot();
-        FirstSplit();
         Lighting.Update(g);
         _globals.Update(g);
         // The light shines along −Z of its node. Its colour is only for foreign materials; ours read uSunColor.
@@ -120,22 +127,6 @@ public sealed partial class RenderHost : Node3D, IFrameHost
             Sun.LightEnergy = (float)(strongest * SunLit / Math.PI);
         }
         foreach (var part in _parts) part.CameraFixed(real);
-    }
-
-    /// <summary>
-    /// Godot puts a ball around the part of the view up to the first split, centred in the mean of its eight corners; its
-    /// radius is half the edge of the cascade.
-    /// </summary>
-    private void FirstSplit()
-    {
-        var split = _defaultSplit;
-        if (FineShadow is { } extent)
-        {
-            var corner = Math.Tan(_fov * Math.PI / 360) * Math.Sqrt(1 + _size.X * _size.X / (_size.Y * _size.Y));
-            split = (float)(extent / Math.Sqrt(corner * corner + 0.25) / Sun.DirectionalShadowMaxDistance);
-        }
-        if (split == Sun.DirectionalShadowSplit1) return;
-        Sun.DirectionalShadowSplit1 = split;
     }
 
     void IFrameHost.FrameDone(double real)

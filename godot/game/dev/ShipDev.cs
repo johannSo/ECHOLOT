@@ -120,6 +120,7 @@ public partial class ShipDev : Node
         AddChild(_host);
         _host.Setup(g);
         _host.Add(new AirChoice(g));
+        _host.Add(new SunShadows(g, _host));
         _sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://dev/env_sky.gdshader") };
         // Without the picture chain: the scene itself in linear light.
         foreach (var child in _host.GetChildren()) if (child is WorldEnvironment world) world.Compositor = null;
@@ -156,8 +157,7 @@ public partial class ShipDev : Node
         if (++_index >= _views.Count)
         {
             _ready = false;
-            _host.Visible = false;
-            _host.Post.Close();
+            _host.Close();
             GetTree().Quit();
             return;
         }
