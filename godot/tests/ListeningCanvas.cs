@@ -49,6 +49,7 @@ public sealed class ListeningCanvas : ICanvas
     public double FontSize { get; set; }
     public bool FontBold { get; set; }
     public TextAlign Align { get; set; }
+    public bool OnBaseline { get; set; }
 
     private double Factor => Math.Sqrt(_s.A * _s.A + _s.B * _s.B);
     private (double X, double Y) At(double x, double y) => (_s.A * x + _s.C * y + _s.E, _s.B * x + _s.D * y + _s.F);

@@ -33,6 +33,10 @@ public sealed class MeshData
 
     public DVec3 Position(int i) => new(Positions[i * 3], Positions[i * 3 + 1], Positions[i * 3 + 2]);
 
+    public DVec3 Normal(int i) => new(Normals[i * 3], Normals[i * 3 + 1], Normals[i * 3 + 2]);
+
+    public void SetNormal(int i, in DVec3 n) => (Normals[i * 3], Normals[i * 3 + 1], Normals[i * 3 + 2]) = ((float)n.X, (float)n.Y, (float)n.Z);
+
     public TriBvh ToBvh() => new([.. Positions], [.. Indices]);
 
     /// <summary>Tube along points. withLooks = false leaves out normals and textures.</summary>

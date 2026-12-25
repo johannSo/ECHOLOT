@@ -26,7 +26,8 @@ public readonly record struct Rgba(float R, float G, float B, float A = 1)
 /// </summary>
 /// <remarks>
 /// Instead of gradients as a style there are three shapes that carry their colours. A clip ends with Restore. Angles and
-/// axes are those of the browser: y runs downwards, arcs clockwise. The middle of a text lies at its y.
+/// axes are those of the browser: y runs downwards, arcs clockwise. The middle of a text lies at its y, or its base line
+/// (OnBaseline).
 /// </remarks>
 public interface ICanvas
 {
@@ -38,6 +39,8 @@ public interface ICanvas
     double FontSize { get; set; }
     bool FontBold { get; set; }
     TextAlign Align { get; set; }
+    /// <summary>textBaseline "alphabetic" instead of "middle".</summary>
+    bool OnBaseline { get; set; }
 
     void Save();
     void Restore();

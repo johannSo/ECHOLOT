@@ -91,7 +91,7 @@ public sealed class DisplayTests(ITestOutputHelper output) : IDisposable
         Assert.True(texts > 1000 && n == 6);
     }
 
-    private static int SameTexts(JsonElement web, ListeningCanvas canvas, string where)
+    internal static int SameTexts(JsonElement web, ListeningCanvas canvas, string where)
     {
         Assert.Equal(web.EnumerateArray().Select(t => t[0].GetString()), canvas.Texts.Select(t => t.Text));
         var i = 0;
@@ -107,7 +107,7 @@ public sealed class DisplayTests(ITestOutputHelper output) : IDisposable
         return i;
     }
 
-    private static int SameShapes(JsonElement[] web, List<ListeningCanvas.Drawn> drawn, int head, string where)
+    internal static int SameShapes(JsonElement[] web, List<ListeningCanvas.Drawn> drawn, int head, string where)
     {
         Assert.True(web.Length == drawn.Count, $"{where}: expected {web.Length}, got {drawn.Count}");
         for (var i = 0; i < web.Length; i++)

@@ -5,6 +5,7 @@ import { LANG } from '../../../src/core/i18n';
 import LINES from '../../../src/story/lines';
 import { BODY } from '../../../src/world/bodies';
 import type { Context, Instance } from './common';
+import { Listener, round } from './listener';
 
 const NUMBERS = [0, -0.04, 0.05, 1.25, 9.96, 99.94, 99.96, 100, 999.5, 1234.5, -1500, 9999.4, 1e4, 54321, 99999, 1e5, 1234567, 9.9e6, 3.844e8, 9.9e8, 1.2e9, 7.4e10, 7.6e10, 4.5e12, -12345678];
 const TIMES = [-1, 0, 59.9, 60, 3599, 3600, 86399, 172799, 172800, 1e7, Infinity];
@@ -13,52 +14,6 @@ export default async function (c: Context) {
   const de = await c.fresh(), en = await c.fresh({ lang: 'en' });
   const one = (i: Instance, curves: boolean) => i.run(() => i.module.pages(curves));
   c.write('displays.json.gz', { numbers: NUMBERS, times: TIMES.map((t) => (Number.isFinite(t) ? t : null)), cases: cases('en').map(({ mode, altitudeRef, targetName, missionDate, signal, ...t }) => t), de: one(de, true), en: one(en, false) });
-}
-
-const round = (x: number) => Math.round(x * 1e3) / 1e3;
-
-/** #rrggbbaa of what the page wrote */
-function colour(s: string) {
-  const rgb = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(s);
-  if (rgb) return rgb.slice(1).map((x) => Number(x).toString(16).padStart(2, '0')).join('') + 'ff';
-  const h = s.slice(1), full = h.length === 3 ? [...h].map((x) => x + x).join('') : h;
-  return full.length === 6 ? full + 'ff' : full;
-}
-
-/** Listens like a canvas. Coordinates are recorded in pixels, after all turns and shifts. */
-class Listener {
-  texts: unknown[] = []; strokes: unknown[] = []; fills: unknown[] = []; shades: unknown[] = [];
-  m = [1, 0, 0, 1, 0, 0]; saved: any[] = []; path: (string | number)[] = []; dash: number[] = [];
-  font = ''; textAlign = 'left'; textBaseline = ''; fillStyle: any = '#000'; strokeStyle = '#000'; lineWidth = 1; globalAlpha = 1; lineJoin = ''; lineCap = '';
-  at(x: number, y: number) { const m = this.m; return [round(m[0] * x + m[2] * y + m[4]), round(m[1] * x + m[3] * y + m[5])]; }
-  get k() { return Math.hypot(this.m[0], this.m[1]); }
-  setTransform(...m: number[]) { this.m = m; }
-  transform(a: number, b: number, c: number, d: number, e: number, f: number) { const m = this.m; this.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; }
-  translate(x: number, y: number) { this.transform(1, 0, 0, 1, x, y); }
-  rotate(a: number) { this.transform(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0); }
-  save() { const { m, font, textAlign, fillStyle, strokeStyle, lineWidth, globalAlpha } = this; this.saved.push({ m, font, textAlign, fillStyle, strokeStyle, lineWidth, globalAlpha }); }
-  restore() { Object.assign(this, this.saved.pop()); }
-  setLineDash(d: number[]) { this.dash = d; }
-  beginPath() { this.path = []; }
-  moveTo(x: number, y: number) { this.path.push('M', ...this.at(x, y)); }
-  lineTo(x: number, y: number) { this.path.push(this.path.length ? 'L' : 'M', ...this.at(x, y)); }
-  closePath() {}
-  arc(x: number, y: number, r: number) { this.path.push('A', ...this.at(x, y), round(r * this.k)); }
-  rect() { this.path.push('R'); }
-  clip() {}
-  createLinearGradient() { return { addColorStop() {} }; }
-  createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number) {
-    const shade: unknown[] = [...this.at(x0, y0), round(r0 * this.k), ...this.at(x1, y1), round(r1 * this.k)];
-    this.shades.push(shade);
-    return { addColorStop: (_: number, s: string) => shade.push(colour(s)) };
-  }
-  fill() { if (typeof this.fillStyle === 'string') this.fills.push([colour(this.fillStyle), ...this.path]); }
-  fillRect(x: number, y: number, w: number, h: number) { if (typeof this.fillStyle === 'string') this.fills.push([colour(this.fillStyle), 'R', ...this.at(x, y), ...this.at(x + w, y + h)]); }
-  strokeRect(x: number, y: number, w: number, h: number) { this.strokes.push([colour(this.strokeStyle), round(this.lineWidth * this.k), 1, 0, 'M', ...this.at(x, y), 'L', ...this.at(x + w, y), 'L', ...this.at(x + w, y + h), 'L', ...this.at(x, y + h)]); }
-  stroke() { this.strokes.push([colour(this.strokeStyle), round(this.lineWidth * this.k), this.globalAlpha, this.dash.length, ...this.path]); }
-  /** B612 Mono: every sign is 0.65 em wide, except for those it lacks (Canvas2D.cs) */
-  measureText(s: string) { const size = Number(/ ([\d.]+)px/.exec(this.font)![1]); return { width: [...s].reduce((w, z) => w + (z === '₂' || z === '₄' ? 0.65 * 0.62 : z === '∞' ? 0.8 : z === '\u2009' ? 0.2 : 0.65), 0) * size }; }
-  fillText(s: string, x: number, y: number) { const f = /^(\d+) ([\d.]+)px/.exec(this.font)!; this.texts.push([s, ...this.at(x, y), round(Number(f[2]) * this.k), this.textAlign, f[1] === '700', colour(this.fillStyle)]); }
 }
 
 /** Moments of a flight: on the ground, landing, in orbit, travelling, entering, far too much of everything. */

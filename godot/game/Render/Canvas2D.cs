@@ -60,6 +60,7 @@ public sealed class Canvas2D : ICanvas
     public double FontSize { get; set; } = 20;
     public bool FontBold { get; set; }
     public TextAlign Align { get; set; }
+    public bool OnBaseline { get; set; }
 
     /// <summary>What has been drawn; valid from the frame after End returned true.</summary>
     public Rid Picture => RenderingServer.ViewportGetTexture(_viewport.GetViewportRid());
@@ -520,11 +521,11 @@ public sealed class Canvas2D : ICanvas
         return width * FontSize;
     }
 
-    /// <summary>One line of text; y is its middle (textBaseline "middle").</summary>
+    /// <summary>One line of text; y is its middle (textBaseline "middle"), or the base line.</summary>
     public void FillText(string text, double x, double y)
     {
         x -= Align switch { TextAlign.Center => MeasureText(text) / 2, TextAlign.Right => MeasureText(text), _ => 0 };
-        y += FontSize * (_letters.Ascent - _letters.Descent) / 2;
+        if (!OnBaseline) y += FontSize * (_letters.Ascent - _letters.Descent) / 2;
         var color = Faded(_s.Fill);
         foreach (var c in text)
         {
