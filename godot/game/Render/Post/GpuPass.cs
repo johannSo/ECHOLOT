@@ -18,7 +18,7 @@ public static class Gpu
 {
     private static readonly Dictionary<(string, string), Rid> Shaders = [];
     private static readonly List<Rid> Kept = [];
-    private static Rid _nearest, _linear, _repeat;
+    private static Rid _nearest, _linear, _repeat, _white;
 
     public static RenderingDevice Rd => RenderingServer.GetRenderingDevice();
 
@@ -37,6 +37,9 @@ public static class Gpu
         return resource;
     }
 
+    /// <summary>Counts the pictures: what was made for an earlier one must not reach the GPU any more.</summary>
+    internal static int Generation { get; private set; }
+
     /// <summary>Called before everything is freed: materials let go of textures that belong to us.</summary>
     public static event Action? Closing;
 
@@ -52,11 +55,12 @@ public static class Gpu
     {
         Closing?.Invoke();
         Closing = null;
+        Generation++;
         foreach (var resource in Kept) Rd.FreeRid(resource);   // takes pipelines and uniform sets with it
         Kept.Clear();
         Shaders.Clear();
         GpuPass.ForgetPipelines();
-        _nearest = _linear = _repeat = default;
+        _nearest = _linear = _repeat = _white = default;
     }
 
     /// <summary>For pictures with mipmaps that repeat sideways, such as maps of the sky.</summary>
@@ -80,6 +84,18 @@ public static class Gpu
         var error = file.BaseError + code.CompileErrorCompute + code.CompileErrorVertex + code.CompileErrorFragment;
         if (error.Length > 0) throw new InvalidOperationException($"{name}.glsl: {error}");
         return Shaders[(name, version)] = Keep(Rd.ShaderCreateFromSpirV(code, name));
+    }
+
+    /// <summary>A single white pixel, for materials whose picture does not exist at the moment.</summary>
+    public static Rid White
+    {
+        get
+        {
+            if (_white.IsValid) return _white;
+            _white = Texture(1, 1, RenderingDevice.DataFormat.R8G8B8A8Unorm, RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanCopyToBit);
+            Rd.TextureClear(_white, Colors.White, 0, 1, 0, 1);
+            return _white;
+        }
     }
 
     /// <summary>One of our textures for use in Godot's materials.</summary>
@@ -118,6 +134,10 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     private readonly Slot[] _slots = new Slot[8];
     private Rid _shader, _set;
     private bool _changed = true;
+    private readonly int _generation = Gpu.Generation;
+
+    /// <summary>Its picture is closed, and its shader freed.</summary>
+    private bool Gone => _generation != Gpu.Generation;
 
     /// <summary>Draws points instead of a triangle, and only where nothing stands in front of infinity.</summary>
     public bool Points { get; init; }
@@ -161,6 +181,7 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     /// <summary>Runs a compute shader over this many work groups.</summary>
     public void Dispatch(int x, int y, ReadOnlySpan<float> constants = default)
     {
+        if (Gone) return;
         Prepare();
         var rd = Gpu.Rd;
         if (!ComputePipelines.TryGetValue(_shader, out var pipeline)) ComputePipelines[_shader] = pipeline = rd.ComputePipelineCreate(_shader);
@@ -178,6 +199,7 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     /// <summary>scissor: the only part of the picture that changes, in pixels.</summary>
     public void Draw(Rid framebuffer, ReadOnlySpan<float> constants = default, int vertices = 3, Rect2? scissor = null)
     {
+        if (Gone) return;
         var list = Gpu.Rd.DrawListBegin(framebuffer);
         if (scissor is { } part) Gpu.Rd.DrawListEnableScissor(list, part);
         Draw(list, framebuffer, constants, vertices);
@@ -187,6 +209,7 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     /// <summary>The same inside a draw list that is already open.</summary>
     public void Draw(long list, Rid framebuffer, ReadOnlySpan<float> constants = default, int vertices = 3)
     {
+        if (Gone) return;
         Prepare();
         var rd = Gpu.Rd;
         rd.DrawListBindRenderPipeline(list, Pipeline(framebuffer));

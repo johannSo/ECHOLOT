@@ -14,7 +14,13 @@ public static class Assets
 {
     private const string Root = "res://assets/";
     private static readonly ConcurrentDictionary<string, JsonNode> Json = new();
-    private static readonly Dictionary<string, GameTask<PackedScene>> Scenes = [];
+    private static readonly Dictionary<string, Shared<PackedScene>> Scenes = [];
+    private static int _running;
+
+    /// <summary>The program ends: work that has not begun is given up. Threads in the engine while it shuts down would crash it.</summary>
+    public static bool Stopping { get; set; }
+    /// <summary>No thread is loading.</summary>
+    public static bool Idle => Volatile.Read(ref _running) == 0;
 
     /// <summary>
     /// Whole file; height files that are packed inside are unpacked. Of a model it is the copy without pictures, since an
@@ -103,7 +109,21 @@ public static class Assets
     private static byte Encode(int linear) => linear < 205 ? (byte)((linear * 12.92 * 255 + 32767) / 65535) : Encoded[(linear + 8) >> 4 < 4096 ? (linear + 8) >> 4 : 4095];
 
     /// <summary>Runs work on a thread; its result arrives on the main thread with a later frame.</summary>
-    public static GameTask<T> Run<T>(Func<T> work) => GameTask.From(Task.Run(work));
+    public static GameTask<T> Run<T>(Func<T> work)
+    {
+        Interlocked.Increment(ref _running);
+        return GameTask.From(Task.Run(() =>
+        {
+            try
+            {
+                return Stopping ? throw new StageCancelled() : work();
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _running);
+            }
+        }));
+    }
 
     /// <summary>Goes on in a later frame, to spread work that has to be done on the main thread.</summary>
     public static async GameTask NextFrame() => await Run(() => 0);
@@ -115,8 +135,8 @@ public static class Assets
     /// <summary>A new copy of a model. The file is loaded once.</summary>
     public static async GameTask<Node3D> Model(string path)
     {
-        if (!Scenes.TryGetValue(path, out var scene)) Scenes[path] = scene = Run(() => Open(path));
-        return (await scene).Instantiate<Node3D>();
+        if (!Scenes.TryGetValue(path, out var scene)) Scenes[path] = scene = new Shared<PackedScene>(() => Run(() => Open(path)));
+        return (await scene.Get()).Instantiate<Node3D>();
     }
 
     /// <summary>
@@ -129,10 +149,30 @@ public static class Assets
     /// <summary>Forgets a model, so that its memory is freed with its last copy. Its own part goes at once and not when .NET cleans up.</summary>
     public static void Release(string path)
     {
-        if (!Scenes.Remove(path, out var scene)) return;
+        if (!Scenes.Remove(path, out var shared) || shared.Started is not { } scene) return;
         scene.Finally(() =>
         {
             if (!scene.IsFailed) scene.Value.Dispose();
         });
+    }
+}
+
+/// <summary>
+/// Something that is loaded once and shared by all sessions. A task belongs to the session that started it: if that one ends
+/// meanwhile (back to the main menu), it never finishes. So a new session starts it again, as does whoever asks after a failure.
+/// </summary>
+public sealed class Shared<T>(Func<GameTask<T>> load)
+{
+    private GameTask<T>? _task;
+    private TaskQueue? _session;
+
+    /// <summary>The task if there is one; does not start it.</summary>
+    public GameTask<T>? Started => _task;
+
+    public GameTask<T> Get()
+    {
+        if (_task is { IsFailed: false } known && (known.IsDone || _session == TaskQueue.Current)) return known;
+        _session = TaskQueue.Current;
+        return _task = load();
     }
 }
