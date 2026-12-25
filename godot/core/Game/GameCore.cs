@@ -60,6 +60,9 @@ public class GameCore
     public string? SurfaceId { get; set; }
     public bool SurfaceReady { get; set; }
 
+    /// <summary>Air around the camera, or null; whoever chooses the atmosphere to draw sets it. Its body need not be the reference body.</summary>
+    public Atmosphere? Atmos { get; set; }
+
     /// <summary>Errors that must not stop the game. Tests collect them, the game logs them.</summary>
     public Action<string, Exception?> Warn { get; set; } = (_, _) => { };
 

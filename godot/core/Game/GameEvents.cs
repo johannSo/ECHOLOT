@@ -16,6 +16,7 @@ public sealed record Touchdown(double V, bool Hard);
 public sealed record Bump(string Reason, double V);
 public sealed record SpeedEvent(double V);
 public sealed record TravelTarget(string Body, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Place = null);
+public sealed record CruiseStart(string Body, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Place, double Days, double Distance);
 public sealed record Scanned(string Id, bool Life);
 public sealed record SaveEvent(string Step, string? Stage);
 
