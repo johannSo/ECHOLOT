@@ -129,6 +129,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
     {
         _readouts.Relabel();
         foreach (var part in _parts) part.Fit(_m);
+        _boot?.Relabel();
     }
 
     /// <summary>A setting has changed: applies and stores all of them.</summary>

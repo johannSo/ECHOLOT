@@ -80,6 +80,7 @@ public sealed partial class GameSession : Node
         {
             _bridge = new InputBridge(G, Ui);
             AddChild(_bridge);
+            if (!Manual) Ui.StartBoot(() => Host.ReadyShare, Leave);
         }
         _ = Load();
     }
@@ -93,7 +94,16 @@ public sealed partial class GameSession : Node
 
     private async GameTask Load()
     {
-        await G.Init();
+        try
+        {
+            await G.Init(Ui.Loading);
+        }
+        catch (Exception e) when (Ui.Booting)
+        {
+            GD.PushError($"start: {e}");
+            Ui.Fail(e.Message);
+            return;
+        }
         _loaded = true;
         if (Autoplay is not null) G.Events.On<StoryStep>("story", e => GD.Print($"{G.Time,8:0.0}  {e.Step}/{e.Stage}"));
         if (Autoplay?.From is not null) G.SetMode("flight"); // a jump into the story starts from a running game

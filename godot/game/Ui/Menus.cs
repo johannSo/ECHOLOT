@@ -109,7 +109,7 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
         shell = new EndShell(() => ui.Pop(shell)) { Heading = MenuTexts.Home, HeadingLines = [MenuTexts.HomeLine(g.World.Jd)] };
         shell.SetItems(MenuTexts.End().Select(e => Item(e, e.Id == "free" ? () => ui.Pop(shell) : BackToMain)));
         ui.Push(shell);
-        shell.ShowPane(new Pane(title).Text(text).Add(new FactsBlock([.. facts.Select(f => new LogFact(f.Label, f.Value))], 30)));
+        shell.ShowPane(new Pane(title).Text(text).Add(new FactsBlock([.. facts.Select(f => new LogFact(f.Label, f.Value))], column: true)));
     }
 
     /// <summary>The game goes on behind the last page, and Esc leads back into it.</summary>

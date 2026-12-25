@@ -189,7 +189,8 @@ public sealed partial class SettingBlock : Block
         return _notes.Count == 0 ? _row : _row + NoteTop + _below.Sum(n => n.Count) * NoteLine + 0.5f * r;
     }
 
-    private float NoteTop => 0.15f * M.Rem;
+    /// <summary>The choice of language keeps its note a little away.</summary>
+    private float NoteTop => (_notes.Count > 1 ? 0.4f : -0.1f) * M.Rem;
     private float NoteLine => 0.88f * 1.45f * M.Rem;
 
     public override void _Draw()
@@ -355,12 +356,12 @@ public sealed partial class SourcesBlock(string? heading, IReadOnlyList<CreditBl
 }
 
 /// <summary>Labels on the left, values on the right, with thin lines between them (.fxl, .fx of the logbook).</summary>
-/// <param name="widest">Greatest width in rem.</param>
-public sealed partial class FactsBlock(IReadOnlyList<LogFact> facts, float widest = float.PositiveInfinity) : Block
+/// <param name="column">The values begin at the same place instead of ending there (.fxl); then at most 30 rem wide.</param>
+public sealed partial class FactsBlock(IReadOnlyList<LogFact> facts, bool column = false) : Block
 {
     private Letters _text = null!;
     private readonly List<(List<FlowLine> Label, List<FlowLine> Value, float Y, float Height)> _rows = [];
-    private float _width;
+    private float _width, _start;
 
     public override float Above => 1.4f;
 
@@ -368,7 +369,7 @@ public sealed partial class FactsBlock(IReadOnlyList<LogFact> facts, float wides
     {
         var r = M.Rem;
         _text = new Letters(Style.Text, M.Font(1));
-        _width = Mathf.Min(width, widest * r);
+        _width = column ? Mathf.Min(width, 30 * r) : width;
         _rows.Clear();
         var y = M.Line;
         foreach (var fact in facts)
@@ -380,6 +381,7 @@ public sealed partial class FactsBlock(IReadOnlyList<LogFact> facts, float wides
             _rows.Add((label, value, y, height));
             y += height;
         }
+        _start = _width - _rows.Max(row => Pen.Width(row.Value));
         return y;
     }
 
@@ -390,7 +392,7 @@ public sealed partial class FactsBlock(IReadOnlyList<LogFact> facts, float wides
         foreach (var (label, value, y, height) in _rows)
         {
             Pen.Lines(this, _text, label, 0, y + 0.5f * r, 1.45f * r, M.Line, Style.Dim, Halo.None);
-            Pen.Lines(this, _text, value, label.Count == 0 ? 0 : _width, y + 0.5f * r, 1.45f * r, M.Line, Style.Ink, Halo.None, label.Count == 0 ? 0 : 1);
+            Pen.Lines(this, _text, value, label.Count == 0 ? 0 : column ? _start : _width, y + 0.5f * r, 1.45f * r, M.Line, Style.Ink, Halo.None, label.Count == 0 || column ? 0 : 1);
             DrawRect(new Rect2(0, y + height - M.Line, _width, M.Line), Style.Hair);
         }
     }

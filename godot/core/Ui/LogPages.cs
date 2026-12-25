@@ -157,6 +157,6 @@ public sealed partial class LogPages(Logbook log, Func<string, bool> heard, bool
             facts.Add(m.Success ? new LogFact(m.Groups[1].Value, m.Groups[2].Value) : new LogFact(null, fact));
         }
         var where = PlaceName(e);
-        return new LogEntryPage(e.Title, where == e.Title ? "" : where, NewLines().Split(e.Text), facts, e.Source, BodyOf(e));
+        return new LogEntryPage(e.Title, where == e.Title ? "" : where, NewLines().Split(e.Text), facts, Loc.L("Quelle: ", "Source: ") + e.Source, BodyOf(e));
     }
 }

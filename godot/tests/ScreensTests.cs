@@ -208,7 +208,7 @@ public class ScreensTests : IDisposable
     {
         if (item.Talk is { } talk) return [talk.Title, .. talk.Lines.SelectMany(l => (string[])[LogPages.Speaker(l.Who), l.Text])];
         var p = item.Entry!;
-        return [p.Title, p.Where, .. p.Paragraphs, .. p.Facts.SelectMany(f => (string?[])[f.Label, f.Value]), Loc.L("Quelle: ", "Source: ") + p.Source];
+        return [p.Title, p.Where, .. p.Paragraphs, .. p.Facts.SelectMany(f => (string?[])[f.Label, f.Value]), p.Source];
     }
 
     [Theory]

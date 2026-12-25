@@ -102,7 +102,7 @@ public sealed partial class UiButton : Control
             Look.Place => FitPlace(width),
             Look.Crumb => new Vector2(_text.Width(Label) + 1.05f * r, 1.45f * r),
             Look.Play => new Vector2(2.2f * r, 2.2f * r),
-            _ => new Vector2(width > 0 ? width : _text.Width(Label) + 2.6f * r, (width > 0 ? 2.95f : 2.69f) * r),
+            _ => new Vector2(width > 0 ? width : _text.Width(Label) + 2.6f * r, (width > 0 ? 3.06f : 2.69f) * r),
         }).Round();
         QueueRedraw();
     }
@@ -168,7 +168,9 @@ public sealed partial class UiButton : Control
                 DrawPlace(bright);
                 break;
             case Look.Crumb:
-                Triangle(new Vector2(0.6f * r, 0.42f * r), new Vector2(0, 0.725f * r), new Vector2(0.6f * r, 1.03f * r), bright ? Style.Ink : Style.Dim);
+                var arrow = bright ? Style.Ink : Style.Dim;
+                float tip = 0.12f * r, back = 0.42f * r, mid = 0.725f * r;
+                DrawPolyline([new Vector2(back, mid - 0.3f * r), new Vector2(tip, mid), new Vector2(back, mid + 0.3f * r)], arrow, 0.084f * r, true);
                 Pen.Text(this, _text, 1.05f * r, baseline, Label, bright ? Style.Ink : Style.Dim, Halo.None);
                 break;
             case Look.Play:

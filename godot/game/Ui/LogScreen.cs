@@ -220,7 +220,7 @@ public sealed partial class TalkBlock : Block, IStop
 {
     private readonly string _who, _text;
     private readonly UiButton _button;
-    private Letters _font = null!;
+    private Letters _font = null!, _name = null!;
     private List<FlowLine> _lines = [];
 
     public TalkBlock(string who, string text, Action play)
@@ -228,6 +228,9 @@ public sealed partial class TalkBlock : Block, IStop
         (_who, _text) = (who, text);
         AddChild(_button = new UiButton(UiButton.Look.Play, "", play));
     }
+
+    /// <summary>What a browser makes of the element "small".</summary>
+    private const float Small = 0.833f;
 
     public override float Below => 1.2f;
     public override IReadOnlyList<IStop> Stops => [this];
@@ -246,15 +249,16 @@ public sealed partial class TalkBlock : Block, IStop
     {
         var r = M.Rem;
         _font = new Letters(Style.Text, M.Font(1));
+        _name = new Letters(Style.Text, M.Font(Small));
         _button.Fit(M);
         _lines = RichText.Layout(_text, Mathf.Min(38 * r, width - 3.1f * r), _font, rich: false);
-        return Mathf.Max(2.2f * r, (1 + _lines.Count) * 1.45f * r);
+        return Mathf.Max(2.2f * r, (Small + _lines.Count) * 1.45f * r);
     }
 
     public override void _Draw()
     {
         float r = M.Rem, line = 1.45f * r;
-        Pen.Text(this, _font, 3.1f * r, _font.Baseline(0, line), _who, Style.Dim, Halo.None);
-        Pen.Lines(this, _font, _lines, 3.1f * r, line, line, M.Line, Style.Ink, Halo.None);
+        Pen.Text(this, _name, 3.1f * r, _name.Baseline(0, Small * line), _who, Style.Dim, Halo.None);
+        Pen.Lines(this, _font, _lines, 3.1f * r, Small * line, line, M.Line, Style.Ink, Halo.None);
     }
 }

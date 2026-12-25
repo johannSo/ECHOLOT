@@ -206,7 +206,7 @@ public sealed partial class PhotoBar : Control
         MouseFilter = MouseFilterEnum.Stop;
         foreach (var row in rows)
         {
-            var slider = new Slider(row);
+            var slider = new Slider(row) { ValueBeside = true };
             _items.Add(new Item(slider, slider, row.Label));
             _stops.Add(slider);
             AddChild(slider);

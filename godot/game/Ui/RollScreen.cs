@@ -45,7 +45,7 @@ public sealed partial class RollScreen : MenuScreen
         // As in the browser version a change of the window does not begin again from the start.
         _roll ??= new CreditsRoll(M.Height, length);
         _text.Position = new Vector2(Mathf.Round((M.Width - width) / 2), (float)_roll.Y);
-        _hint = new Letters(Style.Text, M.Font(0.9f));
+        _hint = new Letters(Style.Text, M.Font(1.28f));
         _foot = RichText.Layout([new TextPiece(Loc.L("Leertaste", "Space"), true), new TextPiece(Loc.L("schneller", "faster") + Fmt.Nbsp + Fmt.Nbsp, false), new TextPiece("Esc", true), new TextPiece(Loc.L("beenden", "close"), false)], M.Width, _hint);
     }
 
@@ -88,8 +88,8 @@ public sealed partial class RollScreen : MenuScreen
     public override void _Draw()
     {
         Pen.Gradient(this, new Rect2(0, 0, M.Width, M.Height), false, (0, new Color(0, 0, 0, 0.45f)), (0.35f, new Color(0, 0, 0, 0.8f)), (0.65f, new Color(0, 0, 0, 0.8f)), (1, new Color(0, 0, 0, 0.45f)));
-        var line = 0.9f * 1.45f * M.Rem;
-        Pen.Lines(this, _hint, _foot, M.Width - M.Edge, M.Height - 0.8f * M.Edge - line, line, M.Line, Style.Dim, Halo.None, 1);
+        var line = 1.28f * 1.5f * M.Rem;
+        Pen.Lines(this, _hint, _foot, M.Width - M.Edge, M.Height - 0.8f * M.Edge - 0.3f * M.Rem - line, line, M.Line, Style.Dim, Halo.None, 1);
     }
 
     /// <summary>The name of the game, spaced a little.</summary>
