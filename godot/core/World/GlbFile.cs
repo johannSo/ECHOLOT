@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text.Json;
+using Echolot.Core.Maths;
 using Echolot.Core.World.Sites;
 
 namespace Echolot.Core.World;
@@ -66,27 +67,62 @@ public sealed class GlbFile : IDisposable
     /// <summary>First surface of a node, in the axes of the node.</summary>
     public MeshData Mesh(string node)
     {
+        var (n, surfaces) = MeshOf(node);
+        return Surface(n, surfaces[0]);
+    }
+
+    /// <summary>All surfaces of a node (one per material), in the axes of the node.</summary>
+    public MeshData[] Meshes(string node)
+    {
+        var (n, surfaces) = MeshOf(node);
+        return [.. surfaces.EnumerateArray().Select(s => Surface(n, s))];
+    }
+
+    /// <summary>Names of all nodes with a mesh, in the order of the file.</summary>
+    public IEnumerable<string> MeshNames =>
+        Root.GetProperty("nodes").EnumerateArray().Where(n => n.TryGetProperty("mesh", out _)).Select(n => n.GetProperty("name").GetString()!);
+
+    /// <summary>Place and turn of a node at the top of the file, for points a model marks.</summary>
+    public (DVec3 Pos, DQuat Turn) Stand(string node)
+    {
+        foreach (var n in Root.GetProperty("nodes").EnumerateArray())
+        {
+            if (!n.TryGetProperty("name", out var name) || name.GetString() != node) continue;
+            double[] Of(string key, double[] fallback) => n.TryGetProperty(key, out var v) ? [.. v.EnumerateArray().Select(e => e.GetDouble())] : fallback;
+            double[] t = Of("translation", [0, 0, 0]), r = Of("rotation", [0, 0, 0, 1]);
+            return (new DVec3(t[0], t[1], t[2]), new DQuat(r[0], r[1], r[2], r[3]));
+        }
+        throw new InvalidDataException($"no node {node}");
+    }
+
+    private (JsonElement Node, JsonElement Surfaces) MeshOf(string node)
+    {
         foreach (var n in Root.GetProperty("nodes").EnumerateArray())
         {
             if (!n.TryGetProperty("name", out var name) || name.GetString() != node || !n.TryGetProperty("mesh", out var number)) continue;
-            var surface = Root.GetProperty("meshes")[number.GetInt32()].GetProperty("primitives")[0];
-            var attributes = surface.GetProperty("attributes");
-            var mesh = new MeshData();
-            mesh.Positions.AddRange(Floats(attributes.GetProperty("POSITION").GetInt32(), 3));
-            if (attributes.TryGetProperty("NORMAL", out var normals)) mesh.Normals.AddRange(Floats(normals.GetInt32(), 3));
-            if (attributes.TryGetProperty("TEXCOORD_0", out var uvs)) mesh.Uvs.AddRange(Floats(uvs.GetInt32(), 2));
-            if (attributes.TryGetProperty("JOINTS_0", out var joints) && n.TryGetProperty("skin", out var skin))
-            {
-                mesh.Joints.AddRange(Indices(joints.GetInt32(), 4));
-                mesh.Weights.AddRange(Floats(attributes.GetProperty("WEIGHTS_0").GetInt32(), 4));
-                // The points are scaled to -1…1; the matrix that binds the root, which stands at 0, undoes it.
-                var bind = Floats(Root.GetProperty("skins")[skin.GetInt32()].GetProperty("inverseBindMatrices").GetInt32(), 16);
-                for (var i = 0; i < mesh.Points; i++) mesh.Rest.Add(mesh.Positions[i * 3 + 1] * bind[5] + bind[13]);
-            }
-            mesh.Indices.AddRange(surface.TryGetProperty("indices", out var indices) ? Indices(indices.GetInt32()) : Enumerable.Range(0, mesh.Points));
-            return mesh;
+            return (n, Root.GetProperty("meshes")[number.GetInt32()].GetProperty("primitives"));
         }
         throw new InvalidDataException($"no mesh at the node {node}");
+    }
+
+    private MeshData Surface(JsonElement node, JsonElement surface)
+    {
+        var attributes = surface.GetProperty("attributes");
+        var mesh = new MeshData();
+        mesh.Positions.AddRange(Floats(attributes.GetProperty("POSITION").GetInt32(), 3));
+        if (attributes.TryGetProperty("NORMAL", out var normals)) mesh.Normals.AddRange(Floats(normals.GetInt32(), 3));
+        if (attributes.TryGetProperty("TEXCOORD_0", out var uvs)) mesh.Uvs.AddRange(Floats(uvs.GetInt32(), 2));
+        if (attributes.TryGetProperty("COLOR_0", out var colors)) mesh.Colors.AddRange(Floats(colors.GetInt32(), 4));
+        if (attributes.TryGetProperty("JOINTS_0", out var joints) && node.TryGetProperty("skin", out var skin))
+        {
+            mesh.Joints.AddRange(Indices(joints.GetInt32(), 4));
+            mesh.Weights.AddRange(Floats(attributes.GetProperty("WEIGHTS_0").GetInt32(), 4));
+            // The points are scaled to -1…1; the matrix that binds the root, which stands at 0, undoes it.
+            var bind = Floats(Root.GetProperty("skins")[skin.GetInt32()].GetProperty("inverseBindMatrices").GetInt32(), 16);
+            for (var i = 0; i < mesh.Points; i++) mesh.Rest.Add(mesh.Positions[i * 3 + 1] * bind[5] + bind[13]);
+        }
+        mesh.Indices.AddRange(surface.TryGetProperty("indices", out var indices) ? Indices(indices.GetInt32()) : Enumerable.Range(0, mesh.Points));
+        return mesh;
     }
 
     public void Dispose() => _document.Dispose();

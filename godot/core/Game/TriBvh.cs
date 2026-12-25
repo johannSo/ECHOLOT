@@ -470,7 +470,11 @@ public sealed class TriBvh
     };
 
     /// <summary>Nearest point of the mesh, if there is one within the given distance.</summary>
-    public bool ClosestPoint(in DVec3 point, double within, out TriHit hit)
+    /// <param name="point">In the axes of the mesh.</param>
+    /// <param name="within">Largest distance.</param>
+    /// <param name="hit">What was found.</param>
+    /// <param name="alsoBeyond">As three-mesh-bvh does it: a triangle further off counts too, if a box around it is within reach.</param>
+    public bool ClosestPoint(in DVec3 point, double within, out TriHit hit, bool alsoBeyond = false)
     {
         hit = default;
         if (_nodes.Length == 0) return false;
@@ -479,7 +483,7 @@ public sealed class TriBvh
         var nearest = DVec3.Zero;
         foreach (var root in _roots) Closest(root, point, limit, ref best, ref found, ref nearest);
         // A single leaf is searched without a look at its box.
-        if (found < 0 || best > limit) return false;
+        if (found < 0 || (best > limit && !alsoBeyond)) return false;
         hit = new TriHit { Point = nearest, Distance = Math.Sqrt(best), Triangle = _original[found], Normal = At(found).Normal() };
         return true;
     }
