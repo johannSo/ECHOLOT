@@ -253,21 +253,21 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 **Port:** `core/input.ts`, `render/assets.ts` (loading and releasing models and maps), `game/{shipState,flight,shipSystems,cruise,guide}.ts`, basic parts of `entities/{shipView,ship/exterior,ship/cockpit,ship/chase}.ts`.
 **Produces:** `ShipState`, `Flight`, `Cruise`, `Guide`, `GameInput.Held/Pressed/Look/Axis/Virtual`.
 
-- [ ] Tests: `Flight_MatchesWeb` (60 s scripted input on the Moon, position ≤ 0.5 m); `Autoland_TouchesDownBelow2ms`; `Flight_At10Fps_DoesNotPassGround`; `Cruise_EarthToMoon_SameDuration`.
-- [ ] Cockpit displays are static here; the real ones come in D8.
+- [x] Tests: `Flight_MatchesWeb` (60 s scripted input on the Moon, position ≤ 0.5 m); `Autoland_TouchesDownBelow2ms`; `Flight_At10Fps_DoesNotPassGround`; `Cruise_EarthToMoon_SameDuration`.
+- [x] Cockpit displays are static here; the real ones come in D8.
 
 #### B6: Walking
 **Port:** `game/eva.ts`, `entities/{astronaut,footprints,antenna}.ts` → `core/Game/{Eva,TriBvh}.cs`, `game/Entities/{Astronaut,Footprints}.cs`.
 **Produces:** `TriBvh.RaycastFirst/ClosestPoint/ShapeCast`, `Eva` as described in `ENGINE.md`.
 
-- [ ] Tests: `Bvh_MatchesBruteForce` (1000 rays, 1000 points); `Eva_MatchesWeb` (from `eva_sim.ts`); `Eva_At10Fps_StaysOnGround`; `Feet_SlideUnder2cm` (from `astro_sim.ts`).
+- [x] Tests: `Bvh_MatchesBruteForce` (1000 rays, 1000 points); `Eva_MatchesWeb` (from `eva_sim.ts`); `Eva_At10Fps_StaysOnGround`; `Feet_SlideUnder2cm` (from `astro_sim.ts`).
 
 #### B7: Story runtime, m0 and m1
 **Port:** `story/{story,ctx,radio,lines,log,logbook,prop,barks,carry}.ts`, `missions/mond.ts`, `game/{interact,scan,receiver}.ts`, `entities/sites/{index,common,daedalus}.ts`; a small HUD (subtitle, objective, prompt, marker, fade, title). Voices through a plain `AudioStreamPlayer` for now.
 **Produces:** `GameTask`, `Ctx`, `Story`, `Radio`, `SiteBase`.
 
-- [ ] Tests: `GameTask_OrderIsFifo`; `Stage_Cancel_StopsAllWaits`; `Story_M0M1_MatchesWeb` (event list identical through the end of m1).
-- [ ] The bot (`autoplay.ts`, only what m0–m1 need) plays the slice in the real game without errors.
+- [x] Tests: `GameTask_OrderIsFifo`; `Stage_Cancel_StopsAllWaits`; `Story_M0M1_MatchesWeb` (event list identical through the end of m1).
+- [x] The bot (`autoplay.ts`, only what m0–m1 need) plays the slice in the real game without errors.
 - [ ] **Gate 1:** measure the four views, fill in section 10, hand over a playable build.
 
 ### Phase C: full simulation (no graphics)
@@ -416,6 +416,12 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B4:** Shadow casters are up to three times coarser than in the browser version, because Godot redraws every split in every frame. At most 0.11 % of the pixels change visibly.
 - **B4:** Uploads and running jobs follow the frame time instead of a fixed number per frame, so the ground keeps up at 10 fps too.
 - **B4:** The brightening near the Earth from `clouds.ts` (+35 %) came early, because the story starts there.
+- **B5:** All six cockpit displays are ported already (planned for D8), with at most one redrawn per frame. The browser version's slow cockpit frames are gone.
+- **B5:** The browser version computes flood light and lit lettering for the cabin walls, but a naming mistake (`cpFlood`/`cpFlood0`) keeps them from showing. The port matches the visible look; `WallLights = 1` in `CockpitRig.cs` would switch them on.
+- **B6:** Old boot prints at the station lie flat; in the browser version they stand upright by mistake.
+- **B7:** Prompts no longer cover the subtitle while landing in the outside view (they do in the browser version).
+- **Quitting:** Godot 4.8 sometimes hangs in its own shutdown on Wayland, and quitting while loading could corrupt memory (cause open). On Linux the game therefore saves, frees its own resources and ends the process directly. Windows uses the normal shutdown with a watchdog, untested. `tools/quit.sh` repeats the test.
+- **Export:** `tools/build.sh Linux|Windows` makes the package. Models that our own code reads get a second file `.geometry`, because an export only holds what Godot made of them.
 - **B7:** A game is a `GameSession`. "To the main menu" and a change of language drop it and build a new one, like the page reload of the browser version.
 - **B7:** Setting up the antenna (`posts`) and the machine on the Moon belong to phase C, so the slice goes straight from the landing to the station.
 - **Gate 1:** `--perf` measures the four scenes from the same start states as `tools/webperf.mjs`. Most frames are drawn without being shown, because Wayland does not always allow switching V-sync off.
