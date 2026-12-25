@@ -17,7 +17,7 @@ public sealed class Daedalus(GameCore game, RenderHost host) : SiteBase(game, ho
     private const string Station = "props/daedalus_station.glb", Dipole = "props/dipole_antenna.glb";
     /// <summary>Dipoles are drawn in groups of 3 x 3, so that groups outside the picture or a shadow map are left out.</summary>
     private const int DipolesPerSide = 6, DipolesPerGroup = 3;
-    private static readonly StringName Rack = "uRack", ToStation = "uToStation";
+    private static readonly StringName Rack = "uRack", RowX = "uStationX", RowY = "uStationY", RowZ = "uStationZ";
 
     /// <summary>One of the small lamps: strength at time t, as a share of the reference luminance.</summary>
     private readonly record struct Led(Glow Glow, double Strength, bool NeedsCore, Func<double, double> At);
@@ -48,10 +48,40 @@ public sealed class Daedalus(GameCore game, RenderHost host) : SiteBase(game, ho
             ImageTexture.CreateFromImage(Wrinkles()));
     }
 
+    /// <summary>Draws every kind of material of this place once, with points of the same make-up.</summary>
+    internal static async GameTask Prepare(RenderHost host)
+    {
+        var station = await ModelMaterials.Load(Station, OwnShader);
+        var dipole = await ModelMaterials.Load(Dipole);
+        var relief = await BootPrints.Relief();
+        ((Node)station.FindChild("collider_station", true, false)).Free();
+        var triangle = new MeshData();
+        for (var i = 0; i < 3; i++) triangle.Add(new DVec3(i & 1, i >> 1, 0), DVec3.UnitZ, i & 1, i >> 1);
+        triangle.Indices.AddRange([0, 1, 2]);
+        List<float> four = [.. new float[12]];
+        Node3D Sample(ShaderMaterial material, bool grain = false, bool look = false, bool onlyShadow = false) => new MeshInstance3D
+        {
+            Mesh = triangle.ToGodot(material, custom0: grain ? four : null, custom1: look ? four : null),
+            CastShadow = onlyShadow ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : GeometryInstance3D.ShadowCastingSetting.On,
+        };
+        ShaderMaterial Of(string shader) => new() { Shader = ModelMaterials.Shader(shader) };
+        var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = ((MeshInstance3D)dipole.FindChild("dipole", true, false)).Mesh, InstanceCount = 1 };
+        multi.SetInstanceTransform(0, Transform3D.Identity);
+        dipole.Free();
+        using var prints = new BootPrints("Sample", 1, relief);
+        prints.SetCount(1, 1);
+        await WarmUp.Draw(host, station, new MultiMeshInstance3D { Multimesh = multi }, prints.Node, Sample(ModelMaterials.Plain(0xffffff, 0, 1)), Sample(Of("site_wire")),
+            Sample(Of("shadow_caster"), onlyShadow: true), Sample(Of("site_ruts"), grain: true), Sample(Of("site_ground"), grain: true, look: true), Sample(Of("site_ground_low"), grain: true, look: true));
+        Assets.Release(Station);
+        Assets.Release(Dipole);
+    }
+
+    private static string? OwnShader(string material) => material switch { "daedalus" => "daedalus_foil", "cabinet" => "daedalus_rack", _ => null };
+
     protected override async GameTask Build(Terrain terrain)
     {
         // Loading of the files starts now and goes on beside the calculation.
-        var station = Model(Station, name => name switch { "daedalus" => "daedalus_foil", "cabinet" => "daedalus_rack", _ => null });
+        var station = Model(Station, OwnShader);
         var dipole = Model(Dipole);
         var relief = BootPrints.Relief();
         var parts = await Assets.Run(() => Make(terrain.Tree.Field, Place));
@@ -260,8 +290,19 @@ public sealed class Daedalus(GameCore game, RenderHost host) : SiteBase(game, ho
             _rackLight!.SetShaderParameter(Rack, (float)light);
             _tube!.Set(light * 6);
         }
-        if (light > 0) RenderingServer.MaterialSetParam(_rackLight!.GetRid(), ToStation, new Projection(_station!.GlobalTransform.AffineInverse()));
+        if (light > 0) PlaceRackLight();
         foreach (var led in _leds) led.Glow.Set(led.NeedsCore && _state >= 2 ? 0 : led.Strength * luminance * led.At(g.Time));
+    }
+
+    private void PlaceRackLight()
+    {
+        var t = _station!.GlobalTransform.AffineInverse();
+        var material = _rackLight!.GetRid();
+        RenderingServer.MaterialSetParam(material, RowX, Row(0));
+        RenderingServer.MaterialSetParam(material, RowY, Row(1));
+        RenderingServer.MaterialSetParam(material, RowZ, Row(2));
+
+        Vector4 Row(int i) => new(t.Basis.X[i], t.Basis.Y[i], t.Basis.Z[i], t.Origin[i]);
     }
 
     // ---------- Foil ----------

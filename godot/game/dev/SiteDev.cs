@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
@@ -79,7 +80,6 @@ public partial class SiteDev : Node
         _host = Main.BuildPicture(this, g);
         g.Add(new Eva(g));
         Main.AddPictureSystems(this, g, _host);
-        if (_host.Environment.Sky is null) AddSurroundings();
         g.Add(new Scan(g));
         _story = g.Add(new StorySystem(g));
         g.SetRef("moon");
@@ -106,19 +106,6 @@ public partial class SiteDev : Node
         }
         return failed;
     }
-
-    /// <summary>Light from the surroundings for models, until Render/EnvSky is there.</summary>
-    private void AddSurroundings()
-    {
-        var sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://dev/env_sky.gdshader") };
-        var environment = _host.Environment;
-        environment.Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size64, ProcessMode = Sky.ProcessModeEnum.Quality };
-        environment.AmbientLightSource = Godot.Environment.AmbientSource.Sky;
-        environment.ReflectedLightSource = Godot.Environment.ReflectionSource.Sky;
-        _sky = sky;
-    }
-
-    private ShaderMaterial? _sky;
 
     /// <summary>To see what the shadows of station and figure cost.</summary>
     private static void NoShadows(Node node)
@@ -169,7 +156,6 @@ public partial class SiteDev : Node
         for (var i = 0; i < frames; i++)
         {
             g.Step(dt);
-            _sky?.SetShaderParameter("uPlanetCos", (float)g.Light.PlanetCos);
             await NextFrame();
         }
     }
@@ -200,6 +186,16 @@ public partial class SiteDev : Node
             _story.Carry.Stand("scene", stand.GetProperty("kind").GetString()!, Point(at[0].GetDouble(), at[1].GetDouble(), 0), Point(face[0].GetDouble(), face[1].GetDouble(), 0));
         }
         else _story.Carry.Remove("scene");
+        _story.Flags.Remove("posts");
+        if (scene.TryGetProperty("post", out var post))
+        {
+            var at = post.GetProperty("at");
+            var (lat, lon) = MathX.DirToLatLon(Point(at[0].GetDouble(), at[1].GetDouble(), 0));
+            _story.Flags["posts"] = new JsonObject
+            {
+                ["moon"] = new JsonObject { ["body"] = "moon", ["lat"] = lat, ["lon"] = lon, ["h"] = post.GetProperty("heading").GetDouble(), ["k"] = post.GetProperty("kind").GetString() },
+            };
+        }
 
         var eva = g.Get<Eva>("eva")!;
         if (walks)
@@ -220,7 +216,12 @@ public partial class SiteDev : Node
         if (scene.TryGetProperty("hold", out var hold)) foreach (var key in hold.EnumerateObject()) g.Input.Virtual[key.Name] = key.Value.GetDouble();
         var recorded = web.GetProperty("exposure").GetProperty("value").GetDouble();
         _host.Post.FixedExposure = Value("--exposure") == "recorded" ? recorded : 0;
-        await Play((int)Number(scene, "frames", Frames) - 14, Dt);
+        var press = scene.TryGetProperty("press", out var pressed) ? pressed.EnumerateObject().ToDictionary(k => k.Value.GetInt32(), k => k.Name) : [];
+        for (var i = 0; i < (int)Number(scene, "frames", Frames) - 14; i++)
+        {
+            if (press.TryGetValue(i, out var action)) g.Input.Press(action);
+            await Play(1, Dt);
+        }
         g.Pipeline.ResetExposure = true;
         await Play(4, Dt);
         g.Pipeline.ResetExposure = true;

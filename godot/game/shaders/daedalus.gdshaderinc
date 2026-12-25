@@ -11,7 +11,11 @@ varying vec3 vSmooth;   // normal without the creases
 #endif
 #ifdef RACK
 uniform float uRack = 0.;     // strength of the lamp
-uniform mat4 uToStation;      // from scene axes to the axes of the station
+// From scene axes to the axes of the station, row by row: a matrix would cost the C# side an allocation per frame.
+uniform vec4 uStationX = vec4(1., 0., 0., 0.);
+uniform vec4 uStationY = vec4(0., 1., 0., 0.);
+uniform vec4 uStationZ = vec4(0., 0., 1., 0.);
+vec3 toStation(vec4 v) { return vec3(dot(uStationX, v), dot(uStationY, v), dot(uStationZ, v)); }
 varying vec3 vRack;
 #endif
 
@@ -22,7 +26,7 @@ void vertex() {
 	vOn = NORMAL;
 #endif
 #ifdef RACK
-	vRack = (uToStation * vec4(vRel + uScene, 1.)).xyz;
+	vRack = toStation(vec4(vRel + uScene, 1.));
 #endif
 }
 
@@ -57,7 +61,7 @@ void fragment() {
 	if (uRack > 0.) {
 		vec3 p = vRack, k = 1. - smoothstep(vec3(.455, .47, .18), vec3(.50, .52, .215), abs(p - vec3(0., 1.36, 1.70)));
 		vec3 l = vec3(clamp(p.x, -.33, .33), 1.80, 1.86) - p;
-		float d2 = dot(l, l), toLamp = dot(mat3(uToStation) * N, normalize(l));
+		float d2 = dot(l, l), toLamp = dot(toStation(vec4(N, 0.)), normalize(l));
 		EMISSION += s.albedo * vec3(1., .87, .68) * (uRack * k.x * k.y * k.z * s.ao * max(0., toLamp * .8 + .2) / (.12 + d2));
 	}
 #endif

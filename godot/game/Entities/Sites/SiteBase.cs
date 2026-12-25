@@ -16,7 +16,7 @@ namespace Echolot.Game.Entities.Scenery;
 /// - Build makes the plan and all meshes on a worker thread (Assets.Run), then hands the plan to <see cref="Adopt"/> and
 ///   puts nodes below Root. Root has the local axes: X east, Y up, Z south, metres, origin on the ground.
 /// - State of the story (open, closed …) belongs into fields of the class, because it has to survive unloading; Apply shows it.
-/// - Shaders of its own belong into <see cref="Sites.Shaders"/>, so that they are compiled when the game starts.
+/// - Everything it draws has to be drawn once when the game starts, or the picture stops on the way there: Sites.Init.
 /// - Own(…) frees something when the place is taken down. Models from Model(…) are given back by themselves.
 /// - Call answers the methods of docs/STORY_HOOKS.md; they may be called before the place is built.
 /// </remarks>

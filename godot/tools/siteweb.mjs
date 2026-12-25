@@ -32,12 +32,20 @@ async function shoot(c) {
   } else {
     await E.siteView(c.at, c.look, c.fov);
   }
+  if (c.post) {
+    const p = E.point([...c.post.at, 0]), { lat, lon } = E.dirToLatLon(p);
+    (g.get('story').flags.posts ??= {}).moon = { body: 'moon', lat, lon, h: c.post.heading, k: c.post.kind };
+    await E.load(() => g.get('posts').views.get('moon')?.model, 'post', 30, 1 / 30);
+  }
   E.clock();
   if (c.walker) { eva.setPose(E.point([...c.walker, 1.2]), c.head * E.DEG); eva.pitch = c.pitch * E.DEG; }
   g.get('ui').hud(false);
   Object.assign(g.input.virtual, c.hold ?? {});
   const frames = c.frames ?? 40;
-  await E.run(frames - 14, DT);
+  for (let i = 0; i < frames - 14; i++) {
+    for (const k in c.press ?? {}) if (c.press[k] === i) g.input.press(k);
+    await E.run(1, DT);
+  }
   P.resetExposure = true;
   await E.run(4, DT);
   P.resetExposure = true;

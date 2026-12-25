@@ -15,9 +15,6 @@ public sealed class Sites : ISites, IRenderPart
 {
     private const double Near = 40000, Far = 60000;
 
-    /// <summary>Compiling takes too long for a frame in flight.</summary>
-    private static readonly string[] Shaders = ["daedalus_foil", "daedalus_rack", "site_wire", "site_ruts", "site_ground", "footprints", "shadow_caster", "standard", "standard_double"];
-
     private sealed class Slot(string id, Func<SiteBase> make)
     {
         public readonly string Id = id;
@@ -46,10 +43,17 @@ public sealed class Sites : ISites, IRenderPart
         g.Events.On("surface", _ => DropAll());
     }
 
-    public GameTask Init()
+    /// <summary>Compiling takes too long for a frame in flight, so it is done now. Without it the places work as well.</summary>
+    public async GameTask Init()
     {
-        foreach (var name in Shaders) ModelMaterials.Shader(name);
-        return GameTask.Completed;
+        try
+        {
+            await Daedalus.Prepare(_host);
+        }
+        catch (Exception e)
+        {
+            g.Warn("places", e);
+        }
     }
 
     private static double Seconds => Time.GetTicksMsec() / 1000.0;

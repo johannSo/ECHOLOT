@@ -15,7 +15,7 @@ namespace Echolot.Game;
 /// <summary>
 /// The only node with logic of its own: builds the game and calls its step once per frame.
 /// Arguments after "--": --check Name (test, exit code 0 or 1), --shot view out.png (see Shot),
-/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] [--watch] (the bot plays, exit code 0 = without
+/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] [--watch] [--pictures folder] (the bot plays, exit code 0 = without
 /// errors; --watch lists long frames and compiled pipelines),
 /// --perf (frame times, see Perf), --quit-after seconds (closes the window like Alt+F4, see tools/quit.sh).
 /// </summary>
@@ -137,8 +137,15 @@ public partial class Main : Node
     /// <summary>Systems that belong to the picture (ship, figure, rocks, places), in the order of src/main.ts.</summary>
     internal static void AddPictureSystems(Node parent, GameCore g, RenderHost host)
     {
+        var pose = g.Add(new AstronautPose(g));
+        var prints = g.Add(new Footprints(g));
         host.Add(g.Add(new Sites(g, host)));
         host.Add(g.Add(new ShipView(g, host)));
+        var astronaut = new Astronaut(g, host, pose);
+        host.Add(astronaut);
+        host.Add(new FootprintsView(g, host, prints));
+        host.Add(new Things(g, host, astronaut, pose));
+        host.Post.AddStage(VisorStage.Order, new VisorStage(g));
     }
 
     private async void QuitAfter(double seconds)
@@ -205,6 +212,7 @@ public partial class Main : Node
                 Until = Option(args, "--until") ?? "m2",
             },
             BotSpeed = int.Parse(Option(args, "--speed") ?? "1"),
+            Pictures = Option(args, "--pictures"),
             BotDone = result =>
             {
                 foreach (var note in result.Log) GD.Print($"{note.T,8:0.0}  {note.Kind} {note.What} {note.More}");

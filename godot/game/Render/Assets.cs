@@ -135,13 +135,26 @@ public static class Assets
     /// <summary>A new copy of a model. The file is loaded once.</summary>
     public static async GameTask<Node3D> Model(string path)
     {
-        if (!Scenes.TryGetValue(path, out var scene))
-            Scenes[path] = scene = new Shared<PackedScene>(() => Run(() => ResourceLoader.Load<PackedScene>(Root + path) ?? throw new System.IO.FileNotFoundException(path)));
+        if (!Scenes.TryGetValue(path, out var scene)) Scenes[path] = scene = new Shared<PackedScene>(() => Run(() => Open(path)));
         return (await scene.Get()).Instantiate<Node3D>();
     }
 
-    /// <summary>Forgets a model, so that its memory is freed with its last copy.</summary>
-    public static void Release(string path) => Scenes.Remove(path);
+    /// <summary>
+    /// Never from the engine's cache: it could hand out a scene that .NET is just letting go of on another thread, and that
+    /// crashes. Scenes is our cache.
+    /// </summary>
+    private static PackedScene Open(string path) =>
+        ResourceLoader.Load<PackedScene>(Root + path, cacheMode: ResourceLoader.CacheMode.Ignore) ?? throw new System.IO.FileNotFoundException(path);
+
+    /// <summary>Forgets a model, so that its memory is freed with its last copy. Its own part goes at once and not when .NET cleans up.</summary>
+    public static void Release(string path)
+    {
+        if (!Scenes.Remove(path, out var shared) || shared.Started is not { } scene) return;
+        scene.Finally(() =>
+        {
+            if (!scene.IsFailed) scene.Value.Dispose();
+        });
+    }
 }
 
 /// <summary>
@@ -152,6 +165,9 @@ public sealed class Shared<T>(Func<GameTask<T>> load)
 {
     private GameTask<T>? _task;
     private TaskQueue? _session;
+
+    /// <summary>The task if there is one; does not start it.</summary>
+    public GameTask<T>? Started => _task;
 
     public GameTask<T> Get()
     {

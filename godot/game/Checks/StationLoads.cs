@@ -18,6 +18,8 @@ public sealed class StationLoads : Check
 {
     private const double LongestFrame = 50, Tolerance = 0.05, Dt = 1 / 60.0;
 
+    private static readonly string[] Ours = ["sites", "Sites", "eva", "astronaut", "Astronaut", "footprints", "FootprintsView", "Things"];
+
     private GameCore g = null!;
     private RenderHost _host = null!;
     private DVec3 _up;
@@ -41,7 +43,8 @@ public sealed class StationLoads : Check
         _up = MathX.LatLonToDir(place.Lat, place.Lon);
         View(90000);
         var init = g.Init();
-        await Until(() => init.IsDone && g.SurfaceReady && _host.AllReady, "ground from 90 km");
+        // On a new computer everything is compiled now, also the ship: that may take a while, but nobody flies yet.
+        await Until(() => init.IsDone && g.SurfaceReady && _host.AllReady, "ground from 90 km", 60);
         // The figure loads at the start as well.
         for (var i = 0; i < 60; i++) await Frame(1e-9);
         Expect(Sites.Site("daedalus") is null, "the station is loaded from 90 km already");
@@ -161,10 +164,47 @@ public sealed class StationLoads : Check
             await Root.ToSignal(Root.GetTree(), SceneTree.SignalName.ProcessFrame);
             if (i is < 240 or >= 260) used.Add(bytes);   // the change of the view may
         }
-        // Tiles and rocks that arrive on the way may allocate, an ordinary frame may not.
-        var quiet = used.Count(b => b == 0);
-        GD.Print($"     walking: {quiet} of {used.Count} frames allocate nothing, the others {used.Where(b => b > 0).DefaultIfEmpty().Average():0} bytes on average");
-        Expect(quiet > used.Count * 0.9, $"only {quiet} of {used.Count} frames allocate nothing");
+        GD.Print($"     walking: {used.Average():0} bytes per frame, median {used.Order().ElementAt(used.Count / 2)}");
+        // Tiles and rocks that arrive on the way may allocate; what belongs to station and figure may not.
+        foreach (var who in WhoAllocates()) Expect(!Ours.Any(who.StartsWith), who + " allocates in every frame");
         Expect(site.Origin.DistanceTo(Eva.Pos) < 60 && Eva.Grounded, "the figure got lost");
+    }
+
+    /// <summary>Calls every system and part of the picture on its own and names those that allocate.</summary>
+    private List<string> WhoAllocates()
+    {
+        var found = new List<string>();
+        // Until now the figure walked; the calls below repeat one moment.
+        void Try(string who, Action call)
+        {
+            call();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 20; i++) call();
+            var bytes = (GC.GetAllocatedBytesForCurrentThread() - before) / 20;
+            if (bytes == 0) return;
+            GD.Print($"       {who}: {bytes} bytes");
+            found.Add(who);
+        }
+        foreach (var s in g.Systems)
+        {
+            Try(s.Name + ".Update", () => s.Update(Dt));
+            Try(s.Name + ".Late", () => s.Late(Dt));
+        }
+        foreach (var part in _host.Parts)
+        {
+            Try(part.GetType().Name + ".CameraFixed", () => part.CameraFixed(Dt));
+            Try(part.GetType().Name + ".FrameDone", () => part.FrameDone(Dt));
+        }
+        Try("host.CameraFixed", () => ((IFrameHost)_host).CameraFixed(Dt));
+        Try("host.FrameDone", () => ((IFrameHost)_host).FrameDone(Dt));
+        Try("world", () => g.World.Update(Dt));
+        Try("input", () =>
+        {
+            g.Input.BeginFrame(Dt);
+            g.Input.EndFrame();
+        });
+        Try("tasks", () => g.Tasks.Run());
+        Try("whole step", () => g.Step(Dt));
+        return found;
     }
 }

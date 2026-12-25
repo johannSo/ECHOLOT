@@ -1,15 +1,22 @@
-// The same for all variants of standard.gdshader: STD_BLEND = transparent, STD_CUT = holes where alpha is below uCut
+// The same for all variants of standard.gdshader: STD_BLEND = transparent, STD_CUT = holes where alpha is below uCut.
+// For shaders that only move points or leave some out: STD_VERTEX = has a vertex() of its own (which sets vRel),
+// STD_SKIP = condition under which a pixel is left out.
 #include "standard.gdshaderinc"
 
 #ifdef STD_CUT
 uniform float uCut = .5;
 #endif
 
+#ifndef STD_VERTEX
 void vertex() {
 	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 }
+#endif
 
 void fragment() {
+#ifdef STD_SKIP
+	if (STD_SKIP) discard;
+#endif
 	StdSurface s = stdRead(UV);
 	s.albedo *= COLOR.rgb;
 	s.alpha *= COLOR.a;
