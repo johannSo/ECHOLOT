@@ -1,0 +1,42 @@
+// The same for all variants of standard.gdshader: STD_BLEND = transparent, STD_CUT = holes where alpha is below uCut
+#include "standard.gdshaderinc"
+
+#ifdef STD_CUT
+uniform float uCut = .5;
+#endif
+
+void vertex() {
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+}
+
+void fragment() {
+	StdSurface s = stdRead(UV);
+	s.albedo *= COLOR.rgb;
+	s.alpha *= COLOR.a;
+#ifdef STD_CUT
+	if (s.alpha < uCut) discard;
+#endif
+	ROUGHNESS = stdRoughness(s.roughness, NORMAL);
+	NORMAL = stdNormal(s.normalMap, uNormalScale, TANGENT, BINORMAL, NORMAL, FRONT_FACING);
+	METALLIC = s.metal;
+	vAlbedo = s.albedo;
+
+	// Godot adds the light from the surroundings: ambient * ALBEDO * (1 - METALLIC) + radiance * mirrored share of ALBEDO or
+	// SPECULAR. Occlusion and the energy that the mirroring layer keeps go into ALBEDO and SPECULAR, as three.js does it.
+	float nv = clamp(dot(NORMAL, VIEW), 0., 1.);
+	vec3 layer = stdMirrored(vec3(.04), stdDFG(ROUGHNESS, nv));
+	vec3 mirror = stdBounce(stdSpecularOcclusion(nv, s.ao, ROUGHNESS), mix(vec3(.04), s.albedo, s.metal));
+	ALBEDO = s.albedo * mix((1. - layer) * stdBounce(s.ao, s.albedo * (1. - s.metal)), mirror, s.metal);
+	SPECULAR = .5 * sqrt(mirror.g * uMirrorGain);
+
+	mat3 toScene = mat3(INV_VIEW_MATRIX);
+	EMISSION = s.emissive + stdLamps(s.albedo, ROUGHNESS, s.metal, vRel, toScene * NORMAL, normalize(-vRel));
+#ifdef STD_BLEND
+	ALPHA = s.alpha;
+#endif
+}
+
+// LIGHT_COLOR and not uSunColor: it is the same light times RenderHost.SunLit, the shadow of distant mountains on models.
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) SPECULAR_LIGHT += stdBRDF(vAlbedo, ROUGHNESS, METALLIC, NORMAL, VIEW, LIGHT, LIGHT_COLOR) * ATTENUATION;
+}
