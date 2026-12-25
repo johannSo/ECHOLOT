@@ -107,13 +107,15 @@ public sealed class GearLoads : Check
     private async Task WarmUp()
     {
         var init = new GearWarmUp(_host, _things, _prospectors).Init();
-        for (var i = 0; i < 300 && !init.IsDone; i++)
+        // The figure loads at the same time and warms up at the same camera. So wait until all is quiet, and not only the gear.
+        var quiet = 0;
+        for (var i = 0; i < 1500 && quiet < 10; i++)
         {
             await NextFrame();
             g.Tasks.Run();
+            quiet = init.IsDone && Assets.Idle && _host.Camera.GetChildCount() == 0 ? quiet + 1 : 0;
         }
         Expect(init.IsDone, "the warm-up does not end");
-        await NextFrame();
         Expect(_host.Camera.GetChildCount() == 0, "samples are left over");
     }
 
