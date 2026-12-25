@@ -1,0 +1,412 @@
+[
+ {
+  "file": "moon_footprint.jpg",
+  "id": "as11-40-5877",
+  "learn": "Regolith is cohesive like wet flour: crisp vertical walls, no grains visible, grey with a faint warm tint, shadows black but softly filled by ground bounce."
+ },
+ {
+  "file": "moon_aldrin_lm_leg.jpg",
+  "id": "as11-40-5902",
+  "learn": "Astronaut in full sun next to gold foil leg: suit almost clips to white, sky pure black without stars."
+ },
+ {
+  "file": "moon_lm_footpad.jpg",
+  "id": "as11-40-5917",
+  "learn": "Footpad only sinks a few cm; crinkled amber/black foil, sharp specular glints; disturbed soil is darker."
+ },
+ {
+  "file": "moon_daedalus_a11.jpg",
+  "id": "as11-44-6609",
+  "learn": "Mission location m1: terraced rim, central peaks, saturated small craters; low contrast at high sun, brownish grey."
+ },
+ {
+  "file": "moon_schmitt_boulder.jpg",
+  "id": "as17-140-21496",
+  "learn": "Boulder scale and texture: rounded, dusty upper faces, pitted (zap pits); mountains look close because there is no haze."
+ },
+ {
+  "file": "moon_young_salute.jpg",
+  "id": "as16-113-18339",
+  "learn": "Jump height and pose in 1/6 g; hard single shadow, horizon is close and rounded."
+ },
+ {
+  "file": "moon_lm_apollo16.jpg",
+  "id": "as16-113-18334",
+  "learn": "LM materials: matte black, silver, amber foil next to each other; wheel tracks."
+ },
+ {
+  "file": "moon_hadley_rille.jpg",
+  "id": "as15-85-11425",
+  "learn": "Large relief without aerial perspective; far mountains smooth and bright."
+ },
+ {
+  "file": "earth_blue_marble_dscovr_1.jpg",
+  "id": "PIA18033",
+  "learn": "Whole-disc composite (Suomi NPP): clouds dominate, land less saturated than expected, ocean very dark blue."
+ },
+ {
+  "file": "earth_iss_sunglint.jpg",
+  "id": "iss022e005807",
+  "learn": "Sun glint on ocean is broad and silver/golden, clouds cast shadows, limb thin blue."
+ },
+ {
+  "file": "earth_iss_limb_sunrise.jpg",
+  "id": "iss028e007274",
+  "learn": "Atmosphere limb in layers: orange troposphere, thin blue; height only ~1 percent of radius."
+ },
+ {
+  "file": "earth_iss_aurora_city.jpg",
+  "id": "iss029e012564",
+  "learn": "City lights are warm orange/white points, green airglow line above limb, stars only visible in the dark."
+ },
+ {
+  "file": "mars_strata_mt_sharp.jpg",
+  "id": "PIA19839",
+  "learn": "Layered buttes: thin beds, talus, butterscotch sky; white-balanced version makes rock look bluish."
+ },
+ {
+  "file": "mars_sunset_gale.jpg",
+  "id": "PIA19400",
+  "learn": "Sunset: sky grey-tan, bluish glow only around the small sun."
+ },
+ {
+  "file": "mars_dune_curiosity.jpg",
+  "id": "PIA17944",
+  "learn": "Dark ripples, bright dust in troughs, tracks."
+ },
+ {
+  "file": "mars_gediz_vallis.jpg",
+  "id": "PIA26410",
+  "learn": "Block fields, colour range from tan to grey, dust-filled gaps."
+ },
+ {
+  "file": "mars_vanzyl_360.jpg",
+  "id": "PIA24663",
+  "learn": "Pavement: angular ventifacts partly buried in fine sand."
+ },
+ {
+  "file": "mars_delta_panorama.jpg",
+  "id": "PIA24921",
+  "learn": "Hazy distance: contrast falls towards sky colour within kilometres."
+ },
+ {
+  "file": "mars_valles_hemisphere.jpg",
+  "id": "PIA00003",
+  "learn": "Valles Marineris from orbit: scale of canyon versus globe, muted orange-brown, not red."
+ },
+ {
+  "file": "mars_ophir_chasma.jpg",
+  "id": "PIA00425",
+  "learn": "Canyon walls: spur-and-gully, landslides, layered floor deposits."
+ },
+ {
+  "file": "venus_mariner10.jpg",
+  "id": "PIA23791",
+  "learn": "Left natural-ish colour: practically featureless creamy white disc; right contrast-enhanced."
+ },
+ {
+  "file": "venus_messenger.jpg",
+  "id": "PIA10124",
+  "learn": "Visible light: bland cream disc, no yellow cartoon swirls, soft terminator."
+ },
+ {
+  "file": "jupiter_cassini_portrait.jpg",
+  "id": "PIA04866",
+  "learn": "Natural colour of the whole disc: cream zones, brown-orange belts, strong limb darkening."
+ },
+ {
+  "file": "jupiter_grs_juno.jpg",
+  "id": "PIA21395",
+  "learn": "Great Red Spot: laminated spiral filaments, turbulent wake to the west; contrast enhanced, use for structure and not for colour.",
+  "credit_fix": "NASA/JPL-Caltech/SwRI/MSSS, processing Kevin M. Gill",
+  "licence_fix": "CC BY"
+ },
+ {
+  "file": "jupiter_juno_clouds.jpg",
+  "id": "PIA21984",
+  "learn": "Cloud-top turbulence and small bright pop-up clouds casting shadows.",
+  "credit_fix": "NASA/JPL-Caltech/SwRI/MSSS, processing Kevin M. Gill",
+  "licence_fix": "CC BY"
+ },
+ {
+  "file": "jupiter_juno_neb_stack.jpg",
+  "id": "PIA24972",
+  "learn": "Oblique view: cloud stacks have height and shadows, haze towards limb.",
+  "credit_fix": "NASA/JPL-Caltech/SwRI/MSSS, processing Brian Swift",
+  "licence_fix": "CC BY"
+ },
+ {
+  "file": "jupiter_voyager_grs.jpg",
+  "id": "PIA00014",
+  "learn": "GRS with wake, Voyager; contrast enhanced."
+ },
+ {
+  "file": "jupiter_voyager_storms.jpg",
+  "id": "PIA01527",
+  "learn": "White ovals and wake turbulence."
+ },
+ {
+  "file": "europa_global.jpg",
+  "id": "PIA19048",
+  "learn": "Colour: off-white ice bluish in trailing plains, reddish-brown lineae; low saturation in natural part."
+ },
+ {
+  "file": "europa_conamara.jpg",
+  "id": "PIA00591",
+  "learn": "Conamara Chaos: rafts with old ridges in hummocky matrix, long shadows."
+ },
+ {
+  "file": "europa_juno.jpg",
+  "id": "PIA26331",
+  "learn": "Natural-light view, low contrast.",
+  "credit_fix": "NASA/JPL-Caltech/SwRI/MSSS, processing Bjorn Jonsson",
+  "licence_fix": "CC BY 3.0"
+ },
+ {
+  "file": "io_true_color.jpg",
+  "id": "PIA02308",
+  "learn": "Natural colour: pale yellow, white SO2 frost, red-orange rings, black paterae."
+ },
+ {
+  "file": "io_culann_tohil.jpg",
+  "id": "PIA03885",
+  "learn": "Lava flows and sulfur deposits close up (enhanced)."
+ },
+ {
+  "file": "ganymede_global.jpg",
+  "id": "PIA00716",
+  "learn": "Natural colour: grey-brown, dark regiones, bright ray craters."
+ },
+ {
+  "file": "ganymede_juno.jpg",
+  "id": "PIA24681",
+  "learn": "Grooved terrain near terminator."
+ },
+ {
+  "file": "callisto_global.jpg",
+  "id": "PIA03456",
+  "learn": "Dark, crater saturated, bright ice in fresh craters."
+ },
+ {
+  "file": "saturn_equinox.jpg",
+  "id": "PIA11141",
+  "learn": "Natural colour, rings near equinox; muted gold, tiny ring shadow."
+ },
+ {
+  "file": "saturn_northern_summer.jpg",
+  "id": "PIA21046",
+  "learn": "Colour of banding, hexagon; shadow of globe on rings has sharp edge."
+ },
+ {
+  "file": "saturn_backlit.jpg",
+  "id": "PIA17172",
+  "learn": "Night side with rings in forward scatter: globe edge glows, E ring haze."
+ },
+ {
+  "file": "saturn_rings_natural_colour.jpg",
+  "id": "PIA08389",
+  "learn": "Ring colour scan: sand/beige B ring, grey C ring and Cassini division, fine structure."
+ },
+ {
+  "file": "enceladus_plume_jets.jpg",
+  "id": "PIA11688",
+  "learn": "Individual jets along sulci in backlight; plumes only bright at high phase."
+ },
+ {
+  "file": "enceladus_global.jpg",
+  "id": "PIA06254",
+  "learn": "Tiger stripes, blueish fractures on nearly white, extremely bright ice."
+ },
+ {
+  "file": "enceladus_plume_dark.jpg",
+  "id": "PIA14599",
+  "learn": "Backlit crescent and diffuse plume."
+ },
+ {
+  "file": "titan_huygens_surface.jpg",
+  "id": "PIA07232",
+  "learn": "Landing site: rounded ice cobbles 5-15 cm, dark damp sediment, everything orange-tan, diffuse light, no shadows."
+ },
+ {
+  "file": "titan_haze_layers.jpg",
+  "id": "PIA06160",
+  "learn": "Detached haze layers over the limb, blue-violet on orange."
+ },
+ {
+  "file": "titan_dione_rings.jpg",
+  "id": "PIA14913",
+  "learn": "Titan disc in natural colour: soft orange, no surface visible."
+ },
+ {
+  "file": "titan_ligeia_north.jpg",
+  "id": "PIA17655",
+  "learn": "Mare shapes in infrared."
+ },
+ {
+  "file": "uranus_voyager.jpg",
+  "id": "PIA18182",
+  "learn": "Featureless pale cyan disc."
+ },
+ {
+  "file": "neptune_voyager.jpg",
+  "id": "PIA01492",
+  "learn": "Known deep blue rendition is contrast enhanced; true colour is close to Uranus."
+ },
+ {
+  "file": "triton_global.jpg",
+  "id": "PIA00317",
+  "learn": "Pinkish nitrogen cap, dark streaks from geysers, cantaloupe terrain."
+ },
+ {
+  "file": "triton_south_polar.jpg",
+  "id": "PIA00059",
+  "learn": "Dark plume deposits with bright aureoles."
+ },
+ {
+  "file": "miranda_face.jpg",
+  "id": "PIA18185",
+  "learn": "Coronae, chevron, grey."
+ },
+ {
+  "file": "miranda_verona_rupes.jpg",
+  "id": "PIA00044",
+  "learn": "Fault scarp with grooves: ~20 km cliff."
+ },
+ {
+  "file": "sun_hmi_venus_transit.jpg",
+  "id": "GSFC_20171208_Archive_e001729",
+  "learn": "Photosphere: limb darkening, spots, nearly white disc."
+ },
+ {
+  "file": "suit_emu_airlock.jpg",
+  "id": "iss035e030111",
+  "learn": "EMU fabric close-up: ortho-fabric weave, connectors, metal rings, printed stripes."
+ },
+ {
+  "file": "suit_axemu.jpg",
+  "id": "jsc2026e002578",
+  "learn": "Suit posture and mobility while kneeling/sampling in simulated regolith; dust stains on knees and boots."
+ },
+ {
+  "file": "ship_shuttle_tiles_detail.jpg",
+  "id": "KSC-2011-1476",
+  "learn": "Tile/blanket boundary close up: white blankets with quilting next to black tiles."
+ },
+ {
+  "file": "cockpit_shuttle_c.jpg",
+  "id": "KSC-2011-8368",
+  "learn": "Overhead panels: hundreds of guarded toggle switches in framed groups, grey-beige paint, blue touch-up labels, small engraved white lettering."
+ },
+ {
+  "file": "cockpit_shuttle_d.jpg",
+  "id": "KSC-99pp0439",
+  "learn": "Glass cockpit straight on: row of recessed dark displays, centre console, hand controllers, covers on seats. Panel layout and density to copy."
+ },
+ {
+  "file": "cockpit_orion_b.jpg",
+  "id": "jsc2022e044931",
+  "learn": "Modern capsule, crew lying in orange pressure suits; light comes only from hatch and displays, tight space, straps and hoses everywhere."
+ },
+ {
+  "file": "cockpit_apollo_cm.jpg",
+  "id": "s68-15952",
+  "learn": "Seat struts, couches, panel edge above the crew; cramped geometry."
+ },
+ {
+  "file": "cockpit_apollo_cm2.jpg",
+  "id": "s68-15979",
+  "learn": "Head position relative to panel, straps, hoses, suit folds when seated."
+ },
+ {
+  "file": "cockpit_lm.jpg",
+  "id": "S69-56699",
+  "learn": "Standing cockpit: quilted beta-cloth covers, COAS, triangular window, cream/grey paint, scuffs."
+ },
+ {
+  "file": "cockpit_lm_window_light.jpg",
+  "id": "as11-36-5390",
+  "learn": "Window light inside a spacecraft: blown-out triangular window, face lit from the side, deep but not black interior shadows."
+ },
+ {
+  "file": "tiles_a.jpg",
+  "id": "0501011",
+  "learn": "Tile field with individually replaced (blacker) tiles, white streaks of re-entry flow, tiny gaps of a few mm, slight brightness jitter per tile."
+ },
+ {
+  "file": "tiles_b.jpg",
+  "id": "0501009",
+  "learn": "Tile surface at arm length with hard astronaut shadow; per-tile tone variation, chips and repair spots."
+ },
+ {
+  "file": "tiles_c.jpg",
+  "id": "iss011e11078",
+  "learn": "Whole underside wing: tile rows staggered, streaks along flow, carbon-carbon leading edge differs in tone."
+ },
+ {
+  "file": "mercury_a.jpg",
+  "id": "GSFC_20171208_Archive_e001922",
+  "learn": "Natural grey-brown with bright ray craters, subtle bluish low-reflectance areas."
+ },
+ {
+  "file": "mercury_b.jpg",
+  "id": "PIA11245",
+  "learn": "Whole disc, near natural contrast: darker than the Moon, very few maria-like contrasts, strong rays."
+ },
+ {
+  "file": "suit_emu_selfie.jpg",
+  "id": "iss063e033403",
+  "learn": "Visor as mirror: gold coating reflects Earth, station and hands; clear outer rim, white helmet shell with lights."
+ },
+ {
+  "file": "suit_emu_b.jpg",
+  "id": "iss055e071514",
+  "learn": "Face behind a clear visor with gold shade raised: skin tone, reflections on glass, helmet lamps, chest hardware."
+ },
+ {
+  "file": "suit_orlan.jpg",
+  "id": "iss073e0988196",
+  "learn": "Orlan full figure in EVA: blue stripes, backpack volume, soft folds under pressure, tether."
+ },
+ {
+  "file": "suit_xemu_front.jpg",
+  "id": "NHQ201910150012",
+  "learn": "Lunar suit prototype with rear entry and wide visor; glove detail."
+ },
+ {
+  "file": "io_juno.jpg",
+  "id": "PIA25697",
+  "learn": "Io in natural light with Jupiter-shine on the night side; muted yellow-grey-red rather than the saturated classic rendition.",
+  "credit_fix": "NASA/JPL-Caltech/SwRI/MSSS, processing Gerald Eichstaedt / Thomas Thomopoulos",
+  "licence_fix": "CC BY"
+ },
+ {
+  "file": "neptune_cloud_shadows.jpg",
+  "id": "PIA02220",
+  "learn": "Cirrus streaks cast shadows on the main deck about 50-100 km below: clouds are elongated along latitude."
+ },
+ {
+  "file": "neptune_webb.jpg",
+  "id": "https://cdn.esawebb.org/archives/images/large/weic2214a.jpg",
+  "learn": "Infrared: rings and dust bands, Triton with diffraction spikes. Shows geometry of rings, not the visible look.",
+  "credit_fix": "NASA, ESA, CSA, STScI",
+  "licence_fix": "CC BY 4.0",
+  "title_fix": "Neptune and Triton (NIRCam)",
+  "url_fix": "https://esawebb.org/images/weic2214a/"
+ },
+ {
+  "file": "uranus_webb.jpg",
+  "id": "https://cdn.esawebb.org/archives/images/large/weic2310a.jpg",
+  "learn": "Infrared: polar cap and ring system including the epsilon ring; ring proportions relative to the globe.",
+  "credit_fix": "NASA, ESA, CSA, STScI",
+  "licence_fix": "CC BY 4.0",
+  "title_fix": "Uranus close-up (NIRCam)",
+  "url_fix": "https://esawebb.org/images/weic2310a/"
+ },
+ {
+  "file": "jupiter_south_pole_juno.jpg",
+  "id": "PIA21641",
+  "learn": "South polar cyclones: bluish-grey chaotic swirls instead of belts (enhanced colour).",
+  "credit_fix": "NASA/JPL-Caltech/SwRI/MSSS, processing Betsy Asher Hall / Gervasio Robles",
+  "licence_fix": "Public domain (NASA), credit requested"
+ }
+]

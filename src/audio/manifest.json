@@ -1,0 +1,2274 @@
+{
+ "bar": 2.4,
+ "heartbeat": {
+  "lub": 0,
+  "dub": 0.4,
+  "third": 1.6,
+  "deep": 2.0
+ },
+ "music": {
+  "menu": {
+   "loop": true,
+   "bars": 48,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "menu.webm",
+     "start": 0.5,
+     "end": 115.7,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 115.2
+    }
+   }
+  },
+  "orbit_earth": {
+   "loop": true,
+   "bars": 60,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "orbit_earth.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    }
+   }
+  },
+  "cruise": {
+   "loop": true,
+   "bars": 60,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "cruise.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    },
+    "tension": {
+     "file": "cruise_tension.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    }
+   }
+  },
+  "moon": {
+   "loop": true,
+   "bars": 48,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "moon.webm",
+     "start": 0.5,
+     "end": 115.7,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 115.2
+    }
+   }
+  },
+  "venus": {
+   "loop": true,
+   "bars": 48,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "venus.webm",
+     "start": 0.5,
+     "end": 115.7,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 115.2
+    }
+   }
+  },
+  "mars": {
+   "loop": true,
+   "bars": 60,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "mars.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    }
+   }
+  },
+  "jupiter": {
+   "loop": true,
+   "bars": 60,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "jupiter.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    }
+   }
+  },
+  "europa_surface": {
+   "loop": true,
+   "bars": 48,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "europa_surface.webm",
+     "start": 0.5,
+     "end": 115.7,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 115.2
+    }
+   }
+  },
+  "europa_dive": {
+   "loop": true,
+   "bars": 60,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "europa_dive.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    },
+    "singer": {
+     "file": "europa_dive_singer.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    }
+   }
+  },
+  "nereus_reveal": {
+   "loop": false,
+   "bars": 36,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "nereus_reveal.webm",
+     "start": 0.0,
+     "end": 86.4,
+     "loop": false,
+     "gain": 1.0,
+     "dur": 86.4
+    }
+   }
+  },
+  "saturn_enceladus": {
+   "loop": true,
+   "bars": 60,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "saturn_enceladus.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    }
+   }
+  },
+  "titan": {
+   "loop": true,
+   "bars": 60,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "titan.webm",
+     "start": 0.5,
+     "end": 144.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 144.0
+    }
+   }
+  },
+  "uranus_silence": {
+   "loop": true,
+   "bars": 40,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "uranus_silence.webm",
+     "start": 0.5,
+     "end": 96.5,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 96.0
+    }
+   }
+  },
+  "triton_base": {
+   "loop": true,
+   "bars": 48,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "triton_base.webm",
+     "start": 0.5,
+     "end": 115.7,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 115.2
+    }
+   }
+  },
+  "triton_finale_answer": {
+   "loop": false,
+   "bars": 46,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "triton_finale_answer.webm",
+     "start": 0.0,
+     "end": 110.4,
+     "loop": false,
+     "gain": 1.0,
+     "dur": 110.4
+    }
+   }
+  },
+  "triton_finale_listen": {
+   "loop": false,
+   "bars": 46,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "triton_finale_listen.webm",
+     "start": 0.0,
+     "end": 110.4,
+     "loop": false,
+     "gain": 1.0,
+     "dur": 110.4
+    }
+   }
+  },
+  "homecoming": {
+   "loop": true,
+   "bars": 48,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "homecoming.webm",
+     "start": 0.5,
+     "end": 115.7,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 115.2
+    }
+   }
+  },
+  "credits": {
+   "loop": false,
+   "bars": 90,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "credits.webm",
+     "start": 0.0,
+     "end": 216.0,
+     "loop": false,
+     "gain": 1.0,
+     "dur": 216.0
+    }
+   }
+  },
+  "optional_worlds": {
+   "loop": true,
+   "bars": 48,
+   "duck": 0,
+   "stems": {
+    "base": {
+     "file": "optional_worlds.webm",
+     "start": 0.5,
+     "end": 115.7,
+     "loop": true,
+     "gain": 1.0,
+     "dur": 115.2
+    }
+   }
+  },
+  "discovery": {
+   "loop": false,
+   "bars": 5,
+   "duck": 0.35,
+   "stems": {
+    "base": {
+     "file": "discovery.webm",
+     "start": 0.0,
+     "end": 12.0,
+     "loop": false,
+     "gain": 1.0,
+     "dur": 12.0
+    }
+   }
+  },
+  "objective": {
+   "loop": false,
+   "bars": 3,
+   "duck": 0.6,
+   "stems": {
+    "base": {
+     "file": "objective.webm",
+     "start": 0.0,
+     "end": 7.2,
+     "loop": false,
+     "gain": 1.0,
+     "dur": 7.2
+    }
+   }
+  },
+  "life_found": {
+   "loop": false,
+   "bars": 6,
+   "duck": 0.3,
+   "stems": {
+    "base": {
+     "file": "life_found.webm",
+     "start": 0.0,
+     "end": 14.4,
+     "loop": false,
+     "gain": 1.0,
+     "dur": 14.4
+    }
+   }
+  },
+  "crash": {
+   "loop": false,
+   "bars": 4,
+   "duck": 0.15,
+   "stems": {
+    "base": {
+     "file": "crash.webm",
+     "start": 0.0,
+     "end": 9.6,
+     "loop": false,
+     "gain": 1.0,
+     "dur": 9.6
+    }
+   }
+  }
+ },
+ "sfx": {
+  "airlock_in": {
+   "file": "airlock_in.webm",
+   "start": 0.0,
+   "end": 8.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 8.0,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "airlock_out": {
+   "file": "airlock_out.webm",
+   "start": 0.0,
+   "end": 8.6,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 8.6,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "anchor_set": {
+   "file": "anchor_set.webm",
+   "start": 0.0,
+   "end": 2.4,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.4,
+   "bus": "air",
+   "group": "build"
+  },
+  "avionics_loop": {
+   "file": "avionics_loop.webm",
+   "start": 0.5,
+   "end": 10.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 10.0,
+   "bus": "cabin",
+   "group": "ship"
+  },
+  "beam_confirm": {
+   "file": "beam_confirm.webm",
+   "start": 0.0,
+   "end": 1.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.2,
+   "bus": "ui",
+   "group": "machine"
+  },
+  "beam_hit_loop": {
+   "file": "beam_hit_loop.webm",
+   "start": 0.5,
+   "end": 2.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 2.0,
+   "bus": "ui",
+   "group": "machine"
+  },
+  "beam_jam": {
+   "file": "beam_jam.webm",
+   "start": 0.0,
+   "end": 0.24,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.24,
+   "bus": "ui",
+   "group": "machine"
+  },
+  "bolt_near": {
+   "file": "bolt_near.webm",
+   "start": 0.0,
+   "end": 6.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 6.5,
+   "bus": "structure",
+   "group": "bolt"
+  },
+  "breath_calm_loop": {
+   "file": "breath_calm_loop.webm",
+   "start": 0.5,
+   "end": 19.7,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 19.2,
+   "bus": "suit",
+   "group": "suit"
+  },
+  "breath_exert_loop": {
+   "file": "breath_exert_loop.webm",
+   "start": 0.5,
+   "end": 13.1,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 12.6,
+   "bus": "suit",
+   "group": "suit"
+  },
+  "bubbles_1": {
+   "file": "bubbles_1.webm",
+   "start": 0.0,
+   "end": 3.166541666666667,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.1665,
+   "bus": "water",
+   "group": "dive"
+  },
+  "bubbles_2": {
+   "file": "bubbles_2.webm",
+   "start": 0.0,
+   "end": 2.749875,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.7499,
+   "bus": "water",
+   "group": "dive"
+  },
+  "bubbles_3": {
+   "file": "bubbles_3.webm",
+   "start": 0.0,
+   "end": 3.9284375,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.9284,
+   "bus": "water",
+   "group": "dive"
+  },
+  "cabin_loop": {
+   "file": "cabin_loop.webm",
+   "start": 0.5,
+   "end": 15.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 15.0,
+   "bus": "cabin",
+   "group": "ship"
+  },
+  "capsule_motor_loop": {
+   "file": "capsule_motor_loop.webm",
+   "start": 0.5,
+   "end": 8.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 8.0,
+   "bus": "water",
+   "group": "dive"
+  },
+  "carrier_loop": {
+   "file": "carrier_loop.webm",
+   "start": 0.5,
+   "end": 8.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 8.0,
+   "bus": "signal",
+   "group": "build"
+  },
+  "choir_1": {
+   "file": "choir_1.webm",
+   "start": 0.0,
+   "end": 10.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 10.2,
+   "bus": "suit",
+   "group": "creature"
+  },
+  "choir_2": {
+   "file": "choir_2.webm",
+   "start": 0.0,
+   "end": 10.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 10.2,
+   "bus": "suit",
+   "group": "creature"
+  },
+  "choir_3": {
+   "file": "choir_3.webm",
+   "start": 0.0,
+   "end": 10.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 10.2,
+   "bus": "suit",
+   "group": "creature"
+  },
+  "choir_4": {
+   "file": "choir_4.webm",
+   "start": 0.0,
+   "end": 10.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 10.2,
+   "bus": "suit",
+   "group": "creature"
+  },
+  "choir_5": {
+   "file": "choir_5.webm",
+   "start": 0.0,
+   "end": 10.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 10.2,
+   "bus": "suit",
+   "group": "creature"
+  },
+  "core_pull": {
+   "file": "core_pull.webm",
+   "start": 0.0,
+   "end": 1.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "creak_1": {
+   "file": "creak_1.webm",
+   "start": 0.0,
+   "end": 5.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 5.0,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "creak_2": {
+   "file": "creak_2.webm",
+   "start": 0.0,
+   "end": 5.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 5.0,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "creak_3": {
+   "file": "creak_3.webm",
+   "start": 0.0,
+   "end": 5.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 5.0,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "creak_4": {
+   "file": "creak_4.webm",
+   "start": 0.0,
+   "end": 5.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 5.0,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "cruise_loop": {
+   "file": "cruise_loop.webm",
+   "start": 0.5,
+   "end": 16.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 16.0,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "dock_clunk": {
+   "file": "dock_clunk.webm",
+   "start": 0.0,
+   "end": 1.8,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.8,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "dust_hit_1": {
+   "file": "dust_hit_1.webm",
+   "start": 0.0,
+   "end": 0.45,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.45,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "dust_hit_2": {
+   "file": "dust_hit_2.webm",
+   "start": 0.0,
+   "end": 0.45,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.45,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "dust_hit_3": {
+   "file": "dust_hit_3.webm",
+   "start": 0.0,
+   "end": 0.45,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.45,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "dust_hit_4": {
+   "file": "dust_hit_4.webm",
+   "start": 0.0,
+   "end": 0.45,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.45,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "dust_hit_5": {
+   "file": "dust_hit_5.webm",
+   "start": 0.0,
+   "end": 0.45,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.45,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "engine_atmo_loop": {
+   "file": "engine_atmo_loop.webm",
+   "start": 0.5,
+   "end": 10.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 10.0,
+   "bus": "air",
+   "group": "ship"
+  },
+  "engine_lift_loop": {
+   "file": "engine_lift_loop.webm",
+   "start": 0.5,
+   "end": 8.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 8.0,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "engine_main_loop": {
+   "file": "engine_main_loop.webm",
+   "start": 0.5,
+   "end": 10.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 10.0,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "entry_loop": {
+   "file": "entry_loop.webm",
+   "start": 0.5,
+   "end": 12.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 12.0,
+   "bus": "air",
+   "group": "ship"
+  },
+  "fan_shimmer_loop": {
+   "file": "fan_shimmer_loop.webm",
+   "start": 0.5,
+   "end": 14.9,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 14.4,
+   "bus": "suit",
+   "group": "creature"
+  },
+  "film_resonance_loop": {
+   "file": "film_resonance_loop.webm",
+   "start": 0.5,
+   "end": 16.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 16.0,
+   "bus": "air",
+   "group": "creature"
+  },
+  "floater_breath_1": {
+   "file": "floater_breath_1.webm",
+   "start": 0.0,
+   "end": 9.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 9.0,
+   "bus": "air",
+   "group": "creature"
+  },
+  "floater_breath_2": {
+   "file": "floater_breath_2.webm",
+   "start": 0.0,
+   "end": 9.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 9.0,
+   "bus": "air",
+   "group": "creature"
+  },
+  "floater_breath_3": {
+   "file": "floater_breath_3.webm",
+   "start": 0.0,
+   "end": 9.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 9.0,
+   "bus": "air",
+   "group": "creature"
+  },
+  "gear_extend": {
+   "file": "gear_extend.webm",
+   "start": 0.0,
+   "end": 4.8,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 4.8,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "gear_retract": {
+   "file": "gear_retract.webm",
+   "start": 0.0,
+   "end": 4.8,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 4.8,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "geiger_1": {
+   "file": "geiger_1.webm",
+   "start": 0.0,
+   "end": 0.05,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.05,
+   "bus": "suit",
+   "group": "build"
+  },
+  "geiger_2": {
+   "file": "geiger_2.webm",
+   "start": 0.0,
+   "end": 0.05,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.05,
+   "bus": "suit",
+   "group": "build"
+  },
+  "geiger_3": {
+   "file": "geiger_3.webm",
+   "start": 0.0,
+   "end": 0.05,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.05,
+   "bus": "suit",
+   "group": "build"
+  },
+  "geiger_4": {
+   "file": "geiger_4.webm",
+   "start": 0.0,
+   "end": 0.05,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.05,
+   "bus": "suit",
+   "group": "build"
+  },
+  "geyser_loop": {
+   "file": "geyser_loop.webm",
+   "start": 0.5,
+   "end": 14.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 14.0,
+   "bus": "suit",
+   "group": "env"
+  },
+  "grazer_scrape_1": {
+   "file": "grazer_scrape_1.webm",
+   "start": 0.0,
+   "end": 2.4457708333333334,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.4458,
+   "bus": "water",
+   "group": "creature"
+  },
+  "grazer_scrape_2": {
+   "file": "grazer_scrape_2.webm",
+   "start": 0.0,
+   "end": 3.0759583333333333,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.076,
+   "bus": "water",
+   "group": "creature"
+  },
+  "grazer_scrape_3": {
+   "file": "grazer_scrape_3.webm",
+   "start": 0.0,
+   "end": 2.6414583333333335,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.6415,
+   "bus": "water",
+   "group": "creature"
+  },
+  "grazer_scrape_4": {
+   "file": "grazer_scrape_4.webm",
+   "start": 0.0,
+   "end": 2.9907291666666667,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.9907,
+   "bus": "water",
+   "group": "creature"
+  },
+  "gust_loop": {
+   "file": "gust_loop.webm",
+   "start": 0.5,
+   "end": 14.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 14.0,
+   "bus": "air",
+   "group": "storm"
+  },
+  "hatch": {
+   "file": "hatch.webm",
+   "start": 0.0,
+   "end": 3.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.1,
+   "bus": "cabin",
+   "group": "ship"
+  },
+  "ice_crack_1": {
+   "file": "ice_crack_1.webm",
+   "start": 0.0,
+   "end": 3.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.1,
+   "bus": "suit",
+   "group": "env"
+  },
+  "ice_crack_2": {
+   "file": "ice_crack_2.webm",
+   "start": 0.0,
+   "end": 3.6,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.6,
+   "bus": "suit",
+   "group": "env"
+  },
+  "ice_crack_3": {
+   "file": "ice_crack_3.webm",
+   "start": 0.0,
+   "end": 2.9,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.9,
+   "bus": "suit",
+   "group": "env"
+  },
+  "ice_crack_4": {
+   "file": "ice_crack_4.webm",
+   "start": 0.0,
+   "end": 7.133041666666666,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 7.133,
+   "bus": "suit",
+   "group": "env"
+  },
+  "ice_crack_5": {
+   "file": "ice_crack_5.webm",
+   "start": 0.0,
+   "end": 6.874791666666667,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 6.8748,
+   "bus": "suit",
+   "group": "env"
+  },
+  "ice_crack_6": {
+   "file": "ice_crack_6.webm",
+   "start": 0.0,
+   "end": 7.132833333333333,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 7.1328,
+   "bus": "suit",
+   "group": "env"
+  },
+  "ice_hull_1": {
+   "file": "ice_hull_1.webm",
+   "start": 0.0,
+   "end": 3.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.2,
+   "bus": "structure",
+   "group": "ice"
+  },
+  "ice_hull_2": {
+   "file": "ice_hull_2.webm",
+   "start": 0.0,
+   "end": 3.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.2,
+   "bus": "structure",
+   "group": "ice"
+  },
+  "ice_shatter_1": {
+   "file": "ice_shatter_1.webm",
+   "start": 0.0,
+   "end": 2.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.0,
+   "bus": "ui",
+   "group": "ice"
+  },
+  "ice_shatter_2": {
+   "file": "ice_shatter_2.webm",
+   "start": 0.0,
+   "end": 2.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.0,
+   "bus": "ui",
+   "group": "ice"
+  },
+  "ice_shatter_3": {
+   "file": "ice_shatter_3.webm",
+   "start": 0.0,
+   "end": 2.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.0,
+   "bus": "ui",
+   "group": "ice"
+  },
+  "impact_hull": {
+   "file": "impact_hull.webm",
+   "start": 0.0,
+   "end": 4.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 4.5,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "jump": {
+   "file": "jump.webm",
+   "start": 0.0,
+   "end": 0.7,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.7,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "knock_suit": {
+   "file": "knock_suit.webm",
+   "start": 0.0,
+   "end": 1.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.5,
+   "bus": "suit",
+   "group": "machine"
+  },
+  "land": {
+   "file": "land.webm",
+   "start": 0.0,
+   "end": 0.9,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.9,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "mast_creak_1": {
+   "file": "mast_creak_1.webm",
+   "start": 0.0,
+   "end": 2.2999791666666667,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.3,
+   "bus": "air",
+   "group": "storm"
+  },
+  "mast_creak_2": {
+   "file": "mast_creak_2.webm",
+   "start": 0.0,
+   "end": 2.2999791666666667,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.3,
+   "bus": "air",
+   "group": "storm"
+  },
+  "mast_creak_3": {
+   "file": "mast_creak_3.webm",
+   "start": 0.0,
+   "end": 2.2999791666666667,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.3,
+   "bus": "air",
+   "group": "storm"
+  },
+  "mast_fall": {
+   "file": "mast_fall.webm",
+   "start": 0.0,
+   "end": 4.8,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 4.8,
+   "bus": "air",
+   "group": "storm"
+  },
+  "mast_hit": {
+   "file": "mast_hit.webm",
+   "start": 0.0,
+   "end": 2.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.2,
+   "bus": "air",
+   "group": "storm"
+  },
+  "melt_loop": {
+   "file": "melt_loop.webm",
+   "start": 0.5,
+   "end": 10.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 10.0,
+   "bus": "water",
+   "group": "dive"
+  },
+  "nereus_ping": {
+   "file": "nereus_ping.webm",
+   "start": 0.0,
+   "end": 3.9,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.9,
+   "bus": "water",
+   "group": "dive"
+  },
+  "post_set": {
+   "file": "post_set.webm",
+   "start": 0.0,
+   "end": 2.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.5,
+   "bus": "suit",
+   "group": "build"
+  },
+  "post_take": {
+   "file": "post_take.webm",
+   "start": 0.0,
+   "end": 1.7,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.7,
+   "bus": "suit",
+   "group": "build"
+  },
+  "pulse_breath": {
+   "file": "pulse_breath.webm",
+   "start": 0.0,
+   "end": 2.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.5,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "pulse_choir": {
+   "file": "pulse_choir.webm",
+   "start": 0.0,
+   "end": 3.8,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.8,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "pulse_deep": {
+   "file": "pulse_deep.webm",
+   "start": 0.0,
+   "end": 2.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.5,
+   "bus": "suit",
+   "group": "signal"
+  },
+  "pulse_dub": {
+   "file": "pulse_dub.webm",
+   "start": 0.0,
+   "end": 1.05,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.05,
+   "bus": "suit",
+   "group": "signal"
+  },
+  "pulse_fourth": {
+   "file": "pulse_fourth.webm",
+   "start": 0.0,
+   "end": 2.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.1,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "pulse_lub": {
+   "file": "pulse_lub.webm",
+   "start": 0.0,
+   "end": 1.22,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.22,
+   "bus": "suit",
+   "group": "signal"
+  },
+  "pulse_sing": {
+   "file": "pulse_sing.webm",
+   "start": 0.0,
+   "end": 2.7,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.7,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "pulse_third": {
+   "file": "pulse_third.webm",
+   "start": 0.0,
+   "end": 1.3,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.3,
+   "bus": "suit",
+   "group": "signal"
+  },
+  "pump_loop": {
+   "file": "pump_loop.webm",
+   "start": 0.5,
+   "end": 10.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 10.0,
+   "bus": "cabin",
+   "group": "ship"
+  },
+  "radio_off": {
+   "file": "radio_off.webm",
+   "start": 0.0,
+   "end": 0.34,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.34,
+   "bus": "radio",
+   "group": "ui"
+  },
+  "radio_on": {
+   "file": "radio_on.webm",
+   "start": 0.0,
+   "end": 0.26,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.26,
+   "bus": "radio",
+   "group": "ui"
+  },
+  "radio_static_loop": {
+   "file": "radio_static_loop.webm",
+   "start": 0.5,
+   "end": 8.0,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 7.5,
+   "bus": "radio",
+   "group": "ui"
+  },
+  "rcs_1": {
+   "file": "rcs_1.webm",
+   "start": 0.0,
+   "end": 0.85,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.85,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "rcs_2": {
+   "file": "rcs_2.webm",
+   "start": 0.0,
+   "end": 0.85,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.85,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "rcs_3": {
+   "file": "rcs_3.webm",
+   "start": 0.0,
+   "end": 0.85,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.85,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "rcs_4": {
+   "file": "rcs_4.webm",
+   "start": 0.0,
+   "end": 0.85,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.85,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "rx_loop": {
+   "file": "rx_loop.webm",
+   "start": 0.5,
+   "end": 12.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 12.0,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "scan_confirm": {
+   "file": "scan_confirm.webm",
+   "start": 0.0,
+   "end": 2.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.0,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "scan_loop": {
+   "file": "scan_loop.webm",
+   "start": 0.5,
+   "end": 6.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 6.0,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "schuerfer_anchor": {
+   "file": "schuerfer_anchor.webm",
+   "start": 0.0,
+   "end": 1.35,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.35,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_blow_1": {
+   "file": "schuerfer_blow_1.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_blow_2": {
+   "file": "schuerfer_blow_2.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_blow_3": {
+   "file": "schuerfer_blow_3.webm",
+   "start": 0.0,
+   "end": 1.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.5,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_close": {
+   "file": "schuerfer_close.webm",
+   "start": 0.0,
+   "end": 1.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.0,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_drive_loop": {
+   "file": "schuerfer_drive_loop.webm",
+   "start": 0.5,
+   "end": 7.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 7.0,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_hit": {
+   "file": "schuerfer_hit.webm",
+   "start": 0.0,
+   "end": 1.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.5,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_off": {
+   "file": "schuerfer_off.webm",
+   "start": 0.0,
+   "end": 4.5999791666666665,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 4.6,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_open": {
+   "file": "schuerfer_open.webm",
+   "start": 0.0,
+   "end": 3.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.2,
+   "bus": "air",
+   "group": "machine"
+  },
+  "schuerfer_ring": {
+   "file": "schuerfer_ring.webm",
+   "start": 0.0,
+   "end": 2.3111041666666665,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.3111,
+   "bus": "air",
+   "group": "machine"
+  },
+  "signal_1_loop": {
+   "file": "signal_1_loop.webm",
+   "start": 0.5,
+   "end": 10.1,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 9.6,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "signal_2_loop": {
+   "file": "signal_2_loop.webm",
+   "start": 0.5,
+   "end": 10.1,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 9.6,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "signal_3_loop": {
+   "file": "signal_3_loop.webm",
+   "start": 0.5,
+   "end": 10.1,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 9.6,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "signal_4_loop": {
+   "file": "signal_4_loop.webm",
+   "start": 0.5,
+   "end": 10.1,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 9.6,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "signal_5_loop": {
+   "file": "signal_5_loop.webm",
+   "start": 0.5,
+   "end": 10.1,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 9.6,
+   "bus": "signal",
+   "group": "signal"
+  },
+  "singer_call_1": {
+   "file": "singer_call_1.webm",
+   "start": 0.0,
+   "end": 10.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 10.2,
+   "bus": "water",
+   "group": "creature"
+  },
+  "singer_call_2": {
+   "file": "singer_call_2.webm",
+   "start": 0.0,
+   "end": 10.599979166666667,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 10.6,
+   "bus": "water",
+   "group": "creature"
+  },
+  "singer_call_3": {
+   "file": "singer_call_3.webm",
+   "start": 0.0,
+   "end": 9.8,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 9.8,
+   "bus": "water",
+   "group": "creature"
+  },
+  "singer_call_4": {
+   "file": "singer_call_4.webm",
+   "start": 0.0,
+   "end": 11.4,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 11.4,
+   "bus": "water",
+   "group": "creature"
+  },
+  "singer_call_5": {
+   "file": "singer_call_5.webm",
+   "start": 0.0,
+   "end": 11.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 11.5,
+   "bus": "water",
+   "group": "creature"
+  },
+  "sonar_ping": {
+   "file": "sonar_ping.webm",
+   "start": 0.0,
+   "end": 5.6,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 5.6,
+   "bus": "water",
+   "group": "dive"
+  },
+  "spool_down": {
+   "file": "spool_down.webm",
+   "start": 0.0,
+   "end": 5.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 5.5,
+   "bus": "cabin",
+   "group": "ship"
+  },
+  "spool_up": {
+   "file": "spool_up.webm",
+   "start": 0.0,
+   "end": 9.0,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 9.0,
+   "bus": "cabin",
+   "group": "ship"
+  },
+  "step_ice_1": {
+   "file": "step_ice_1.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_ice_2": {
+   "file": "step_ice_2.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_ice_3": {
+   "file": "step_ice_3.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_ice_4": {
+   "file": "step_ice_4.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_ice_5": {
+   "file": "step_ice_5.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_mars_1": {
+   "file": "step_mars_1.webm",
+   "start": 0.0,
+   "end": 0.55,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.55,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_mars_2": {
+   "file": "step_mars_2.webm",
+   "start": 0.0,
+   "end": 0.55,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.55,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_mars_3": {
+   "file": "step_mars_3.webm",
+   "start": 0.0,
+   "end": 0.55,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.55,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_mars_4": {
+   "file": "step_mars_4.webm",
+   "start": 0.0,
+   "end": 0.55,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.55,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_mars_5": {
+   "file": "step_mars_5.webm",
+   "start": 0.0,
+   "end": 0.55,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.55,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_regolith_1": {
+   "file": "step_regolith_1.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_regolith_2": {
+   "file": "step_regolith_2.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_regolith_3": {
+   "file": "step_regolith_3.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_regolith_4": {
+   "file": "step_regolith_4.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_regolith_5": {
+   "file": "step_regolith_5.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_rock_1": {
+   "file": "step_rock_1.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_rock_2": {
+   "file": "step_rock_2.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_rock_3": {
+   "file": "step_rock_3.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_rock_4": {
+   "file": "step_rock_4.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_rock_5": {
+   "file": "step_rock_5.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_sand_1": {
+   "file": "step_sand_1.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_sand_2": {
+   "file": "step_sand_2.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_sand_3": {
+   "file": "step_sand_3.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_sand_4": {
+   "file": "step_sand_4.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_sand_5": {
+   "file": "step_sand_5.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_titan_1": {
+   "file": "step_titan_1.webm",
+   "start": 0.0,
+   "end": 1.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.1,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_titan_2": {
+   "file": "step_titan_2.webm",
+   "start": 0.0,
+   "end": 1.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.1,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_titan_3": {
+   "file": "step_titan_3.webm",
+   "start": 0.0,
+   "end": 1.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.1,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_titan_4": {
+   "file": "step_titan_4.webm",
+   "start": 0.0,
+   "end": 1.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.1,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "step_titan_5": {
+   "file": "step_titan_5.webm",
+   "start": 0.0,
+   "end": 1.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.1,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "suit_cloth_1": {
+   "file": "suit_cloth_1.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "suit_cloth_2": {
+   "file": "suit_cloth_2.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "suit_cloth_3": {
+   "file": "suit_cloth_3.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "suit_cloth_4": {
+   "file": "suit_cloth_4.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "suit",
+   "group": "foot"
+  },
+  "suit_fan_loop": {
+   "file": "suit_fan_loop.webm",
+   "start": 0.5,
+   "end": 7.7,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 7.2,
+   "bus": "suit",
+   "group": "suit"
+  },
+  "switch_1": {
+   "file": "switch_1.webm",
+   "start": 0.0,
+   "end": 0.35,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.35,
+   "bus": "cabin",
+   "group": "ui"
+  },
+  "switch_2": {
+   "file": "switch_2.webm",
+   "start": 0.0,
+   "end": 0.35,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.35,
+   "bus": "cabin",
+   "group": "ui"
+  },
+  "switch_3": {
+   "file": "switch_3.webm",
+   "start": 0.0,
+   "end": 0.35,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.35,
+   "bus": "cabin",
+   "group": "ui"
+  },
+  "switch_4": {
+   "file": "switch_4.webm",
+   "start": 0.0,
+   "end": 0.35,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.35,
+   "bus": "cabin",
+   "group": "ui"
+  },
+  "touchdown": {
+   "file": "touchdown.webm",
+   "start": 0.0,
+   "end": 3.4,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 3.4,
+   "bus": "structure",
+   "group": "ship"
+  },
+  "ui_back": {
+   "file": "ui_back.webm",
+   "start": 0.0,
+   "end": 0.4,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.4,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "ui_caution": {
+   "file": "ui_caution.webm",
+   "start": 0.0,
+   "end": 0.7,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.7,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "ui_map": {
+   "file": "ui_map.webm",
+   "start": 0.0,
+   "end": 1.2,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.2,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "ui_move": {
+   "file": "ui_move.webm",
+   "start": 0.0,
+   "end": 0.12,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.12,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "ui_objective": {
+   "file": "ui_objective.webm",
+   "start": 0.0,
+   "end": 2.4,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 2.4,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "ui_select": {
+   "file": "ui_select.webm",
+   "start": 0.0,
+   "end": 0.5,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 0.5,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "ui_warn": {
+   "file": "ui_warn.webm",
+   "start": 0.0,
+   "end": 1.1,
+   "loop": false,
+   "gain": 1.0,
+   "dur": 1.1,
+   "bus": "ui",
+   "group": "ui"
+  },
+  "underwater_loop": {
+   "file": "underwater_loop.webm",
+   "start": 0.5,
+   "end": 22.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 22.0,
+   "bus": "water",
+   "group": "dive"
+  },
+  "wind_jupiter_loop": {
+   "file": "wind_jupiter_loop.webm",
+   "start": 0.5,
+   "end": 22.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 22.0,
+   "bus": "air",
+   "group": "env"
+  },
+  "wind_mars_loop": {
+   "file": "wind_mars_loop.webm",
+   "start": 0.5,
+   "end": 22.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 22.0,
+   "bus": "air",
+   "group": "env"
+  },
+  "wind_titan_loop": {
+   "file": "wind_titan_loop.webm",
+   "start": 0.5,
+   "end": 22.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 22.0,
+   "bus": "air",
+   "group": "env"
+  },
+  "wind_venus_loop": {
+   "file": "wind_venus_loop.webm",
+   "start": 0.5,
+   "end": 20.5,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 20.0,
+   "bus": "air",
+   "group": "env"
+  },
+  "womb_loop": {
+   "file": "womb_loop.webm",
+   "start": 0.5,
+   "end": 10.1,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 9.6,
+   "bus": "signal",
+   "group": "signal"
+  }
+ },
+ "variants": {
+  "bubbles": [
+   "bubbles_1",
+   "bubbles_2",
+   "bubbles_3"
+  ],
+  "creak": [
+   "creak_1",
+   "creak_2",
+   "creak_3",
+   "creak_4"
+  ],
+  "dust_hit": [
+   "dust_hit_1",
+   "dust_hit_2",
+   "dust_hit_3",
+   "dust_hit_4",
+   "dust_hit_5"
+  ],
+  "floater_breath": [
+   "floater_breath_1",
+   "floater_breath_2",
+   "floater_breath_3"
+  ],
+  "geiger": [
+   "geiger_1",
+   "geiger_2",
+   "geiger_3",
+   "geiger_4"
+  ],
+  "grazer_scrape": [
+   "grazer_scrape_1",
+   "grazer_scrape_2",
+   "grazer_scrape_3",
+   "grazer_scrape_4"
+  ],
+  "ice_crack": [
+   "ice_crack_1",
+   "ice_crack_2",
+   "ice_crack_3",
+   "ice_crack_4",
+   "ice_crack_5",
+   "ice_crack_6"
+  ],
+  "ice_hull": [
+   "ice_hull_1",
+   "ice_hull_2"
+  ],
+  "ice_shatter": [
+   "ice_shatter_1",
+   "ice_shatter_2",
+   "ice_shatter_3"
+  ],
+  "mast_creak": [
+   "mast_creak_1",
+   "mast_creak_2",
+   "mast_creak_3"
+  ],
+  "rcs": [
+   "rcs_1",
+   "rcs_2",
+   "rcs_3",
+   "rcs_4"
+  ],
+  "schuerfer_blow": [
+   "schuerfer_blow_1",
+   "schuerfer_blow_2",
+   "schuerfer_blow_3"
+  ],
+  "singer_call": [
+   "singer_call_1",
+   "singer_call_2",
+   "singer_call_3",
+   "singer_call_4",
+   "singer_call_5"
+  ],
+  "step_ice": [
+   "step_ice_1",
+   "step_ice_2",
+   "step_ice_3",
+   "step_ice_4",
+   "step_ice_5"
+  ],
+  "step_mars": [
+   "step_mars_1",
+   "step_mars_2",
+   "step_mars_3",
+   "step_mars_4",
+   "step_mars_5"
+  ],
+  "step_regolith": [
+   "step_regolith_1",
+   "step_regolith_2",
+   "step_regolith_3",
+   "step_regolith_4",
+   "step_regolith_5"
+  ],
+  "step_rock": [
+   "step_rock_1",
+   "step_rock_2",
+   "step_rock_3",
+   "step_rock_4",
+   "step_rock_5"
+  ],
+  "step_sand": [
+   "step_sand_1",
+   "step_sand_2",
+   "step_sand_3",
+   "step_sand_4",
+   "step_sand_5"
+  ],
+  "step_titan": [
+   "step_titan_1",
+   "step_titan_2",
+   "step_titan_3",
+   "step_titan_4",
+   "step_titan_5"
+  ],
+  "suit_cloth": [
+   "suit_cloth_1",
+   "suit_cloth_2",
+   "suit_cloth_3",
+   "suit_cloth_4"
+  ],
+  "switch": [
+   "switch_1",
+   "switch_2",
+   "switch_3",
+   "switch_4"
+  ]
+ },
+ "layers": {
+  "danger": {
+   "file": "layer_danger.webm",
+   "start": 0.5,
+   "end": 19.7,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 19.2,
+   "bars": 8
+  },
+  "awe": {
+   "file": "layer_awe.webm",
+   "start": 0.5,
+   "end": 19.7,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 19.2,
+   "bars": 8
+  },
+  "life": {
+   "file": "layer_life.webm",
+   "start": 0.5,
+   "end": 29.299979166666667,
+   "loop": true,
+   "gain": 1.0,
+   "dur": 28.8,
+   "bars": 12
+  }
+ }
+}

@@ -1,0 +1,1758 @@
+[
+ {
+  "id": "body_sun",
+  "title": "Sonne",
+  "place": "Sonne",
+  "kind": "welt",
+  "text": "Ein ganz gewöhnlicher Stern. In ihrem Kern verschmelzen jede Sekunde rund 600 Millionen Tonnen Wasserstoff zu Helium, etwa vier Millionen Tonnen davon werden zu Licht. Alles, was auf dieser Reise leuchtet, leuchtet von ihr.",
+  "facts": [
+   "Durchmesser 1,39 Millionen km, rund 109 Erden nebeneinander",
+   "Sichtbare Oberfläche etwa 5.500 °C, im Kern um 15 Millionen °C",
+   "99,86 Prozent der Masse des Sonnensystems",
+   "Die Korona ist über eine Million Grad heiß. Warum genau, wird noch erforscht."
+  ],
+  "source": "NASA Sun Fact Sheet (NSSDCA); NASA Science: Sun",
+  "en": {
+   "title": "Sun",
+   "place": "Sun",
+   "text": "A perfectly ordinary star. In its core, around 600 million tonnes of hydrogen fuse into helium every second, and about four million tonnes of that become light. Everything that shines on this journey shines because of it.",
+   "facts": [
+    "Diameter 1.39 million km, about 109 Earths side by side",
+    "Visible surface about 5,500 °C, around 15 million °C in the core",
+    "99.86 per cent of the mass of the solar system",
+    "The corona is hotter than a million degrees. Exactly why is still being studied."
+   ],
+   "source": "NASA Sun Fact Sheet (NSSDCA); NASA Science: Sun"
+  }
+ },
+ {
+  "id": "body_mercury",
+  "title": "Merkur",
+  "place": "Merkur",
+  "kind": "welt",
+  "text": "Der kleinste Planet und der mit dem größten Eisenkern im Verhältnis zum Körper. Ohne Luft, die Wärme verteilt, liegen Tag und Nacht mehr als 600 Grad auseinander.",
+  "facts": [
+   "Tagseite bis 430 °C, Nachtseite bis −180 °C",
+   "Dreht sich dreimal, während er die Sonne zweimal umrundet",
+   "Ein Sonnentag dauert 176 Erdtage, zwei Merkurjahre",
+   "Die Sonde MESSENGER fand Wassereis in Polkratern, deren Boden nie Licht sieht"
+  ],
+  "source": "NASA/JHUAPL MESSENGER; NSSDCA Mercury Fact Sheet",
+  "en": {
+   "title": "Mercury",
+   "place": "Mercury",
+   "text": "The smallest planet, and the one with the largest iron core for its size. With no air to spread the heat around, day and night lie more than 600 degrees apart.",
+   "facts": [
+    "Day side up to 430 °C, night side down to −180 °C",
+    "Rotates three times for every two trips around the Sun",
+    "A solar day lasts 176 Earth days, two Mercury years",
+    "The MESSENGER probe found water ice in polar craters whose floors never see light"
+   ],
+   "source": "NASA/JHUAPL MESSENGER; NSSDCA Mercury Fact Sheet"
+  }
+ },
+ {
+  "id": "body_venus",
+  "title": "Venus",
+  "place": "Venus",
+  "kind": "welt",
+  "text": "Fast so groß wie die Erde und doch ihr Gegenteil. Eine dichte Kohlendioxidhülle hält die Wärme fest. Unten schmilzt Blei, oben in den Wolken herrschen Druck und Temperatur wie an einem Sommertag.",
+  "facts": [
+   "Am Boden rund 465 °C und 92 bar",
+   "Wolken aus Schwefelsäuretröpfchen zwischen etwa 48 und 70 km Höhe",
+   "Dreht sich rückwärts, ein Umlauf um die eigene Achse dauert 243 Tage",
+   "Venera 13 überlebte 1982 am Boden 127 Minuten"
+  ],
+  "source": "NSSDCA Venus Fact Sheet; NASA Science: Venus",
+  "en": {
+   "title": "Venus",
+   "place": "Venus",
+   "text": "Almost the size of Earth, and yet its opposite. A dense shell of carbon dioxide holds the heat in. Down below, lead melts. Up in the clouds, pressure and temperature are those of a summer's day.",
+   "facts": [
+    "About 465 °C and 92 bar at the surface",
+    "Clouds of sulphuric acid droplets between about 48 and 70 km up",
+    "Spins backwards, taking 243 days for a single turn",
+    "Venera 13 survived on the ground for 127 minutes in 1982"
+   ],
+   "source": "NSSDCA Venus Fact Sheet; NASA Science: Venus"
+  }
+ },
+ {
+  "id": "body_earth",
+  "title": "Erde",
+  "place": "Erde",
+  "kind": "welt",
+  "text": "Der einzige Ort, von dem bis 2080 gesichert war, dass etwas darauf lebt. Von hier oben sieht man keine Grenzen, aber man sieht sehr gut, wie dünn die Luft ist.",
+  "facts": [
+   "71 Prozent der Oberfläche sind Wasser",
+   "Drei Viertel der Atmosphäre liegen unter etwa 11 km Höhe",
+   "Einziger bekannter Körper mit dauerhaft flüssigem Wasser an der Oberfläche"
+  ],
+  "source": "NASA Science: Earth; NSSDCA Earth Fact Sheet",
+  "en": {
+   "title": "Earth",
+   "place": "Earth",
+   "text": "Until 2080, the only place known for certain to have life on it. From up here you can't see any borders, but you can see very well how thin the air is.",
+   "facts": [
+    "71 per cent of the surface is water",
+    "Three quarters of the atmosphere lies below about 11 km",
+    "The only known body with lasting liquid water on its surface"
+   ],
+   "source": "NASA Science: Earth; NSSDCA Earth Fact Sheet"
+  }
+ },
+ {
+  "id": "body_moon",
+  "title": "Mond",
+  "place": "Mond",
+  "kind": "welt",
+  "text": "Er zeigt uns immer dasselbe Gesicht. Die Rückseite sah erstmals 1959 die sowjetische Sonde Luna 3. Dort ist die Kruste dicker, es gibt kaum dunkle Lavaebenen, dafür Krater neben Krater.",
+  "facts": [
+   "Ein Sechstel der Erdschwere",
+   "Entfernt sich jedes Jahr um 3,8 cm von der Erde",
+   "Schatten sind fast schwarz, weil keine Luft das Licht streut",
+   "Chang’e 4 landete 2019 als erste Sonde auf der Rückseite"
+  ],
+  "source": "NASA Science: Moon; LRO/LROC",
+  "en": {
+   "title": "Moon",
+   "place": "Moon",
+   "text": "It always shows us the same face. The far side was first seen in 1959, by the Soviet probe Luna 3. The crust is thicker there, with hardly any dark plains of lava, just crater after crater.",
+   "facts": [
+    "One sixth of Earth's gravity",
+    "Moves 3.8 cm further away from Earth every year",
+    "Shadows are almost black, because there is no air to scatter the light",
+    "Chang'e 4 became the first probe to land on the far side, in 2019"
+   ],
+   "source": "NASA Science: Moon; LRO/LROC"
+  }
+ },
+ {
+  "id": "body_mars",
+  "title": "Mars",
+  "place": "Mars",
+  "kind": "welt",
+  "text": "Eine kalte Wüste mit der Erinnerung an Wasser. Trockene Flusstäler, Deltas und Tone zeigen, dass hier vor mehr als drei Milliarden Jahren Seen standen.",
+  "facts": [
+   "Schwerkraft 38 Prozent der Erde",
+   "Luftdruck unter einem Hundertstel der Erde, fast reines Kohlendioxid",
+   "Der Sonnenuntergang ist bläulich, weil feiner Staub blaues Licht nach vorn streut",
+   "Ein Tag dauert 24 Stunden und 37 Minuten"
+  ],
+  "source": "NASA Mars Exploration Program; NSSDCA Mars Fact Sheet",
+  "en": {
+   "title": "Mars",
+   "place": "Mars",
+   "text": "A cold desert with a memory of water. Dry river valleys, deltas and clays show that there were lakes here more than three billion years ago.",
+   "facts": [
+    "Gravity 38 per cent of Earth's",
+    "Air pressure less than a hundredth of Earth's, almost pure carbon dioxide",
+    "Sunsets are bluish, because fine dust scatters blue light forwards",
+    "A day lasts 24 hours and 37 minutes"
+   ],
+   "source": "NASA Mars Exploration Program; NSSDCA Mars Fact Sheet"
+  }
+ },
+ {
+  "id": "body_phobos",
+  "title": "Phobos",
+  "place": "Mars",
+  "kind": "welt",
+  "text": "Ein dunkler, unförmiger Brocken, der den Mars dreimal am Tag umrundet. Er sinkt langsam und wird in einigen zehn Millionen Jahren zerbrechen oder abstürzen.",
+  "facts": [
+   "Größter Durchmesser etwa 27 km",
+   "Bahnhöhe nur rund 6.000 km",
+   "Nähert sich dem Mars um etwa 1,8 m pro Jahrhundert"
+  ],
+  "source": "NASA Science: Phobos",
+  "en": {
+   "title": "Phobos",
+   "place": "Mars",
+   "text": "A dark, misshapen lump that circles Mars three times a day. It is slowly sinking, and in a few tens of millions of years it will break apart or crash.",
+   "facts": [
+    "About 27 km across at its widest",
+    "Orbits only about 6,000 km up",
+    "Moves closer to Mars by about 1.8 m per century"
+   ],
+   "source": "NASA Science: Phobos"
+  }
+ },
+ {
+  "id": "body_jupiter",
+  "title": "Jupiter",
+  "place": "Jupiter",
+  "kind": "welt",
+  "text": "Mehr als doppelt so schwer wie alle anderen Planeten zusammen. Es gibt keinen Boden, nur Gas, das nach innen immer dichter wird, bis Wasserstoff sich wie Metall verhält.",
+  "facts": [
+   "Durchmesser am Äquator 143.000 km",
+   "Dreht sich in weniger als zehn Stunden einmal",
+   "Stärkstes Magnetfeld aller Planeten. Sein Radiorauschen hört man auf der Erde mit einfachen Antennen",
+   "Der Große Rote Fleck ist ein Sturm, größer als die Erde, und schrumpft seit Jahrzehnten"
+  ],
+  "source": "NASA/JPL Juno; NSSDCA Jupiter Fact Sheet",
+  "en": {
+   "title": "Jupiter",
+   "place": "Jupiter",
+   "text": "More than twice as heavy as all the other planets put together. There is no ground, only gas that grows ever denser on the way in, until hydrogen behaves like a metal.",
+   "facts": [
+    "Diameter at the equator 143,000 km",
+    "Completes a rotation in less than ten hours",
+    "The strongest magnetic field of any planet. Simple antennas on Earth can pick up its radio noise",
+    "The Great Red Spot is a storm larger than Earth, and has been shrinking for decades"
+   ],
+   "source": "NASA/JPL Juno; NSSDCA Jupiter Fact Sheet"
+  }
+ },
+ {
+  "id": "body_io",
+  "title": "Io",
+  "place": "Jupiter",
+  "kind": "welt",
+  "text": "Der vulkanisch aktivste Körper des Sonnensystems. Jupiter und die Nachbarmonde kneten ihn mit ihren Gezeiten durch, die Reibung schmilzt das Innere.",
+  "facts": [
+   "Über 400 bekannte aktive Vulkane",
+   "Fontänen steigen mehr als 300 km hoch",
+   "Farben aus Schwefel und gefrorenem Schwefeldioxid",
+   "Entdeckt wurde der Vulkanismus 1979 von Linda Morabito auf einem Voyager-Bild"
+  ],
+  "source": "NASA Science: Io; USGS Astrogeology",
+  "en": {
+   "title": "Io",
+   "place": "Jupiter",
+   "text": "The most volcanically active body in the solar system. Jupiter and the neighbouring moons knead it with their tides, and the friction melts its interior.",
+   "facts": [
+    "More than 400 known active volcanoes",
+    "Plumes rise more than 300 km high",
+    "Coloured by sulphur and frozen sulphur dioxide",
+    "Its volcanism was discovered in 1979 by Linda Morabito, on a Voyager image"
+   ],
+   "source": "NASA Science: Io; USGS Astrogeology"
+  }
+ },
+ {
+  "id": "body_europa",
+  "title": "Europa",
+  "place": "Jupiter",
+  "kind": "welt",
+  "text": "Eine glatte Eiskugel, von braunen Rissen überzogen. Darunter liegt sehr wahrscheinlich ein salziger Ozean mit etwa doppelt so viel Wasser wie in allen Meeren der Erde.",
+  "facts": [
+   "Durchmesser 3.120 km, etwas kleiner als unser Mond",
+   "Oberfläche um −160 °C",
+   "Galileo maß ein Magnetfeld, das zu leitendem Salzwasser unter dem Eis passt",
+   "Die Sonde Europa Clipper startete im Oktober 2024"
+  ],
+  "source": "NASA Europa Clipper; Kivelson et al. 2000, Science 289",
+  "en": {
+   "title": "Europa",
+   "place": "Jupiter",
+   "text": "A smooth ball of ice, laced with brown cracks. Beneath it there is very probably a salty ocean, holding about twice as much water as all the seas of Earth.",
+   "facts": [
+    "Diameter 3,120 km, slightly smaller than our Moon",
+    "Surface at around −160 °C",
+    "Galileo measured a magnetic field that fits conducting salt water under the ice",
+    "The Europa Clipper probe launched in October 2024"
+   ],
+   "source": "NASA Europa Clipper; Kivelson et al. 2000, Science 289"
+  }
+ },
+ {
+  "id": "body_ganymede",
+  "title": "Ganymed",
+  "place": "Jupiter",
+  "kind": "welt",
+  "text": "Der größte Mond von allen, größer als der Planet Merkur. Als einziger bekannter Mond erzeugt er ein eigenes Magnetfeld und hat deshalb eigene Polarlichter.",
+  "facts": [
+   "Durchmesser 5.268 km",
+   "Etwa zur Hälfte Eis, zur Hälfte Gestein",
+   "Vermutlich ein Ozean zwischen Eisschichten, mehr als 100 km tief",
+   "Ziel der ESA-Sonde JUICE"
+  ],
+  "source": "NASA Science: Ganymede; ESA JUICE",
+  "en": {
+   "title": "Ganymede",
+   "place": "Jupiter",
+   "text": "The largest moon of all, bigger than the planet Mercury. It is the only moon known to generate its own magnetic field, and so it has auroras of its own.",
+   "facts": [
+    "Diameter 5,268 km",
+    "About half ice, half rock",
+    "Probably has an ocean between layers of ice, more than 100 km deep",
+    "Destination of ESA's JUICE probe"
+   ],
+   "source": "NASA Science: Ganymede; ESA JUICE"
+  }
+ },
+ {
+  "id": "body_callisto",
+  "title": "Kallisto",
+  "place": "Jupiter",
+  "kind": "welt",
+  "text": "Kaum ein Ort ist so dicht mit Kratern bedeckt. Seit rund vier Milliarden Jahren hat hier nichts mehr die Oberfläche erneuert.",
+  "facts": [
+   "Durchmesser 4.821 km",
+   "Liegt außerhalb von Jupiters stärksten Strahlungsgürteln",
+   "Gilt deshalb als günstiger Standort für eine künftige Basis"
+  ],
+  "source": "NASA Science: Callisto",
+  "en": {
+   "title": "Callisto",
+   "place": "Jupiter",
+   "text": "Few places are so densely covered with craters. For around four billion years, nothing here has renewed the surface.",
+   "facts": [
+    "Diameter 4,821 km",
+    "Lies outside Jupiter's strongest radiation belts",
+    "For that reason considered a good site for a future base"
+   ],
+   "source": "NASA Science: Callisto"
+  }
+ },
+ {
+  "id": "body_saturn",
+  "title": "Saturn",
+  "place": "Saturn",
+  "kind": "welt",
+  "text": "Ein Gasplanet, so leicht, dass er im Durchschnitt weniger dicht ist als Wasser. Seine schnelle Drehung drückt ihn sichtbar platt.",
+  "facts": [
+   "Mittlere Dichte 0,69 g/cm³",
+   "Am Nordpol steht ein sechseckiger Strahlstrom, jede Seite breiter als die Erde",
+   "Über 270 bekannte Monde, mehr als jeder andere Planet"
+  ],
+  "source": "NASA/JPL Cassini; NSSDCA Saturn Fact Sheet",
+  "en": {
+   "title": "Saturn",
+   "place": "Saturn",
+   "text": "A gas planet so light that, on average, it is less dense than water. Its rapid spin visibly flattens it.",
+   "facts": [
+    "Mean density 0.69 g/cm³",
+    "A six-sided jet stream circles the north pole, each side wider than Earth",
+    "More than 270 known moons, more than any other planet"
+   ],
+   "source": "NASA/JPL Cassini; NSSDCA Saturn Fact Sheet"
+  }
+ },
+ {
+  "id": "body_mimas",
+  "title": "Mimas",
+  "place": "Saturn",
+  "kind": "welt",
+  "text": "Ein kleiner Eismond mit einem riesigen Krater. Der Einschlag, der Herschel schuf, hätte Mimas beinahe zerlegt.",
+  "facts": [
+   "Durchmesser 396 km",
+   "Krater Herschel misst rund 130 km, ein Drittel des Mondes",
+   "Seine Bahn schwankt so, dass man 2024 auf einen jungen Ozean darunter schloss"
+  ],
+  "source": "NASA Science: Mimas; Lainey et al. 2024, Nature 626",
+  "en": {
+   "title": "Mimas",
+   "place": "Saturn",
+   "text": "A small moon of ice with an enormous crater. The impact that made Herschel very nearly took Mimas apart.",
+   "facts": [
+    "Diameter 396 km",
+    "Herschel crater measures about 130 km, a third of the moon",
+    "A wobble in its orbit led researchers in 2024 to infer a young ocean beneath the ice"
+   ],
+   "source": "NASA Science: Mimas; Lainey et al. 2024, Nature 626"
+  }
+ },
+ {
+  "id": "body_enceladus",
+  "title": "Enceladus",
+  "place": "Saturn",
+  "kind": "welt",
+  "text": "Nur 500 Kilometer groß und doch innen warm. Am Südpol sprüht er durch vier lange Risse seinen Ozean ins All. Der Schnee, der zurückfällt, macht ihn zum hellsten Körper im Sonnensystem.",
+  "facts": [
+   "Schwerkraft etwa ein Hundertstel der Erde",
+   "Fontänen bestehen aus Wasserdampf, Eis, Salzen, Wasserstoff und organischen Molekülen",
+   "2023 wurde Phosphor in Eiskörnern nachgewiesen",
+   "Sein Material bildet den E-Ring des Saturn"
+  ],
+  "source": "NASA/JPL Cassini; Waite et al. 2017, Science 356; Postberg et al. 2023, Nature 618",
+  "en": {
+   "title": "Enceladus",
+   "place": "Saturn",
+   "text": "Only 500 kilometres across, and yet warm inside. At its south pole it sprays its ocean into space through four long cracks. The snow that falls back makes it the brightest body in the solar system.",
+   "facts": [
+    "Gravity about a hundredth of Earth's",
+    "The plumes are made of water vapour, ice, salts, hydrogen and organic molecules",
+    "Phosphorus was detected in ice grains in 2023",
+    "Its material forms Saturn's E ring"
+   ],
+   "source": "NASA/JPL Cassini; Waite et al. 2017, Science 356; Postberg et al. 2023, Nature 618"
+  }
+ },
+ {
+  "id": "body_titan",
+  "title": "Titan",
+  "place": "Saturn",
+  "kind": "welt",
+  "text": "Der einzige Mond mit dichter Luft und der einzige Ort außer der Erde mit Seen an der Oberfläche. Der Kreislauf aus Regen, Flüssen und Meeren läuft hier mit Methan.",
+  "facts": [
+   "Druck 1,45 bar, −179 °C",
+   "In dieser Luft und bei dieser Schwerkraft könnte ein Mensch mit Armflügeln fliegen",
+   "Die Drohne Dragonfly soll in den 2030er Jahren dort landen"
+  ],
+  "source": "NASA/ESA Cassini-Huygens; NASA Dragonfly",
+  "en": {
+   "title": "Titan",
+   "place": "Saturn",
+   "text": "The only moon with dense air, and the only place besides Earth with lakes on its surface. Here the cycle of rain, rivers and seas runs on methane.",
+   "facts": [
+    "Pressure 1.45 bar, −179 °C",
+    "In this air and this gravity, a person could fly with wings strapped to their arms",
+    "The Dragonfly drone is due to land there in the 2030s"
+   ],
+   "source": "NASA/ESA Cassini-Huygens; NASA Dragonfly"
+  }
+ },
+ {
+  "id": "body_iapetus",
+  "title": "Iapetus",
+  "place": "Saturn",
+  "kind": "welt",
+  "text": "Eine Hälfte kohleschwarz, die andere schneeweiß. Dunkler Staub vom Mond Phoebe legt sich auf die Vorderseite, dort verdampft das Eis und schlägt sich auf der Rückseite nieder.",
+  "facts": [
+   "Durchmesser 1.470 km",
+   "Ein Gebirgskamm folgt fast genau dem Äquator, bis etwa 20 km hoch"
+  ],
+  "source": "NASA Science: Iapetus; Spencer & Denk 2010, Science 327",
+  "en": {
+   "title": "Iapetus",
+   "place": "Saturn",
+   "text": "One half black as coal, the other white as snow. Dark dust from the moon Phoebe settles on the leading side. There the ice evaporates, and it freezes out again on the trailing side.",
+   "facts": [
+    "Diameter 1,470 km",
+    "A mountain ridge follows the equator almost exactly, up to about 20 km high"
+   ],
+   "source": "NASA Science: Iapetus; Spencer & Denk 2010, Science 327"
+  }
+ },
+ {
+  "id": "body_uranus",
+  "title": "Uranus",
+  "place": "Uranus",
+  "kind": "welt",
+  "text": "Er rollt auf der Seite um die Sonne. Vermutlich hat ihn in der Frühzeit ein Zusammenstoß gekippt. Die Farbe kommt von Methan, das rotes Licht verschluckt.",
+  "facts": [
+   "Achse um 98 Grad geneigt",
+   "Jeder Pol hat 42 Jahre Licht und 42 Jahre Nacht",
+   "Kälteste gemessene Temperatur in einer Planetenatmosphäre: −224 °C",
+   "Bisher nur einmal besucht: Voyager 2, Januar 1986"
+  ],
+  "source": "NASA Science: Uranus; NSSDCA Uranus Fact Sheet",
+  "en": {
+   "title": "Uranus",
+   "place": "Uranus",
+   "text": "It rolls around the Sun on its side. A collision probably tipped it over early in its history. The colour comes from methane, which swallows red light.",
+   "facts": [
+    "Axis tilted by 98 degrees",
+    "Each pole has 42 years of light and 42 years of night",
+    "Coldest temperature ever measured in a planet's atmosphere: −224 °C",
+    "Visited only once so far: Voyager 2, January 1986"
+   ],
+   "source": "NASA Science: Uranus; NSSDCA Uranus Fact Sheet"
+  }
+ },
+ {
+  "id": "body_miranda",
+  "title": "Miranda",
+  "place": "Uranus",
+  "kind": "welt",
+  "text": "Ein Mond wie aus Bruchstücken zusammengesetzt. Drei große, gerillte Vielecke, die Coronae, liegen zwischen alten Kratern.",
+  "facts": [
+   "Durchmesser 472 km",
+   "Wahrscheinlich hat Gezeitenwärme das Innere einst aufgewühlt",
+   "Fotografiert nur von Voyager 2, und nur die Südhälfte"
+  ],
+  "source": "NASA/JPL Voyager 2; NASA Science: Miranda",
+  "en": {
+   "title": "Miranda",
+   "place": "Uranus",
+   "text": "A moon that looks pieced together from fragments. Three large, grooved polygons, the coronae, lie among ancient craters.",
+   "facts": [
+    "Diameter 472 km",
+    "Tidal heating probably once churned up its interior",
+    "Photographed only by Voyager 2, and only the southern half"
+   ],
+   "source": "NASA/JPL Voyager 2; NASA Science: Miranda"
+  }
+ },
+ {
+  "id": "body_neptune",
+  "title": "Neptun",
+  "place": "Neptun",
+  "kind": "welt",
+  "text": "Man fand ihn 1846 mit Papier und Bleistift: Urbain Le Verrier berechnete seinen Ort, Johann Galle sah am selben Abend in Berlin nach.",
+  "facts": [
+   "30-mal so weit von der Sonne entfernt wie die Erde, das Licht ist 900-mal schwächer",
+   "Windgeschwindigkeiten bis etwa 2.000 km/h",
+   "Ein Jahr dauert 165 Erdjahre",
+   "Das echte Blau ist blasser als auf den bekannten Voyager-Bildern"
+  ],
+  "source": "NASA Science: Neptune; Irwin et al. 2024, MNRAS 527",
+  "en": {
+   "title": "Neptune",
+   "place": "Neptune",
+   "text": "It was found in 1846 with pencil and paper. Urbain Le Verrier calculated where it had to be, and Johann Galle in Berlin looked on the very evening Le Verrier's letter reached him.",
+   "facts": [
+    "30 times as far from the Sun as Earth, where sunlight is 900 times fainter",
+    "Wind speeds up to about 2,000 km/h",
+    "A year lasts 165 Earth years",
+    "The true blue is paler than in the famous Voyager images"
+   ],
+   "source": "NASA Science: Neptune; Irwin et al. 2024, MNRAS 527"
+  }
+ },
+ {
+  "id": "body_triton",
+  "title": "Triton",
+  "place": "Neptun",
+  "kind": "welt",
+  "text": "Der einzige große Mond, der seinen Planeten verkehrt herum umkreist. Er wurde wohl aus dem Kuipergürtel eingefangen und ist ein Verwandter von Pluto.",
+  "facts": [
+   "Oberfläche −235 °C, bedeckt mit gefrorenem Stickstoff",
+   "Voyager 2 sah 1989 Geysire, deren dunkle Fahnen 8 km aufstiegen",
+   "Kommt Neptun langsam näher und wird in etwa 3,6 Milliarden Jahren zerrissen"
+  ],
+  "source": "NASA Science: Triton; Soderblom et al. 1990, Science 250",
+  "en": {
+   "title": "Triton",
+   "place": "Neptune",
+   "text": "The only large moon that circles its planet the wrong way round. It was probably captured from the Kuiper belt, and is a relative of Pluto.",
+   "facts": [
+    "Surface at −235 °C, covered in frozen nitrogen",
+    "In 1989 Voyager 2 saw geysers whose dark plumes rose 8 km",
+    "Is slowly drawing closer to Neptune and will be torn apart in about 3.6 billion years"
+   ],
+   "source": "NASA Science: Triton; Soderblom et al. 1990, Science 250"
+  }
+ },
+ {
+  "id": "body_pluto",
+  "title": "Pluto",
+  "place": "Pluto",
+  "kind": "welt",
+  "text": "Bis 2006 galt er als neunter Planet. New Horizons fand 2015 eine junge, lebendige Welt mit Bergen aus Wassereis und einem Gletscher aus Stickstoff in Herzform.",
+  "facts": [
+   "Durchmesser 2.377 km",
+   "Berge aus Wassereis, bis etwa 6 km hoch",
+   "Mit seinem Mond Charon dreht er sich um einen Punkt zwischen beiden"
+  ],
+  "source": "NASA New Horizons",
+  "en": {
+   "title": "Pluto",
+   "place": "Pluto",
+   "text": "Until 2006 it counted as the ninth planet. In 2015, New Horizons found a young, lively world with mountains of water ice and a heart-shaped glacier of nitrogen.",
+   "facts": [
+    "Diameter 2,377 km",
+    "Mountains of water ice, up to about 6 km high",
+    "Pluto and its moon Charon turn around a point between the two"
+   ],
+   "source": "NASA New Horizons"
+  }
+ },
+ {
+  "id": "body_ceres",
+  "title": "Ceres",
+  "place": "Asteroidengürtel",
+  "kind": "welt",
+  "text": "Der größte Körper im Asteroidengürtel. Helle Flecken im Krater Occator sind Salze aus einer Sole, die von unten aufstieg.",
+  "facts": [
+   "Durchmesser 940 km",
+   "Enthält etwa ein Drittel der Masse des gesamten Gürtels",
+   "Besucht von der Sonde Dawn, 2015 bis 2018"
+  ],
+  "source": "NASA/JPL Dawn",
+  "en": {
+   "title": "Ceres",
+   "place": "Asteroid belt",
+   "text": "The largest body in the asteroid belt. Bright patches in Occator crater are salts, left by a brine that welled up from below.",
+   "facts": [
+    "Diameter 940 km",
+    "Holds about a third of the mass of the entire belt",
+    "Visited by the Dawn probe, 2015 to 2018"
+   ],
+   "source": "NASA/JPL Dawn"
+  }
+ },
+ {
+  "id": "ort_daedalus",
+  "title": "Krater Daedalus",
+  "place": "Mond",
+  "kind": "ort",
+  "text": "Nahe der Mitte der Rückseite gelegen. Der Mond selbst schirmt hier das Radiorauschen der Erde ab. Deshalb wurde der Krater seit den 1960er Jahren immer wieder als Standort für ein Radioteleskop vorgeschlagen.",
+  "facts": [
+   "93 km Durchmesser, rund 3 km tief",
+   "Fotografiert von Apollo 11 im Juli 1969",
+   "Terrassenförmige Wände, mehrere Zentralberge"
+  ],
+  "source": "IAU Gazetteer; NASA AS11-44-6609",
+  "en": {
+   "title": "Daedalus crater",
+   "place": "Moon",
+   "text": "It lies close to the centre of the far side. Here the Moon itself blocks out Earth's radio noise. That is why the crater has been proposed again and again since the 1960s as a site for a radio telescope.",
+   "facts": [
+    "93 km across, about 3 km deep",
+    "Photographed by Apollo 11 in July 1969",
+    "Terraced walls, several central peaks"
+   ],
+   "source": "IAU Gazetteer; NASA AS11-44-6609"
+  }
+ },
+ {
+  "id": "ort_apollo11",
+  "title": "Tranquility Base",
+  "place": "Mond",
+  "kind": "ort",
+  "text": "Hier setzten Neil Armstrong und Buzz Aldrin am 20. Juli 1969 auf. Landestufe, Instrumente und Fußspuren sind noch da. Ohne Wind halten sie Millionen Jahre.",
+  "facts": [
+   "0,67° N, 23,47° O im Mare Tranquillitatis",
+   "21,5 Stunden Aufenthalt, davon zweieinhalb draußen",
+   "Der Laserreflektor wird bis heute benutzt"
+  ],
+  "source": "NSSDCA Apollo 11; LROC",
+  "en": {
+   "title": "Tranquility Base",
+   "place": "Moon",
+   "text": "This is where Neil Armstrong and Buzz Aldrin touched down on 20 July 1969. The descent stage, the instruments and the footprints are still here. With no wind, they will last for millions of years.",
+   "facts": [
+    "0.67° N, 23.47° E in Mare Tranquillitatis",
+    "A stay of 21.5 hours, two and a half of them outside",
+    "The laser reflector is still in use today"
+   ],
+   "source": "NSSDCA Apollo 11; LROC"
+  }
+ },
+ {
+  "id": "ort_tycho",
+  "title": "Krater Tycho",
+  "place": "Mond",
+  "kind": "ort",
+  "text": "Mit etwa 108 Millionen Jahren ist er jung. Seine hellen Strahlen ziehen über die halbe Vorderseite und sind bei Vollmond mit bloßem Auge zu sehen.",
+  "facts": [
+   "Durchmesser 85 km",
+   "Material aus einem Strahl wurde vermutlich von Apollo 17 mitgebracht, daher das Alter",
+   "Surveyor 7 landete 1968 an seinem Nordrand"
+  ],
+  "source": "LROC; NASA Apollo 17",
+  "en": {
+   "title": "Tycho crater",
+   "place": "Moon",
+   "text": "At about 108 million years old, it is young. Its bright rays reach across half the near side and can be seen with the naked eye at full moon.",
+   "facts": [
+    "Diameter 85 km",
+    "Apollo 17 probably brought back material from one of the rays, hence the age",
+    "Surveyor 7 landed near its northern rim in 1968"
+   ],
+   "source": "LROC; NASA Apollo 17"
+  }
+ },
+ {
+  "id": "ort_caloris",
+  "title": "Caloris-Becken",
+  "place": "Merkur",
+  "kind": "ort",
+  "text": "Eines der größten Einschlagbecken im Sonnensystem. Auf der genau gegenüberliegenden Seite ist das Gelände zerhackt, vermutlich trafen sich dort die seismischen Wellen des Einschlags.",
+  "facts": [
+   "Durchmesser etwa 1.550 km",
+   "Entstanden vor rund 3,8 Milliarden Jahren"
+  ],
+  "source": "NASA/JHUAPL MESSENGER",
+  "en": {
+   "title": "Caloris Basin",
+   "place": "Mercury",
+   "text": "One of the largest impact basins in the solar system. On the exact opposite side of the planet the terrain is broken up, probably because the seismic waves of the impact met there.",
+   "facts": [
+    "About 1,550 km across",
+    "Formed about 3.8 billion years ago"
+   ],
+   "source": "NASA/JHUAPL MESSENGER"
+  }
+ },
+ {
+  "id": "ort_olympus",
+  "title": "Olympus Mons",
+  "place": "Mars",
+  "kind": "ort",
+  "text": "Der höchste Vulkan des Sonnensystems. Die Flanken sind so flach und so weit, dass man vom Gipfel den Fuß nicht sehen könnte. Er liegt hinter dem Horizont.",
+  "facts": [
+   "Rund 22 km über dem Bezugsniveau",
+   "Etwa 600 km breit, ungefähr so groß wie Polen",
+   "Jüngste Lavaströme vielleicht nur wenige Millionen Jahre alt"
+  ],
+  "source": "NASA MGS/MOLA; USGS",
+  "en": {
+   "title": "Olympus Mons",
+   "place": "Mars",
+   "text": "The tallest volcano in the solar system. Its flanks are so gentle and so wide that you couldn't see the foot from the summit. It lies beyond the horizon.",
+   "facts": [
+    "About 22 km above the reference level",
+    "About 600 km wide, roughly the size of Poland",
+    "The youngest lava flows may be only a few million years old"
+   ],
+   "source": "NASA MGS/MOLA; USGS"
+  }
+ },
+ {
+  "id": "ort_valles",
+  "title": "Valles Marineris",
+  "place": "Mars",
+  "kind": "ort",
+  "text": "Kein Fluss hat diesen Graben gegraben. Die Kruste riss auf, als sich nebenan die Vulkanregion Tharsis hob. Hangrutsche und Wasser haben ihn später verbreitert.",
+  "facts": [
+   "Rund 4.000 km lang, bis 7 km tief",
+   "Entdeckt 1971 von Mariner 9, daher der Name"
+  ],
+  "source": "NASA/JPL Mariner 9, Viking",
+  "en": {
+   "title": "Valles Marineris",
+   "place": "Mars",
+   "text": "No river dug this canyon. The crust tore open as the volcanic region of Tharsis rose next door. Landslides and water widened it later.",
+   "facts": [
+    "About 4,000 km long, up to 7 km deep",
+    "Discovered by Mariner 9 in 1971, hence the name"
+   ],
+   "source": "NASA/JPL Mariner 9, Viking"
+  }
+ },
+ {
+  "id": "ort_jezero",
+  "title": "Krater Jezero",
+  "place": "Mars",
+  "kind": "ort",
+  "text": "Vor etwa 3,7 Milliarden Jahren mündete hier ein Fluss in einen See und schüttete ein Delta auf. Der Rover Perseverance hat darin seit 2021 Proben gesammelt.",
+  "facts": [
+   "Durchmesser 45 km",
+   "Der Hubschrauber Ingenuity flog hier 2021 als erstes Fluggerät auf einem anderen Planeten",
+   "Er schaffte 72 Flüge"
+  ],
+  "source": "NASA/JPL Mars 2020",
+  "en": {
+   "title": "Jezero crater",
+   "place": "Mars",
+   "text": "About 3.7 billion years ago, a river flowed into a lake here and built up a delta. The Perseverance rover has been collecting samples in it since 2021.",
+   "facts": [
+    "Diameter 45 km",
+    "In 2021 the Ingenuity helicopter made the first flight by an aircraft on another planet here",
+    "It managed 72 flights"
+   ],
+   "source": "NASA/JPL Mars 2020"
+  }
+ },
+ {
+  "id": "ort_candor",
+  "title": "Candor Chasma",
+  "place": "Mars",
+  "kind": "ort",
+  "text": "Ein Seitental der Valles Marineris mit hellen, geschichteten Ablagerungen aus Sulfaten. Solche Salze bleiben zurück, wenn Wasser verdunstet.",
+  "facts": [
+   "Wände mehrere Kilometer hoch",
+   "Schichten, die wie Bänder über Hunderte Meter laufen",
+   "Im Spiel erfunden: der Überhang mit Biofilm"
+  ],
+  "source": "NASA/JPL/UArizona HiRISE; Mangold et al. 2008, Icarus 194",
+  "en": {
+   "title": "Candor Chasma",
+   "place": "Mars",
+   "text": "A side canyon of Valles Marineris with pale, layered deposits of sulphates. Salts like these are left behind when water evaporates.",
+   "facts": [
+    "Walls several kilometres high",
+    "Layers that run like ribbons for hundreds of metres",
+    "Invented for the game: the overhang with the biofilm"
+   ],
+   "source": "NASA/JPL/UArizona HiRISE; Mangold et al. 2008, Icarus 194"
+  }
+ },
+ {
+  "id": "ort_loki",
+  "title": "Loki Patera",
+  "place": "Io",
+  "kind": "ort",
+  "text": "Ein Lavasee, größer als Schleswig-Holstein. Seine Kruste erkaltet, wird schwer und versinkt, dann beginnt alles von vorn. Das Aufleuchten kann man von der Erde aus messen.",
+  "facts": [
+   "Rund 200 km Durchmesser",
+   "Stärkste einzelne Wärmequelle auf Io",
+   "Juno sah 2024 spiegelglatte Flächen und Inseln"
+  ],
+  "source": "NASA/JPL Juno; Rathbun et al. 2002",
+  "en": {
+   "title": "Loki Patera",
+   "place": "Io",
+   "text": "A lake of lava larger than Northern Ireland. Its crust cools, grows heavy and sinks, and then it all begins again. The brightening can be measured from Earth.",
+   "facts": [
+    "About 200 km across",
+    "The strongest single source of heat on Io",
+    "In 2024 Juno saw mirror-smooth surfaces and islands"
+   ],
+   "source": "NASA/JPL Juno; Rathbun et al. 2002"
+  }
+ },
+ {
+  "id": "ort_pele",
+  "title": "Vulkan Pele",
+  "place": "Io",
+  "kind": "ort",
+  "text": "Um diesen Vulkan liegt ein roter Ring, breiter als Deutschland lang ist. Er besteht aus Schwefel, der aus der Fontäne wieder zu Boden fällt.",
+  "facts": [
+   "Fontäne etwa 300 km hoch",
+   "Ring aus Schwefelverbindungen, rund 1.200 km breit",
+   "Der erste aktive Vulkan, der außerhalb der Erde entdeckt wurde"
+  ],
+  "source": "NASA Voyager 1; Galileo SSI",
+  "en": {
+   "title": "Pele volcano",
+   "place": "Io",
+   "text": "Around this volcano lies a red ring, wider than Great Britain is long. It is made of sulphur falling back to the ground from the plume.",
+   "facts": [
+    "Plume about 300 km high",
+    "Ring of sulphur compounds, about 1,200 km wide",
+    "The first active volcano ever discovered beyond Earth"
+   ],
+   "source": "NASA Voyager 1; Galileo SSI"
+  }
+ },
+ {
+  "id": "ort_conamara",
+  "title": "Conamara Chaos",
+  "place": "Europa",
+  "kind": "ort",
+  "text": "Hier ist die Eiskruste in Schollen zerbrochen, die sich verschoben und gedreht haben, bevor alles wieder fror. Setzt man sie in Gedanken zurück, passen die alten Risse zusammen.",
+  "facts": [
+   "9,5° N, 87° O",
+   "Modelle erklären solche Gebiete mit flachen Seen im Eis, etwa 3 km tief",
+   "Fotografiert von Galileo, 1996 bis 1998",
+   "Im Spiel erfunden: der offene Spalt"
+  ],
+  "source": "NASA/JPL Galileo; Schmidt et al. 2011, Nature 479",
+  "en": {
+   "title": "Conamara Chaos",
+   "place": "Europa",
+   "text": "Here the crust of ice has broken into rafts that shifted and turned before everything froze again. If you put them back in your mind, the old cracks line up.",
+   "facts": [
+    "9.5° N, 87° E",
+    "Models explain such regions with shallow lakes inside the ice, about 3 km down",
+    "Photographed by Galileo, 1996 to 1998",
+    "Invented for the game: the open crack"
+   ],
+   "source": "NASA/JPL Galileo; Schmidt et al. 2011, Nature 479"
+  }
+ },
+ {
+  "id": "ort_pwyll",
+  "title": "Krater Pwyll",
+  "place": "Europa",
+  "kind": "ort",
+  "text": "Einer der jüngsten großen Einschläge auf Europa. Sein helles Auswurfmaterial reicht mehr als tausend Kilometer weit und bedeckt auch Teile von Conamara.",
+  "facts": [
+   "Durchmesser rund 45 km",
+   "Zentralberg höher als der Kraterrand, weil der Boden sich gehoben hat"
+  ],
+  "source": "NASA/JPL Galileo",
+  "en": {
+   "title": "Pwyll crater",
+   "place": "Europa",
+   "text": "One of the youngest large impacts on Europa. Its bright ejecta reach more than a thousand kilometres and cover parts of Conamara too.",
+   "facts": [
+    "About 45 km across",
+    "Central peak higher than the crater rim, because the floor has risen"
+   ],
+   "source": "NASA/JPL Galileo"
+  }
+ },
+ {
+  "id": "ort_osiris",
+  "title": "Krater Osiris",
+  "place": "Ganymed",
+  "kind": "ort",
+  "text": "Ein junger Einschlag, dessen helle Strahlen frisches Eis zeigen. Das ältere Gelände ringsum ist mit dunklem Staub bedeckt.",
+  "facts": [
+   "Durchmesser rund 100 km",
+   "Strahlen reichen über 1.000 km"
+  ],
+  "source": "NASA/JPL Galileo; USGS",
+  "en": {
+   "title": "Osiris crater",
+   "place": "Ganymede",
+   "text": "A young impact whose bright rays reveal fresh ice. The older terrain around it is covered in dark dust.",
+   "facts": [
+    "About 100 km across",
+    "Rays reach more than 1,000 km"
+   ],
+   "source": "NASA/JPL Galileo; USGS"
+  }
+ },
+ {
+  "id": "ort_valhalla",
+  "title": "Valhalla-Becken",
+  "place": "Kallisto",
+  "kind": "ort",
+  "text": "Das größte Ringbecken im Sonnensystem. Der Einschlag durchschlug eine spröde Kruste über weicherem Material. Sie brach in Ringen ein wie Eis auf einem Teich.",
+  "facts": [
+   "Äußere Ringe etwa 3.800 km Durchmesser",
+   "Heller Kern von rund 360 km"
+  ],
+  "source": "NASA Voyager; Galileo",
+  "en": {
+   "title": "Valhalla Basin",
+   "place": "Callisto",
+   "text": "The largest multi-ring basin in the solar system. The impact punched through a brittle crust lying on softer material. It gave way in rings, like the ice on a pond.",
+   "facts": [
+    "Outer rings about 3,800 km in diameter",
+    "Bright centre about 360 km across"
+   ],
+   "source": "NASA Voyager; Galileo"
+  }
+ },
+ {
+  "id": "ort_ringe",
+  "title": "Saturnringe",
+  "place": "Saturn",
+  "kind": "ort",
+  "text": "Von Weitem eine feste Scheibe, aus der Nähe Milliarden Brocken aus fast reinem Wassereis, vom Staubkorn bis zur Größe eines Hauses. Jeder kreist auf eigener Bahn.",
+  "facts": [
+   "Hauptringe rund 280.000 km breit, meist nur etwa 10 m dick",
+   "Vielleicht nur einige Hundert Millionen Jahre alt. Darüber wird gestritten.",
+   "Die Cassini-Teilung wird vom Mond Mimas freigehalten"
+  ],
+  "source": "NASA/JPL Cassini; Iess et al. 2019, Science 364",
+  "en": {
+   "title": "Saturn's rings",
+   "place": "Saturn",
+   "text": "From afar a solid disc, up close billions of chunks of almost pure water ice, from specks of dust to the size of a house. Each one follows its own orbit.",
+   "facts": [
+    "Main rings about 280,000 km across, mostly only about 10 m thick",
+    "Perhaps only a few hundred million years old. That is still disputed.",
+    "The Cassini Division is kept clear by the moon Mimas"
+   ],
+   "source": "NASA/JPL Cassini; Iess et al. 2019, Science 364"
+  }
+ },
+ {
+  "id": "ort_damascus",
+  "title": "Damaskus-Sulcus",
+  "place": "Enceladus",
+  "kind": "ort",
+  "text": "Einer der vier „Tigerstreifen“ am Südpol, benannt nach Orten aus Tausendundeiner Nacht. Aus solchen Rissen kommen die stärksten Fontänen.",
+  "facts": [
+   "Etwa 130 km lang, 2 km breit, 500 m tief",
+   "In den Rissen bis rund −75 °C, viel wärmer als die Umgebung",
+   "Im Spiel erfunden: die begehbare Spalte"
+  ],
+  "source": "NASA/JPL Cassini CIRS, ISS; Porco et al. 2006, Science 311",
+  "en": {
+   "title": "Damascus Sulcus",
+   "place": "Enceladus",
+   "text": "One of the four “tiger stripes” at the south pole, named after places in the Arabian Nights. The strongest plumes come from cracks like this one.",
+   "facts": [
+    "About 130 km long, 2 km wide, 500 m deep",
+    "Up to about −75 °C inside the cracks, much warmer than the surroundings",
+    "Invented for the game: the crack you can walk into"
+   ],
+   "source": "NASA/JPL Cassini CIRS, ISS; Porco et al. 2006, Science 311"
+  }
+ },
+ {
+  "id": "ort_huygens",
+  "title": "Landestelle Huygens",
+  "place": "Titan",
+  "kind": "ort",
+  "text": "Am 14. Januar 2005 landete hier die ESA-Sonde Huygens, weiter von der Erde entfernt als jede Landung davor. Die Bilder zeigen runde Kiesel aus Wassereis in einem trockenen Flussbett.",
+  "facts": [
+   "Abstieg am Fallschirm: rund zweieinhalb Stunden",
+   "Sendete noch 72 Minuten vom Boden",
+   "Der Boden verhielt sich wie feuchter Sand"
+  ],
+  "source": "ESA/NASA Huygens",
+  "en": {
+   "title": "Huygens landing site",
+   "place": "Titan",
+   "text": "On 14 January 2005, ESA's Huygens probe landed here, further from Earth than any landing before it. The images show rounded pebbles of water ice in a dry riverbed.",
+   "facts": [
+    "Descent by parachute: about two and a half hours",
+    "Kept transmitting from the ground for another 72 minutes",
+    "The ground behaved like damp sand"
+   ],
+   "source": "ESA/NASA Huygens"
+  }
+ },
+ {
+  "id": "ort_ligeia",
+  "title": "Ligeia Mare",
+  "place": "Titan",
+  "kind": "ort",
+  "text": "Das zweitgrößte Meer auf Titan, gefüllt vor allem mit flüssigem Methan. Cassinis Radar sah bis auf den Grund.",
+  "facts": [
+   "Etwa 126.000 km², größer als der Obere See",
+   "Bis rund 160 m tief",
+   "Wellen nur wenige Millimeter hoch gemessen",
+   "In den Randtälern wurden flüssige Zuflüsse gefunden"
+  ],
+  "source": "NASA/JPL Cassini RADAR; Mastrogiuseppe et al. 2014, GRL 41",
+  "en": {
+   "title": "Ligeia Mare",
+   "place": "Titan",
+   "text": "The second largest sea on Titan, filled mostly with liquid methane. Cassini's radar saw all the way to the bottom.",
+   "facts": [
+    "About 126,000 km², larger than Lake Superior",
+    "Up to about 160 m deep",
+    "Waves measured at only a few millimetres high",
+    "Liquid-filled channels were found in the valleys along its edge"
+   ],
+   "source": "NASA/JPL Cassini RADAR; Mastrogiuseppe et al. 2014, GRL 41"
+  }
+ },
+ {
+  "id": "ort_verona",
+  "title": "Verona Rupes",
+  "place": "Miranda",
+  "kind": "ort",
+  "text": "Wohl die höchste Klippe des Sonnensystems. Bei dieser Schwerkraft fiele man rund zwölf Minuten lang und käme mit etwa 200 km/h unten an.",
+  "facts": [
+   "Schätzungen reichen bis 20 km Höhe, damit rechnen die zwölf Minuten",
+   "Am Landeplatz hier fällt die Wand rund fünf Kilometer ab",
+   "Nur auf wenigen Bildern von Voyager 2 zu sehen"
+  ],
+  "source": "NASA/JPL Voyager 2",
+  "en": {
+   "title": "Verona Rupes",
+   "place": "Miranda",
+   "text": "Probably the highest cliff in the solar system. In this gravity you would fall for about twelve minutes and reach the bottom at some 200 km/h.",
+   "facts": [
+    "Estimates go up to 20 km in height, which is what the twelve minutes are based on",
+    "At this landing site, the wall drops about five kilometres",
+    "Seen in only a few images from Voyager 2"
+   ],
+   "source": "NASA/JPL Voyager 2"
+  }
+ },
+ {
+  "id": "ort_klareis",
+  "title": "Klareis-Feld",
+  "place": "Triton",
+  "kind": "ort",
+  "text": "Am Rand der südlichen Kappe liegt gefrorener Stickstoff so rein und grobkörnig, dass Sonnenlicht hindurchfällt. Genau dieses Licht treibt vermutlich die Geysire an.",
+  "facts": [
+   "Real: durchsichtiges Stickstoffeis gilt als Erklärung für die Geysire (Treibhaus im Festkörper)",
+   "Erfunden: eine begehbare klare Fläche mit flüssigem Ammoniakwasser wenige Meter darunter"
+  ],
+  "source": "Kirk et al. 1990, Science 250; NASA Voyager 2",
+  "en": {
+   "title": "Clear Ice Field",
+   "place": "Triton",
+   "text": "At the edge of the southern cap lies frozen nitrogen so pure and coarse-grained that sunlight passes through it. That very light is probably what drives the geysers.",
+   "facts": [
+    "Real: Transparent nitrogen ice is thought to explain the geysers (a greenhouse effect in a solid)",
+    "Invented: a clear surface you can walk on, with liquid ammonia water a few metres below"
+   ],
+   "source": "Kirk et al. 1990, Science 250; NASA Voyager 2"
+  }
+ },
+ {
+  "id": "leben_schwebfaden",
+  "title": "Schwebfäden",
+  "place": "Venus",
+  "kind": "leben",
+  "text": "Aerofila hesperia. Hohle Fäden, dünner als ein Bleistift und bis drei Meter lang, in Kammern geteilt und mit Wasserstoff gefüllt. Sie treiben dort, wo es warm und mild sauer ist, und fangen ultraviolettes Licht.",
+  "facts": [
+   "Erfunden: der Organismus",
+   "Real: In den Wolken absorbiert ein unbekannter Stoff ultraviolettes Licht",
+   "Real: Leben in den Venuswolken wurde schon 1967 von Morowitz und Sagan diskutiert",
+   "Real: Wasserstoff trägt in Kohlendioxid etwa anderthalbmal so gut wie in Luft"
+  ],
+  "source": "Morowitz & Sagan 1967, Nature 215; Seager et al. 2021, Astrobiology 21",
+  "fiction": true,
+  "en": {
+   "title": "Drift threads",
+   "place": "Venus",
+   "text": "Aerofila hesperia. Hollow threads, thinner than a pencil and up to three metres long, divided into chambers and filled with hydrogen. They drift where it is warm and mildly acidic, and they catch ultraviolet light.",
+   "facts": [
+    "Invented: the organism",
+    "Real: In the clouds, an unknown substance absorbs ultraviolet light",
+    "Real: Morowitz and Sagan discussed life in the clouds of Venus as early as 1967",
+    "Real: Hydrogen has about one and a half times as much lift in carbon dioxide as in air"
+   ],
+   "source": "Morowitz & Sagan 1967, Nature 215; Seager et al. 2021, Astrobiology 21"
+  }
+ },
+ {
+  "id": "leben_rostschleier",
+  "title": "Rostschleier",
+  "place": "Mars",
+  "kind": "leben",
+  "text": "Velum ferrugineum. Ein Biofilm in drei Lagen, der Eisen frisst und Perchlorat atmet. Licht macht aus Perchlorat aggressive Verbindungen, deshalb zieht er sich vor der Lampe zurück.",
+  "facts": [
+   "Erfunden: der Organismus",
+   "Real: Bakterien auf der Erde können Perchlorat statt Sauerstoff atmen",
+   "Real: Perchloratsole bleibt bis etwa −70 °C flüssig",
+   "Real: Zellen in Biofilmen verständigen sich mit elektrischen Signalen"
+  ],
+  "source": "Hecht et al. 2009, Science 325; Prindle et al. 2015, Nature 527",
+  "fiction": true,
+  "en": {
+   "title": "Rust veil",
+   "place": "Mars",
+   "text": "Velum ferrugineum. A biofilm in three layers that eats iron and breathes perchlorate. Light turns perchlorate into aggressive compounds, so it draws back from the lamp.",
+   "facts": [
+    "Invented: the organism",
+    "Real: Bacteria on Earth can breathe perchlorate instead of oxygen",
+    "Real: Perchlorate brine stays liquid down to about −70 °C",
+    "Real: Cells in biofilms communicate by electrical signals"
+   ],
+   "source": "Hecht et al. 2009, Science 325; Prindle et al. 2015, Nature 527"
+  }
+ },
+ {
+  "id": "leben_schweber",
+  "title": "Schweber",
+  "place": "Jupiter",
+  "kind": "leben",
+  "text": "Thermaerostat sagani. Ballons aus Haut, hundert Meter und mehr, die ihr Gas selbst heizen. Zum Steigen pressen sie kaltes Gas nach unten heraus. Seit einigen Jahren tun sie das im Takt.",
+  "facts": [
+   "Erfunden: der Organismus",
+   "Real: Sagan und Salpeter beschrieben 1976 solche „floaters“ als Gedankenspiel",
+   "Real: In einer Wasserstoffatmosphäre trägt nur heißer Wasserstoff"
+  ],
+  "source": "Sagan & Salpeter 1976, ApJ Supplement 32",
+  "fiction": true,
+  "en": {
+   "title": "Floaters",
+   "place": "Jupiter",
+   "text": "Thermaerostat sagani. Balloons of skin, a hundred metres across and more, that heat their own gas. To climb, they squeeze cold gas out at the bottom. For some years now they have been doing it in time.",
+   "facts": [
+    "Invented: the organism",
+    "Real: In 1976 Sagan and Salpeter described such “floaters” as a thought experiment",
+    "Real: In an atmosphere of hydrogen, only hot hydrogen gives lift"
+   ],
+   "source": "Sagan & Salpeter 1976, ApJ Supplement 32"
+  }
+ },
+ {
+  "id": "leben_weider",
+  "title": "Eisweider",
+  "place": "Europa",
+  "kind": "leben",
+  "text": "Scotobates inversus. Handlange bis meterlange Tiere, die an der Unterseite des Eises laufen und einen dünnen Belag abschaben. Sie sind etwas leichter als Wasser. Ihr Oben ist unser Unten.",
+  "facts": [
+   "Erfunden: der Organismus",
+   "Real: Strahlung erzeugt an Europas Oberfläche Sauerstoff und Peroxid, die nach unten gelangen könnten",
+   "Real: Unter dem antarktischen Eis lebt eine Anemone kopfüber (Edwardsiella andrillae)"
+  ],
+  "source": "Hand et al. 2007, Astrobiology 7; Daly et al. 2013, PLoS ONE 8",
+  "fiction": true,
+  "en": {
+   "title": "Ice grazers",
+   "place": "Europa",
+   "text": "Scotobates inversus. Animals from a hand to a metre in length that walk along the underside of the ice, scraping off a thin film. They are slightly lighter than water. Their up is our down.",
+   "facts": [
+    "Invented: the organism",
+    "Real: Radiation on Europa's surface creates oxygen and peroxide, which could make their way down",
+    "Real: An anemone lives upside down beneath the Antarctic ice (Edwardsiella andrillae)"
+   ],
+   "source": "Hand et al. 2007, Astrobiology 7; Daly et al. 2013, PLoS ONE 8"
+  }
+ },
+ {
+  "id": "leben_saenger",
+  "title": "Sänger",
+  "place": "Europa",
+  "kind": "leben",
+  "text": "Cantor profundus. Vierzehn Meter klares Gewebe mit einem lachsroten Strang aus umgebauten Muskeln. Tausende Zellen in Reihe geben einen Stromstoß ab. So sprechen sie, so finden sie sich.",
+  "facts": [
+   "Erfunden: der Organismus",
+   "Real: Zitteraale stapeln Tausende Zellen und erreichen über 800 Volt",
+   "Real: Salzwasser leitet Strom gut, schwache Felder reichen dort aber nur Meter weit",
+   "Erfunden: dass sich der Rhythmus auf Jupiters Magnetfeld überträgt"
+  ],
+  "source": "de Santana et al. 2019, Nature Communications 10",
+  "fiction": true,
+  "en": {
+   "title": "Singers",
+   "place": "Europa",
+   "text": "Cantor profundus. Fourteen metres of clear tissue with a salmon-red strand of converted muscle. Thousands of cells in series release a pulse of current. That is how they speak, and how they find each other.",
+   "facts": [
+    "Invented: the organism",
+    "Real: Electric eels stack thousands of cells and reach more than 800 volts",
+    "Real: Salt water conducts electricity well, but weak fields carry only a few metres in it",
+    "Invented: that the rhythm carries over to Jupiter's magnetic field"
+   ],
+   "source": "de Santana et al. 2019, Nature Communications 10"
+  }
+ },
+ {
+  "id": "leben_faecher",
+  "title": "Fächer",
+  "place": "Enceladus",
+  "kind": "leben",
+  "text": "Flabellum vaporis. Netzfächer quer zum Dampfstrom, mit eigenem Frostschutz im Eis verankert. Ihre Knospen öffnen sich im Takt, mit einem dritten, leisen Schlag.",
+  "facts": [
+   "Erfunden: der Organismus",
+   "Real: Die Fontänen enthalten Wasserstoff, eine mögliche Energiequelle",
+   "Real: Mikroben auf der Erde gewinnen aus Wasserstoff und Kohlendioxid Methan",
+   "Real: Eisfische haben Frostschutzproteine im Blut"
+  ],
+  "source": "Waite et al. 2017, Science 356",
+  "fiction": true,
+  "en": {
+   "title": "Fans",
+   "place": "Enceladus",
+   "text": "Flabellum vaporis. Net-like fans set across the stream of vapour, anchored in the ice by their own antifreeze. Their buds open in time, with a third, soft beat.",
+   "facts": [
+    "Invented: the organism",
+    "Real: The plumes contain hydrogen, a possible source of energy",
+    "Real: Microbes on Earth make methane from hydrogen and carbon dioxide",
+    "Real: Icefish have antifreeze proteins in their blood"
+   ],
+   "source": "Waite et al. 2017, Science 356"
+  }
+ },
+ {
+  "id": "leben_filmtreiber",
+  "title": "Filmtreiber",
+  "place": "Titan",
+  "kind": "leben",
+  "text": "Azotovela ligeiae. Eine Haut aus gestapelten Membranen, dünner als eine Lichtwelle und meterweit gespannt. Bei −179 °C ist jede Bewegung eine Geduldsprobe.",
+  "facts": [
+   "Erfunden: der Organismus",
+   "Real: Aus Acrylnitril könnten in flüssigem Methan zellartige Membranen entstehen (Azotosomen)",
+   "Real: Acrylnitril wurde 2017 in Titans Luft nachgewiesen"
+  ],
+  "source": "Stevenson et al. 2015, Science Advances 1; Palmer et al. 2017, Science Advances 3",
+  "fiction": true,
+  "en": {
+   "title": "Film drifters",
+   "place": "Titan",
+   "text": "Azotovela ligeiae. A skin of stacked membranes, thinner than a wavelength of light and stretched over metres. At −179 °C, every movement is a test of patience.",
+   "facts": [
+    "Invented: the organism",
+    "Real: In liquid methane, acrylonitrile could form cell-like membranes (azotosomes)",
+    "Real: Acrylonitrile was detected in Titan's air in 2017"
+   ],
+   "source": "Stevenson et al. 2015, Science Advances 1; Palmer et al. 2017, Science Advances 3"
+  }
+ },
+ {
+  "id": "leben_lichtchor",
+  "title": "Lichtchor",
+  "place": "Triton",
+  "kind": "leben",
+  "text": "Chorus tritonis. Rosetten aus feinen Fäden, zu Tausenden verbunden. Jeder gehörte Takt läuft als Glimmen von einer zur nächsten, bis zum Horizont.",
+  "facts": [
+   "Erfunden: der Organismus und das flüssige Wasser so nah an der Oberfläche",
+   "Real: Triton könnte tief unter dem Eis noch einen Ozean mit Ammoniak haben",
+   "Real: Ammoniak senkt den Gefrierpunkt von Wasser bis auf etwa −98 °C"
+  ],
+  "source": "Nimmo & Spencer 2015, Icarus 246",
+  "fiction": true,
+  "en": {
+   "title": "Choir of light",
+   "place": "Triton",
+   "text": "Chorus tritonis. Rosettes of fine threads, joined in their thousands. Every bar they hear runs as a glimmer from one to the next, all the way to the horizon.",
+   "facts": [
+    "Invented: the organism, and liquid water so close to the surface",
+    "Real: Triton may still have an ocean with ammonia deep beneath the ice",
+    "Real: Ammonia lowers the freezing point of water to as little as about −98 °C"
+   ],
+   "source": "Nimmo & Spencer 2015, Icarus 246"
+  }
+ },
+ {
+  "id": "tech_kormoran",
+  "title": "Kormoran",
+  "place": "Bordbuch",
+  "kind": "technik",
+  "text": "Expeditionsschiff für eine Person, 2077 in Dienst gestellt. Vier Landebeine, Hubtriebwerke für den Boden, ein Dauerschubantrieb für die Strecke. Der Kormoran ist ein Vogel, der taucht.",
+  "facts": [
+   "Erfunden: Schiff und Fusionsantrieb",
+   "Real: Mit dauerhaftem Schub von einem Tausendstel Erdschwere wären Reisen in Monaten statt Jahren möglich",
+   "Zum Vergleich: Voyager 2 brauchte zwölf Jahre bis Neptun"
+  ],
+  "source": "Werkakte Kormoran; NASA Voyager",
+  "fiction": true,
+  "en": {
+   "title": "Kormoran",
+   "place": "Ship's log",
+   "text": "Expedition ship for a crew of one, commissioned in 2077. Four landing legs, lift engines for the ground, a continuous-thrust drive for the long stretches. Kormoran is German for cormorant, a bird that dives.",
+   "facts": [
+    "Invented: the ship and its fusion drive",
+    "Real: With constant thrust of a thousandth of Earth's gravity, journeys would take months instead of years",
+    "For comparison: Voyager 2 took twelve years to reach Neptune"
+   ],
+   "source": "Kormoran build records; NASA Voyager"
+  }
+ },
+ {
+  "id": "tech_anzug",
+  "title": "Anzug",
+  "place": "Bordbuch",
+  "kind": "technik",
+  "text": "Mehrlagiger Druckanzug mit starrem Oberkörper und Einstieg am Rücken. Rund ein Drittel Atmosphäre reiner Sauerstoff, damit die Handschuhe beweglich bleiben.",
+  "facts": [
+   "Real: Auch heutige Raumanzüge arbeiten mit rund 0,3 bar",
+   "Real: Die Luft würde sonst jeden Handgriff zum Kraftakt machen",
+   "Real: Für den Mond wird mit Rückeneinstieg entwickelt"
+  ],
+  "source": "NASA xEMU / AxEMU; NASA EVA Reference",
+  "en": {
+   "title": "Suit",
+   "place": "Ship's log",
+   "text": "A multi-layered pressure suit with a rigid upper body and a hatch in the back. It holds about a third of an atmosphere of pure oxygen, so that the gloves stay flexible.",
+   "facts": [
+    "Real: Today's spacesuits also work at about 0.3 bar",
+    "Real: At full pressure, every movement of the hand would be hard work",
+    "Real: Suits entered from the back are being developed for the Moon"
+   ],
+   "source": "NASA xEMU / AxEMU; NASA EVA Reference"
+  }
+ },
+ {
+  "id": "tech_horcher",
+  "title": "Der Horcher",
+  "place": "Bordbuch",
+  "kind": "technik",
+  "text": "Ein Empfänger für alles, was langsam schwingt: Radiowellen, Körperschall, Druck, elektrische Felder. LOT legt das Ergebnis als Ton auf den Helm.",
+  "facts": [
+   "Real: Jupiters Radiostrahlung wurde 1955 zufällig entdeckt",
+   "Real: Daten hörbar zu machen, heißt Sonifikation",
+   "Erfunden: das Gerät selbst"
+  ],
+  "source": "Burke & Franklin 1955, JGR 60",
+  "fiction": true,
+  "en": {
+   "title": "The Listener",
+   "place": "Ship's log",
+   "text": "A receiver for everything that oscillates slowly: radio waves, vibrations in solid ground, pressure, electric fields. LOT plays the result into the helmet as sound.",
+   "facts": [
+    "Real: Jupiter's radio emission was discovered by accident in 1955",
+    "Real: Making data audible is called sonification",
+    "Invented: the device itself"
+   ],
+   "source": "Burke & Franklin 1955, JGR 60"
+  }
+ },
+ {
+  "id": "tech_daedalus",
+  "title": "Station Daedalus",
+  "place": "Mond",
+  "kind": "technik",
+  "text": "Unbemanntes Radioteleskop auf dem Boden des Kraters. Tausende dünne Antennen lauschen auf Frequenzen, die auf der Erde im Rauschen untergehen.",
+  "facts": [
+   "Erfunden: die Station",
+   "Real: Unter etwa 10 MHz lässt die Ionosphäre der Erde kaum Signale durch",
+   "Real: NASA-Studien wie FARSIDE und das Lunar Crater Radio Telescope sehen Antennen auf der Rückseite vor"
+  ],
+  "source": "Burns et al. 2019 (FARSIDE); NASA NIAC LCRT",
+  "fiction": true,
+  "en": {
+   "title": "Daedalus station",
+   "place": "Moon",
+   "text": "An unmanned radio telescope on the crater floor. Thousands of thin antennas listen at frequencies that are lost in the noise on Earth.",
+   "facts": [
+    "Invented: the station",
+    "Real: Below about 10 MHz, Earth's ionosphere lets hardly any signals through",
+    "Real: NASA studies such as FARSIDE and the Lunar Crater Radio Telescope envisage antennas on the far side"
+   ],
+   "source": "Burns et al. 2019 (FARSIDE); NASA NIAC LCRT"
+  }
+ },
+ {
+  "id": "tech_schuerfer",
+  "title": "Schürfer",
+  "place": "Bordbuch",
+  "kind": "technik",
+  "text": "Sechsrädriger Prospektionsroboter der Firma Nordkolk. Er schlägt mit einem Hammer auf den Boden und horcht mit einem Trichter auf das, was zurückkommt. Nasser Untergrund klingt anders als trockener. Seit der Pleite 2071 sucht er ohne Auftraggeber weiter.",
+  "facts": [
+   "Erfunden: Maschine und Firma",
+   "Real: Die Astronauten von Apollo 14 und 16 klopften den Mond mit einem Schlaggerät ab und maßen das Echo im Boden",
+   "Real: Das Seismometer von InSight hörte auf dem Mars den eigenen Bohrhammer mit. Daraus ließ sich der Boden darunter bestimmen.",
+   "Real: Ein erwachsener Mensch besteht zu gut der Hälfte aus Wasser"
+  ],
+  "source": "NASA Apollo ASE (S-033); Brinkman et al. 2022 (InSight HP³/SEIS)",
+  "fiction": true,
+  "en": {
+   "title": "Prospector",
+   "place": "Ship's log",
+   "text": "Six-wheeled prospecting robot made by a company called Nordkolk. It strikes the ground with a hammer and listens through a horn for what comes back. Wet ground sounds different from dry ground. Since the company went bankrupt in 2071, it has gone on searching with nobody to report to.",
+   "facts": [
+    "Invented: the machine and the company",
+    "Real: The Apollo 14 and 16 astronauts tapped the Moon with a thumper and measured the echo in the ground",
+    "Real: On Mars, InSight's seismometer listened to the lander's own hammering probe, which revealed what the ground beneath was like",
+    "Real: An adult human is a little over half water"
+   ],
+   "source": "NASA Apollo ASE (S-033); Brinkman et al. 2022 (InSight HP³/SEIS)"
+  }
+ },
+ {
+  "id": "tech_horchposten",
+  "title": "Horchposten",
+  "place": "Bordbuch",
+  "kind": "technik",
+  "text": "Dreibein, Batterie, Antenne. Eine Station allein kennt nur die Richtung eines Signals. Zwei, die weit genug auseinanderstehen, kennen auch den Ort: dort, wo sich die beiden Linien schneiden.",
+  "facts": [
+   "Erfunden: das Gerät",
+   "Real: Kreuzpeilung aus zwei Richtungen ist älter als der Funk, Seeleute nutzten sie mit Kompass und Landmarken",
+   "Real: Seit den 1970er-Jahren orten weit verteilte Raumsonden gemeinsam Gammablitze, allein aus den Unterschieden der Ankunftszeit"
+  ],
+  "source": "NASA GSFC, Interplanetary Network (IPN)",
+  "fiction": true,
+  "en": {
+   "title": "Listening post",
+   "place": "Ship's log",
+   "text": "A tripod, a battery, an antenna. One station alone knows only which direction a signal comes from. Two of them, far enough apart, also know the place: where the two lines cross.",
+   "facts": [
+    "Invented: the device",
+    "Real: Finding a position from two bearings is older than radio. Sailors did it with a compass and landmarks.",
+    "Real: Since the 1970s, widely spaced spacecraft have been locating gamma-ray bursts together, purely from the differences in arrival time"
+   ],
+   "source": "NASA GSFC, Interplanetary Network (IPN)"
+  }
+ },
+ {
+  "id": "tech_nereus",
+  "title": "Nereus",
+  "place": "Europa",
+  "kind": "technik",
+  "text": "Tauchsonde, gestartet 2049 unter Leitung von Johanna Arndt. Durch das Eis geschmolzen, 2054 verstummt. Offiziell verloren.",
+  "facts": [
+   "Erfunden: die Sonde",
+   "Real: Schmelzsonden wurden in der Antarktis erprobt, darunter der deutsche IceMole",
+   "Benannt nach dem Meeresgott, der nie log"
+  ],
+  "source": "Archiv Darmstadt; FH Aachen, IceMole",
+  "fiction": true,
+  "en": {
+   "title": "Nereus",
+   "place": "Europa",
+   "text": "A diving probe, launched in 2049 under the direction of Johanna Arndt. It melted its way through the ice and fell silent in 2054. Officially lost.",
+   "facts": [
+    "Invented: the probe",
+    "Real: Melting probes have been tested in Antarctica, among them the German IceMole",
+    "Named after the sea god who never lied"
+   ],
+   "source": "Darmstadt archive; FH Aachen, IceMole"
+  }
+ },
+ {
+  "id": "tech_nereus_fund",
+  "title": "Nereus, Fundbericht",
+  "place": "Europa",
+  "kind": "technik",
+  "text": "Rumpf intakt, Funkboje abgerissen, Batterie bei vier Prozent. Das Hydrophon ist verschlissen, der Pinger nicht. Seit 26 Jahren sendet sie dasselbe Muster, 13 Millionen Mal im Jahr.",
+  "facts": [
+   "Erfunden: Fund und Zustand",
+   "Rechnung: Ein Takt alle 2,4 Sekunden ergibt gut 13 Millionen Takte im Jahr",
+   "Real: Radionuklidbatterien liefern jahrzehntelang Strom. Die von Voyager laufen seit 1977."
+  ],
+  "source": "Bordprotokoll Kormoran, August 2080",
+  "fiction": true,
+  "en": {
+   "title": "Nereus, as found",
+   "place": "Europa",
+   "text": "Hull intact, radio buoy torn off, battery at four per cent. The hydrophone is worn out, the pinger is not. For 26 years it has been sending the same pattern, 13 million times a year.",
+   "facts": [
+    "Invented: the find and its condition",
+    "Calculation: One bar every 2.4 seconds makes a good 13 million bars a year",
+    "Real: Radioisotope batteries supply power for decades. Voyager's have been running since 1977."
+   ],
+   "source": "Kormoran ship's log, August 2080"
+  }
+ },
+ {
+  "id": "tech_lot_kapsel",
+  "title": "Tauchkapsel „Lot“",
+  "place": "Europa",
+  "kind": "technik",
+  "text": "Eine Druckkugel mit Schmelzkopf für eine Person. Sie wurde vor Jahren von einer Frachtlandung am Spalt abgesetzt und hat gewartet.",
+  "facts": [
+   "Erfunden: die Kapsel",
+   "Rechnung: 3 km Eis wiegen bei Europas Schwerkraft nur so viel wie 360 m Meerwasser auf der Erde, rund 36 bar",
+   "Real: Alvin taucht auf der Erde bis 6.500 m"
+  ],
+  "source": "Werkakte Lot; WHOI Alvin",
+  "fiction": true,
+  "en": {
+   "title": "Diving capsule “Lot”",
+   "place": "Europa",
+   "text": "A pressure sphere with a melting head, built for one. Its name is German for a sounding line, the weighted cord that sailors let down to measure depth. A cargo lander set it down by the crack years ago, and it has been waiting ever since.",
+   "facts": [
+    "Invented: the capsule",
+    "Calculation: In Europa's gravity, 3 km of ice weigh only as much as 360 m of seawater on Earth, about 36 bar",
+    "Real: On Earth, Alvin dives to 6,500 m"
+   ],
+   "source": "Lot build records; WHOI Alvin"
+  }
+ },
+ {
+  "id": "pers_lot",
+  "title": "LOT",
+  "place": "Bordbuch",
+  "kind": "person",
+  "text": "Bordrechner der Kormoran. Der Name steht für das Senkblei, mit dem Seeleute die Tiefe maßen. Er wurde auf Logbüchern trainiert, daher der Ton.",
+  "facts": [
+   "Das Handlot war bis ins 20. Jahrhundert das wichtigste Gerät, um Tiefe zu messen",
+   "Ein Echolot tut dasselbe mit Schall: Es ruft und wartet auf Antwort"
+  ],
+  "source": "Bordbuch",
+  "fiction": true,
+  "en": {
+   "title": "LOT",
+   "place": "Ship's log",
+   "text": "The computer on board the Kormoran. The name is German for the lead that sailors once used to sound the depths. It was trained on logbooks, hence the tone.",
+   "facts": [
+    "The hand lead was the most important tool for measuring depth until well into the 20th century",
+    "An echo sounder does the same with sound: it calls and waits for an answer"
+   ],
+   "source": "Ship's log"
+  }
+ },
+ {
+  "id": "pers_falk",
+  "title": "Ines Falk",
+  "place": "Darmstadt",
+  "kind": "person",
+  "text": "Leitet die Flugführung. Hat als junge Ingenieurin den letzten Funkkontakt zu Nereus protokolliert und spricht ungern darüber.",
+  "facts": [
+   "In Darmstadt sitzt seit 1967 das europäische Satellitenkontrollzentrum ESOC",
+   "Eine Nachricht vom Neptun braucht dorthin gut vier Stunden"
+  ],
+  "source": "Personalakte (erfunden); ESA/ESOC",
+  "fiction": true,
+  "en": {
+   "title": "Ines Falk",
+   "place": "Darmstadt",
+   "text": "Head of flight control. As a young engineer she logged the last radio contact with Nereus, and she doesn't like to talk about it.",
+   "facts": [
+    "Darmstadt has been home to ESOC, the European Space Operations Centre, since 1967",
+    "A message from Neptune takes a good four hours to get there"
+   ],
+   "source": "Personnel file (invented); ESA/ESOC"
+  }
+ },
+ {
+  "id": "pers_johanna",
+  "title": "Johanna Arndt",
+  "place": "Darmstadt",
+  "kind": "person",
+  "text": "Ozeanografin, Projektleiterin von Nereus, Mikas Mutter. Gestorben im Winter 2078. Sie ließ jeden Abend zehn Minuten lang eine Antenne auf Europa richten. Offiziell zur Kalibrierung.",
+  "facts": [
+   "Nereus startete im Herbst 2049, wenige Wochen nach Mikas Geburt",
+   "Verschollen seit 2054"
+  ],
+  "source": "Personalakte (erfunden)",
+  "fiction": true,
+  "en": {
+   "title": "Johanna Arndt",
+   "place": "Darmstadt",
+   "text": "Oceanographer, project lead of Nereus, Mika's mother. Died in the winter of 2078. Every evening she had an antenna pointed at Europa for ten minutes. Officially for calibration.",
+   "facts": [
+    "Nereus launched in the autumn of 2049, a few weeks after Mika was born",
+    "Missing since 2054"
+   ],
+   "source": "Personnel file (invented)"
+  }
+ },
+ {
+  "id": "pers_johanna_brief",
+  "title": "Johannas Brief",
+  "place": "Uranus",
+  "kind": "person",
+  "text": "„Man wirft ein Lot nicht aus, um etwas zu fangen. Man will wissen, wie tief es ist.“ Aufgenommen im November 2078, zwei Wochen vor ihrem Tod. Falk hat ihn für einen stillen Ort aufgehoben.",
+  "facts": [
+   "Privates Protokoll, nicht für das Archiv"
+  ],
+  "source": "Nachlass Arndt (erfunden)",
+  "fiction": true,
+  "en": {
+   "title": "Johanna's letter",
+   "place": "Uranus",
+   "text": "“You don't drop a sounding line to catch something. You do it to find out how deep it is.” Recorded in November 2078, two weeks before her death. Falk kept it for a quiet place.",
+   "facts": [
+    "Private log, not for the archive"
+   ],
+   "source": "Arndt estate (invented)"
+  }
+ },
+ {
+  "id": "wis_signal",
+  "title": "Das Signal",
+  "place": "Mond",
+  "kind": "wissen",
+  "text": "Zwei Schläge, eine Pause. Im Original dauert ein Takt rund 2,4 Sekunden und schwankt um wenige Prozent. Pulsare, die Leuchttürme des Alls, ticken millionenfach genauer.",
+  "facts": [
+   "Real: Der erste Pulsar wurde 1967 von Jocelyn Bell Burnell entdeckt und scherzhaft „LGM-1“ genannt, kleine grüne Männchen",
+   "Real: Jupiter selbst sendet Radiostöße, gesteuert vom Mond Io",
+   "Erfunden: der Rhythmus im Rauschen"
+  ],
+  "source": "Hewish, Bell et al. 1968, Nature 217",
+  "fiction": true,
+  "en": {
+   "title": "The signal",
+   "place": "Moon",
+   "text": "Two beats, a pause. In the original, one bar lasts about 2.4 seconds and drifts by a few per cent. Pulsars, the lighthouses of space, tick millions of times more precisely.",
+   "facts": [
+    "Real: The first pulsar was discovered in 1967 by Jocelyn Bell Burnell and jokingly named “LGM-1”, for little green men",
+    "Real: Jupiter itself sends out bursts of radio waves, governed by its moon Io",
+    "Invented: the rhythm in the noise"
+   ],
+   "source": "Hewish, Bell et al. 1968, Nature 217"
+  }
+ },
+ {
+  "id": "wis_uv",
+  "title": "Der unbekannte Absorber",
+  "place": "Venus",
+  "kind": "wissen",
+  "text": "Im ultravioletten Licht zeigt die Venus dunkle Streifen, die in vier Tagen um den Planeten jagen. Fotografiert wurden sie schon in den 1920er Jahren. Was dort Licht schluckt, ist im Spiel endlich geklärt, in Wirklichkeit nicht.",
+  "facts": [
+   "Verdächtige: Eisenchlorid, Schwefelverbindungen",
+   "Der Stoff nimmt etwa die Hälfte der Sonnenenergie auf, die die Venus aufnimmt"
+  ],
+  "source": "Titov et al. 2018, Space Science Reviews 214",
+  "en": {
+   "title": "The unknown absorber",
+   "place": "Venus",
+   "text": "In ultraviolet light, Venus shows dark streaks that race around the planet in four days. They were photographed as early as the 1920s. What swallows the light there is finally settled in the game. In reality it is not.",
+   "facts": [
+    "Suspects: iron chloride, sulphur compounds",
+    "The substance absorbs about half of all the solar energy that Venus takes in"
+   ],
+   "source": "Titov et al. 2018, Space Science Reviews 214"
+  }
+ },
+ {
+  "id": "wis_perchlorat",
+  "title": "Perchlorat",
+  "place": "Mars",
+  "kind": "wissen",
+  "text": "Ein Salz, das im Marsboden überall steckt. Für Menschen ist es giftig, für manche Bakterien ist es Atemluft. Und es hält Wasser flüssig, wo es längst Eis sein müsste.",
+  "facts": [
+   "Entdeckt 2008 von der Sonde Phoenix",
+   "Anteil im Boden rund ein halbes Prozent"
+  ],
+  "source": "Hecht et al. 2009, Science 325",
+  "en": {
+   "title": "Perchlorate",
+   "place": "Mars",
+   "text": "A salt found everywhere in the soil of Mars. To humans it is poison, to some bacteria it is the air they breathe. And it keeps water liquid where it should long since have turned to ice.",
+   "facts": [
+    "Discovered in 2008 by the Phoenix probe",
+    "Makes up about half a per cent of the soil"
+   ],
+   "source": "Hecht et al. 2009, Science 325"
+  }
+ },
+ {
+  "id": "wis_magnetschweif",
+  "title": "Jupiters Magnetschweif",
+  "place": "Jupiter",
+  "kind": "wissen",
+  "text": "Der Sonnenwind zieht Jupiters Magnetfeld zu einer langen Fahne aus. Voyager 2 flog 1981 hindurch, als sie fast bei Saturn war.",
+  "facts": [
+   "Länge bis über 600 Millionen km, so weit wie der Abstand zur Saturnbahn",
+   "Wäre die Magnetosphäre sichtbar, stünde sie am Nachthimmel größer als der Vollmond"
+  ],
+  "source": "Lepping et al. 1982; NASA Science",
+  "en": {
+   "title": "Jupiter's magnetic tail",
+   "place": "Jupiter",
+   "text": "The solar wind draws Jupiter's magnetic field out into a long streamer. Voyager 2 flew through it in 1981, when it had almost reached Saturn.",
+   "facts": [
+    "Extends more than 600 million km, all the way to Saturn's orbit",
+    "If the magnetosphere were visible, it would look larger than the full moon in the night sky"
+   ],
+   "source": "Lepping et al. 1982; NASA Science"
+  }
+ },
+ {
+  "id": "wis_konjunktion",
+  "title": "Jupiter trifft Saturn",
+  "place": "Saturn",
+  "kind": "wissen",
+  "text": "Etwa alle zwanzig Jahre stehen beide von der Erde aus gesehen beieinander. Im März 2080 besonders eng. Von der Sonne aus liegen sie dieses Jahr fast auf einer Linie, und Jupiters Schweif streicht über den Saturn.",
+  "facts": [
+   "Die Große Konjunktion vom 21. Dezember 2020 war ähnlich eng: ein Zehntelgrad",
+   "Die nächste vergleichbare ist wirklich für den 15. März 2080 berechnet",
+   "Uranus steht in derselben Richtung, Neptun fast genau gegenüber. Dass sein Echo den Weg dorthin findet, ist erfunden."
+  ],
+  "source": "JPL Horizons; NASA „Great Conjunction“ 2020",
+  "en": {
+   "title": "Jupiter meets Saturn",
+   "place": "Saturn",
+   "text": "About every twenty years, the two stand side by side as seen from Earth. In March 2080 they are especially close. Seen from the Sun they are almost in line this year, and Jupiter's tail sweeps across Saturn.",
+   "facts": [
+    "The Great Conjunction of 21 December 2020 was similarly close: a tenth of a degree",
+    "The next comparable one really is predicted for 15 March 2080",
+    "Uranus lies in the same direction, Neptune almost exactly opposite. That the echo finds its way there is invented."
+   ],
+   "source": "JPL Horizons; NASA “Great Conjunction” 2020"
+  }
+ },
+ {
+  "id": "wis_herz",
+  "title": "Vierundzwanzigste Woche",
+  "place": "Europa",
+  "kind": "wissen",
+  "text": "Das Herz eines ungeborenen Kindes schlägt mehr als doppelt so schnell wie das eines Erwachsenen. Johanna hat es verlangsamt, denn tiefe, langsame Pulse tragen im Wasser weiter.",
+  "facts": [
+   "Real: 110 bis 160 Schläge pro Minute sind in dieser Zeit normal",
+   "Real: Der Doppelschlag entsteht durch das Schließen der Herzklappen",
+   "Real: Auch die Goldenen Schallplatten der Voyager-Sonden tragen die Aufnahme eines Herzschlags"
+  ],
+  "source": "DEGUM; NASA/JPL Voyager Golden Record",
+  "en": {
+   "title": "Twenty-fourth week",
+   "place": "Europa",
+   "text": "The heart of an unborn child beats more than twice as fast as an adult's. Johanna slowed it down, because deep, slow pulses carry further in water.",
+   "facts": [
+    "Real: 110 to 160 beats per minute are normal at this stage",
+    "Real: The double beat is the sound of the heart valves closing",
+    "Real: The Voyager probes' Golden Records also carry the recording of a heartbeat"
+   ],
+   "source": "DEGUM; NASA/JPL Voyager Golden Record"
+  }
+ },
+ {
+  "id": "wis_fontaenen",
+  "title": "Proben ohne Landung",
+  "place": "Enceladus",
+  "kind": "wissen",
+  "text": "Cassini flog mehrmals durch die Fontänen, einmal nur 25 Kilometer über dem Boden. Die Sonde war dafür nie gebaut worden. Es war die Gelegenheit, einen fremden Ozean zu kosten.",
+  "facts": [
+   "Engster Vorbeiflug: 25 km, Oktober 2008",
+   "Gefunden: Wasser, Salz, Kieselsäure, Wasserstoff, organische Moleküle",
+   "Erfunden: die Zellhüllen"
+  ],
+  "source": "NASA/JPL Cassini INMS, CDA; Hsu et al. 2015, Nature 519",
+  "en": {
+   "title": "Samples without landing",
+   "place": "Enceladus",
+   "text": "Cassini flew through the plumes several times, once only 25 kilometres above the ground. The probe had never been built for that. It was a chance to taste an alien ocean.",
+   "facts": [
+    "Closest flyby: 25 km, October 2008",
+    "Found: water, salt, silica, hydrogen, organic molecules",
+    "Invented: the cell walls"
+   ],
+   "source": "NASA/JPL Cassini INMS, CDA; Hsu et al. 2015, Nature 519"
+  }
+ },
+ {
+  "id": "wis_danach",
+  "title": "Danach",
+  "place": "Bordbuch",
+  "kind": "wissen",
+  "text": "Die Kormoran ist betankt, die Karte ist offen, und Darmstadt hat vorerst keine Fragen. Es gibt zwei Dutzend Orte, an denen noch niemand hingehört hat.",
+  "facts": [
+   "Messpunkte sind auf vielen Welten aus dem Orbit erreichbar",
+   "Landbar: Merkur, Mond, Mars, Io, Europa, Ganymed, Kallisto, Enceladus, Titan, Miranda, Triton"
+  ],
+  "source": "Bordbuch",
+  "fiction": true,
+  "en": {
+   "title": "Afterwards",
+   "place": "Ship's log",
+   "text": "The Kormoran is refuelled, the map is open, and for now Darmstadt has no questions. There are two dozen places where no one has listened yet.",
+   "facts": [
+    "On many worlds, there are places to scan from orbit",
+    "Landing possible: Mercury, Moon, Mars, Io, Europa, Ganymede, Callisto, Enceladus, Titan, Miranda, Triton"
+   ],
+   "source": "Ship's log"
+  }
+ }
+]

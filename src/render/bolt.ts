@@ -1,0 +1,18 @@
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector3 } from 'three';
+import type { Game } from '../core/game'; import { warmMaterial } from './warm';
+/** ein Material für alle Einschläge: bleibt übersetzt */ const MAT = new ShaderMaterial({ uniforms: { uL: { value: 0 } }, transparent: true, depthWrite: false, blending: AdditiveBlending, premultipliedAlpha: true, side: 2, forceSinglePass: true, vertexShader: /* glsl */ `attribute vec3 aD,aK; varying vec2 vQ; void main(){ vec3 w=(modelMatrix*vec4(position,1.)).xyz, s=normalize(cross(aD,normalize(w))); float px=length(w)*.0016; w+=s*aK.x*(1.2*aK.y+px)*5.; vQ=vec2(aK.x,aK.y*(1.-aK.z*.55)); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`, fragmentShader: /* glsl */ `uniform float uL; varying vec2 vQ; void main(){ float x=vQ.x*vQ.x, c=exp(-x*70.), h=exp(-x*7.)-.0009; gl_FragColor=vec4((vec3(.92,.95,1.)*c+vec3(.42,.52,1.)*h*.07)*uL*vQ.y,0.); }` });
+/** Ein naher Blitz: gezackter Kanal mit Ästen als ein Netz aus Bändern zur Kamera. Lebt nur einen Lichtstoß lang; liegt auf der Wolkenebene, damit ihn der Dunst nicht verdeckt. */
+export class Bolt {
+  readonly mesh: Mesh<BufferGeometry, ShaderMaterial>; private at = new Vector3();
+  constructor(private g: Game, /** wahrer Ort der Mitte */ at: Vector3, up: Vector3) {
+    this.at.copy(at); const P: number[] = [], D: number[] = [], K: number[] = [], e = new Vector3(up.z, 0, -up.x).normalize(), n = new Vector3().crossVectors(up, e), a = new Vector3(), r = () => Math.random() - 0.5;
+    /* erst der Weg, dann Bänder mit gemittelter Richtung an den Knicken: keine Lücken und Zacken */ const run = (p: Vector3, steps: number, len: number, dx: number, dy: number, w: number, fork: boolean) => { const L = [p.clone()], T: Vector3[] = [], q: Vector3[] = []; let bx = 0, by = 0; for (let i = 0; i < steps; i++) { if (i % 5 === 0) { bx = r() * 1.5; by = r() * 1.5; if (fork) { /* der Hauptkanal kehrt zur Lotrechten zurück */ bx -= L[i].dot(e) / 160; by -= L[i].dot(n) / 160; } } const s = len * (0.4 + 1.2 * Math.random()); a.copy(L[i]).addScaledVector(up, -s).addScaledVector(e, s * (dx + bx + r() * 1.7)).addScaledVector(n, s * (dy + by + r() * 1.7)); L.push(a.clone()); if (fork && i > 4 && Math.random() < 0.11) q.push(L[i]); }
+      for (let i = 0; i <= steps; i++) T.push(new Vector3().subVectors(L[Math.min(steps, i + 1)], L[Math.max(0, i - 1)]).normalize()); for (let i = 0; i < steps; i++) for (const [j, side] of [[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]]) { const v = L[i + j], d = T[i + j], f = (i + j) / steps; P.push(v.x, v.y, v.z); D.push(d.x, d.y, d.z); K.push(side, w * (1 - (fork ? 0.3 : 0.8) * f), fork ? 0.4 * f : 0.35 + 0.65 * f); } for (const x of q.slice(0, 8)) run(x, 10 + Math.floor(Math.random() * 16), len * 0.7, r() * 2.4, r() * 2.4, w * 0.45, false); };
+    run(up.clone().multiplyScalar(1100), 120, 20, r() * 0.3, r() * 0.3, 1, true); const G = new BufferGeometry(); G.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); G.setAttribute('aD', new BufferAttribute(new Float32Array(D), 3)); G.setAttribute('aK', new BufferAttribute(new Float32Array(K), 3));
+    this.mesh = new Mesh(G, MAT);
+    this.mesh.frustumCulled = false; this.mesh.visible = false; g.scene.add(this.mesh); g.get('clouds')?.addOverlay?.(this.mesh);
+  }
+  static warm(g: Game) { warmMaterial(g, MAT); g.get('clouds')?.warmOverlay?.(); }
+  /** w 0..1 Helligkeit jetzt */ set(w: number) { this.g.world.rel(this.at, this.mesh.position); this.mesh.visible = w > 0.004; this.mesh.material.uniforms.uL.value = this.g.pipeline.refLum * 55 * w; }
+  dispose() { const g = this.g; g.get('clouds')?.removeOverlay?.(this.mesh); g.scene.remove(this.mesh); this.mesh.geometry.dispose(); }
+}

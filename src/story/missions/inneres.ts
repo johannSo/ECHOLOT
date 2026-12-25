@@ -1,0 +1,50 @@
+import { Vector3 } from 'three';
+import { fmtDist } from '../../core/math'; import type { Mission } from '../story'; import type { Ctx, PosFn } from '../ctx'; import { schuerfer } from '../schuerfer'; import { L, dec } from '../../core/i18n';
+/** Ziel in den Wolken: die Szene liefert es, sonst ein Punkt voraus, der sich nach dem Vorbeiflug neu setzt. */
+export function drifting(c: Ctx, anchor: PosFn, body: string, ahead: number, alt: number): PosFn {
+  const g = c.g, p = new Vector3(), v = new Vector3(), u = new Vector3(); let set = false; return () => {
+    if (g.world.ref.id !== body) { set = false; return null; } const a = anchor(); if (a) return a; const s = g.ship; v.copy(p).sub(s.pos); if (!set || v.length() > ahead * 2.2) { set = true; u.copy(s.pos).normalize(); v.set(0, 0, -1).applyQuaternion(s.quat).addScaledVector(u, -v.dot(u)); v.addScaledVector(u, -v.dot(u)); if (v.lengthSq() < 0.01) v.set(u.z, 0, -u.x); v.normalize(); p.copy(s.pos).addScaledVector(v, ahead); p.normalize(); p.multiplyScalar(g.ellR(p) + alt); } return p; };
+}
+/** Venus: Höhe halten, durch die dunklen Schlieren, erstes Leben. */
+export const m2: Mission = { id: 'm2', title: L('Fäden', 'Threads'), stages: [
+  { id: 'anflug', async run(c) { await c.travel('venus', undefined, { text: L('Vergleichsmessung 1: Kurs auf die Venus', 'Comparison reading 1: course for Venus') }); c.title(L('Fäden', 'Threads'), L('Venus · Wolkenschicht', 'Venus · Cloud layer'), 5); await c.say('m2_01'); } },
+  { id: 'wolken', at: { body: 'venus' }, async run(c) {
+    const g = c.g, s = g.ship; await c.travel('venus'); const V = () => g.world.ref.id === 'venus', band = () => V() && s.alt > 51000 && s.alt < 55000, km = () => L(`Höhe ${fmtDist(s.alt)}`, `Altitude ${fmtDist(s.alt)}`); c.goal({ kind: 'alt', min: 52000, max: 54000 }); c.objective(L('In die Wolken tauchen: 53 km Höhe', 'Dip into the clouds: altitude 53 km'), () => L(`${km()}   ·   Nase nach unten, W  Schub   ·   C  sinken`, `${km()}   ·   Nose down, W  thrust   ·   C  descend`));
+    await c.until(() => V() && s.alt < 110000); c.cue('m2_descent'); void c.talk('m2_02'); await c.until(band); c.objective(L('Höhe halten: 51 bis 55 km', 'Hold altitude: 51 to 55 km'), () => L(`${km()}   ·   LEER  oder C  steigen, sinken`, `${km()}   ·   LEER  or C  climb, descend`)); await c.hold(band, 8, L('Höhe halten', 'Hold altitude')); await c.spoken();
+  } },
+  { id: 'probe', at: { body: 'venus' }, save: 'wolken', async run(c) {
+    const g = c.g, streaks = g.get('clouds')?.venusStreaks, spare = drifting(c, () => null, 'venus', 3200, 53200); let t: Vector3 | null = null;
+    // Ziel wandert den Streifen entlang, sobald man ihn erreicht
+    const pos = () => { if (g.world.ref.id !== 'venus') return null; if (!streaks) return spare(); const p = g.ship.pos; if (!t || t.distanceTo(p) > 14000) t = streaks.nearest(p, 1)[0]?.clone() ?? null; if (t && t.distanceTo(p) < 320) { const a = streaks.along(t, 1400), b = streaks.along(t, -1400), f = new Vector3(0, 0, -1).applyQuaternion(g.ship.quat); t = a.clone().sub(p).dot(f) > b.clone().sub(p).dot(f) ? a : b; } return t ?? spare(); };
+    const dens = () => { if (g.world.ref.id !== 'venus') return 0; if (streaks) return streaks.strength(g.ship.pos) as number; const p = pos(); return p ? Math.exp(-((p.distanceTo(g.ship.pos) / 700) ** 2)) : 0; };
+    // LOT spricht von Streifen voraus, wenn sie zu sehen sind (spätestens nach 20 s)
+    const ahead = new Vector3(), since = g.time; let told = false; const tell = (now = false) => { if (told) return; const p = pos(); if (!now && g.time - since < 20) { if (!p || p.distanceTo(g.ship.pos) > 6000) return; ahead.set(0, 0, -1).applyQuaternion(g.view.quat); if (ahead.angleTo(p.clone().sub(g.view.pos)) > 0.61) return; } told = true; void c.talk('m2_03'); };
+    c.goal({ kind: 'fly', pos, r: 120 }); c.marker('goal', pos, L('Dunkle Schliere', 'Dark streak'), 'goal'); c.objective(L('Durch die dunklen Schlieren fliegen', 'Fly through the dark streaks'), L('Der Sammler ist offen', 'The collector is open')); await c.hold(() => { tell(); return dens() > 0.22; }, 7, L('Sammler', 'Collector'), Infinity, 0); tell(true); c.marker('goal', null); c.objective(null); c.goal({ kind: 'wait' });
+    await c.spoken(); await c.say('m2_04'); c.cue('life_first'); await c.delay(1.8); await c.say('m2_05'); c.unlock('leben_schwebfaden', 'wis_uv'); g.events.emit('scanned', { id: 'schwebfaden', life: true }); await c.delay(3); await c.say('m2_07');
+  } },
+] };
+
+/** Mars: Standplatz der Maschine, sechs Meter neben dem Weg vom Schiff zum Überhang; der Horchposten kommt zwischen sie und das Schiff */
+export const mars = (c: Ctx) => { const S = c.site('candor'), field = S.at('posten_feld', -24, 14, 0); return { stand: S.at('schuerfer', -40, 25, 0), best: () => { const m = field(); return m ? c.g.get('posts')?.spot(m, 4) ?? null : null; } }; };
+/** Mars: Überhang in Candor Chasma, Rostschleier, der Schürfer, zweite Peilung. */
+export const m3: Mission = { id: 'm3', title: L('Rost', 'Rust'), place: 'candor', stages: [
+  { id: 'anflug', async run(c) { await c.travel('mars', 'candor', { text: L('Vergleichsmessung 2: Kurs auf den Mars', 'Comparison reading 2: course for Mars'), depart: ['m2_06'] }); c.title(L('Rost', 'Rust'), 'Mars · Candor Chasma', 5); void c.talk('m3_01'); await c.land('candor', { low: 'm3_02', text: L('Im Candor Chasma landen', 'Land in Candor Chasma') }); c.unlock('ort_candor'); } },
+  { id: 'hoehle', async run(c) {
+    const S = c.site('candor'), film = S.at('biofilm', -85, 70, 1.5), W = mars(c); /* steht reglos am Hinweg, bis Schritte sie wecken */ schuerfer(c.g, 'mars', W.stand); c.dark(W.best); await c.onFoot('candor'); void c.talk('m3_03'); c.cue('m3_cave'); await c.goTo('candor', S.at('overhang', -70, 60), 8, L('Zum Überhang im Schatten gehen', 'Walk to the overhang in the shadow'), L('Überhang', 'Overhang')); if (c.eva && !c.eva.lamp) { c.objective(L('Lampe einschalten', 'Switch on the lamp'), L('L  Helmlampe', 'L  helmet lamp')); c.goal({ kind: 'lampOff', min: 1 }); await c.until(() => c.eva.lamp || !c.eva.active, 40); }
+    await c.goTo('candor', film, 5, L('Die Wand im Lampenlicht ansehen', 'Look at the wall by lamplight'), L('Dunkle Schicht', 'Dark layer')); S.api('react'); c.cue('life_mars'); await c.say('m3_04'); await c.scan({ id: 'rostschleier', pos: film, radius: 1.6, range: 9, label: L('Belag an der Wand', 'Coating on the wall'), log: 'leben_rostschleier', life: true, text: L('Den Belag vermessen', 'Scan the coating') }, Infinity, 'candor'); await c.say('m3_05'); c.unlock('wis_perchlorat');
+  } },
+  { id: 'schuerfer', async run(c) {
+    let talks = false; const g = c.g, W = mars(c), M = schuerfer(g, 'mars', W.stand, { /* wacht auf und horcht herüber, schlägt aber erst, wenn LOT die Regel erklärt hat */ wait: () => talks }); c.dark(W.best); if (!M) return; c.on('say:end', (p) => { if (p.id === 'm3_f1') c.unlock('tech_schuerfer'); });
+    if (!M.off) { await c.onFoot('candor'); if (!c.s.radio.heard.has('m3_f1')) { await c.until(() => M.placed, 5); await c.delay(1.4); g.get('sound')?.action?.knocks?.(M.pos); await c.delay(1.6); /* erst hören, dann beim Namen nennen */ const p = () => M.pos; c.goal({ kind: 'walk', id: M.id, pos: p, r: 9 }); c.objective(L('Dem Klopfen nachgehen', 'Follow the knocking')); c.marker('goal', p, L('Klopfen', 'Knocking'), 'goal'); await c.say('m3_f1'); } if (!c.s.radio.heard.has('m3_f2')) { talks = true; void c.talk('m3_f2').then(() => { talks = false; }); } await c.fight('candor', M); c.unlock('tech_schuerfer'); await c.delay(0.8); }
+    if (M.battery) { if (!c.s.radio.heard.has('m3_f3')) void c.talk('m3_f3'); const X = M as any, p = new Vector3(); /* sitzt hinten am Rumpf */ await c.use('candor', 'batterie', () => (M.placed ? p.copy(M.pos).addScaledVector(X.nrm, 0.6).addScaledVector(X.fwd, -0.8) : null), L('Batterie entnehmen', 'Take out the battery'), { hold: 1.2, radius: 2.4, text: L('Die Batterie des Schürfers entnehmen', "Take out the prospector's battery"), mark: L('Batterie', 'Battery'), clip: 'interact' }); M.battery = false; c.s.carry.take('batterie'); }
+  } },
+  { id: 'posten', built: 'mars', async run(c) {
+    const W = mars(c); schuerfer(c.g, 'mars', W.stand); c.dark(W.best); if (!c.g.get('posts')?.has('mars')) c.s.carry.take('batterie'); c.on('post', (p) => { if (p.kind === 'placed') c.s.carry.drop(); }); await c.placeByEar('candor', { id: 'mars', body: 'mars', kind: 'posten', best: W.best, src: { voices: 1 }, text: L('Den Horchposten aufstellen', 'Set up the listening post'), label: L('Klarer Empfang', 'Clear reception') }); c.unlock('tech_horchposten'); void c.talk('m3_b1');
+  } },
+  { id: 'peilung', async run(c) {
+    const g = c.g; await c.aboard(); c.goal({ kind: 'alt', min: 42000 }); c.objective(L('Für die Peilung über den Staub steigen', 'Climb above the dust to take the bearing'), () => (g.ship.landed ? L('LEER  Abheben und steigen', 'LEER  lift off and climb') : L(`Höhe ${dec(g.ship.alt / 1000)} von 40 km`, `Altitude ${dec(g.ship.alt / 1000)} of 40 km`))); await c.until(() => g.ship.alt > 40000 || g.world.ref.id !== 'mars'); // Jupiter muss über dem Horizont stehen: sonst warten, bis der Mars sich weit genug gedreht hat
+    { const w = g.world, el = () => { w.update(0); const p = g.ship.pos; return Math.asin(w.bodyPos('jupiter').clone().sub(p).normalize().dot(p.clone().normalize())); }; if (w.ref.id === 'mars' && el() < 0.2) { const t0 = w.jd; let h = 0, last = el(); for (; h < 25; h += 0.25) { w.jd = t0 + h / 24; const e = el(); if (e > 0.3 && e >= last) break; last = e; } w.jd = t0; w.update(0); if (h < 25) await c.later(L(`${Math.max(1, Math.round(h))} ${h < 1.5 ? 'Stunde' : 'Stunden'} später: Jupiter geht auf`, `${Math.max(1, Math.round(h))} ${h < 1.5 ? 'hour' : 'hours'} later: Jupiter rises`), h); } }
+    c.cue('bearing');
+    await c.listen({ pos: () => g.world.bodyPos('jupiter'), voices: 1, strength: 0.7 }, 4, L('Den Horcher auf Jupiter richten', 'Point the Listener at Jupiter'), { mark: 'Jupiter', label: L('Peilung', 'Bearing'), cone: 0.16, timeout: 240 }); await c.say('m3_07'); c.flags.bearing = 1;
+  } },
+] };

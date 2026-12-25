@@ -1,0 +1,58 @@
+import { Quaternion, Vector3 } from 'three';
+import type { Card, Claims, CruisePacket, EventRec, Figure, Hello, Key, Packet, Rec, Roster, ShipPacket, Signal, Slot, SpokenPacket, StagePacket, Who } from './types'; import { EVENTS, KEY, PROTO, SIGNALS, WHO } from './types';
+import { CAP, decCard, decMore, decFight, decFigure, decMachine, decPieces, decShip, LOGS } from './wire'; import { BODY } from '../world/bodies'; import { PLACE, PLACES } from '../world/places'; import { LINE_IDS } from '../story/lines'; import { MISSIONS } from '../story/missions'; import { CREW } from '../story/crew/index'; import { SCANS } from '../story/crew/scans'; import { NUM } from '../game/machines'; import { ICE } from '../game/ice'; import { STORM } from '../game/storm'; import { RY } from '../entities/dive/layout'; import { markOf } from './hash';
+/** Wer das Paket geschickt hat, nach eigener Kenntnis, nie nach dessen Angaben */
+export interface From { /** null = noch ohne Platz */ slot: Slot | null; host: boolean; /** gültige Sitznummer, wenn er den Pilotensitz hat, sonst null */ seat: number | null; /** rechnet diese Maschine */ owns(id: string): boolean }
+/** Index des freien Erkundens in `s` */ export const FREE = 11; /** höchstens so viele offene Meldungen je Mitspieler, Entscheidungen je Etappe */ export const CLAIMS = 8, DONE = 24;
+/** Schlüsselname, der auch als Feld eines gewöhnlichen Objekts harmlos ist */ export const keyOk = (k: unknown): k is Key => typeof k === 'string' && KEY.test(k) && !k.startsWith('__');
+const TOP = new Set(['h', 'p', 'm', 'e', 'a', 'u', 'c', 'o', 'r', 's', 'l', 'w', 'i', 'z', 'T', 't']), bad = (): never => { throw BAD; }, BAD = new Error('BAD');
+const num = (x: unknown, a = -1e300, b = 1e300): number => (typeof x === 'number' && x >= a && x <= b ? x : bad()) /* NaN fällt durch */, int = (x: unknown, a = 0, b = 2 ** 40): number => (Number.isSafeInteger(num(x, a, b)) ? (x as number) : bad()), arr = (x: unknown, a: number, b = a): unknown[] => (Array.isArray(x) && x.length >= a && x.length <= b ? Array.from(x) /* Lücken werden undefined und fallen auf */ : bad()), str = (x: unknown, n: number): string => (typeof x === 'string' && x.length > 0 && x.length <= n ? x : bad()), nums = (x: unknown, max: number): number[] => arr(x, 0, max).map((v) => num(v)), must = <T>(x: T | null | undefined): T => x ?? (bad() as T);
+/** nur ein schlichtes Objekt: eigene Felder, höchstens max */ const obj = (x: unknown, max: number): [string, unknown][] => { if (!x || typeof x !== 'object' || Array.isArray(x)) return bad(); const k = Object.keys(x); if (k.length > max) bad(); return k.map((i) => [i, (x as Record<string, unknown>)[i]]); }, table = <T>(): Record<string, T> => Object.create(null);
+/** wahrer Ort in den Achsen eines Körpers */ const near = (v: Vector3, id: string, max = 1e13) => { const l = v.length(); if (!(l >= 0.9 * BODY[id].R && l <= max)) bad(); }, slow = (v: Vector3) => { if (!(v.length() <= 1e8)) bad(); };
+const lang = (x: unknown) => (x === 'de' || x === 'en' ? x : bad());
+
+/** Anspruch, Host zu sein: darf jeder schicken, ob er gilt, entscheidet session.ts */
+export function claim(raw: unknown): Roster | null {
+  try { const o = raw as Record<string, unknown>; if (!o || typeof o !== 'object' || !Object.hasOwn(o, 'r')) return null; const a = arr(o.r, 7), peers = arr(a[1], 4).map((p) => (p === 0 ? null : str(p, 80))), b = int(a[4], 0, 0x7fff), whos = [0, 1, 2, 3].map((i) => { const w = (b >> (3 + 3 * i)) & 7; return w > 4 ? bad() : w ? WHO[w - 1] : null; }), set = peers.filter(Boolean), cards = whos.filter(Boolean), pilot = int(a[2], -1, 3); if (new Set(set).size !== set.length || new Set(cards).size !== cards.length) return null; const marks = arr(a[5], 4).map((m) => (m === 0 ? null : mark(m))), banned = arr(a[6], 0, 4).map(mark); return { epoch: int(a[0]) /* weit über allem, was je geschrieben wird; Sprünge weist session.ts ab */, peers, whos, pilot: pilot < 0 ? null : (pilot as Slot), seat: int(a[3], 0, 1e9), locked: !!(b & 1), started: !!(b & 2), sameRoom: !!(b & 4), marks, banned }; } catch (e) { if (e === BAD) return null; throw e; }
+}
+/** Fassung des Absenders, auch wenn sonst nichts an ihm lesbar ist; null = noch keine Vorstellung */ export function version(raw: unknown): { proto: number; hash: string; same: boolean } | null { const h = raw && typeof raw === 'object' && Object.hasOwn(raw, 'h') ? (raw as Record<string, unknown>).h : null; if (!Array.isArray(h) || typeof h[0] !== 'number' || typeof h[1] !== 'string') return null; return { proto: h[0], hash: h[1].slice(0, 12), same: h[0] === PROTO && h[1] === contentHash() }; }
+/** Vorstellung allein */
+export function hello(raw: unknown): Hello | null { try { const o = raw as Record<string, unknown>; return o && typeof o === 'object' && Object.hasOwn(o, 'h') ? H(o.h) : null; } catch (e) { if (e === BAD) return null; throw e; } }
+const mark = (x: unknown): string => (typeof x === 'string' && /^[A-Za-z0-9]{12}$/.test(x) ? x : bad());
+function H(x: unknown): Hello { const a = arr(x, 7, 8), w = int(a[4], -1, 3), b = int(a[5], 0, 31); if (!/^[0-9a-f]{6}$/.test(str(a[1], 6))) bad(); return { proto: int(a[0], 0, 1e6), hash: a[1] as string, lang: lang(a[2]), name: must(cleanName(a[3])), who: w < 0 ? null : WHO[w], ready: !!(b & 1), loading: !!(b & 2), bye: !!(b & 4), yield: !!(b & 8), mark: mark(a[6]), waits: !!(b & 16), old: a.length > 7 ? markOf(mark(a[7])) : null }; }
+/** Zahl zu einem Schlüssel: Orte in Grad, Meter, Zeiten, Datum, Indizes; nichts davon ist größer */ const val = (v: unknown) => num(v, -1e9, 1e9);
+function rec(x: unknown): Rec { const a = arr(x, 1, 7); return { slot: int(a[0], 0, 3) as Slot, v: a.slice(1).map(val) }; }
+function recs(x: unknown, max: number): Record<Key, Rec> { const t = table<Rec>(); for (const [k, v] of obj(x, max)) t[keyOk(k) ? k : bad()] = rec(v); return t; }
+function M(x: unknown): Claims {
+  const a = arr(x, 3, 5), keys = table<number[]>(), signals: Partial<Record<Signal, number[]>> = {}; for (const [k, v] of obj(a[1], CLAIMS)) keys[keyOk(k) ? k : bad()] = v === 1 ? [] : arr(v, 0, 6).map(val);
+  for (const [k, v] of obj(a[2], SIGNALS.length)) { if (!SIGNALS.includes(k as Signal)) bad(); signals[k as Signal] = typeof v === 'number' ? [num(v)] : nums(v, 6); } return { run: int(a[0]), keys, signals, known: a.length > 3 ? recs(a[3], 6) : table<Rec>(), more: a.length > 4 ? must(decMore(a[4])) : null };
+}
+const E = (x: unknown): EventRec[] => arr(x, 0, 6).map((q) => { const a = arr(q, 2, 6); return { seq: int(a[0]), kind: must(EVENTS[int(a[1], 0, 99)]), v: a.slice(2).map((v) => num(v)) }; });
+function P(x: unknown): Figure { const f = must(decFigure(x)); if (f.dive) { /* wahre Lage wie dive.pos: Höhe vom Mittelpunkt Europas aus */ if (Math.max(Math.abs(f.pos.x), Math.abs(f.pos.y - RY), Math.abs(f.pos.z)) > 5000) bad(); } else if (f.ref) near(f.pos, f.ref); if (f.out !== !!(f.dive || f.ref)) bad(); return f; }
+function U(x: unknown): ShipPacket { const u = must(decShip(x)); near(u.pos, u.ref); slow(u.vel); if (!(u.autoDist >= 0 && u.autoDist < 1e13)) bad(); return u; }
+function C(x: unknown): CruisePacket {
+  const a = arr(x, 15), id = (v: unknown) => (typeof v === 'string' && Object.hasOwn(BODY, v) ? v : bad()), body = id(a[1]), place = a[2] === 0 ? null : typeof a[2] === 'string' && Object.hasOwn(PLACE, a[2]) && PLACE[a[2]].body === body ? a[2] : bad(), pos = new Vector3(num(a[7]), num(a[8]), num(a[9])), quat = new Quaternion(num(a[10], -1.1, 1.1), num(a[11], -1.1, 1.1), num(a[12], -1.1, 1.1), num(a[13], -1.1, 1.1)), l = quat.length(), from = id(a[14]); near(pos, from); if (!(l > 0.9 && l < 1.1) || (from === body && !place)) bad();
+  return { seq: int(a[0]), from, body, place, t0: num(a[3], -1e7, 1e7), seconds: num(a[4], 1, 900), jd0: num(a[5], JD[0], JD[1]), fuel: num(a[6], 0, 1), pos, quat: quat.normalize() };
+}
+const JD = [2.4e6, 2.7e6];
+function S(x: unknown): StagePacket { const a = arr(x, 7, 9), i = int(a[1], 0, FREE), j = int(a[2], 0, i === FREE ? 0 : MISSIONS[i].stages.length - 1), b = int(a[3], 0, 7); if (b & 4 && a.length < 8) bad(); return { run: int(a[0]), i, j, quiet: !!(b & 1), rescue: !!(b & 2), launch: b & 4 ? num(a[7], 0, 1e7) : null, jd: num(a[4], JD[0], JD[1]), mask: int(a[5], 0, 15), done: recs(a[6], DONE), old: a.length > 8 ? recs(a[8], DONE) : null }; }
+const LL = (x: unknown): SpokenPacket => { const a = arr(x, 4); return { seq: int(a[0]), id: must(LINE_IDS[int(a[1], 0, 1e4)]), t0: num(a[2], 0, 1e7), bark: !!int(a[3], 0, 1) }; };
+const Q = (x: unknown): [number, number] => { const a = arr(x, 2); return [int(a[0]), num(a[1], 0, 1e12)]; };
+function Z(x: unknown): Card { const c = must(decCard(x)); for (const w of WHO) { const n = c.crew.names[w]; if (n) { const k = cleanName(n); if (k) c.crew.names[w] = k; else delete c.crew.names[w]; } } return c; }
+function O(x: unknown, from: From) { const a = arr(x, 0, 2).map((s) => must(decMachine(s))); for (const m of a) near(m.pos, MACHINE_BODY[m.id], 1.1 * BODY[MACHINE_BODY[m.id]].R); return a.filter((m) => from.owns(m.id)); }
+/** auf welchem Körper eine Maschine der Tabelle steht; die zweite gibt es nur auf dem Mars (6.2) */ export const MACHINE_BODY: Record<string, string> = { moon: 'moon', mars: 'mars', callisto: 'callisto', ganymede: 'ganymede', zwei: 'mars' };
+
+/** Alles Empfangene ist feindlich, bis es hier durch ist (docs/CREW.md 3.4). null = schlechtes Paket (zählt gegen den Absender). Teile, die dieser Absender nicht schicken darf, fallen still weg: beim Wechsel von Sitz oder Host kommt das vor */
+export function check(raw: unknown, from: From): Packet | null {
+  try {
+    const o = Object.fromEntries(obj(raw, TOP.size)) as Record<string, unknown>, has = (k: string) => Object.hasOwn(o, k), p: Packet = {}; for (const k of Object.keys(o)) if (!TOP.has(k)) bad();
+    if (has('h')) { p.h = H(o.h); if (p.h.proto !== PROTO || p.h.hash !== contentHash()) return { h: p.h }; } if (has('p')) p.p = P(o.p); if (has('m')) p.m = M(o.m); if (has('e')) p.e = E(o.e); if (has('a')) p.a = Q(o.a); if (has('t')) int(o.t);
+    if (from.seat !== null) { if (has('u')) { const u = U(o.u); if (u.seat === (from.seat & 0xffff)) p.u = u; } if (has('c')) p.c = C(o.c); } if (from.slot !== null && has('o')) p.o = O(o.o, from);
+    if (from.host) { if (has('r')) p.r = must(claim(o)); if (has('s')) p.s = S(o.s); if (has('l')) p.l = LL(o.l); if (has('w')) { const w = must(decFight(o.w)); if (w.storm) p.storm = w.storm; if (w.ice) p.ice = w.ice; } if (has('i')) p.i = must(decPieces(o.i)); if (has('z')) p.z = Z(o.z); if (has('T')) p.T = arr(o.T, 4).map((q) => (q === 0 ? null : Q(q))); } return p;
+  } catch (e) { if (e === BAD) return null; throw e; }
+}
+/** Name ohne Steuer-, Format- und Richtungszeichen, 1 bis 16 Zeichen; null = unbrauchbar. Nur mit textContent anzeigen */
+export function cleanName(s: unknown): string | null { if (typeof s !== 'string' || s.length > 200) return null; const n = [...s.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim(); return n || null; }
+let hash = '';
+/** 6 Hexziffern über alles, was bei allen gleich sein muss (Etappen, Schlüssel, Zeilen, Zahlen, Orte, Tabellen), unabhängig von der Sprache */
+export function contentHash(): string { if (hash) return hash; const t = JSON.stringify([PROTO, CAP, MISSIONS.map((m) => [m.id, m.stages.map((s) => s.id)]), Object.keys(CREW), LINE_IDS, LOGS, SCANS, Object.keys(BODY), PLACES.map((p) => [p.id, p.body, p.lat, p.lon, p.pads]), NUM, ICE, STORM]); let a = 0x811c9dc5; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 0x01000193); a ^= a >>> 15; return (hash = ((a >>> 0) & 0xffffff).toString(16).padStart(6, '0')); }

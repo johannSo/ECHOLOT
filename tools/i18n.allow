@@ -1,0 +1,19 @@
+kein Schauplatz:  # Entwicklermeldung
+Troposphärendunst  # Kommentar im Shader-Datensatz
+Klareis-Geysir Südwest  # Kennung, nie angezeigt
+ß  # Tastenname
+der Sonne  # facts.ts GEN, nur deutsche Beugung
+der Erde
+des Mars
+des Jupiter
+des Saturn
+des Uranus
+des Neptun
+des Pluto
+Das Spiel lädt neu. Über „Fortsetzen“ geht es am letzten Speicherpunkt weiter.  # menus.ts, steht in beiden Sprachen
+Das Spiel lädt neu. Danach bist du von selbst wieder an Bord.  # menus.ts, steht in beiden Sprachen
+aus  # Zustand (machines, ice, storm)
+läuft  # Zustand (ice)
+zieht auf  # Zustand (storm)
+da  # Zustand (storm)
+vorbei  # Zustand (storm)

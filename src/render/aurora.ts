@@ -1,0 +1,19 @@
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Matrix3, Matrix4, Mesh, ShaderMaterial, Vector3 } from 'three';
+import { latLonToDir } from '../core/math'; import type { Globe } from './globe'; import { NOISE_GLSL, U } from './shared';
+/** Polarlicht als gefaltete Vorhänge auf dem Auroraoval: drei Bänder, unten grün (O 558 nm, ~100 km), oben rot (O 630 nm, bis ~300 km), Strahlenstruktur, nur auf der Nachtseite. */
+const N = 1400, BANDS = 3;
+const VERT = /* glsl */ `attribute float aBand; uniform vec3 uPole,uP1,uP2,uCamB,uSunB; uniform mat3 uRot; uniform float uTime,uR; varying vec3 vC; varying float vK; ${NOISE_GLSL}
+void main(){ float a=position.x, v=position.y; vec2 c=vec2(cos(a),sin(a)); float t=uTime*.012; 
+ float big=vn2(c*2.1+aBand*7.3+t*.6)-.5, mid=vn2(c*9.+aBand*3.1-t*1.7)-.5, fine=vn2(c*46.+aBand*5.7+t*4.)-.5; float th=.375+.022*(aBand-1.)+big*.075+mid*.030+fine*.0085; float tw=fine*.35;
+ vec3 d=uPole*cos(th)+(uP1*c.x+uP2*c.y)*sin(th); vec3 mid3=uPole; float h=mix(98e3,290e3,v*v*.55+v*.45); vec3 up=normalize(d+uPole*.06*v); vec3 p=d*(uR+98e3)+up*(h-98e3)-uCamB; float sun=dot(d,uSunB); float night=smoothstep(-.02,-.22,sun); float midn=.35+.65*smoothstep(.1,.8,-dot(normalize(d-uPole*dot(d,uPole)),normalize(uSunB-uPole*dot(uSunB,uPole)+1e-4)));
+ float act=smoothstep(.30,.75,vn2(c*3.3+aBand*11.+t*.9)); vK=night*midn*(.10+.9*act)*(aBand<.5?1.:aBand<1.5?.55:.35); vC=vec3(a,v,aBand); gl_Position=projectionMatrix*viewMatrix*vec4(uRot*p,1.); }`;
+const FRAG = /* glsl */ `precision highp float; varying vec3 vC; varying float vK; uniform float uTime,uK; ${NOISE_GLSL}
+void main(){ float a=vC.x*1.,v=vC.y; float t=uTime; float r1=vn2(vec2(a*420.+t*.35,vC.z*9.)), r2=vn2(vec2(a*1700.-t*.8,vC.z*5.+3.)); float ray=.35+.9*r1*r1+.55*r2*r1; float len=.35+.65*vn2(vec2(a*150.,t*.12+vC.z)); float g=smoothstep(0.,.035,v)*exp(-v/(.13*len+.05)), rd=smoothstep(.12,.45,v)*exp(-(v-.12)/(.34*len))*.20; float low=smoothstep(.05,0.,v)*smoothstep(0.,.02,v)*.3; vec3 c=vec3(.10,1.,.36)*g+vec3(1.,.12,.16)*rd+vec3(.55,.2,.9)*low; gl_FragColor=vec4(c*ray*vK*uK,1.); }`;
+let geo: BufferGeometry | null = null;
+function geom() { if (geo) return geo; const V = 5, p: number[] = [], b: number[] = [], ix: number[] = []; for (let k = 0; k < BANDS; k++) for (let i = 0; i <= N; i++) for (let j = 0; j <= V; j++) { p.push((i / N) * Math.PI * 2, (j / V) ** 1.5, 0); b.push(k); if (i < N && j < V) { const q = k * (N + 1) * (V + 1) + i * (V + 1) + j; ix.push(q, q + V + 1, q + 1, q + 1, q + V + 1, q + V + 2); } } geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); geo.setAttribute('aBand', new BufferAttribute(new Float32Array(b), 1)); geo.setIndex(ix); return geo; }
+export class Aurora {
+  readonly meshes: Mesh[] = []; private u = { uCamB: { value: new Vector3() }, uSunB: { value: new Vector3() }, uRot: { value: new Matrix3() }, uTime: U.uTime, uR: { value: 6.371e6 }, uK: { value: 0 } };
+  constructor() { for (const [lat, lon] of [[80.7, -72.7], [-80.7, 107.3]]) { const n = latLonToDir(lat, lon), a = new Vector3(0, 0, 1).cross(n).normalize(), c = n.clone().cross(a); const m = new Mesh(geom(), new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, uPole: { value: n }, uP1: { value: a }, uP2: { value: c } }, side: DoubleSide, transparent: true, depthWrite: false, blending: AdditiveBlending })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 6; this.meshes.push(m); } }
+  update(g: Globe) { const near = g.dist < 1.6e7; for (const m of this.meshes) m.visible = near && g.camB.dot((m.material as ShaderMaterial).uniforms.uPole.value) > -2.5e6; if (!near) return; const u = this.u; u.uCamB.value.copy(g.camB); u.uSunB.value.copy(g.u.uSunB.value); u.uRot.value.setFromMatrix4(_m.makeRotationFromQuaternion(g.q)); u.uK.value = g.u.uE.value.r * 0.0062; }
+}
+const _m = new Matrix4();

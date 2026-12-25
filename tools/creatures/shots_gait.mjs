@@ -1,0 +1,2 @@
+// node shots_gait.mjs -> contact sheet shots q00..q07 of one feeding animal, 0.8 s apart
+const a = [{ name: '_', t: 10 }]; for (let i = 0; i < 8; i++) a.push({ name: 'q0' + i, t: 10 + i * 0.8, ...(i ? {} : { fov: 42, js: 'const g=kit.creature.flock.slice().sort((a,b)=>b.act*b.size-a.act*a.size)[0];const y=kit.creature.ceil(g.x,g.z),s=Math.sin(g.heading),c=Math.cos(g.heading);return {cam:[g.x+c*1.0,y-0.32,g.z-s*1.0],look:[g.x,y-0.14,g.z]}' }) }); console.log(JSON.stringify(a));

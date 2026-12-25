@@ -1,0 +1,21 @@
+import { Vector3 } from 'three';
+import type { Game, GameSystem } from '../core/game';
+import { beatCount, pulseAtPhase } from '../entities/creatures/rhythm';
+/** Der „Horcher": Richtantenne/Hydrophon/Eismikrofon in einem. Zeigt und spielt den Rhythmus, je genauer man zielt, desto klarer. */
+export interface Source { /** wahre Position; null = verstummt/unbekannt */ pos: () => Vector3 | null; voices: number; strength: number; /** Halbwertsentfernung (m), sonst unendlich */ range?: number; /** Wiedergabe aus Speicher: Richtung egal */ omni?: boolean; /** reiner Trägerton ohne Herzschlag (Antenne aufstellen) */ tone?: boolean }
+export class Receiver implements GameSystem {
+  name = 'receiver'; on = false; source: Source | null = null; /** gemeinsames Spiel: Fund am Sensorkopf, nur wenn die Mission nichts vorgibt */ extra: Source | null = null; /** Hintergrundquelle, wenn die Mission nichts vorgibt */ ambient: Source | null = null; /** 0..1 Empfangsgüte */ level = 0; /** 0..1 Hüllkurve des Herzschlags × Güte */ pulse = 0; /** Winkel zur Quelle (rad) */ angle = Math.PI; voices = 1; /** Trägerton statt Herzschlag */ tone = false; /** Verlauf für Anzeigen, neueste Werte am Ende, −1..1 */ readonly wave = new Float32Array(256); /** Sekunden ohne jede Quelle */ private idle = 0; private acc = 0; private beat = 0; private seed = 1;
+  constructor(private g: Game) { }
+  /** Anzeige: gibt es nichts zu hören, blendet sie sich nach ein paar Sekunden aus und kommt mit der nächsten Quelle wieder */ get shown() { return this.on && this.idle < 6; }
+  toggle(on = !this.on) { if (on === this.on) return; this.on = on; this.idle = 0; this.g.events.emit('receiver', on); }
+  /** Steht der Himmelskörper, an dem wir sind, zwischen uns und einer Quelle weit draußen? */
+  behind(q: Vector3) { const w = this.g.world, R = w.ref.R, o = this.g.view.pos; if (w.ref.id === 'sun' || q.lengthSq() < 9 * R * R) return false; const d = _o.copy(q).sub(o).normalize(), t = -o.dot(d); return t > 0 && _p.copy(o).addScaledVector(d, t).lengthSq() < R * R * 0.996; }
+  update(dt: number) {
+    const g = this.g; if (g.input.pressed('receiver') && g.mode !== 'menu' && !g.get('ui')?.menuOpen) this.toggle(); if (dt <= 0) return; const s = this.source ?? this.extra ?? this.ambient; let want = 0; this.idle = s || this.level > 0.02 ? 0 : this.idle + dt;
+    const q = s?.omni ? null : s?.pos(); if (s && (s.omni || q)) { if (s.omni) { this.angle = 0; want = s.strength; } else { const d = _d.copy(q!).sub(g.view.pos), l = d.length(); this.angle = Math.acos(Math.min(1, Math.max(-1, d.dot(_f.set(0, 0, -1).applyQuaternion(g.view.quat)) / (l || 1)))); const a = this.angle / 0.5; want = s.strength * (0.1 + 0.9 * Math.exp(-a * a)); if (s.range) want /= 1 + (l / s.range) ** 2; if (this.behind(q!)) want = 0; } this.voices = s.voices; } else this.angle = Math.PI;
+    if (!this.on) want = 0; this.level += (Math.min(1, want) - this.level) * (1 - Math.exp(-dt * 2.6)); if (this.level < 1e-4) this.level = 0; const ph = beatCount(g.time), tone = (this.tone = this.on && (s ? !!s.tone : /* Ausklang: der Rest eines Trägertons wird kein Herzschlag */ this.tone && this.level > 0.02)), env = tone ? 1 : pulseAtPhase(ph, this.voices); this.pulse = tone ? 0 : env * this.level; const b = Math.floor(ph); if (b !== this.beat) { this.beat = b; if (this.level > 0.04 && !tone) { g.get('sound')?.pulse?.(this.voices, this.level); g.events.emit('pulse', { voices: this.voices, level: this.level, omni: !!s?.omni }); } }
+    // Anzeige: 48 Werte/s, Trägerschwingung unter der Hüllkurve plus Rauschen
+    this.acc += dt * 48; let n = Math.min(64, Math.floor(this.acc)); this.acc -= Math.floor(this.acc); if (n > 0) { const w = this.wave, t0 = g.time; w.copyWithin(0, n); for (let i = 0; i < n; i++) { const t = t0 - (n - 1 - i) / 48, e = tone ? 0.62 : pulseAtPhase(beatCount(t), this.voices); this.seed = (this.seed * 16807) % 2147483647; const noise = (this.seed / 1073741823.5 - 1) * (this.on ? 0.16 * (1 - 0.75 * this.level) + 0.012 : 0); w[w.length - n + i] = Math.max(-1, Math.min(1, e * this.level * Math.sin(t * 61) * 0.95 + noise)); } }
+  }
+}
+const _d = new Vector3(), _f = new Vector3(), _o = new Vector3(), _p = new Vector3();

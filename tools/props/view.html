@@ -1,0 +1,29 @@
+<!doctype html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+window.THREE = THREE; let R; const cache = {};
+window.shot = async (c) => {
+  const W = c.w || 960, H = c.h || 540;
+  if (!R) { R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.appendChild(R.domElement); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; }
+  R.setSize(W, H); R.toneMapping = THREE.AgXToneMapping; R.toneMappingExposure = c.exp ?? 1;
+  const S = new THREE.Scene(); S.background = new THREE.Color(...(c.bg || [0, 0, 0])); if (c.fog) S.fog = new THREE.FogExp2(new THREE.Color(...(c.fogc || c.bg)), c.fog);
+  const cam = new THREE.PerspectiveCamera(c.fov || 45, W / H, 0.03, 500); cam.position.set(...c.cam); cam.lookAt(...c.at); 
+  const L = new THREE.DirectionalLight(new THREE.Color(...(c.sunc || [1, 1, 1])), c.sunE ?? 4); const at = new THREE.Vector3(...(c.at)); L.position.copy(at).addScaledVector(new THREE.Vector3(...(c.sun || [1, .6, .5])).normalize(), 60); L.target.position.copy(at); const e = c.ext || 6; Object.assign(L.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 140 }); L.shadow.mapSize.set(2048, 2048); L.shadow.bias = -0.00004; L.shadow.normalBias = 0.012 * e / 6; L.castShadow = true; if (L.intensity > 0) S.add(L, L.target);
+  S.add(new THREE.HemisphereLight(new THREE.Color(...(c.sky || [0, 0, 0])), new THREE.Color(...(c.gnd || [.1, .1, .1])), c.hemi ?? 1));
+  if (c.env) { const p = new THREE.PMREMGenerator(R); S.environment = p.fromScene(new RoomEnvironment(), 0.04).texture; S.environmentIntensity = c.env; }
+  for (const l of c.lights || []) { const o = l.spot ? new THREE.SpotLight(new THREE.Color(...(l.c || [1, 1, 1])), l.i, l.d || 0, l.spot, .5, 2) : new THREE.PointLight(new THREE.Color(...(l.c || [1, 1, 1])), l.i, l.d || 0, 2); o.position.set(...l.p); if (l.spot) { o.target.position.set(...l.to); S.add(o.target); } S.add(o); }
+  if (c.ground) { const g = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: new THREE.Color(...c.ground), roughness: 1 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; S.add(g); }
+  const info = [];
+  for (const m of c.models) {
+    if (!cache[m.url]) cache[m.url] = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(m.url);
+    const g = cache[m.url]; const o = g.scene; o.position.set(...(m.pos || [0, 0, 0])); o.rotation.set(...(m.rot || [0, 0, 0])); o.scale.setScalar(m.s || 1); S.add(o);
+    let mixer; for (const a of g.animations) { mixer ??= new THREE.AnimationMixer(o); if (m.t != null) { mixer.clipAction(a).play(); } } if (mixer && m.t != null) mixer.setTime(m.t);
+    let tri = 0, calls = 0; const names = [];
+    o.traverse(x => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; x.visible = !/^collider/.test(x.name) || !!m.collider; if (m.only) x.visible = new RegExp(m.only).test(x.name); if (m.hide && new RegExp(m.hide).test(x.name)) x.visible = false; tri += (x.geometry.index ? x.geometry.index.count : x.geometry.attributes.position.count) / 3; calls++; if (x.material && !x.material.transparent) x.material.shadowSide = THREE.DoubleSide; if (m.grey) x.material = new THREE.MeshStandardMaterial({ color: 0x999999 }); } names.push(x.name + (x.isMesh ? '*' + (x.geometry.index.count / 3) : '')); });
+    if (m.spread) { let i = 0; const k = m.spread; for (const x of o.children) { if (!x.visible) continue; x.position.set((i % k.n) * k.d, 0, Math.floor(i / k.n) * k.d); i++; } }
+    const bb = new THREE.Box3().setFromObject(o); info.push({ url: m.url, tri, calls, bb: [bb.min.toArray(), bb.max.toArray()], anim: g.animations.map(a => a.name + ':' + a.duration.toFixed(2)), names: c.names ? names : undefined });
+  }
+  R.render(S, cam); return info;
+};
+window.ready = true;
+</script>

@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const q=new URLSearchParams(location.search); const W=+q.get('w')||960,H=+q.get('h')||540;
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=T.PCFShadowMap; r.toneMapping=T.AgXToneMapping; r.toneMappingExposure=1.0; document.body.append(r.domElement);
+const s=new T.Scene(), cam=new T.PerspectiveCamera(40,W/H,.1,500);
+const sun=new T.DirectionalLight(0xfff6ea,4.6); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:80}); sun.shadow.bias=-.0002; sun.shadow.normalBias=.02; s.add(sun,sun.target);
+const pm=new T.PMREMGenerator(r);
+function env(kind){ // black space with optional planet hemisphere / regolith floor
+  const e=new T.Scene(); const m=new T.ShaderMaterial({side:T.BackSide,uniforms:{k:{value:kind}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform int k;varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=vec3(.004);if(k==1){float h=smoothstep(-.02,-.06,n.y);c+=h*vec3(.52,.49,.44)*.9;}if(k==2){float h=smoothstep(-.25,-.30,dot(n,normalize(vec3(-.3,1.,.2))));c+=h*vec3(.20,.42,.75)*1.1;c+=exp(-pow((dot(n,normalize(vec3(-.3,1.,.2)))+.27)/.02,2.))*vec3(.3,.6,1.);}gl_FragColor=vec4(c,1.);}'}); e.add(new T.Mesh(new T.SphereGeometry(10,48,32),m)); return pm.fromScene(e,0,.1,50).texture; }
+const envs=[env(0),env(1),env(2)];
+const ground=new T.Mesh(new T.CircleGeometry(120,64).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x8d877f,roughness:1})); ground.position.y=-3; ground.receiveShadow=true; s.add(ground);
+const l=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const g=await l.loadAsync(q.get('f')||'/public/assets/ship/ship.glb'); s.add(g.scene);
+let glow,land; g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.name!=='canopy_glass';o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;const m=o.material;for(const t of [m.map,m.normalMap,m.roughnessMap])if(t)t.anisotropy=8;if(m.name==='engine_glow')glow=m;if(m.name==='light_land')land=m;}});
+const mix=new T.AnimationMixer(g.scene), act={}; for(const c of g.animations){const a=mix.clipAction(c);a.play();a.paused=true;act[c.name]=a;a._d=c.duration;}
+window.info=()=>({calls:r.info.render.calls,tris:r.info.render.triangles,names:g.scene.children[0].children.map(o=>o.name),clips:g.animations.map(a=>[a.name,a.duration,a.tracks.length])});
+window.node=n=>{const o=g.scene.getObjectByName(n);const p=new T.Vector3(),d=new T.Vector3();o.updateWorldMatrix(true,false);o.getWorldPosition(p);o.getWorldDirection(d).negate();return [p.toArray(),d.toArray()]};
+window.G=g;window.S=s;window.THREE=T;
+window.shot=(o)=>{for(const k in act){const f={gear:o.gear??1,hatch:o.hatch??0,capsule:o.caps??0}[k];act[k].time=f*act[k]._d*.99999;}mix.update(0);
+ cam.fov=o.fov||40;cam.position.set(...o.eye);cam.up.set(...(o.up||[0,1,0]));cam.updateProjectionMatrix();cam.lookAt(...o.at);sun.position.set(...o.sun).normalize().multiplyScalar(40);sun.intensity=o.si??4.6;s.environment=envs[o.env||0];s.environmentIntensity=o.ei??1;ground.visible=!!o.ground;r.toneMappingExposure=o.exp||1;if(glow)glow.emissiveIntensity=o.glow||0;if(land)land.emissiveIntensity=o.land||0;r.render(s,cam);return r.info.render.calls;};
+window.ready=1;
+</script>

@@ -1,0 +1,15 @@
+// numeric check of a finished GLB: node tools/ship/check.mjs <file.glb>
+import {NodeIO} from '@gltf-transform/core'; import {ALL_EXTENSIONS} from '@gltf-transform/extensions'; import {MeshoptDecoder} from 'meshoptimizer'; import fs from 'fs';
+await MeshoptDecoder.ready; const f=process.argv[2]; const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
+const d=await io.read(f), r=d.getRoot(); let tris=0,prims=0; const r3=a=>a.map(x=>+x.toFixed(3));
+for(const n of r.listNodes()){const m=n.getMesh(); if(!m)continue; const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9]; let t=0; for(const p of m.listPrimitives()){t+=p.getIndices().getCount()/3;prims++; const a=p.getAttribute('POSITION'),v=[]; if(!n.getSkin()){const M=n.getWorldMatrix(); for(let i=0;i<a.getCount();i++){a.getElement(i,v); for(let k=0;k<3;k++){const w=M[k]*v[0]+M[4+k]*v[1]+M[8+k]*v[2]+M[12+k]; mn[k]=Math.min(mn[k],w);mx[k]=Math.max(mx[k],w)}}}} tris+=t; console.log('mesh',n.getName(),t,m.listPrimitives().map(p=>p.getMaterial().getName()).join(),n.getSkin()?'skinned':r3(mn)+' .. '+r3(mx))}
+console.log('TRIS',tris,'PRIMS',prims,'BYTES',fs.statSync(f).size);
+for(const a of r.listAnimations()){let e=0;for(const s of a.listSamplers()) e=Math.max(e,s.getInput().getMax([])[0]); console.log('clip',a.getName(),'dur',e,'tracks',a.listChannels().length)}
+for(const n of r.listNodes()) if(!n.getMesh()&&!n.listChildren().length){const M=n.getWorldMatrix(); console.log('node',n.getName(),r3(M.slice(12,15)),'dir(-Z)',r3([-M[8],-M[9],-M[10]]))}
+for(const t of r.listTextures()) console.log('tex',t.getName(),t.getSize(),t.getImage().length);
+// skinned extents (rest pose and gear clip ends): pad plane must be y=-3.000, retracted gear must stay inside the hull
+{const mul=(A,B)=>{const o=Array(16).fill(0);for(let c=0;c<4;c++)for(let q=0;q<4;q++)for(let k=0;k<4;k++)o[c*4+q]+=A[k*4+q]*B[c*4+k];return o};
+const ext=l=>{for(const n of r.listNodes()){const s=n.getSkin(); if(!s)continue; const J=s.listJoints(),I=s.getInverseBindMatrices(),B=J.map((j,i)=>mul(j.getWorldMatrix(),I.getElement(i,[]))); let mn=[9e9,9e9,9e9],mx=[-9e9,-9e9,-9e9];
+ for(const p of n.getMesh().listPrimitives()){const a=p.getAttribute('POSITION'),j=p.getAttribute('JOINTS_0'),w=p.getAttribute('WEIGHTS_0'),v=[],jj=[],ww=[]; for(let i=0;i<a.getCount();i++){a.getElement(i,v);j.getElement(i,jj);w.getElement(i,ww);const o=[0,0,0];for(let k=0;k<4;k++)if(ww[k]>0){const M=B[jj[k]];for(let c=0;c<3;c++)o[c]+=ww[k]*(M[c]*v[0]+M[4+c]*v[1]+M[8+c]*v[2]+M[12+c])}for(let c=0;c<3;c++){mn[c]=Math.min(mn[c],o[c]);mx[c]=Math.max(mx[c],o[c])}}}
+ console.log('extent',l,n.getName(),r3(mn),r3(mx))}};
+ext('rest'); const g=r.listAnimations().find(a=>a.getName()=='gear'); for(const end of [0,1]){for(const c of g.listChannels()){const o=c.getSampler().getOutput(),v=o.getElement(end?o.getCount()-1:0,[]);const n=c.getTargetNode(),p=c.getTargetPath(); p=='rotation'?n.setRotation(v):p=='translation'?n.setTranslation(v):n.setScale(v)} ext('gear'+end)}}

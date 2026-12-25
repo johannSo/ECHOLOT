@@ -1,0 +1,26 @@
+/* Namensschilder, Zurufrad, Luftnot (tags.ts, pings.ts, help.ts). Maße und Farben wie in src/ui/style.css */
+.ptags { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; } .ptags.on { opacity: 1; }
+.ptag { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; line-height: 1.2; text-shadow: 0 0 .16em #000, 0 0 .3em rgba(0,0,0,.9), 0 0 .8em rgba(0,0,0,.7); }
+.ptag > * { position: absolute; left: 0; bottom: 0; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; }
+.ptag .ln1 { display: flex; align-items: center; gap: .42rem; bottom: .35rem; } .ptag:has(i:not(:empty)) .ln1 { bottom: 1.35rem; }
+.ptag b { font-weight: 500; font-size: .98rem; color: var(--ink); transition: color .2s; } .ptag i { font: 400 .8rem/1.2 var(--ui); font-style: normal; color: var(--dim); bottom: .3rem; }
+/* Kennzeichen: so viele Ringe wie an der Armbinde */
+.ptag .id { position: relative; display: grid; place-items: center; width: 1.15rem; height: 1.15rem; } .ptag .rs { display: flex; gap: .14rem; } .ptag .rs u { width: .17rem; height: .72rem; background: var(--c); box-shadow: 0 0 .15rem rgba(0,0,0,.85); }
+.ptag .arc { position: absolute; inset: -.32rem; width: calc(100% + .64rem); height: calc(100% + .64rem); transform: rotate(-90deg); opacity: 0; transition: opacity .25s; } .ptag .arc circle { fill: none; stroke-width: 2.2; } .ptag .arc .bk { stroke: rgba(3,4,5,.7); stroke-width: 4; } .ptag .arc .fi { stroke: var(--ear); stroke-dasharray: var(--p, 0) 1; }
+.ptag.hears .arc, .ptag.air .arc { opacity: 1; } .ptag.air .arc .fi { stroke: var(--sig); } .ptag.air i, .ptag.down i { color: #ffa877; } .ptag.down b { color: #ffa877; }
+.ptag.cut b { color: var(--dim); } .ptag.cut .rs u { background: var(--dim); } .ptag.tap b { color: #fff; } .ptag.tap .rs u { box-shadow: 0 0 .5rem var(--c); }
+.ptag q { quotes: none; bottom: 2rem; padding: .22rem .7rem .28rem; background: rgba(3,4,5,.66); border-left: .19rem solid var(--c); border-radius: .16rem; font-size: 1.05rem; color: var(--ink); opacity: 0; transition: opacity .2s; } .ptag:has(i:not(:empty)) q { bottom: 2.9rem; } .ptag.talk q { opacity: 1; }
+
+/* Marke eines Mitspielers: derselbe Lotfaden, in seiner Farbe, der Punkt ein offener Ring */
+.mk.crew .ln { background: var(--c); opacity: .95; } .mk.crew .dt { background: rgba(3,4,5,.45); border: max(1.5px, .11rem) solid var(--c); border-radius: 50%; width: .7rem; height: .7rem; left: -.35rem; top: -.35rem; transform: none; animation: pring .5s ease-out; } .mk.crew .ar path { fill: var(--c); } .mk.crew .lb b { padding-bottom: .1rem; }
+@keyframes pring { from { box-shadow: 0 0 0 1.6rem transparent, 0 0 0 1.75rem var(--c); } to { box-shadow: 0 0 0 0 transparent, 0 0 0 .1rem transparent; } }
+/* Zurufrad */
+.pwheel { position: absolute; left: 50%; top: 46%; opacity: 0; transition: opacity .12s; } .pwheel.on { opacity: 1; } .pwheel::before { content: ''; position: absolute; width: 38rem; height: 25rem; left: -19rem; top: -12.5rem; background: radial-gradient(closest-side, rgba(3,4,5,.72), rgba(3,4,5,.55) 60%, transparent); }
+.pwheel span { position: absolute; left: calc(var(--x) * 11.5rem); top: calc(var(--y) * 7.4rem); transform: translate(-50%, -50%); white-space: nowrap; padding: .3rem .8rem .36rem; font-size: 1.12rem; color: var(--ink); background: rgba(3,4,5,.55); border-bottom: .14rem solid transparent; transition: background .1s, border-color .1s; } .pwheel span.on { background: var(--ink); color: #07090b; border-color: var(--sig); }
+.pwheel > i { position: absolute; width: .5rem; height: .5rem; margin: -.25rem; border-radius: 50%; background: var(--dim); }
+/* Zuruf als Zeile, über dem Untertitel */
+.pline { white-space: nowrap; font-size: 1.12rem; line-height: 1.4; padding: .2rem 1.6rem .26rem; background: linear-gradient(90deg, transparent, rgba(3,4,5,.6) 14%, rgba(3,4,5,.6) 86%, transparent); text-shadow: 0 0 .25em #000; opacity: 0; transition: opacity .2s; } .pline.on { opacity: 1; } .pline b { font-weight: 500; color: var(--c); margin-right: .6rem; }
+
+/* Ohne Luft am Boden: Rand dunkel, atmet mit */
+.pdown { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s; background: radial-gradient(ellipse at 50% 46%, transparent calc(20% + var(--b, 0) * 7%), rgba(2,3,4,.62) 58%, rgba(2,3,4,.95) 88%); } .pdown.on { opacity: 1; }
+.pdown .in { position: absolute; left: 50%; top: 19%; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 1.32rem; text-shadow: 0 0 .25em #000; } .pdown .in b { display: block; margin-top: .3rem; font: 400 1.6rem/1.2 var(--mono); color: var(--ink); }

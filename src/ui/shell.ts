@@ -1,0 +1,21 @@
+import { h, s } from './dom'; import type { UI, Screen } from './ui';
+/** Grundgerüst aller Menüs: die Lotleine, links die Einträge, rechts der Inhalt. Das Senkblei hängt am gewählten Eintrag. */
+export interface Item { id: string; label: string; hint?: string | null; small?: string; disabled?: boolean; go?: () => void }
+export const bobSvg = () => s('svg', { class: 'bob', viewBox: '0 0 22 38', 'aria-hidden': 'true' }, s('path', { d: 'M10 0h2v7h5l3 8-9 23L2 15l3-8h5z' }));
+export class Shell implements Screen {
+  readonly el: HTMLElement; readonly line = h('div', { class: 'lot' }); readonly bob = bobSvg(); readonly rail = h('div', { class: 'rail', role: 'menu' }); readonly hint = h('div', { class: 'hint' }); pane: HTMLElement | null = null; items: Item[] = []; private btn: HTMLButtonElement[] = []; /** Zeile unter den Einträgen (Sprachwahl), zählt nicht als Eintrag */ private extra: HTMLElement | null = null; cur = 0; pause = true; focus: HTMLElement | null = null; onSelect?: (i: number) => void; paneClosed?: () => void; tick?: (dt: number, now: number) => void; closed?: () => void;
+  constructor(readonly ui: UI, cls = '') { this.el = h('div', { class: 'screen shell ' + cls, tabindex: -1 }, this.line, this.rail, this.hint); this.el.append(this.bob); (this.el as any).onresizeUi = () => this.place(); }
+  setItems(a: Item[], sel = 0, extra: HTMLElement | null = null) {
+    this.items = a; this.btn = a.map((it, i) => h('button', { role: 'menuitem', 'data-id': it.id, disabled: it.disabled, onclick: () => { this.select(i); it.go?.(); }, onfocus: () => this.select(i), onpointermove: () => { if (!this.pane && this.cur !== i && !it.disabled) this.btn[i].focus({ preventScroll: true }); } }, it.label, it.small ? h('small', null, it.small) : null)); this.rail.replaceChildren(...this.btn); if ((this.extra = extra)) { this.rail.append(extra); extra.addEventListener('focusin', () => { this.btn[this.cur]?.classList.remove('cur'); this.cur = -1; this.hint.replaceChildren(); this.place(); }); } this.cur = -1; if (a[sel]?.disabled) sel = Math.max(0, a.findIndex((x) => !x.disabled)); this.select(sel); this.focus = this.btn[sel] ?? null;
+  }
+  select(i: number) { if (i === this.cur || !this.items[i]) return; this.btn[this.cur]?.classList.remove('cur'); this.cur = i; this.btn[i].classList.add('cur'); this.focus = this.btn[i]; this.hint.replaceChildren(); const t = this.items[i].hint; if (t) this.hint.append(t); this.place(); this.onSelect?.(i); }
+  place() { const b = this.btn[this.cur] ?? this.extra; if (!b) return; requestAnimationFrame(() => { const r = b.getBoundingClientRect(), e = this.el.getBoundingClientRect(), y = Math.max(0, r.top + r.height / 2 - e.top); this.bob.style.transform = `translateY(${y}px)`; this.hint.style.top = y + 'px'; this.hint.style.opacity = this.pane ? '0' : '1'; }); }
+  open(node: HTMLElement | null) { const had = this.pane; this.pane?.remove(); this.pane = null; if (node) { node.classList.add('pane'); this.pane = node; this.el.append(node); } this.el.classList.toggle('paned', !!node); this.place(); if (!node && had) { this.paneClosed?.(); this.focus?.focus({ preventScroll: true }); } }
+  key(e: KeyboardEvent): boolean | void {
+    const a = document.activeElement as HTMLElement | null, inPane = !!this.pane?.contains(a), range = a?.tagName === 'INPUT', seg = a?.closest('.seg'); const F = 'button:not([disabled]),input,[tabindex="0"]';
+    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { const d = e.code === 'ArrowDown' ? 1 : -1; this.ui.move(inPane ? this.pane! : this.rail, d, inPane ? F : undefined); return true; }
+    if (seg && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) { const n = (e.code === 'ArrowRight' ? a!.nextElementSibling : a!.previousElementSibling) as HTMLElement | null; if (n) { n.focus(); return true; } }
+    if (e.code === 'ArrowRight' && this.pane && !inPane) { const f = this.pane.querySelector<HTMLElement>(F); (f?.closest('.seg')?.querySelector<HTMLElement>('[aria-checked=true]') ?? f)?.focus(); return true; } if (e.code === 'ArrowLeft' && inPane && !range) { (this.btn[this.cur] ?? this.focus)?.focus(); return true; }
+  }
+  back(): boolean | void { if (this.pane) { this.open(null); return true; } }
+}

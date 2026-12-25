@@ -1,0 +1,29 @@
+// Zahlenprobe des Laufreglers ohne Browser: npx rolldown tests/eva_sim.ts --platform node -o /tmp/eva_sim.mjs && node /tmp/eva_sim.mjs
+import { BoxGeometry, Matrix4, Mesh, Vector3 } from 'three'; import { World } from '../src/world/world'; import { BODY } from '../src/world/bodies'; import { HeightField } from '../src/world/height'; import { Events } from '../src/core/events'; import { ShipState } from '../src/game/shipState'; import { Eva } from '../src/game/eva'; import { latLonToDir } from '../src/core/math';
+function mk(id: string, lat: number, lon: number, flat = false) {
+  const world = new World(); world.setRef(id); const b = BODY[id]; const f = new HeightField({ id, style: b.style!, R: b.R, global: { w: 4, h: 2, scale: 1, offset: 0, data: new Int16Array(8) }, sites: [], pads: flat ? [{ lat, lon, r0: 4000, r1: 4400, rough: 0 }] : [] });
+  const H = (p: Vector3) => { const l = p.length(); return f.height(p.x / l, p.y / l, p.z / l, 0.3); }; const terrain = { R: b.R, field: f, heightAt: H, altitude: (p: Vector3) => p.length() - b.R - H(p), normalAt: (p: Vector3, eps = 0.5, out = new Vector3()) => { const up = p.clone().normalize(), e = new Vector3(up.z, 0, -up.x).normalize(), n = up.clone().cross(e); const q = (x: number, y: number) => H(p.clone().addScaledVector(e, x).addScaledVector(n, y)); return out.copy(up).addScaledVector(e, -(q(eps, 0) - q(-eps, 0)) / 2 / eps).addScaledVector(n, -(q(0, eps) - q(0, -eps)) / 2 / eps).normalize(); } };
+  const virtual: Record<string, number> = {}, pr = new Set<string>(); const input = { virtual, held: (a: string) => virtual[a] ?? 0, axis: (a: string, c: string) => (virtual[c] ?? 0) - (virtual[a] ?? 0), pressed: (a: string) => pr.has(a), look: () => ({ x: 0, y: 0 }), wheel: 0, mouseButtons: 0 };
+  const at = b.atmo ? { body: b, density: (h: number) => Math.exp(-Math.max(0, h) / b.atmo!.hR) } : null;
+  const g: any = { world, terrain, input, events: new Events(), ship: new ShipState(), pipeline: { passes: [], hurt: 0, fade: 1 }, settings: { fov: 62 }, view: { pos: new Vector3(), quat: new (world.inertToRef.constructor as any)(), focus: new Vector3() }, lamps: [], get: () => undefined, mode: 'eva', atmos: at, scene: {}, setMode() { } };
+  const e = new Eva(g); e.init(); e.surface = 'regolith'; e.active = true; e.setPose(latLonToDir(lat, lon).multiplyScalar(b.R), 0); const step = (dt: number, n: number, cb?: () => void) => { for (let i = 0; i < n; i++) { e.update(dt); pr.clear(); cb?.(); } }; return { g, e, step, press: (a: string) => pr.add(a), virtual, R: b.R };
+}
+const F = (x: number) => x.toFixed(2);
+for (const id of ['mercury', 'mars', 'moon', 'titan', 'europa', 'triton', 'enceladus', 'miranda']) {
+  const row: string[] = [];
+  for (const dt of [1 / 24, 1 / 60, 1 / 144]) {
+    const s = mk(id, 12, 40, true), e = s.e; s.step(dt, Math.round(0.5 / dt)); const h0 = e.pos.length(); let mx = 0, air = 0; s.press('up'); s.step(dt, Math.round(30 / dt), () => { mx = Math.max(mx, e.pos.length() - h0); if (e.state === 'air') air += dt; });
+    const walk = (run: number) => { s.virtual.forward = 1; s.virtual.boost = run; const p0 = e.pos.clone(); let t95 = 0, t = 0, rise = 0, n = 0; const off = s.g.events.on('step', () => n++), h1 = e.pos.length(), v95 = Eva.speeds(e.grav)[run] * 0.9; s.step(dt, Math.round(12 / dt), () => { t += dt; if (!t95 && e.speed > v95) t95 = t; rise = Math.max(rise, e.pos.length() - h1); }); off(); const G = { ...e.gait }, d = e.pos.distanceTo(p0); s.virtual.forward = 0; const p1 = e.pos.clone(); let ts = 0; s.step(dt, Math.round(6 / dt), () => { if (e.speed > 0.1) ts += dt; }); return `v${F(G.speed)} d12 ${F(d)} t90 ${F(t95)} stop ${F(ts)}s/${F(e.pos.distanceTo(p1))}m Zyklus ${F(G.stride)}m ${F(G.rate)}/s lope ${F(G.lope)} rise ${F(G.rise)} n${n} hop ${F(rise)}`; };
+    row.push(`  dt ${F(dt * 1000)}ms g ${F(e.grav)} Sprung ${F(mx)}m ${F(air)}s | geh ${walk(0)} | lauf ${walk(1)}`);
+  } console.log(id + '\n' + row.join('\n'));
+}
+// Unebenes Gelände: Durchdringung, Abheben, Rutschen
+for (const [id, la, lo] of [['moon', -5, 170], ['mars', -6.3, -70], ['miranda', 5, 5], ['enceladus', -70, 20]] as const) {
+  for (const dt of [1 / 30, 1 / 120]) { const s = mk(id, la, lo), e = s.e; s.virtual.forward = 1; s.virtual.boost = 1; let air = 0, sl = 0, deep = 0, vmax = 0, vis = 0; const p0 = e.pos.clone(); const t0 = performance.now(); s.step(dt, Math.round(90 / dt), () => { if (e.state === 'air') air += dt; if (e.state === 'slide') sl += dt; deep = Math.min(deep, s.g.terrain.altitude(e.pos)); vmax = Math.max(vmax, e.vel.length()); vis = Math.max(vis, Math.abs(e.visOff)); }); console.log(id, 'uneben dt', F(dt * 1000), 'Strecke', F(e.pos.distanceTo(p0)), 'Luft', F(air), 'Rutsch', F(sl), 'tief', deep.toFixed(4), 'vmax', F(vmax), 'visOff', F(vis), 'ms/Bild', ((performance.now() - t0) / (90 / dt)).toFixed(3)); }
+}
+
+// Hindernisse: Quader (1 m tief) steht 3 m voraus auf ebenem Boden; Wand hält auf, flache Stufen werden erstiegen
+for (const id of ['moon', 'mars', 'enceladus']) for (const h of [0.15, 0.25, 0.35, 0.5, 2.4]) {
+  const s = mk(id, 12, 40, true), e = s.e; s.step(1 / 60, 30); const up = e.pos.clone().normalize(), f = e.fwd.clone(), x = f.clone().cross(up), m = new Mesh(new BoxGeometry(6, h * 2, 1)); const o = e.pos.clone().addScaledVector(f, 3); o.setLength(s.R + s.g.terrain.heightAt(o));
+  m.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, up, x.clone().cross(up))); m.position.copy(o); m.updateMatrixWorld(true); e.colliders.add({ mesh: m, origin: o.clone() } as any); const p0 = e.pos.clone(); let mx = 0, on = 0; s.virtual.forward = 1; s.step(1 / 60, 480, () => { mx = Math.max(mx, e.pos.length() - p0.length()); if ((e as any).onMesh) on++; }); console.log('Quader', id, h, 'weg', F(e.pos.distanceTo(p0)), 'hoch', F(mx), 'auf Quader', on, e.state);
+}

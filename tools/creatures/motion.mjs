@@ -1,0 +1,2 @@
+// node motion.mjs <scene> <t0> <dt> <n> <cam json> <look json> <fov> [mood] -> shots json for a motion contact sheet (names q00..)
+const [, , , t0, dt, n, cam, look, fov, mood] = process.argv; const a = []; for (let i = 0; i < +n; i++) a.push({ name: 'q' + String(i).padStart(2, '0'), t: +t0 + i * +dt, ...(i ? {} : { cam: JSON.parse(cam), look: JSON.parse(look), fov: +fov, ...(mood ? { mood } : {}) }) }); console.log(JSON.stringify(a));

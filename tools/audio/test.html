@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>ECHOLOT Audio-Prüfstand</title>
+<style>body{font:14px system-ui;background:#0c1014;color:#cfd8dc;margin:24px;max-width:1100px}button{font:inherit;background:#1b242c;color:#cfd8dc;border:1px solid #33424e;border-radius:4px;padding:4px 9px;margin:2px;cursor:pointer}button.on{background:#a8622a;color:#fff}h2{font-weight:500;font-size:15px;margin:22px 0 6px;color:#8aa0ad}pre{color:#8aa0ad}</style>
+<h1 style="font-weight:500;font-size:20px">ECHOLOT Audio-Prüfstand</h1>
+<p>Vom Projektordner aus: <code>node tools/audio/test.cjs --serve</code>, dann die ausgegebene Adresse öffnen. Der erste Klick schaltet den Ton frei.</p>
+<h2>Medium</h2><div id="med"></div><h2>Musik (Loops), Stems</h2><div id="mus"></div><h2>Einwürfe und Szenen</h2><div id="one"></div><h2>SFX einmalig (Stammname = zufällige Variante)</h2><div id="sfx"></div><h2>SFX Dauer</h2><div id="lop"></div><pre id="log"></pre>
+<script type="module">
+import { AudioEngine } from '/src/audio/AudioEngine.ts'; import M from '/src/audio/manifest.json';
+const A = new AudioEngine('/assets/audio/'); window.A = A; window.M = M;
+const $ = (i) => document.getElementById(i), add = (p, t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = async () => { await A.unlock(); f(b); }; $(p).append(b); return b; };
+for (const m of ['cabin', 'suit_vacuum', 'suit_air', 'water', 'menu']) add('med', m, () => A.setMedium(m)); A.setMedium('cabin');
+add('mus', 'aus', () => A.setMusic(null));
+for (const [k, d] of Object.entries(M.music)) { if (!d.loop) { add('one', k, () => A.playOneShotMusic(k)); continue; } add('mus', k, () => A.setMusic(k)); for (const s of Object.keys(d.stems)) if (s !== 'base') add('mus', '+ ' + s, (b) => { b.classList.toggle('on'); A.setStem(s, b.classList.contains('on') ? 1 : 0); }); }
+for (const k of Object.keys(M.variants)) add('sfx', k, () => A.play(k));
+const inV = new Set(Object.values(M.variants).flat()); const L = {};
+for (const [k, d] of Object.entries(M.sfx)) { if (d.loop) add('lop', k, (b) => { b.classList.toggle('on'); if (b.classList.contains('on')) (L[k] = A.loop(k)).set({ gain: 1 }); else L[k].stop(); }); else if (!inV.has(k)) add('sfx', k, () => A.play(k)); }
+for (const k of Object.keys(M.layers)) add('mus', 'Ebene ' + k, (b) => { b.classList.toggle('on'); A.setLayer(k, b.classList.contains('on') ? 1 : 0); });
+setInterval(() => { A.tick(); const p = A.pulse(); $('log').textContent = `Takt ${p.bar}  Phase ${p.phase.toFixed(2)}  ${'#'.repeat(Math.round(Math.max(p.lub, p.dub) * 30))}`; }, 40); window.ready = true;
+</script>

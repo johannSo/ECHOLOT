@@ -1,0 +1,5 @@
+// Bausteine des Abgleichs einzeln (docs/CREW.md 3.4, 3.6, 3.8, 4, 7). Die Prüfungen stehen in crewunit.mjs
+import { Quaternion, Vector3 } from 'three';
+export * as WIRE from '../src/crew/wire'; export * as CHECK from '../src/crew/check'; export * as CARD from '../src/crew/card'; export * as TYPES from '../src/crew/types'; export * as HASH from '../src/crew/hash'; export { goodPost } from '../src/story/crew/posts'; export { Clock } from '../src/crew/clock'; export { Keys } from '../src/crew/keys'; export { Track, newSample } from '../src/crew/track'; export { LoopHub } from '../src/crew/net/loop'; export { Crew } from '../src/crew/index'; export { makeGame, init } from './storysim.ts'; export { MISSIONS } from '../src/story/missions'; export { PLACES } from '../src/world/places'; export { BODIES } from '../src/world/bodies'; export { SCANS } from '../src/story/crew/scans'; export { LINE_IDS } from '../src/story/lines'; export { Quaternion, Vector3 };
+export { stack } from '../src/ui/stack';
+export { Markers } from '../src/ui/markers';

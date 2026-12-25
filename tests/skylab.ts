@@ -1,0 +1,6 @@
+// Schlanke Prüfumgebung nur mit Himmel, Atmosphäre, Gasplaneten, Wolken, Fontänen (ohne UI/Handlung): http://127.0.0.1:5173/tests/skylab.html
+import { Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three'; import { Game } from '../src/core/game'; import { latLonToDir } from '../src/core/math'; import { GasSystem } from '../src/render/gas'; import { CloudSystem } from '../src/render/clouds'; import { Plumes } from '../src/render/plumes';
+const g = new Game(document.getElementById('view') as HTMLCanvasElement); Object.assign(window as any, { __echolot: g, V3: Vector3, latLonToDir }); g.settings.dynamicRes = false; g.view.pos.set(0, 0, 4e11); if (new URLSearchParams(location.search).has('nosurf')) g.loadSurface = async () => {};
+g.add(new GasSystem(g)); const cl = g.add(new CloudSystem(g)); cl.forceDiv = +(new URLSearchParams(location.search).get('vol') ?? 1); g.add(new Plumes(g)); g.init().then(() => { g.setMode('cinematic'); (window as any).__ready = true; });
+// Probekugel (Blickrichtung d, Abstand m): zeigt, ob Wolkenlicht auf Gegenständen ankommt
+(window as any).ball = (d: Vector3, dist: number, r = 3) => { const m = new Mesh(new SphereGeometry(r, 48, 32), new MeshStandardMaterial({ color: 0xcccccc, roughness: 0.55 })); m.position.copy(d).multiplyScalar(dist); g.scene.add(m); return m; };

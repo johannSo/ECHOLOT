@@ -1,0 +1,1302 @@
+[
+ {
+  "id": "m0_01",
+  "who": "lot",
+  "text": "Guten Morgen, Mika. Bordzeit sechs Uhr zwölf, erster März 2080. Die Kormoran ist wach. Du offenbar auch.",
+  "en": "Good morning, Mika. Ship's time is twelve minutes past six, the first of March, 2080. The Kormoran is awake. So are you, by the look of it."
+ },
+ {
+  "id": "m0_02",
+  "who": "falk",
+  "text": "Kormoran, hier Darmstadt. Ines Falk am Pult. Schön, deine Werte zu sehen. Dein Puls ist ruhiger als meiner.",
+  "en": "Kormoran, this is Darmstadt. Ines Falk at the desk. Good to see your readings. Your pulse is calmer than mine."
+ },
+ {
+  "id": "m0_03",
+  "who": "falk",
+  "text": "Kurz die Lage. Seit elf Tagen hört unser Teleskop auf der Mondrückseite etwas, das in Jupiters Radiorauschen nicht hineingehört. Einen Rhythmus.",
+  "en": "Here's where we stand. For eleven days our telescope on the far side of the Moon has been hearing something that doesn't belong in Jupiter's radio noise. A rhythm."
+ },
+ {
+  "id": "m0_04",
+  "who": "falk",
+  "text": "Die Station Daedalus ist unbemannt, und die Datenrate ist ein Witz. Wir brauchen den Speicherkern. Du bist am nächsten dran.",
+  "en": "Daedalus station is unmanned, and its data rate is a joke. We need the memory core. You're the closest."
+ },
+ {
+  "id": "m0_05",
+  "who": "lot",
+  "text": "Bevor wir losfliegen: Lagesteuerung prüfen. Dreh uns, bis die Erde im Fenster steht. Sie läuft nicht weg.",
+  "en": "Before we set off, let's check attitude control. Turn us until the Earth is in the window. It won't run away."
+ },
+ {
+  "id": "m0_06",
+  "who": "lot",
+  "text": "Sauber. Jetzt Schub. Ein wenig genügt, hier oben bremst dich niemand.",
+  "en": "Nicely done. Now thrust. A little will do, there's nothing up here to slow you down."
+ },
+ {
+  "id": "m0_07",
+  "who": "lot",
+  "text": "Wähle auf der Systemkarte den Mond als Ziel. Den Reiseflug übernehme ich. Du erlebst ihn im Zeitraffer, deine Knochen werden es mir danken.",
+  "en": "Pick the Moon as your destination on the system map. I'll handle the cruise. You'll see it sped up. Your bones will thank me."
+ },
+ {
+  "id": "m0_08",
+  "who": "falk",
+  "text": "Darmstadt an Kormoran: Freigabe für Transfer. Guten Flug, Mika. Und grüß mir die Rückseite.",
+  "en": "Darmstadt to Kormoran, you are cleared for transfer. Safe flight, Mika. And say hello to the far side for me."
+ },
+ {
+  "id": "m1_01",
+  "who": "lot",
+  "text": "Mondorbit. Die Rückseite. Kein Funk zur Erde, solange dreieinhalbtausend Kilometer Gestein dazwischenliegen. Hier ist es still, deshalb steht das Teleskop hier.",
+  "en": "Lunar orbit. The far side. No radio to Earth while there are three and a half thousand kilometres of rock in the way. It's quiet here. That's why they built the telescope here."
+ },
+ {
+  "id": "m1_02",
+  "who": "lot",
+  "text": "Krater Daedalus, dreiundneunzig Kilometer breit. Die Station liegt auf dem Kraterboden. Ich markiere sie dir.",
+  "en": "Daedalus crater, ninety-three kilometres across. The station is on the crater floor. I'll mark it for you."
+ },
+ {
+  "id": "m1_03",
+  "who": "lot",
+  "text": "Fahrwerk nicht vergessen. Unter zwei Metern pro Sekunde aufsetzen, dann bleiben wir Freunde.",
+  "en": "Don't forget the landing gear. Touch down at under two metres per second and we'll stay friends."
+ },
+ {
+  "id": "m1_04",
+  "who": "lot",
+  "text": "Kontakt. Triebwerke aus. Willkommen auf dem Mond.",
+  "en": "Contact. Engines off. Welcome to the Moon."
+ },
+ {
+  "id": "m1_05",
+  "who": "lot",
+  "text": "Du wiegst hier ein Sechstel. Nicht gehen, eher federn. Die Apollo-Leute haben es auch erst lernen müssen.",
+  "en": "You weigh a sixth of what you're used to. Don't walk, bounce. The Apollo crews had to learn it too."
+ },
+ {
+  "id": "m1_b1",
+  "who": "lot",
+  "text": "Eine der Antennen ist umgefallen. Nimm sie auf und trag sie dahin, wo der Trägerton am klarsten klingt. Ich höre mit.",
+  "en": "One of the antennas has fallen over. Pick it up and carry it to where the carrier tone sounds clearest. I'll be listening too."
+ },
+ {
+  "id": "m1_b2",
+  "who": "lot",
+  "text": "Sauber. Ein Trägerton und sonst nichts. So klingt ein leerer Himmel, wenn die Technik stimmt.",
+  "en": "Clean. A carrier tone and nothing else. That's what an empty sky sounds like when the equipment works."
+ },
+ {
+  "id": "m1_06",
+  "who": "lot",
+  "text": "Das ist der Empfängerschrank. Klappe öffnen, Kern ziehen. Er hat elf Tage Himmel gespeichert.",
+  "en": "That's the receiver cabinet. Open the hatch, pull the core. It's holding eleven days of sky."
+ },
+ {
+  "id": "m1_07",
+  "who": "lot",
+  "text": "Kern gesichert. Ich lege dir das Signal auf den Helm. Verlangsamt und gefiltert. Hör hin.",
+  "en": "Core secured. I'm putting the signal through to your helmet. Slowed down and filtered. Listen."
+ },
+ {
+  "id": "m1_08",
+  "who": "lot",
+  "text": "Zwei Schläge, eine Pause. Zwei Schläge, eine Pause. Der Abstand schwankt um ein paar Prozent. Maschinen tun so etwas nicht.",
+  "en": "Two beats, a pause. Two beats, a pause. The spacing drifts by a few per cent. Machines don't do that."
+ },
+ {
+  "id": "m1_09",
+  "who": "lot",
+  "text": "Die Richtung ist Jupiter. Die Entfernung kann ich mit einer einzelnen Station nicht messen. Zurück zum Schiff, wir müssen Darmstadt Bescheid geben.",
+  "en": "It's coming from the direction of Jupiter. I can't measure the distance with a single station. Back to the ship. We need to tell Darmstadt."
+ },
+ {
+  "id": "m1_f1",
+  "who": "lot",
+  "text": "Neben deinem Weg steht ein Schürfer. Die Firma ist seit neun Jahren pleite, abgeschaltet hat ihn niemand. Fahren kann er nicht mehr. Hämmern schon. Spring, kurz bevor die Welle bei dir ist.",
+  "en": "There's a prospector standing next to your path. The company went bankrupt nine years ago, and nobody switched it off. It can't drive any more. It can still hammer. Jump just before the wave reaches you."
+ },
+ {
+  "id": "m1_f2",
+  "who": "lot",
+  "text": "Aus. Neun Jahre Überstunden, und niemand hat sich bedankt.",
+  "en": "It's off. Nine years of overtime, and nobody ever said thank you."
+ },
+ {
+  "id": "m1_10",
+  "who": "falk",
+  "text": "Mika, wir hören es hier zum dritten Mal hintereinander, und es ist sehr leise im Raum geworden. Du weißt, wer dort draußen zuletzt gearbeitet hat.",
+  "en": "Mika, we've just played it for the third time in a row, and the room has gone very quiet. You know who was the last to work out there."
+ },
+ {
+  "id": "m1_11",
+  "who": "falk",
+  "text": "Die Sonde Nereus. Das Projekt deiner Mutter. Seit 2054 verschollen, unter dem Eis von Europa. Ich sage nicht, dass es etwas damit zu tun hat. Ich sage nur, dass ich auch daran denke.",
+  "en": "The Nereus probe. Your mother's project. Missing since 2054, under the ice of Europa. I'm not saying it has anything to do with this. I'm only saying that I'm thinking of it too."
+ },
+ {
+  "id": "m1_12",
+  "who": "falk",
+  "text": "Du bekommst grünes Licht für das ganze System. Unterwegs brauchen wir Vergleichsmessungen. Erst Venus, dann Mars. Hör überall hin.",
+  "en": "You have a green light for the whole system. We'll need comparison readings on the way. Venus first, then Mars. Listen everywhere."
+ },
+ {
+  "id": "m2_01",
+  "who": "lot",
+  "text": "Venus. Am Boden vierhundertsechzig Grad und der Druck von neunhundert Metern Wasser. Dorthin bringe ich dich nicht. In dreiundfünfzig Kilometern Höhe ist es dagegen fast angenehm.",
+  "en": "Venus. On the ground, four hundred and sixty degrees, and the pressure of nine hundred metres of water. I'm not taking you there. Fifty-three kilometres up, though, it's almost pleasant."
+ },
+ {
+  "id": "m2_02",
+  "who": "lot",
+  "text": "Wir tauchen in die Wolken ein. Schwefelsäure, feine Tröpfchen. Halte uns zwischen einundfünfzig und fünfundfünfzig Kilometern.",
+  "en": "We're dipping into the clouds. Sulphuric acid, very fine droplets. Keep us between fifty-one and fifty-five kilometres."
+ },
+ {
+  "id": "m2_03",
+  "who": "lot",
+  "text": "Dunkle Streifen, voraus. Irgendetwas schluckt hier ultraviolettes Licht. Darüber streitet man seit über hundert Jahren. Flieg hindurch, ich öffne den Sammler.",
+  "en": "Dark streaks, dead ahead. Something here is swallowing ultraviolet light. People have been arguing about it for over a hundred years. Fly through them. I'll open the collector."
+ },
+ {
+  "id": "m2_04",
+  "who": "lot",
+  "text": "Probe an Bord. Moment. Das ist kein Staub.",
+  "en": "Sample on board. One moment. That isn't dust."
+ },
+ {
+  "id": "m2_05",
+  "who": "lot",
+  "text": "Fäden. Hohl, mit Wasserstoff gefüllt, damit sie nicht sinken. Eine Wand gegen die Säure. Und innen teilt sich gerade etwas. Mika, das lebt.",
+  "en": "Threads. Hollow, filled with hydrogen so they don't sink. A wall against the acid. And inside, something is dividing right now. Mika, it's alive."
+ },
+ {
+  "id": "m2_06",
+  "who": "falk",
+  "text": "Wir haben die Bilder. Hier weint gerade ein Mikrobiologe auf meine Tastatur. Mika. Du bist der erste Mensch, der das sieht.",
+  "en": "We have the pictures. There's a microbiologist crying on my keyboard. Mika. You're the first human being ever to see this."
+ },
+ {
+  "id": "m2_07",
+  "who": "lot",
+  "text": "Kein Rhythmus. Sie treiben, sie wachsen, sie schweigen. Was immer da singt, diese hier sind es nicht. Weiter zum Mars.",
+  "en": "No rhythm. They drift, they grow, they keep silent. Whatever is singing out there, it isn't these. On to Mars."
+ },
+ {
+  "id": "m3_01",
+  "who": "lot",
+  "text": "Mars. Candor Chasma, ein Seitental der Valles Marineris. Die Wände sind mehrere Kilometer hoch. An einem Hang sieht der Orbiter seit Jahren dunkle, feuchte Flecken.",
+  "en": "Mars. Candor Chasma, a side canyon of Valles Marineris. The walls are several kilometres high. On one of the slopes, the orbiter has been seeing dark, damp patches for years."
+ },
+ {
+  "id": "m3_02",
+  "who": "lot",
+  "text": "Dünne Luft, aber Luft. Sie trägt Staub, und sie trägt Schall. Du wirst unsere Triebwerke hören, nur dumpfer als zu Hause.",
+  "en": "Thin air, but air. It carries dust, and it carries sound. You'll hear our engines, only duller than at home."
+ },
+ {
+  "id": "m3_03",
+  "who": "lot",
+  "text": "Der Überhang dort drüben liegt immer im Schatten. Wenn sich irgendwo Salzwasser hält, dann da. Nimm die Lampe.",
+  "en": "That overhang over there is always in shadow. If salt water can last anywhere, it's there. Take the lamp."
+ },
+ {
+  "id": "m3_04",
+  "who": "lot",
+  "text": "Langsam. Sieh dir die Wand an. Das ist keine Ausblühung. Es wächst in Schichten und meidet dein Licht.",
+  "en": "Slowly. Look at the wall. That isn't a mineral crust. It grows in layers, and it's avoiding your light."
+ },
+ {
+  "id": "m3_05",
+  "who": "lot",
+  "text": "Ein Biofilm. Er frisst Eisen und atmet Perchlorat. Zwischen den Zellen laufen Ströme, winzig und langsam. Sie reden miteinander, aber nicht mit uns.",
+  "en": "A biofilm. It eats iron and breathes perchlorate. There are currents running between the cells, tiny and slow. They're talking to each other, but not to us."
+ },
+ {
+  "id": "m3_f1",
+  "who": "lot",
+  "text": "Hörst du das? Drei Schläge, durch den Fels. Das ist nicht unser Signal. Das ist ein Schürfer, und er hat dich gehört.",
+  "en": "Do you hear that? Three blows, coming through the rock. That isn't our signal. That's a prospector, and it has heard you."
+ },
+ {
+  "id": "m3_f2",
+  "who": "lot",
+  "text": "Er klopft und horcht nach Wasser. Du bestehst zum größten Teil daraus. Spring, kurz bevor die Welle bei dir ist. Und wenn sein Trichter offen steht, halt den Messstrahl hinein.",
+  "en": "It knocks, and then it listens for water. You're mostly made of water. Jump just before the wave reaches you. And when its horn is open, hold the scanner beam on it."
+ },
+ {
+  "id": "m3_f3",
+  "who": "lot",
+  "text": "Er ist aus. Die Batterie ist noch gut. Damit bauen wir die zweite Station, die uns für die Peilung fehlt.",
+  "en": "It's off. The battery is still good. We can use it to build the second station we need for the bearing."
+ },
+ {
+  "id": "m3_b1",
+  "who": "lot",
+  "text": "Der Horchposten läuft. Eine Station auf dem Mond, eine hier. Jetzt brauche ich nur noch freie Sicht auf Jupiter.",
+  "en": "The listening post is running. One station on the Moon, one here. Now all I need is a clear view of Jupiter."
+ },
+ {
+  "id": "m3_06",
+  "who": "falk",
+  "text": "Zwei Welten, zweimal Leben. Vielleicht war es nie selten, Mika. Vielleicht haben wir nur schlecht gesucht.",
+  "en": "Two worlds, and life on both. Maybe it was never rare, Mika. Maybe we were just bad at looking."
+ },
+ {
+  "id": "m3_07",
+  "who": "lot",
+  "text": "Die zweite Peilung steht. Die Linien von Mond und Mars schneiden sich bei Jupiter. Genauer: bei Europa.",
+  "en": "Second bearing confirmed. The lines from the Moon and Mars cross at Jupiter. To be precise, at Europa."
+ },
+ {
+  "id": "m3_08",
+  "who": "falk",
+  "text": "Ab jetzt wird die Leitung lang. Wenn du bei Jupiter bist, ist mein Guten Morgen eine Dreiviertelstunde alt. Pass auf dich auf, so lange kann ich es nicht.",
+  "en": "From here on, it's a long line. By the time you reach Jupiter, my good morning will be three quarters of an hour old. Look after yourself, because for that long I can't."
+ },
+ {
+  "id": "m4_01",
+  "who": "lot",
+  "text": "Jupiter. Ich nenne dir gern Zahlen, aber sieh lieber aus dem Fenster.",
+  "en": "Jupiter. I'd be happy to give you numbers, but you'd do better to look out of the window."
+ },
+ {
+  "id": "m4_02",
+  "who": "lot",
+  "text": "Das Signal ist hier überall. Es reitet auf dem Magnetfeld. Bevor wir Europa ansteuern, möchte ich unter die obersten Wolken. Dort unten antwortet etwas.",
+  "en": "The signal is everywhere here. It's riding on the magnetic field. Before we head for Europa, I'd like to go below the highest clouds. Something down there is answering."
+ },
+ {
+  "id": "m4_03",
+  "who": "lot",
+  "text": "Ein Bar Druck, minus hundertacht Grad, vierhundert Kilometer pro Stunde Wind. Unter uns kommt kein Boden mehr. Jedenfalls keiner, der dich interessieren würde.",
+  "en": "One bar of pressure, minus a hundred and eight degrees, winds of four hundred kilometres an hour. There's no ground below us. None that you'd care for, anyway."
+ },
+ {
+  "id": "m4_l1",
+  "who": "lot",
+  "text": "Das war ein Blitz. Alle Systeme sind wieder da. Ich auch.",
+  "en": "That was lightning. All systems are back. So am I."
+ },
+ {
+  "id": "m4_04",
+  "who": "lot",
+  "text": "Kontakt. Mehrere. Ich hielt das zuerst für Wolken.",
+  "en": "Contact. Several of them. At first I took them for clouds."
+ },
+ {
+  "id": "m4_05",
+  "who": "lot",
+  "text": "Ballons aus Haut. Sie heizen ihr eigenes Gas und schweben darin. Sagan hat so etwas 1976 aufgeschrieben, als Gedankenspiel. Er hätte gern recht behalten.",
+  "en": "Balloons made of skin. They heat their own gas and float on it. Sagan described something like this in 1976, as a thought experiment. He would have loved to be right."
+ },
+ {
+  "id": "m4_06",
+  "who": "lot",
+  "text": "Sie atmen im Takt. Zwei Züge, eine Pause. Sie haben den Rhythmus nicht gemacht. Sie haben ihn irgendwo gehört.",
+  "en": "They're breathing in time. Two breaths, a pause. They didn't make the rhythm. They heard it somewhere."
+ },
+ {
+  "id": "m4_07",
+  "who": "falk",
+  "text": "Kormoran, Darmstadt. Wenn das ankommt, bist du wohl schon unterwegs nach Europa. Wir haben deine Aufnahmen auf die große Wand gelegt. Niemand geht nach Hause.",
+  "en": "Kormoran, Darmstadt. By the time this arrives, you're probably on your way to Europa. We've put your pictures up on the big wall. Nobody is going home."
+ },
+ {
+  "id": "m5_01",
+  "who": "lot",
+  "text": "Europa. Eine Eiskruste, darunter mehr Wasser als in allen Meeren der Erde. Conamara Chaos: Hier ist die Kruste zerbrochen und wieder zugefroren.",
+  "en": "Europa. A crust of ice, and beneath it more water than in all the oceans of Earth. This is Conamara Chaos, where the crust broke apart and froze over again."
+ },
+ {
+  "id": "m5_02",
+  "who": "lot",
+  "text": "Unter dieser Senke liegt ein See im Eis, knapp drei Kilometer tief. Wenig Schwerkraft, also wenig Druck. Die Tauchkapsel hält das aus.",
+  "en": "Under this hollow there's a lake inside the ice, almost three kilometres down. Low gravity, so low pressure. The diving capsule can take it."
+ },
+ {
+  "id": "m5_03",
+  "who": "lot",
+  "text": "Die Strahlung ist unfreundlich. Bleib nicht länger draußen als nötig. Die Kapsel steht bereit, und der Spalt ist offen.",
+  "en": "The radiation is unfriendly. Don't stay outside longer than you have to. The capsule is ready, and the crack is open."
+ },
+ {
+  "id": "m5_04",
+  "who": "lot",
+  "text": "Abstieg. Ich schmelze, du wartest. Tiefe hundert Meter. Fünfhundert. Zweitausend. Durchbruch in drei, zwei, eins.",
+  "en": "Descending. I melt, you wait. Depth, one hundred metres. Five hundred. Two thousand. Breakthrough in three, two, one."
+ },
+ {
+  "id": "m5_05",
+  "who": "lot",
+  "text": "Freies Wasser. Minus drei Grad, salziger als die Nordsee. Seit es diesen See gibt, hat ihn niemand gesehen.",
+  "en": "Open water. Minus three degrees, saltier than the North Sea. For as long as this lake has existed, no one has ever seen it."
+ },
+ {
+  "id": "m5_06",
+  "who": "lot",
+  "text": "Hörst du das? Ohne Filter. Es ist im Wasser. Folge dem Ausschlag des Horchers.",
+  "en": "Do you hear that? No filter. It's in the water. Follow the needle on the Listener."
+ },
+ {
+  "id": "m5_07",
+  "who": "lot",
+  "text": "An der Eisdecke. Sie weiden kopfüber. Der Boden ihrer Welt ist oben.",
+  "en": "On the ceiling of ice. They graze upside down. The floor of their world is above us."
+ },
+ {
+  "id": "m5_08",
+  "who": "lot",
+  "text": "Mika, halt still. Etwas Großes. Es hat keine Augen, aber es weiß, dass du da bist. Es liest das Feld deiner Kapsel.",
+  "en": "Mika, hold still. Something big. It has no eyes, but it knows you're here. It's reading the field around your capsule."
+ },
+ {
+  "id": "m5_09",
+  "who": "lot",
+  "text": "Das sind die Sänger. Muskeln, die Strom erzeugen, Tausende im Gleichtakt. Salzwasser leitet. Bis hinauf ins Magnetfeld.",
+  "en": "These are the singers. Muscles that make electricity, thousands of them in unison. Salt water conducts. All the way up into the magnetic field."
+ },
+ {
+  "id": "m5_10",
+  "who": "lot",
+  "text": "Sie ziehen alle zu demselben Punkt. Dort vorn ist etwas Kleines, Warmes. Es besteht aus Titan.",
+  "en": "They're all heading for the same spot. There's something small and warm up ahead. It's made of titanium."
+ },
+ {
+  "id": "m5_11",
+  "who": "lot",
+  "text": "Das ist Nereus. Die Sonde sendet noch. Einen Ping. Zwei Schläge, eine Pause.",
+  "en": "That's Nereus. The probe is still transmitting. A ping. Two beats, a pause."
+ },
+ {
+  "id": "m5_12",
+  "who": "lot",
+  "text": "Ich habe das Muster gefunden, Mika. Es war die ganze Zeit in meiner Datenbank. Nur nicht unter Astronomie. Unter Medizin.",
+  "en": "I've found the pattern, Mika. It was in my database the whole time. Just not under astronomy. Under medicine."
+ },
+ {
+  "id": "m5_13",
+  "who": "lot",
+  "text": "Es ist ein Herz. Ein sehr junges, vierundzwanzigste Woche. Verlangsamt, damit es im Wasser weit trägt. In der Datei steht ein Name. Deiner.",
+  "en": "It's a heart. A very young one, twenty-fourth week. Slowed down, so it carries a long way in water. There's a name in the file. Yours."
+ },
+ {
+  "id": "m5_14",
+  "who": "johanna",
+  "text": "Technisches Protokoll Nereus, zwölfter Mai 2049. Johanna Arndt. Für den Ping brauchen wir ein Muster, das in der Natur nicht zufällig vorkommt. Die Kollegen wollen Primzahlen.",
+  "en": "Technical log, Nereus, twelfth of May, 2049. Johanna Arndt. For the ping, we need a pattern that doesn't turn up in nature by chance. My colleagues want prime numbers."
+ },
+ {
+  "id": "m5_15",
+  "who": "johanna",
+  "text": "Ich war heute Morgen beim Ultraschall. Ich habe die Aufnahme noch auf dem Telefon. Zwei Schläge, eine Pause. Ich nehme die. Es merkt ja keiner.",
+  "en": "I had my ultrasound this morning. I still have the recording on my phone. Two beats, a pause. I'm using that one. No one will ever notice."
+ },
+ {
+  "id": "m5_16",
+  "who": "johanna",
+  "text": "Falls dort unten jemand ist: Das ist das Schönste, was ich je gehört habe. Ich dachte, ihr solltet es auch hören.",
+  "en": "If there is anyone down there, this is the most beautiful thing I have ever heard. I thought you should hear it too."
+ },
+ {
+  "id": "m5_17",
+  "who": "lot",
+  "text": "Es war nie eine Nachricht an uns. Es ist eine Antwort. Sie singen seit sechsundzwanzig Jahren dein Herz zurück.",
+  "en": "It was never a message to us. It's an answer. For twenty-six years they've been singing your heart back."
+ },
+ {
+  "id": "m5_18",
+  "who": "lot",
+  "text": "Da ist noch etwas. Die Batterie von Nereus ist fast leer. Ein paar Wochen noch, dann wird es hier still.",
+  "en": "There's something else. Nereus's battery is almost empty. A few more weeks, and it will go quiet here."
+ },
+ {
+  "id": "m5_19",
+  "who": "falk",
+  "text": "Mika. Ich habe das jetzt viermal angehört. Ich kannte deine Mutter. Sie hat uns allen nichts gesagt, natürlich nicht. Sie hätte gelacht. Und dann hätte sie gefragt: Wer hört es noch?",
+  "en": "Mika. I've listened to it four times now. I knew your mother. She didn't tell any of us. Of course she didn't. She would have laughed. And then she would have asked: who else can hear it?"
+ },
+ {
+  "id": "m5_20",
+  "who": "lot",
+  "text": "Darauf habe ich eine Antwort. Jupiters Magnetschweif reicht bis zum Saturn. Dieses Jahr stehen beide in einer Linie. Und vom Saturn kommt der Rhythmus auch. Dort war Nereus nie.",
+  "en": "I have an answer to that. Jupiter's magnetic tail reaches as far as Saturn. This year the two of them are in line. And the rhythm is coming from Saturn as well. Nereus was never there."
+ },
+ {
+  "id": "m6_01",
+  "who": "lot",
+  "text": "Saturn. Die Ringe sind fast nur Wassereis, kaum zehn Meter dick und mehr als zwanzig Erden breit. Lass dir einen Moment Zeit. Ich brauche ihn auch.",
+  "en": "Saturn. The rings are almost pure water ice, barely ten metres thick and more than twenty Earths across. Take a moment. I need one too."
+ },
+ {
+  "id": "m6_02",
+  "who": "lot",
+  "text": "Enceladus. Fünfhundert Kilometer klein und trotzdem warm im Innern. Am Südpol sprüht er seinen Ozean ins All. Flieg durch die Fontänen, ich fange auf, was wir kriegen.",
+  "en": "Enceladus. Five hundred kilometres small, and still warm inside. At its south pole it sprays its ocean into space. Fly through the plumes and I'll catch what I can."
+ },
+ {
+  "id": "m6_f1",
+  "who": "lot",
+  "text": "Vorsicht, Eis. Die Fontäne wirft Brocken aus. Halt den Messstrahl darauf, dann zerspringen sie, bevor sie den Fänger treffen.",
+  "en": "Careful, ice. The plume is throwing out chunks. Hold the scanner beam on them, and they'll shatter before they hit the collector."
+ },
+ {
+  "id": "m6_03",
+  "who": "lot",
+  "text": "Salz, Wasserstoff, Kieselsäure. Und Zellhüllen. Zerrissen vom Vakuum, aber eindeutig.",
+  "en": "Salt, hydrogen, silica. And cell walls. Torn apart by the vacuum, but unmistakable."
+ },
+ {
+  "id": "m6_04",
+  "who": "lot",
+  "text": "Ohne Anzug würdest du hier keine tausend Gramm wiegen. Ein beherzter Schritt, und du bist minutenlang unterwegs. Bleib tief, bleib langsam.",
+  "en": "Without the suit, you'd weigh less than a kilo here. One bold step, and you're off the ground for minutes. Stay low, stay slow."
+ },
+ {
+  "id": "m6_05",
+  "who": "lot",
+  "text": "In der Spalte. Fächer, vom eigenen Frostschutz im Eis gehalten. Sie sieben den Dampf. Und sieh auf die Ränder: zwei Schläge, eine Pause.",
+  "en": "Inside the crack. Fans, held in the ice by their own antifreeze. They sift the vapour. And look at the edges. Two beats, a pause."
+ },
+ {
+  "id": "m6_06",
+  "who": "lot",
+  "text": "Es ist nicht mehr ganz dasselbe Muster. Hinter der Pause sitzt ein dritter, leiser Schlag. Den hat Nereus nie gesendet. Den haben sie dazugetan.",
+  "en": "It isn't quite the same pattern any more. After the pause there's a third beat, a soft one. Nereus never sent that. They added it."
+ },
+ {
+  "id": "m6_07",
+  "who": "lot",
+  "text": "Sie geben es weiter, Mika. Und jeder, der es weitergibt, fügt etwas hinzu.",
+  "en": "They're passing it on, Mika. And everyone who passes it on adds something."
+ },
+ {
+  "id": "m7_01",
+  "who": "lot",
+  "text": "Titan. Dichtere Luft als auf der Erde, eineinhalb Bar, minus hundertneunundsiebzig Grad. Es gibt Regen und Flüsse und Meere. Nur kein Wasser. Alles hier ist flüssiges Erdgas.",
+  "en": "Titan. Air denser than on Earth, one and a half bar, minus a hundred and seventy-nine degrees. There is rain here, and rivers, and seas. Just no water. All of it is liquid natural gas."
+ },
+ {
+  "id": "m7_02",
+  "who": "lot",
+  "text": "Sichtweite schlecht, Dunst bis auf achthundert Kilometer. Wir sinken langsam. Die Luft trägt uns fast von allein.",
+  "en": "Poor visibility, haze all the way up to eight hundred kilometres. We're sinking slowly. The air very nearly carries us by itself."
+ },
+ {
+  "id": "m7_03",
+  "who": "lot",
+  "text": "Ligeia Mare. Das Ufer ist fest, gefrorenes Wasser, hart wie Granit. Geh nah heran. Dort treibt etwas auf dem Methan.",
+  "en": "Ligeia Mare. The shore is solid. Frozen water, as hard as granite. Go up close. There's something drifting on the methane."
+ },
+ {
+  "id": "m7_04",
+  "who": "lot",
+  "text": "Eine Haut, wenige Moleküle dick, meterweit gespannt. Bei dieser Kälte geschieht alles langsam. Es braucht einen Tag, um sich umzudrehen.",
+  "en": "A skin, a few molecules thick, stretched over metres. In this cold, everything happens slowly. It takes a day to turn itself over."
+ },
+ {
+  "id": "m7_b1",
+  "who": "lot",
+  "text": "Über dem Meer kommt eine Böenfront auf. Für die lange Messung brauche ich einen Mast. Stell ihn auf und verankere ihn, bevor sie hier ist.",
+  "en": "There's a gust front coming in over the sea. For the long recording I need a mast. Put it up and anchor it before the front gets here."
+ },
+ {
+  "id": "m7_b2",
+  "who": "lot",
+  "text": "Drei Anker, und er steht. Jetzt darf es wehen.",
+  "en": "Three anchors, and it's standing. Now let it blow."
+ },
+ {
+  "id": "m7_b3",
+  "who": "lot",
+  "text": "Er liegt. Kein Drama, die Front ist durch. Richte ihn auf und setz den losen Anker neu.",
+  "en": "It's down. No drama, the front has passed. Raise it again, and reset the loose anchor."
+ },
+ {
+  "id": "m7_05",
+  "who": "lot",
+  "text": "Ich habe die Messung vierzigtausendfach beschleunigt. Hör zu. Zwei Schläge. Der leise von Enceladus. Und noch einer, ganz tief. Ein einziger Takt dauert hier elf Stunden.",
+  "en": "I've sped the recording up forty thousand times. Listen. Two beats. The soft one from Enceladus. And one more, very deep. Here, a single bar lasts eleven hours."
+ },
+ {
+  "id": "m7_06",
+  "who": "falk",
+  "text": "Kormoran, Darmstadt. Ich sage es, wie es ist: Nereus hat vor neun Tagen aufgehört zu senden. Die Sänger haben noch zwei Tage weitergemacht. Seitdem hören wir von Europa nichts mehr.",
+  "en": "Kormoran, Darmstadt. I'll say it the way it is. Nereus stopped transmitting nine days ago. The singers carried on for two more days. Since then, we've heard nothing from Europa."
+ },
+ {
+  "id": "m7_07",
+  "who": "lot",
+  "text": "Die Stille wandert nach außen, von Welt zu Welt. Aber das letzte Echo ist noch unterwegs. Es ist vor uns, Richtung Uranus und Neptun. Wenn wir wissen wollen, was am Ende daraus geworden ist, müssen wir es einholen.",
+  "en": "The silence is moving outwards, from world to world. But the last echo is still on its way. It's ahead of us, towards Uranus and Neptune. If we want to know what became of it in the end, we have to catch up with it."
+ },
+ {
+  "id": "m8_01",
+  "who": "lot",
+  "text": "Uranus. Irgendetwas hat ihn vor langer Zeit auf die Seite gekippt. Hier bekommt ein Pol zweiundvierzig Jahre Sonne und dann zweiundvierzig Jahre Nacht.",
+  "en": "Uranus. Something knocked it onto its side a long time ago. Here, a pole gets forty-two years of sun, and then forty-two years of night."
+ },
+ {
+  "id": "m8_02",
+  "who": "lot",
+  "text": "Ich schalte alles ab, was brummt. Bleib in der Umlaufbahn und halt den Horcher auf das Signal. Es ist sehr schwach.",
+  "en": "I'm switching off everything that hums. Stay in orbit and keep the Listener on the signal. It's very faint."
+ },
+ {
+  "id": "m8_03",
+  "who": "lot",
+  "text": "Da. Es zieht gerade an uns vorbei. Vier Stimmen jetzt. Ich weiß nicht, von welchem der Monde die vierte kommt. Es ist schön, dass ich es nicht weiß.",
+  "en": "There. It's passing us right now. Four voices now. I don't know which of the moons the fourth one comes from. It's rather lovely, not knowing."
+ },
+ {
+  "id": "m8_04",
+  "who": "johanna",
+  "text": "Privates Protokoll, November 2078. Mika, wenn dir das jemand vorspielt, bin ich wohl nicht mehr da, um rot zu werden. Du hast mich einmal gefragt, ob sich Nereus gelohnt hat. Eine Milliarde Euro, und dann Stille.",
+  "en": "Private log, November 2078. Mika, if someone is playing you this, I'm probably no longer around to blush. You once asked me whether Nereus was worth it. A billion euros, and then silence."
+ },
+ {
+  "id": "m8_05",
+  "who": "johanna",
+  "text": "Ich habe gesagt, man wirft ein Lot nicht aus, um etwas zu fangen. Man will wissen, wie tief es ist. Das war klug gesagt und nur halb wahr. Ich habe jeden Abend hingehört. Jeden.",
+  "en": "I told you, you don't drop a sounding line to catch something. You do it to find out how deep it is. That was a clever thing to say, and only half true. I listened every evening. Every single one."
+ },
+ {
+  "id": "m8_06",
+  "who": "falk",
+  "text": "Das lag in ihrem Nachlass. Ich wollte warten, bis du weit genug draußen bist, um es in Ruhe zu hören. Weiter draußen als du war noch niemand.",
+  "en": "That was among her things. I wanted to wait until you were far enough out to hear it in peace. No one has ever been further out than you."
+ },
+ {
+  "id": "m9_01",
+  "who": "lot",
+  "text": "Neptun. Das Licht, das dich hier trifft, hat vier Stunden gebraucht. Es ist Mittag, und es ist so hell wie auf der Erde kurz nach Sonnenuntergang.",
+  "en": "Neptune. The light falling on you here took four hours to arrive. It's noon, and it's as bright as Earth just after sunset."
+ },
+ {
+  "id": "m9_02",
+  "who": "lot",
+  "text": "Triton umkreist ihn falsch herum. Ein Eingefangener, von noch weiter draußen. Minus zweihundertfünfunddreißig Grad, und trotzdem brechen Geysire durch das Eis.",
+  "en": "Triton circles it the wrong way round. A captive, from even further out. Minus two hundred and thirty-five degrees, and still geysers break through the ice."
+ },
+ {
+  "id": "m9_03",
+  "who": "lot",
+  "text": "Wir sind vor dem Echo da. Mir bleiben vielleicht zwanzig Minuten. Dort vorn ist das Eis klar, fast ohne Blasen. Geh hinaus. Und mach die Lampe aus.",
+  "en": "We've beaten the echo here. We have maybe twenty minutes. Up ahead the ice is clear, almost without bubbles. Go outside. And turn off the lamp."
+ },
+ {
+  "id": "m9_04",
+  "who": "lot",
+  "text": "Sieh nach unten.",
+  "en": "Look down."
+ },
+ {
+  "id": "m9_05",
+  "who": "lot",
+  "text": "Ammoniakwasser, wenige Meter unter dir. Und sie. Kilometerweit. Sie warten auf den nächsten Takt.",
+  "en": "Water and ammonia, a few metres below you. And them. For kilometres. They're waiting for the next beat."
+ },
+ {
+  "id": "m9_06",
+  "who": "lot",
+  "text": "Jetzt. Das ist es. Dein Herz, Europa, Enceladus, Titan, Uranus. Und Triton. Es ist ein Lied geworden.",
+  "en": "Now. This is it. Your heart, Europa, Enceladus, Titan, Uranus. And Triton. It has become a song."
+ },
+ {
+  "id": "m9_07",
+  "who": "lot",
+  "text": "Und das war das letzte Mal. Hinter diesem Takt kommt nichts mehr. Es sei denn, jemand fängt wieder an.",
+  "en": "And that was the last time. After this bar, there's nothing more to come. Unless someone starts again."
+ },
+ {
+  "id": "m9_08",
+  "who": "lot",
+  "text": "Der Klopfer steht auf dem Eis. Du kannst antworten. Oder wir packen ihn ein und hören zu, was sie ohne uns tun. Ich habe dazu eine Meinung, aber es ist nicht mein Herz.",
+  "en": "The knocker is standing on the ice. You can answer. Or we pack it up and listen to what they do without us. I do have an opinion, but it isn't my heart."
+ },
+ {
+  "id": "m9_a1",
+  "who": "lot",
+  "text": "Du sendest deinen eigenen Puls. Jetzt, in diesem Moment. Er ist langsamer geworden als damals. Das ist normal, sagt die Medizin.",
+  "branch": "answer",
+  "en": "You're sending your own pulse. Now, in this very moment. It's slower than it was back then. That's normal, says medicine."
+ },
+ {
+  "id": "m9_a2",
+  "who": "lot",
+  "text": "Sie antworten. Mika, sieh dir das an. Bis zum Horizont.",
+  "branch": "answer",
+  "en": "They're answering. Mika, look at that. All the way to the horizon."
+ },
+ {
+  "id": "m9_b1",
+  "who": "lot",
+  "text": "Gut. Dann sind wir jetzt leise.",
+  "branch": "listen",
+  "en": "All right. Then we'll be quiet now."
+ },
+ {
+  "id": "m9_b2",
+  "who": "lot",
+  "text": "Warte. Da. Sie fangen von selbst an. Leiser und anders. Kein Herz mehr. Etwas Eigenes.",
+  "branch": "listen",
+  "en": "Wait. There. They're starting on their own. Softer, and different. Not a heart any more. Something of their own."
+ },
+ {
+  "id": "m10_01",
+  "who": "falk",
+  "text": "Mika. Es ist vier Uhr früh hier, und der Raum ist voll. Alle haben es gehört. Komm nach Hause.",
+  "en": "Mika. It's four in the morning here, and the room is full. Everybody heard it. Come home."
+ },
+ {
+  "id": "m10_02",
+  "who": "lot",
+  "text": "Kurs Erde. Hundertsechzig Tage. Ich wecke dich, wenn man sie mit bloßem Auge sieht.",
+  "en": "Course for Earth. A hundred and sixty days. I'll wake you when you can see it with the naked eye."
+ },
+ {
+  "id": "m10_03",
+  "who": "lot",
+  "text": "Da ist sie. Der blaue Punkt neben der Sonne.",
+  "en": "There it is. The blue dot next to the Sun."
+ },
+ {
+  "id": "m10_a",
+  "who": "falk",
+  "text": "Europa sendet wieder. Seit gestern Nacht. Zwei Schläge, eine Pause und dahinter all die anderen. Wir haben nichts getan, Mika. Das warst du.",
+  "branch": "answer",
+  "en": "Europa is transmitting again. Since last night. Two beats, a pause, and behind it all the others. We didn't do anything, Mika. That was you."
+ },
+ {
+  "id": "m10_b",
+  "who": "falk",
+  "text": "Von Europa kommt ein neues Muster. Es hat nichts mehr mit uns zu tun. Die Leute hier streiten, ob man darüber traurig sein darf. Ich glaube, deine Mutter wäre stolz gewesen.",
+  "branch": "listen",
+  "en": "There's a new pattern coming from Europa. It has nothing to do with us any more. People here are arguing about whether it's all right to be sad about that. I think your mother would have been proud."
+ },
+ {
+  "id": "m10_04",
+  "who": "johanna",
+  "text": "Man wirft ein Lot aus und wartet. Und irgendwann, wenn man Glück hat, sagt die Tiefe: Hier bin ich.",
+  "en": "You let down a line, and you wait. And one day, if you're lucky, the deep says: here I am."
+ },
+ {
+  "id": "m10_05",
+  "who": "lot",
+  "text": "Willkommen zu Hause, Mika. Wohin als Nächstes?",
+  "en": "Welcome home, Mika. Where to next?"
+ },
+ {
+  "id": "bark_fuel",
+  "who": "lot",
+  "text": "Treibstoff unter zwanzig Prozent. Auf Eis kann ich nachtanken. In Gedanken nicht.",
+  "en": "Fuel below twenty per cent. I can refill on ice. Not on good intentions."
+ },
+ {
+  "id": "bark_fuel_ok",
+  "who": "lot",
+  "text": "Eis geschmolzen, gespalten, verflüssigt. Die Tanks sind wieder voll.",
+  "en": "Ice melted, split and liquefied. The tanks are full again."
+ },
+ {
+  "id": "bark_fast",
+  "who": "lot",
+  "text": "Zu schnell für eine Landung. Schub gegen die Fallrichtung, bitte.",
+  "en": "Too fast to land. Thrust against the fall, please."
+ },
+ {
+  "id": "bark_slope",
+  "who": "lot",
+  "text": "Der Boden ist zu steil. Such uns etwas Flacheres.",
+  "en": "The ground is too steep. Find us somewhere flatter."
+ },
+ {
+  "id": "bark_gear",
+  "who": "lot",
+  "text": "Das Fahrwerk ist noch eingefahren.",
+  "en": "The landing gear is still up."
+ },
+ {
+  "id": "bark_touch",
+  "who": "lot",
+  "text": "Aufgesetzt. Alle vier Beine tragen.",
+  "en": "We're down. All four legs are holding."
+ },
+ {
+  "id": "bark_hard",
+  "who": "lot",
+  "text": "Das war eher ein Einschlag. Rumpf hält. Mein Vertrauen auch.",
+  "en": "That was more of an impact. The hull is holding. So is my trust."
+ },
+ {
+  "id": "bark_crash",
+  "who": "lot",
+  "text": "Rumpfbruch. Ich spule das gedanklich zurück. Noch einmal, langsamer.",
+  "en": "Hull breach. I'll wind that back in my mind. Once more, slower."
+ },
+ {
+  "id": "bark_gas",
+  "who": "lot",
+  "text": "Hier gibt es keinen Boden. Tiefer als zwei Bar gehe ich nicht mit dir.",
+  "en": "There is no ground here. I'm not going deeper than two bar with you."
+ },
+ {
+  "id": "bark_venus",
+  "who": "lot",
+  "text": "Der Druck steigt. Wieder nach oben, sonst werden wir eine Konservendose.",
+  "en": "Pressure is rising. Back up, or we'll end up as a tin can."
+ },
+ {
+  "id": "bark_sun",
+  "who": "lot",
+  "text": "Die Sonne ist groß genug. Näher muss es nicht sein.",
+  "en": "The Sun is big enough. No need to get any closer."
+ },
+ {
+  "id": "bark_earth",
+  "who": "lot",
+  "text": "Für die Erde fehlt uns der Hitzeschutz. Heimkehr nur am Dock.",
+  "en": "We don't have the heat shield for Earth. The only way home is the dock."
+ },
+ {
+  "id": "bark_scan",
+  "who": "lot",
+  "text": "Erfasst. Eintrag im Logbuch.",
+  "en": "Got it. It's in the logbook."
+ },
+ {
+  "id": "bark_scan2",
+  "who": "lot",
+  "text": "Notiert. Darmstadt wird sich freuen.",
+  "en": "Noted. Darmstadt will be pleased."
+ },
+ {
+  "id": "bark_scan_life",
+  "who": "lot",
+  "text": "Biologisch. Ich schreibe es dreimal ins Protokoll, damit es jemand glaubt.",
+  "en": "Biological. I'm writing it in the log three times, so that somebody believes it."
+ },
+ {
+  "id": "bark_far",
+  "who": "lot",
+  "text": "Du entfernst dich weit vom Schiff. Der Sauerstoff zählt mit.",
+  "en": "You're getting a long way from the ship. Your oxygen is counting too."
+ },
+ {
+  "id": "bark_o2",
+  "who": "lot",
+  "text": "Sauerstoff wird knapp. Zurück zur Kormoran, ohne Umwege.",
+  "en": "Oxygen is running low. Back to the Kormoran, no detours."
+ },
+ {
+  "id": "bark_hatch",
+  "who": "lot",
+  "text": "Schleuse schließt. Druckausgleich.",
+  "en": "Airlock closing. Equalising pressure."
+ },
+ {
+  "id": "bark_eva",
+  "who": "lot",
+  "text": "Schleuse offen. Anzugdruck stabil. Ich höre dich atmen.",
+  "en": "Airlock open. Suit pressure stable. I can hear you breathing."
+ },
+ {
+  "id": "bark_arrive",
+  "who": "lot",
+  "text": "Reiseflug beendet. Wir sind da.",
+  "en": "Cruise complete. We're here."
+ },
+ {
+  "id": "bark_cruise",
+  "who": "lot",
+  "text": "Kurs liegt an. Zeitraffer läuft.",
+  "en": "Course is set. Time-lapse running."
+ },
+ {
+  "id": "bark_dark",
+  "who": "lot",
+  "text": "Es ist Nacht da unten. Scheinwerfer sind an.",
+  "en": "It's night down there. Floodlights are on."
+ },
+ {
+  "id": "bark_mercury",
+  "who": "lot",
+  "text": "Merkur. Tagseite vierhundertdreißig Grad, Nachtseite minus hundertachtzig. In den Polkratern liegt trotzdem Eis. Das Sonnensystem hat Humor.",
+  "en": "Mercury. Four hundred and thirty degrees on the day side, minus a hundred and eighty on the night side. And there's still ice in the polar craters. The solar system has a sense of humour."
+ },
+ {
+  "id": "bark_io",
+  "who": "lot",
+  "text": "Io. Über vierhundert aktive Vulkane. Das Gelbe ist Schwefel, das Schwarze ist frisch.",
+  "en": "Io. More than four hundred active volcanoes. The yellow is sulphur, the black is fresh."
+ },
+ {
+  "id": "bark_ganymede",
+  "who": "lot",
+  "text": "Ganymed. Größer als Merkur, mit eigenem Magnetfeld. Wäre er allein unterwegs, hieße er Planet.",
+  "en": "Ganymede. Bigger than Mercury, with a magnetic field of its own. If it travelled alone, we'd call it a planet."
+ },
+ {
+  "id": "bark_callisto",
+  "who": "lot",
+  "text": "Kallisto. Die älteste Oberfläche weit und breit. Vier Milliarden Jahre, und niemand hat aufgeräumt.",
+  "en": "Callisto. The oldest surface for a long way around. Four billion years, and nobody has tidied up."
+ },
+ {
+  "id": "bark_miranda",
+  "who": "lot",
+  "text": "Miranda. Sieht aus wie zerbrochen und im Dunkeln wieder zusammengesetzt. Die Klippe dort ist zwanzig Kilometer hoch.",
+  "en": "Miranda. It looks as if it broke and was put back together in the dark. That cliff is twenty kilometres high."
+ },
+ {
+  "id": "bark_jump",
+  "who": "lot",
+  "text": "Bei dieser Schwerkraft fällst du von der Klippe zwölf Minuten lang. Ich erwähne es nur.",
+  "en": "In this gravity, it would take you twelve minutes to fall off that cliff. I'm just mentioning it."
+ },
+ {
+  "id": "bark_photo",
+  "who": "lot",
+  "text": "Schönes Bild. Schick es deiner Zukunft.",
+  "en": "Nice picture. Send it to your future."
+ },
+ {
+  "id": "bark_struck",
+  "who": "lot",
+  "text": "Er hat dich erwischt. Spring, kurz bevor die Welle bei dir ist.",
+  "en": "It got you. Jump just before the wave reaches you."
+ },
+ {
+  "id": "bark_jam",
+  "who": "lot",
+  "text": "Nicht, während er hämmert. Das überlastet den Strahl. Loslassen, dann noch einmal.",
+  "en": "Not while it's hammering. That overloads the beam. Let go, then try again."
+ },
+ {
+  "id": "free_b1",
+  "who": "lot",
+  "text": "Hier steht noch kein Horchposten. Elf Welten, elf Ohren, das wäre etwas. Wenn du magst. Ich habe Zeit.",
+  "en": "There's no listening post here yet. Eleven worlds, eleven ears. That would be something. If you like. I've got time."
+ },
+ {
+  "id": "free_b2",
+  "who": "lot",
+  "text": "Elf Horchposten. Falls noch einmal jemand etwas sagt, hören wir es diesmal zuerst.",
+  "en": "Eleven listening posts. If anyone ever says something again, this time we'll be the first to hear it."
+ },
+ {
+  "id": "m0_01_c",
+  "who": "lot",
+  "text": "Guten Morgen, Mika. Guten Morgen, Besatzung. Bordzeit sechs Uhr zwölf, erster März 2080. Die Kormoran ist wach. Ihr offenbar auch.",
+  "en": "Good morning, Mika. Good morning, crew. Ship's time is twelve minutes past six, the first of March, 2080. The Kormoran is awake. So are you, by the look of it.",
+  "crew": 1,
+  "for": "m0_01"
+ },
+ {
+  "id": "m0_02_c",
+  "who": "falk",
+  "text": "Kormoran, hier Darmstadt. Ines Falk am Pult. Schön, eure Werte zu sehen. Mika hat den ruhigsten Puls an Bord. Meinen verrate ich euch nicht.",
+  "en": "Kormoran, this is Darmstadt. Ines Falk at the desk. Good to see your readings. Mika has the calmest pulse on board. I'm not telling you mine.",
+  "crew": 1,
+  "for": "m0_02"
+ },
+ {
+  "id": "m0_04_c",
+  "who": "falk",
+  "text": "Die Station Daedalus ist unbemannt, und die Datenrate ist ein Witz. Wir brauchen den Speicherkern. Ihr seid am nächsten dran.",
+  "en": "Daedalus station is unmanned, and its data rate is a joke. We need the memory core. You're the closest.",
+  "crew": 1,
+  "for": "m0_04",
+  "enVoice": "m0_04"
+ },
+ {
+  "id": "m0_08_c",
+  "who": "falk",
+  "text": "Darmstadt an Kormoran: Freigabe für Transfer. Guten Flug, euch allen. Und grüßt mir die Rückseite.",
+  "en": "Darmstadt to Kormoran, you are cleared for transfer. Safe flight, all of you. And say hello to the far side for me.",
+  "crew": 1,
+  "for": "m0_08"
+ },
+ {
+  "id": "m1_12_c",
+  "who": "falk",
+  "text": "Ihr bekommt grünes Licht für das ganze System. Unterwegs brauchen wir Vergleichsmessungen. Erst Venus, dann Mars. Hört überall hin.",
+  "en": "You have a green light for the whole system. We'll need comparison readings on the way. Venus first, then Mars. Listen everywhere.",
+  "crew": 1,
+  "for": "m1_12",
+  "enVoice": "m1_12"
+ },
+ {
+  "id": "m2_06_c",
+  "who": "falk",
+  "text": "Wir haben die Bilder. Hier weint gerade ein Mikrobiologe auf meine Tastatur. Ihr seid die ersten Menschen, die das sehen. Merkt euch, wer neben euch sitzt.",
+  "en": "We have the pictures. There's a microbiologist crying on my keyboard. You're the first human beings ever to see this. Remember who was sitting next to you.",
+  "crew": 1,
+  "for": "m2_06"
+ },
+ {
+  "id": "m3_08_c",
+  "who": "falk",
+  "text": "Ab jetzt wird die Leitung lang. Wenn ihr bei Jupiter seid, ist mein Guten Morgen eine Dreiviertelstunde alt. Passt aufeinander auf, so lange kann ich es nicht.",
+  "en": "From here on, it's a long line. By the time you reach Jupiter, my good morning will be three quarters of an hour old. Look after each other, because for that long I can't.",
+  "crew": 1,
+  "for": "m3_08"
+ },
+ {
+  "id": "m4_07_c",
+  "who": "falk",
+  "text": "Kormoran, Darmstadt. Wenn das ankommt, seid ihr wohl schon unterwegs nach Europa. Wir haben eure Aufnahmen auf die große Wand gelegt. Niemand geht nach Hause.",
+  "en": "Kormoran, Darmstadt. By the time this arrives, you're probably on your way to Europa. We've put your pictures up on the big wall. Nobody is going home.",
+  "crew": 1,
+  "for": "m4_07",
+  "enVoice": "m4_07"
+ },
+ {
+  "id": "m5_08_c",
+  "who": "lot",
+  "text": "Alle still. Etwas Großes. Es hat keine Augen, aber es weiß, dass ihr da seid. Es liest das Feld eurer Kapseln.",
+  "en": "Everyone, hold still. Something big. It has no eyes, but it knows you're here. It's reading the field around your capsules.",
+  "crew": 1,
+  "for": "m5_08"
+ },
+ {
+  "id": "m5_13_c",
+  "who": "lot",
+  "text": "Es ist ein Herz. Ein sehr junges, vierundzwanzigste Woche. Verlangsamt, damit es im Wasser weit trägt. In der Datei steht ein Name. Mika.",
+  "en": "It's a heart. A very young one, twenty-fourth week. Slowed down, so it carries a long way in water. There's a name in the file. Mika.",
+  "crew": 1,
+  "for": "m5_13",
+  "not": "mika"
+ },
+ {
+  "id": "m5_17_c",
+  "who": "lot",
+  "text": "Es war nie eine Nachricht an uns. Es ist eine Antwort. Sie singen seit sechsundzwanzig Jahren Mikas Herz zurück.",
+  "en": "It was never a message to us. It's an answer. For twenty-six years they've been singing Mika's heart back.",
+  "crew": 1,
+  "for": "m5_17",
+  "not": "mika"
+ },
+ {
+  "id": "m8_06_c",
+  "who": "falk",
+  "text": "Das lag in ihrem Nachlass. Ich wollte warten, bis du weit genug draußen bist, um es in Ruhe zu hören. Weiter draußen als ihr war noch niemand.",
+  "en": "That was among her things. I wanted to wait until you were far enough out to hear it in peace. No one has ever been further out than you.",
+  "crew": 1,
+  "for": "m8_06",
+  "to": "mika",
+  "enVoice": "m8_06"
+ },
+ {
+  "id": "m9_06_c",
+  "who": "lot",
+  "text": "Jetzt. Das ist es. Mikas Herz, Europa, Enceladus, Titan, Uranus. Und Triton. Es ist ein Lied geworden.",
+  "en": "Now. This is it. Mika's heart, Europa, Enceladus, Titan, Uranus. And Triton. It has become a song.",
+  "crew": 1,
+  "for": "m9_06",
+  "not": "mika"
+ },
+ {
+  "id": "m9_08_c",
+  "who": "lot",
+  "text": "Der Klopfer steht auf dem Eis. Ihr könnt antworten. Oder wir packen ihn ein und hören zu, was sie ohne uns tun. Jeder für sich zuerst, dann zusammen. Ich habe dazu eine Meinung, aber es ist nicht mein Herz.",
+  "en": "The knocker is standing on the ice. You can answer. Or we pack it up and listen to what they do without us. Each of you first, then together. I do have an opinion, but it isn't my heart.",
+  "crew": 1,
+  "for": "m9_08"
+ },
+ {
+  "id": "m9_a1_c",
+  "who": "lot",
+  "text": "Das ist Mikas Puls. Jetzt, in diesem Moment. Er ist langsamer geworden als damals. Das ist normal, sagt die Medizin.",
+  "en": "That's Mika's pulse. Now, in this very moment. It's slower than it was back then. That's normal, says medicine.",
+  "crew": 1,
+  "for": "m9_a1",
+  "not": "mika"
+ },
+ {
+  "id": "m10_01_c",
+  "who": "falk",
+  "text": "Kormoran. Es ist vier Uhr früh hier, und der Raum ist voll. Alle haben es gehört. Kommt nach Hause.",
+  "en": "Kormoran. It's four in the morning here, and the room is full. Everybody heard it. Come home, all of you.",
+  "crew": 1,
+  "for": "m10_01"
+ },
+ {
+  "id": "m10_a_c",
+  "who": "falk",
+  "text": "Europa sendet wieder. Seit gestern Nacht. Zwei Schläge, eine Pause und dahinter all die anderen. Wir haben nichts getan. Das wart ihr.",
+  "en": "Europa is transmitting again. Since last night. Two beats, a pause, and behind it all the others. We didn't do anything. That was you, all of you.",
+  "crew": 1,
+  "for": "m10_a"
+ },
+ {
+  "id": "m10_b_c",
+  "who": "falk",
+  "text": "Von Europa kommt ein neues Muster. Es hat nichts mehr mit uns zu tun. Die Leute hier streiten, ob man darüber traurig sein darf. Ich glaube, Johanna wäre stolz gewesen. Auf jeden von euch.",
+  "en": "There's a new pattern coming from Europa. It has nothing to do with us any more. People here are arguing about whether it's all right to be sad about that. I think Johanna would have been proud. Of every one of you.",
+  "crew": 1,
+  "for": "m10_b"
+ },
+ {
+  "id": "m10_05_c",
+  "who": "lot",
+  "text": "Willkommen zu Hause, ihr alle. Wohin als Nächstes?",
+  "en": "Welcome home, all of you. Where to next?",
+  "crew": 1,
+  "for": "m10_05"
+ },
+ {
+  "id": "m0_c1",
+  "who": "lot",
+  "text": "Wenn ich du sage, meine ich dich. Wenn ich Mika sage, meine ich Mika.",
+  "en": "When I say you, I mean you. When I say Mika, I mean Mika.",
+  "crew": 1
+ },
+ {
+  "id": "m0_c3",
+  "who": "lot",
+  "text": "Zündung, und zwar gemeinsam. Alle halten, bis ich fertig gezählt habe. Drei. Zwei. Eins.",
+  "en": "Ignition, and we do it together. Everyone hold until I've finished counting. Three. Two. One.",
+  "crew": 1
+ },
+ {
+  "id": "m1_c1",
+  "who": "lot",
+  "text": "Wer trägt, hört schlecht. Wer die Hände frei hat, geht voraus und sagt, wo es klarer wird.",
+  "en": "Whoever is carrying can't hear well. If your hands are free, go ahead and say where it gets clearer.",
+  "crew": 1
+ },
+ {
+  "id": "m5_c1",
+  "who": "lot",
+  "text": "Johanna Arndt hat damals mehr Kapseln bestellt als nötig. In der Begründung steht: falls jemand mitkommt.",
+  "en": "Johanna Arndt ordered more capsules back then than she needed. The reason given on the form is: in case somebody comes along.",
+  "crew": 1
+ },
+ {
+  "id": "m8_c1",
+  "who": "lot",
+  "text": "Es ist Post da, für jeden an Bord etwas. Ich lege sie jedem einzeln aufs Ohr. Was ihr davon weitergebt, ist eure Sache.",
+  "en": "There's mail, something for everyone on board. I'm putting it on your headsets, one by one. What you pass on is up to you.",
+  "crew": 1
+ },
+ {
+  "id": "m8_c2",
+  "who": "lot",
+  "text": "Den zweiten Teil würde ich gern für alle spielen. Er gehört aber dir. Halt F, und er bleibt bei uns.",
+  "en": "I'd like to play the second part for everyone. But it belongs to you. Hold F, and it stays between us.",
+  "crew": 1,
+  "to": "mika"
+ },
+ {
+  "id": "m9_c1",
+  "who": "lot",
+  "text": "Einstimmig. Ich hatte mich auf eine Diskussion vorbereitet.",
+  "en": "Unanimous. I had prepared for a discussion.",
+  "crew": 1
+ },
+ {
+  "id": "m9_c2",
+  "who": "lot",
+  "text": "Ihr seid euch nicht einig. Das ist kein Fehler. Redet darüber. Das letzte Wort hat Mika, denn mit Mikas Herz hat es angefangen.",
+  "en": "You don't agree. That isn't an error. Talk it over. Mika has the last word, because it began with Mika's heart.",
+  "crew": 1
+ },
+ {
+  "id": "m9_c3",
+  "who": "lot",
+  "text": "Und jetzt, wer mag. Jeder, der es weitergibt, fügt etwas hinzu.",
+  "en": "And now, anyone who wants to. Everyone who passes it on adds something.",
+  "crew": 1
+ },
+ {
+  "id": "m9_c4",
+  "who": "lot",
+  "text": "Du wolltest lauschen. Gut. Dann hör für uns alle hin, und sag Bescheid, wenn etwas kommt.",
+  "en": "You wanted to listen. Good. Then listen for all of us, and tell us when something comes.",
+  "crew": 1
+ },
+ {
+  "id": "m9_c5",
+  "who": "lot",
+  "text": "Deinen Puls habe ich aufgehoben. Falls ihn hier einmal jemand braucht, weiß ich, wo er liegt.",
+  "en": "I've kept your pulse. If anyone here ever needs it, I know where it is.",
+  "crew": 1
+ },
+ {
+  "id": "m10_c1",
+  "who": "lot",
+  "text": "Zündung. Diesmal zähle ich nicht. Ihr könnt das.",
+  "en": "Ignition. I won't count this time. You know how.",
+  "crew": 1
+ },
+ {
+  "id": "bark_c_down",
+  "who": "lot",
+  "text": "Da liegt jemand. Hingehen, F halten, keine klugen Bemerkungen. Die übernehme ich.",
+  "en": "Someone's down. Go over, hold F, no clever remarks. I'll handle those.",
+  "crew": 1
+ },
+ {
+  "id": "bark_c_launch",
+  "who": "lot",
+  "text": "Start in zehn Sekunden. Wer noch draußen steht, sitzt gleich drinnen. Fragt nicht, wie.",
+  "en": "Launch in ten seconds. Anyone still outside will be sitting inside in a moment. Don't ask how.",
+  "crew": 1
+ },
+ {
+  "id": "bark_c_leave",
+  "who": "lot",
+  "text": "Ein Platz ist leer. Ich halte ihn warm und mache solange die Arbeit. Schlechter, aber pünktlich.",
+  "en": "One seat is empty. I'll keep it warm and do the work in the meantime. Less well, but on time.",
+  "crew": 1
+ },
+ {
+  "id": "bark_c_back",
+  "who": "lot",
+  "text": "Wieder jemand mehr. Ich hatte mich gerade an die Ruhe gewöhnt.",
+  "en": "One more on board again. I was just getting used to the quiet.",
+  "crew": 1
+ },
+ {
+  "id": "m0_r",
+  "who": "falk",
+  "text": "Robin, das hier ist der zweite Kanal. Auf dem ersten bin ich die Flugleitung, auf dem hier bin ich deine Mutter. Iss etwas.",
+  "en": "Robin, this is the second channel. On the first one I'm flight control. On this one I'm your mother. Eat something.",
+  "crew": 1,
+  "to": "robin"
+ },
+ {
+  "id": "m1_r",
+  "who": "falk",
+  "text": "Robin, nur für dich. Als Nereus verstummte, saß ich am Pult. Der letzte Eintrag im Protokoll ist von mir. Sag Mika noch nichts davon.",
+  "en": "Robin, only for you. When Nereus went silent, I was at the desk. The last entry in the log is mine. Don't tell Mika yet.",
+  "crew": 1,
+  "to": "robin"
+ },
+ {
+  "id": "m8_r1",
+  "who": "falk",
+  "text": "Robin. Ganz am Ende, in den letzten Daten von Nereus, ist der Ping zweimal zu hören. Einmal laut, und gleich danach noch einmal, leise. Ich habe ins Protokoll geschrieben: Echo vom Eis.",
+  "en": "Robin. Right at the end, in the last data from Nereus, you can hear the ping twice. Once loud, and then straight after it once more, soft. I wrote in the log: echo off the ice.",
+  "crew": 1,
+  "to": "robin"
+ },
+ {
+  "id": "m8_r2",
+  "who": "falk",
+  "text": "Ein Echo vom Eis braucht immer gleich lang. Dieses nicht. Das ist mir damals aufgefallen, und ich habe es niemandem gesagt, auch Johanna nicht. Es war die erste Antwort, Robin. Erzähl es Mika. Ich bekomme es nicht heraus, wenn der ganze Raum zuhört.",
+  "en": "An echo off the ice always takes the same time. This one didn't. I noticed it then, and I never told anyone, not even Johanna. It was the first answer, Robin. Tell Mika. I can't get it out with the whole room listening.",
+  "crew": 1,
+  "to": "robin"
+ },
+ {
+  "id": "m10_r1",
+  "who": "johanna",
+  "text": "Technisches Protokoll Nereus, letzter Eintrag, 2054. Die Kollegin Falk hat notiert: Echo vom Eis. Sie hat dabei gezögert. Ich habe nicht nachgefragt. Ab heute richten wir jeden Abend eine Antenne auf Europa, zehn Minuten. Offiziell zur Kalibrierung.",
+  "en": "Technical log, Nereus, final entry, 2054. My colleague Falk has noted: echo off the ice. She hesitated as she wrote it. I didn't ask. From today we point an antenna at Europa every evening, for ten minutes. Officially, for calibration.",
+  "crew": 1
+ },
+ {
+  "id": "m10_r2",
+  "who": "falk",
+  "text": "Das stand im Archiv, eine Zeile unter meiner. Sechsundzwanzig Jahre, und ich habe nie weitergelesen. Meinen Eintrag habe ich berichtigt. Da steht jetzt: Antwort.",
+  "en": "That was in the archive, one line below mine. Twenty-six years, and I never read on. I've corrected my entry. It now says: answer.",
+  "crew": 1
+ },
+ {
+  "id": "m0_k",
+  "who": "lot",
+  "text": "Kim. In deinem Vertrag steht, du reparierst alles, was hier kaputtgeht. Ich führe eine Liste. Sie ist lang.",
+  "en": "Kim. Your contract says you fix whatever breaks around here. I'm keeping a list. It's a long one.",
+  "crew": 1,
+  "to": "kim"
+ },
+ {
+  "id": "m1_k",
+  "who": "lot",
+  "text": "Kim. Ich habe den Quelltext der Schürfer gelesen. In Zeile vierhundert steht: Abschalten kommt später. Unterschrieben hast du. Ich sage es nur dir.",
+  "en": "Kim. I've read the prospectors' source code. Line four hundred says: shutdown to follow. It's signed by you. I'm only telling you.",
+  "crew": 1,
+  "to": "kim"
+ },
+ {
+  "id": "m3_k",
+  "who": "lot",
+  "text": "Übrigens hat er jeden Abend einen Bericht geschickt, über dreitausend Stück. Immer derselbe: kein Wasser, suche weiter. An Kims altes Postfach. Das gibt es seit der Pleite nicht mehr.",
+  "en": "By the way, it sent a report every evening, more than three thousand of them. Always the same one: no water, still searching. To Kim's old mailbox. That hasn't existed since the bankruptcy.",
+  "crew": 1
+ },
+ {
+  "id": "m8_k1",
+  "who": "lot",
+  "text": "Kim. Von Menschen ist nichts für dich dabei, tut mir leid. Aber im Speicher des Schürfers vom Mars lag noch ein Bericht. Der letzte. Er ist von dem Tag, an dem wir dort waren.",
+  "en": "Kim. There's nothing from people for you, I'm sorry. But there was one more report in the memory of the prospector on Mars. The last one. It's from the day we were there.",
+  "crew": 1,
+  "to": "kim"
+ },
+ {
+  "id": "m8_k2",
+  "who": "lot",
+  "text": "Zitat: Wasser gefunden. Geringe Menge. Bewegt sich. Erbitte Anweisung. Neun Jahre hat er gesucht, und dann kam es zu Fuß. Die anderen von seiner Sorte warten auch noch auf eine Anweisung. Du könntest ihnen eine geben.",
+  "en": "Quote: water found. Small amount. It is moving. Requesting instructions. Nine years of searching, and then it came on foot. The others like it are still waiting for instructions too. You could give them some.",
+  "crew": 1,
+  "to": "kim"
+ },
+ {
+  "id": "m10_k",
+  "who": "lot",
+  "text": "Kim. Die Anweisung ist angekommen. Einundvierzig Schürfer haben sich abgemeldet. Zwei fehlen noch, auf Kallisto und Ganymed. Ich glaube, die wollen es persönlich hören.",
+  "en": "Kim. The instruction got through. Forty-one prospectors have signed off. Two are still missing, on Callisto and Ganymede. I think they want to hear it in person.",
+  "crew": 1
+ },
+ {
+  "id": "m0_s",
+  "who": "lot",
+  "text": "Sascha. Dein Formular hat ein Feld für Lebenszeichen. Es ist das kleinste auf der ganzen Seite.",
+  "en": "Sascha. Your form has a box for signs of life. It's the smallest one on the whole page.",
+  "crew": 1,
+  "to": "sascha"
+ },
+ {
+  "id": "m1_s",
+  "who": "lot",
+  "text": "Sascha. Deine Doktorarbeit hieß: Leben in den Wolken der Venus. Abgelehnt, weil nicht überprüfbar. Ich erwähne es, weil wir jetzt dort hinfliegen.",
+  "en": "Sascha. Your thesis was called: Life in the Clouds of Venus. Rejected, because it couldn't be tested. I mention it because that's where we're going now.",
+  "crew": 1,
+  "to": "sascha"
+ },
+ {
+  "id": "m2_s",
+  "who": "falk",
+  "text": "Noch etwas, Sascha. Der Mikrobiologe auf meiner Tastatur ist Professor Lenz. Er lässt fragen, ob du die Arbeit noch hast.",
+  "en": "One more thing, Sascha. The microbiologist on my keyboard is Professor Lenz. He'd like to know whether you still have that thesis.",
+  "crew": 1
+ },
+ {
+  "id": "m8_s1",
+  "who": "falk",
+  "text": "Sascha, ich lese dir etwas von Lenz vor. Er traut seiner Stimme nicht. Er schreibt: Ich saß damals mit am Tisch, als es um den Ping ging. Ich war der mit den Primzahlen.",
+  "en": "Sascha, I'm reading you something from Lenz. He doesn't trust his voice. He writes: I was at the table back then, when we talked about the ping. I was the one with the prime numbers.",
+  "crew": 1,
+  "to": "sascha"
+ },
+ {
+  "id": "m8_s2",
+  "who": "falk",
+  "text": "Ich wollte etwas, das niemand für Zufall hält. Johanna wollte etwas, das man gern hört. Für den Unterschied habe ich dreißig Jahre gebraucht. Schreiben Sie das in die Arbeit. Auf Seite eins.",
+  "en": "I wanted something nobody could mistake for chance. Johanna wanted something you'd love to hear. It took me thirty years to understand the difference. Put that in your thesis. On page one.",
+  "crew": 1,
+  "to": "sascha"
+ },
+ {
+  "id": "m10_s",
+  "who": "falk",
+  "text": "Sascha, die Arbeit ist angenommen. Lenz hat nur eine Anmerkung an den Rand geschrieben: Zwei ist auch eine Primzahl.",
+  "en": "Sascha, your thesis has been accepted. Lenz wrote just one note in the margin: two is a prime number as well.",
+  "crew": 1
+ }
+]

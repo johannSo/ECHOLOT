@@ -1,0 +1,201 @@
+[
+ {
+  "id": "pers_mika",
+  "title": "Mika Arndt",
+  "place": "Mannschaft",
+  "kind": "person",
+  "text": "Fliegt die Kormoran. Geboren im Spätsommer 2049, wenige Wochen vor dem Start von Nereus. Hat das Fliegen gelernt, sobald es erlaubt war.",
+  "facts": [
+   "Erfunden"
+  ],
+  "source": "Mannschaftsliste Kormoran (erfunden)",
+  "fiction": true,
+  "en": {
+   "title": "Mika Arndt",
+   "place": "Crew",
+   "text": "Flies the Kormoran. Born in late summer 2049, a few weeks before Nereus was launched. Learned to fly as soon as it was allowed.",
+   "facts": [
+    "Invented"
+   ],
+   "source": "Kormoran crew list (invented)"
+  }
+ },
+ {
+  "id": "pers_robin",
+  "title": "Robin Falk",
+  "place": "Mannschaft",
+  "kind": "person",
+  "text": "Funk und Gehör. Kann am Rauschen erkennen, welche Antenne sendet. Das liegt in der Familie, sagt Ines Falk. Robin sagt, es liegt an der Übung.",
+  "facts": [
+   "Erfunden"
+  ],
+  "source": "Mannschaftsliste Kormoran (erfunden)",
+  "fiction": true,
+  "en": {
+   "title": "Robin Falk",
+   "place": "Crew",
+   "text": "Radio and hearing. Can tell by the noise which antenna is transmitting. It runs in the family, says Ines Falk. Robin says it's practice.",
+   "facts": [
+    "Invented"
+   ],
+   "source": "Kormoran crew list (invented)"
+  }
+ },
+ {
+  "id": "pers_kim",
+  "title": "Kim Osei",
+  "place": "Mannschaft",
+  "kind": "person",
+  "text": "Bordtechnik. Hat vor zehn Jahren für die Firma Nordkolk das Horchprogramm der Schürfer geschrieben. Es war die erste Stelle und die letzte in dieser Branche.",
+  "facts": [
+   "Erfunden"
+  ],
+  "source": "Mannschaftsliste Kormoran (erfunden)",
+  "fiction": true,
+  "en": {
+   "title": "Kim Osei",
+   "place": "Crew",
+   "text": "Engineering. Ten years ago, wrote the prospectors' listening program for the Nordkolk company. It was Kim's first job in the business, and the last.",
+   "facts": [
+    "Invented"
+   ],
+   "source": "Kormoran crew list (invented)"
+  }
+ },
+ {
+  "id": "pers_sascha",
+  "title": "Sascha Demir",
+  "place": "Mannschaft",
+  "kind": "person",
+  "text": "Biologie. Hat drei Jahre über Leben in den Wolken der Venus geschrieben und danach vier Jahre lang Kläranlagen untersucht. Beides, sagt Sascha, sei Mikrobiologie.",
+  "facts": [
+   "Erfunden"
+  ],
+  "source": "Mannschaftsliste Kormoran (erfunden)",
+  "fiction": true,
+  "en": {
+   "title": "Sascha Demir",
+   "place": "Crew",
+   "text": "Biology. Spent three years writing about life in the clouds of Venus, and then four years testing sewage plants. Both, says Sascha, are microbiology.",
+   "facts": [
+    "Invented"
+   ],
+   "source": "Kormoran crew list (invented)"
+  }
+ },
+ {
+  "id": "brief_robin",
+  "title": "Letzter Eintrag, 2054",
+  "place": "Archiv Darmstadt",
+  "kind": "technik",
+  "text": "„Echo vom Eis.“ Durchgestrichen im Jahr 2080, daneben in derselben Handschrift: „Antwort.“",
+  "facts": [
+   "Erfunden"
+  ],
+  "source": "Technisches Protokoll Nereus (erfunden)",
+  "fiction": true,
+  "en": {
+   "title": "Final entry, 2054",
+   "place": "Darmstadt archive",
+   "text": "“Echo off the ice.” Crossed out in 2080, and next to it, in the same handwriting: “Answer.”",
+   "facts": [
+    "Invented"
+   ],
+   "source": "Nereus technical log (invented)"
+  }
+ },
+ {
+  "id": "brief_kim",
+  "title": "Der letzte Bericht",
+  "place": "Mars",
+  "kind": "technik",
+  "text": "Schürfer, Mars, Tag 3.412: Wasser gefunden. Geringe Menge. Bewegt sich. Erbitte Anweisung. Antwort: Auftrag beendet.",
+  "facts": [
+   "Erfunden"
+  ],
+  "source": "Speicher eines Schürfers (erfunden)",
+  "fiction": true,
+  "en": {
+   "title": "The last report",
+   "place": "Mars",
+   "text": "Prospector, Mars, day 3,412: Water found. Small amount. It is moving. Requesting instructions. Reply: Assignment complete.",
+   "facts": [
+    "Invented"
+   ],
+   "source": "Memory of a prospector (invented)"
+  }
+ },
+ {
+  "id": "brief_sascha",
+  "title": "Seite eins",
+  "place": "Darmstadt",
+  "kind": "technik",
+  "text": "„Ich wollte etwas, das niemand für Zufall hält. Johanna Arndt wollte etwas, das man gern hört.“ Randnotiz: Zwei ist auch eine Primzahl.",
+  "facts": [
+   "Erfunden",
+   "Real: Primzahlen wurden tatsächlich als Erkennungszeichen vorgeschlagen, etwa von Carl Sagan in „Contact“ (1985)"
+  ],
+  "source": "Arbeit von Sascha Demir (erfunden); Sagan, Contact",
+  "fiction": true,
+  "en": {
+   "title": "Page one",
+   "place": "Darmstadt",
+   "text": "“I wanted something nobody could mistake for chance. Johanna Arndt wanted something you'd love to hear.” Note in the margin: Two is a prime number as well.",
+   "facts": [
+    "Invented",
+    "Real: Prime numbers really have been proposed as a sign of intelligence, for example by Carl Sagan in “Contact” (1985)"
+   ],
+   "source": "Thesis by Sascha Demir (invented); Sagan, Contact"
+  }
+ },
+ {
+  "id": "tech_kormoran",
+  "title": "Kormoran",
+  "place": "Bordbuch",
+  "kind": "technik",
+  "text": "Expeditionsschiff, 2077 für eine Person in Dienst gestellt. Der zweite Sitz war für einen Ersatzanzug gedacht. Seit März 2080 sitzen dort Leute. Vier Landebeine, Hubtriebwerke für den Boden, ein Dauerschubantrieb für die Strecke. Der Kormoran ist ein Vogel, der taucht.",
+  "facts": [
+   "Erfunden: Schiff und Fusionsantrieb",
+   "Real: Mit dauerhaftem Schub von einem Tausendstel Erdschwere wären Reisen in Monaten statt Jahren möglich",
+   "Zum Vergleich: Voyager 2 brauchte zwölf Jahre bis Neptun"
+  ],
+  "source": "Werkakte Kormoran; NASA Voyager",
+  "fiction": true,
+  "en": {
+   "title": "Kormoran",
+   "place": "Ship's log",
+   "text": "Expedition ship, commissioned in 2077 for a crew of one. The second seat was meant for a spare suit. Since March 2080 there have been people sitting there. Four landing legs, lift engines for the ground, a continuous-thrust drive for the long stretches. Kormoran is German for cormorant, a bird that dives.",
+   "facts": [
+    "Invented: the ship and its fusion drive",
+    "Real: With constant thrust of a thousandth of Earth's gravity, journeys would take months instead of years",
+    "For comparison: Voyager 2 took twelve years to reach Neptune"
+   ],
+   "source": "Kormoran build records; NASA Voyager"
+  }
+ },
+ {
+  "id": "tech_lot_kapsel",
+  "title": "Tauchkapseln „Lot“",
+  "place": "Europa",
+  "kind": "technik",
+  "text": "Druckkugeln mit Schmelzkopf, jede für eine Person. Eine Frachtlandung hat sie vor Jahren am Spalt abgesetzt, mehr davon, als irgendjemand gebraucht hat. Sie haben gewartet.",
+  "facts": [
+   "Erfunden: die Kapseln",
+   "Rechnung: 3 km Eis wiegen bei Europas Schwerkraft nur so viel wie 360 m Meerwasser auf der Erde, rund 36 bar",
+   "Real: Alvin taucht auf der Erde bis 6.500 m"
+  ],
+  "source": "Werkakte Lot; WHOI Alvin",
+  "fiction": true,
+  "en": {
+   "title": "Diving capsules “Lot”",
+   "place": "Europa",
+   "text": "Pressure spheres with a melting head, each built for one. Their name is German for a sounding line, the weighted cord that sailors let down to measure depth. A cargo lander set them down by the crack years ago, more of them than anyone needed. They have been waiting ever since.",
+   "facts": [
+    "Invented: the capsules",
+    "Calculation: In Europa's gravity, 3 km of ice weigh only as much as 360 m of seawater on Earth, about 36 bar",
+    "Real: On Earth, Alvin dives to 6,500 m"
+   ],
+   "source": "Lot build records; WHOI Alvin"
+  }
+ }
+]

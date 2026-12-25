@@ -1,0 +1,4 @@
+// node repack.mjs [names...] : recompress the raw Blender exports ($PROPS_WORK/out/*_raw.glb) without rebaking
+import { execFileSync } from 'node:child_process'; import { existsSync, readFileSync, readdirSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
+const H = dirname(fileURLToPath(import.meta.url)), O = process.env.PROPS_OUT, D = join(H, '../../public/assets/props'), want = process.argv.slice(2);
+for (const f of readdirSync(O).filter(f => f.endsWith('_raw.glb'))) { const n = f.slice(0, -8); if (want.length && !want.includes(n)) continue; const j = join(O, f + '.json'); if (!existsSync(j)) { console.log('no args for', n); continue; } execFileSync('node', [join(H, 'pack.mjs'), join(O, f), join(D, n + '.glb'), readFileSync(j, 'utf8')]); console.log('repacked', n); }
