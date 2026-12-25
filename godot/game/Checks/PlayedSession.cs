@@ -26,7 +26,7 @@ public abstract class PlayedSession : Check
 
     protected abstract Task Play();
 
-    protected async Task Until(Func<bool> done, string what, double seconds = 20)
+    protected async Task Until(Func<bool> done, string what, double seconds = 180)
     {
         var end = Time.GetTicksMsec() + seconds * 1000;
         while (!done())

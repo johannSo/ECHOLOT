@@ -80,17 +80,31 @@ public sealed partial class GaugeRing : Control
         public override void _Draw()
         {
             float r = M.Rem, step = 1.12f * r, border = Mathf.Max(1.5f, 0.1f * r);
+            var half = 0.31f * Mathf.Sqrt2 * r;
             // Above the funnel: below it would lie on the lamp.
             var at = new Vector2(-(Count - 1) * step / 2, -2.2f * (float)Radius - 0.61f * r);
             for (var i = 0; i < Count; i++)
             {
-                var half = 0.31f * Mathf.Sqrt2 * r;
-                Pen.Diamond(this, at, half + 0.1f * Mathf.Sqrt2 * r, Rim);
-                Pen.Diamond(this, at, half, i < Lit ? Style.Sig : Style.Ink);
-                // Inside the border the picture is as dark as behind the ring.
-                if (i >= Lit) Pen.Diamond(this, at, half - border * Mathf.Sqrt2, new Color(Back, 0.85f));
+                Edge(at, half + 0.05f * Mathf.Sqrt2 * r, 0.1f * r, Rim);
+                if (i < Lit) Pen.Diamond(this, at, half, Style.Sig);
+                else
+                {
+                    // The picture shows through.
+                    Pen.Diamond(this, at, half - border * Mathf.Sqrt2, Back);
+                    Edge(at, half - border / 2 * Mathf.Sqrt2, border, Style.Ink);
+                }
                 at.X += step;
             }
+        }
+
+        private readonly Vector2[] _edge = new Vector2[6];
+
+        private void Edge(Vector2 at, float half, float width, Color color)
+        {
+            // Starts in the middle of a side, so that all four corners are joined.
+            (_edge[0], _edge[1], _edge[2]) = (at + new Vector2(half / 2, -half / 2), at + new Vector2(half, 0), at + new Vector2(0, half));
+            (_edge[3], _edge[4], _edge[5]) = (at + new Vector2(-half, 0), at + new Vector2(0, -half), _edge[0]);
+            DrawPolyline(_edge, color, width, true);
         }
     }
 }
