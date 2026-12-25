@@ -9,7 +9,8 @@ using Godot;
 namespace Echolot.Game.Checks;
 
 /// <summary>
-/// Draws every world of clouds, rings from far and near, and the Earth with its polar light: nothing may cause an error of the
+/// Draws every world of clouds, rings from far and near, the Earth with its polar light and
+/// the dust ring of the prospectors: nothing may cause an error of the
 /// engine (the check ShadersCompile only reads the language of Godot, not what the driver makes of it), and what is in view must
 /// be there. Small pictures, since only presence is tested; the look is compared with --shot. ECHOLOT_OUT=folder saves them.
 /// </summary>
@@ -24,6 +25,7 @@ public sealed class BodiesShow : Check
     private DVec3 _at;
     private DQuat _towards;
     private double _fov;
+    private DustRingView? _dust;
 
     private sealed class Eye(BodiesShow check) : IGameSystem
     {
@@ -60,6 +62,7 @@ public sealed class BodiesShow : Check
         await Sunny("jupiter", Jd, 1.05, 60);   // the volume of the clouds would begin about here
         await OverRings(Jd);
         await PolarLight(Jd);
+        await DustOnTheMoon(Jd);
         Root.RemoveChild(_host);
         _host.QueueFree();
         await NextFrame(3);
@@ -101,6 +104,41 @@ public sealed class BodiesShow : Check
         await Picture("polar light", "earth", jd, at, Look(at, DVec3.Zero, pole), 80);
     }
 
+    /// <summary>The dust ring under the hammer of a prospector, half a second after the last blow, against the same place without it.</summary>
+    private async Task DustOnTheMoon(double jd)
+    {
+        Go("moon", jd);
+        var toSun = (g.World.BodyPos("sun") - g.World.BodyPos("moon")).Normalized();
+        var up = (toSun + DVec3.UnitY.Cross(toSun).Normalized() * 1.2).Normalized();
+        var north = MathX.EastNorth(up).North;
+        await Picture("above the moon", "moon", jd, up * (Bodies.Get("moon").R + 3e4), MathX.LookQuat(north, up), 60);
+        if (g.Ground is not { } ground)
+        {
+            Fail("the Moon has no ground");
+            return;
+        }
+        var middle = up * (Bodies.Get("moon").R + ground.HeightAt(up));
+        var eye = (middle - north * 15).Normalized();
+        eye *= Bodies.Get("moon").R + ground.HeightAt(eye) + 4;
+        var towards = Look(eye, middle, up);
+        var before = await Picture("ground", "moon", jd, eye, towards, 60);
+
+        var ring = new DustRing(g);
+        var view = new DustRingView(_host, ring);
+        ring.Prepare(middle);
+        for (var i = 0; i < 30; i++) ring.Late(1 / 60.0, 1.62);
+        ring.Launch(middle);
+        ring.Blow(middle, 4);
+        for (var i = 0; i < 30; i++) ring.Late(1 / 60.0, 1.62);
+        Expect(ring is { WallVisible: true, GrainsVisible: true }, "the dust does not fly");
+        _dust = view;
+        var after = await Picture("dust ring", "moon", jd, eye, towards, 60);
+        _dust = null;
+        var changed = before.Zip(after).Count(p => Math.Abs(p.First - p.Second) > 0.03);
+        GD.Print($"info dust ring: changes {100.0 * changed / before.Count:0.0} % of the picture");
+        Expect(changed > before.Count / 200, "nothing to be seen of the dust ring");
+    }
+
     private void Go(string id, double jd)
     {
         g.SetRef(id);
@@ -108,7 +146,8 @@ public sealed class BodiesShow : Check
         g.World.Update(0);
     }
 
-    private async Task Picture(string name, string id, double jd, DVec3 at, DQuat towards, double fov)
+    /// <summary>Brightness of every ninth pixel once everything is there; empty after a failure.</summary>
+    private async Task<List<double>> Picture(string name, string id, double jd, DVec3 at, DQuat towards, double fov)
     {
         Go(id, jd);
         g.SetMode("cinematic");
@@ -121,10 +160,11 @@ public sealed class BodiesShow : Check
             if (Time.GetTicksMsec() - start > LongestWait * 1000)
             {
                 Fail(name + " does not get ready");
-                return;
+                return [];
             }
             g.Pipeline.ResetExposure = true;
             g.Step(1 / 60.0);
+            _dust?.Update();
             await NextFrame();
             ready = _host.AllReady ? ready + 1 : 0;
         }
@@ -132,18 +172,21 @@ public sealed class BodiesShow : Check
         if (_folder.Length > 0) picture.SavePng($"{_folder}/{name.Replace(' ', '-')}.png");
         double sum = 0;
         var lit = 0;
-        var n = 0;
+        var values = new List<double>();
         for (var y = 1; y < picture.GetHeight(); y += 3)
         {
-            for (var x = 1; x < picture.GetWidth(); x += 3, n++)
+            for (var x = 1; x < picture.GetWidth(); x += 3)
             {
                 double v = picture.GetPixel(x, y).Luminance;
+                values.Add(v);
                 sum += v;
                 if (v > 0.03) lit++;
             }
         }
+        var n = values.Count;
         GD.Print($"info {name}: mean {sum / n:0.000}, {100.0 * lit / n:0} % lit, exposure {g.Pipeline.Exposure:0.0000}, {frames} frames, {(Time.GetTicksMsec() - start) / 1000.0:0.0} s");
         Expect(lit > n / 50, $"{name}: hardly anything to be seen");
         Expect(double.IsFinite(g.Pipeline.Exposure) && g.Pipeline.Exposure > 0, $"{name}: exposure {g.Pipeline.Exposure}");
+        return values;
     }
 }
