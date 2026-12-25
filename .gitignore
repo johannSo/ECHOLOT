@@ -5,3 +5,9 @@ dist
 tools/cache
 dist-hosted
 __pycache__
+bin/
+obj/
+godot/game/assets/
+godot/game/.godot/
+godot/game/.import-cache/
+godot/build/

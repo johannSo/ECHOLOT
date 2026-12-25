@@ -9,7 +9,7 @@
 
 **Tech stack:** Godot 4.8 (.NET build, Forward+), .NET 10 / C# 14, xUnit, NVorbis (MIT). Node and the existing `node_modules` for asset conversion and reference data.
 
-**Status:** draft, nothing built yet. Facts marked *(spike)* are assumptions that Task A4 must prove first.
+**Status:** approved, in progress (phases A and B, up to Gate 1). Facts marked *(spike)* are assumptions that Task A4 must prove first.
 
 ---
 
@@ -180,10 +180,10 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 #### A1: Toolchain and empty solution
 **Files:** create `godot/Echolot.sln`, the three `.csproj`, `game/project.godot`, `tools/gpu-lock.sh`; extend `.gitignore` by `godot/game/assets/`, `godot/game/.godot/`, `bin/`, `obj/`.
 
-- [ ] Install .NET 10 through mise, and the official Godot 4.8 .NET build with export templates into `~/.local/share/godot`. Neither needs root. (Arch currently packages 4.7.2 without C#.)
-- [ ] Project settings: Forward+, tonemap Linear, Godot's glow, fog, SSAO and TAA off, physics tick unused, V-sync on.
-- [ ] Test `CoreHasNoGodotReference`: no assembly referenced by `Echolot.Core` starts with `Godot`.
-- [ ] `dotnet test godot/tests` passes; `godot --headless --path godot/game --quit` exits with 0.
+- [x] Install .NET 10 through mise, and the official Godot 4.8 .NET build with export templates into `~/.local/share/godot`. Neither needs root. (Arch currently packages 4.7.2 without C#.)
+- [x] Project settings: Forward+, tonemap Linear, Godot's glow, fog, SSAO and TAA off, physics tick unused, V-sync on.
+- [x] Test `CoreHasNoGodotReference`: no assembly referenced by `Echolot.Core` starts with `Godot`.
+- [x] `dotnet test godot/tests` passes; `godot --headless --path godot/game --quit` exits with 0.
 
 #### A2: Asset conversion
 **Files:** create `godot/tools/assets.mjs`. **Produces:** `game/assets/**` with the old relative paths.
@@ -379,6 +379,17 @@ Each task ends with its views within 10 % luminance and a side-by-side sheet for
 ## 10. Results of the spikes and gates
 
 *Filled in by A4, B7 and F3.*
+
+### Decisions made while building
+
+Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" and "UHD 620" elsewhere in this file mean the laptop, which stays the minimum spec.
+
+- **A1:** The game assembly is called `Echolot` (`game/Echolot.csproj`), because Godot looks for a solution with the same name as the assembly.
+- **A1:** .NET comes from dnf, Godot and its export templates from the official 4.8 release.
+- **A1:** All code is compiled with optimisation in every configuration, so that speed tests mean something.
+- **A1:** `tools/offscreen.sh` runs Godot and the browser on an invisible display with the real GPU.
+- **A3, A4, Gate 1:** Frame times measured on "pc" only show regressions. S6 and the 1.15× / 1.5× limits need the laptop, so they are measured there at Gate 1, for both versions.
+- Agents don't commit. Each task is committed after its review.
 
 ## 11. Open points for you
 
