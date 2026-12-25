@@ -54,7 +54,7 @@ public sealed class RockField
     private readonly RockLook _look;
     private readonly TileTree _tree;
     private readonly int _variants, _seed;
-    private readonly int[] _most = new int[Meshes], _used = new int[Meshes], _casterMost = new int[Meshes], _casterUsed = new int[Meshes];
+    private readonly int[] _most = new int[Meshes], _used = new int[Meshes], _casterUsed = new int[Meshes];
     private readonly Entry[] _entries, _casterEntries;
     private int _entryCount, _casterCount;
     private readonly List<RockHit> _hits = [];
@@ -70,6 +70,10 @@ public sealed class RockField
     public int Count { get; private set; }
     /// <summary>Cells still to come.</summary>
     public int Pending { get; private set; }
+    /// <summary>Some rocks are not shown yet because the ground below them is still coarse.</summary>
+    public bool Waiting => _waiting || _dirty;
+    /// <summary>Most rocks with a mesh, in the picture and as casters.</summary>
+    public int Most(int mesh) => _most[mesh];
     /// <summary>True position the rows are relative to.</summary>
     public DVec3 Anchor { get; private set; } = new(1e99, 0, 0);
     /// <summary>Counts up whenever the rows have changed.</summary>
@@ -96,9 +100,9 @@ public sealed class RockField
         var face = tree.R * Math.PI / 2;
         for (var k = 0; k < Classes; k++) _levels[k] = (int)Math.Max(1, MathX.Round(Math.Log2(face / RockScatter.Classes[k].Cell)));
         int[] most = [48, 520, 8000];
-        for (var i = 0; i < Meshes; i++) _casterMost[i] = _most[i] = half ? most[i] / 2 : most[i];
+        for (var i = 0; i < Meshes; i++) _most[i] = half ? most[i] / 2 : most[i];
         _entries = new Entry[_most.Sum()];
-        _casterEntries = new Entry[_casterMost.Sum()];
+        _casterEntries = new Entry[_most.Sum()];
         Rows = new DrawRows(3, _entries.Length, Meshes);
         CasterRows = new DrawRows(3, _casterEntries.Length, CasterRange.Count * Meshes);
     }
@@ -293,8 +297,8 @@ public sealed class RockField
         }
         if (low < 0) return;
         if (low > 0) mesh = D > splits.Texel(low) * TexelsForMiddleMesh && mesh < 2 ? 1 : 2;
-        while (mesh < Meshes - 1 && _casterUsed[mesh] >= _casterMost[mesh]) mesh++;
-        if (_casterUsed[mesh] >= _casterMost[mesh]) return;
+        while (mesh < Meshes - 1 && _casterUsed[mesh] >= _most[mesh]) mesh++;
+        if (_casterUsed[mesh] >= _most[mesh]) return;
         _casterUsed[mesh]++;
         _casterEntries[_casterCount++] = new Entry(cell, i, CasterRange.Of(low, high) * Meshes + mesh, (float)p.X, (float)p.Y, (float)p.Z);
     }

@@ -234,9 +234,9 @@ public class TileTreeTests(ITestOutputHelper output)
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
-    /// <summary>Fewer layers than planned (the least a graphics card must offer is 256): coarser, but without holes.</summary>
+    /// <summary>At 100 m the rule asks for 1.3 m between points. Fewer layers than planned (the least a graphics card must offer is 256): coarser, but without holes.</summary>
     [Theory]
-    [InlineData(1536, 0.7)]
+    [InlineData(1536, 1.4)]
     [InlineData(1024, 1.4)]
     [InlineData(512, 3)]
     [InlineData(256, 12)]

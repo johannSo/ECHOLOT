@@ -70,6 +70,14 @@ public sealed partial class RenderHost : Node3D, IFrameHost
 
     public void Add(IRenderPart part) => _parts.Add(part);
 
+    /// <summary>Ends drawing for good: parts stop their threads and free what they hold on the GPU, the last one first.</summary>
+    public void Close()
+    {
+        for (var i = _parts.Count - 1; i >= 0; i--) (_parts[i] as IDisposable)?.Dispose();
+        _parts.Clear();
+        Post.Close();
+    }
+
     /// <summary>All parts have what they need for the present view.</summary>
     public bool AllReady
     {

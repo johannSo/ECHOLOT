@@ -73,7 +73,11 @@ public sealed class FarShadows
             // A jump in time: shadows of the old sun (such as night) are worse than none.
             if (p.Data is not null && 1 - p.Sun.Dot(sun) > 1e-3) p.Data = null;
         }
+        Settled = !wait;
     }
+
+    /// <summary>No map is due or being built.</summary>
+    public bool Settled { get; private set; }
 
     /// <summary>Takes a finished map; whoever draws uploads its data.</summary>
     public void Take(ShadeData shade)
