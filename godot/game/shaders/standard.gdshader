@@ -29,6 +29,10 @@ void fragment() {
 		if (light.x + light.y + light.z > 0.) c += stdBRDF(s.albedo, ROUGHNESS, s.metal, N, V, L, light);
 	}
 	EMISSION = c;
+	// Weights with black: they only take light away from what Godot reads from the surroundings.
+	float nv = clamp(dot(N, V), 0., 1.);
+	IRRADIANCE = vec4(0., 0., 0., stdSkin(ROUGHNESS, nv) * (1. - s.metal));
+	RADIANCE = vec4(0., 0., 0., 1. - stdReflectionOcclusion(nv, s.ao, ROUGHNESS));
 }
 
 void light() {

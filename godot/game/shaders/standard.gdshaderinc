@@ -35,6 +35,18 @@ vec3 stdBRDF(vec3 albedo, float roughness, float metal, vec3 N, vec3 V, vec3 L, 
 	return (albedo * (1. - metal) / ECHO_PI + specular) * irradiance * nl;
 }
 
+// Share of even light from all sides that a surface without metal reflects at its skin (Karis' fit). three.js takes it from the
+// diffuse light; Godot does not.
+float stdSkin(float roughness, float nv) {
+	vec4 r = roughness * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04);
+	float a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+	return clamp(.04 * (-1.04 * a + r.z) + 1.04 * a + r.w, 0., 1.);
+}
+// How much of the reflected surroundings an occlusion map leaves, as in three.js.
+float stdReflectionOcclusion(float nv, float ao, float roughness) {
+	return clamp(pow(nv + ao, exp2(-16. * roughness - 1.)) - 1. + ao, 0., 1.);
+}
+
 StdSurface stdRead(vec2 uv) {
 	StdSurface s;
 	vec4 c = texture(uAlbedoMap, uv) * uColor;

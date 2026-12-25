@@ -83,6 +83,7 @@ public partial class Main : Node
         var bodies = new FarBodies(g, host);
         bodies.SetView("earth", new EarthView(g, host));
         host.Add(bodies);
+        host.Add(host.Sky = new EnvSky(g, host.Environment));
         _host = host;
         return host;
     }

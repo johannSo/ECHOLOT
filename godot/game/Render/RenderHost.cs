@@ -33,6 +33,9 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     public EcholotPost Post { get; private set; } = null!;
     /// <summary>Godot's environment: background black (the sky is a stage of its own), light from <see cref="EnvSky"/>.</summary>
     public Godot.Environment Environment { get; private set; } = null!;
+    /// <summary>Light from the surroundings for models.</summary>
+    public EnvSky Sky { get; set; } = null!;
+
     public Camera3D Camera { get; private set; } = null!;
     public DirectionalLight3D Sun { get; private set; } = null!;
     /// <summary>Projection in use, without rotation. Depth in the picture is near/z.</summary>
