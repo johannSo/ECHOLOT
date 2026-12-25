@@ -1,0 +1,174 @@
+using System.Globalization;
+using System.Text.Json;
+using Echolot.Core;
+using Echolot.Core.Game;
+using Echolot.Core.Maths;
+using Echolot.Game.Checks;
+using Echolot.Game.Render;
+using Echolot.Game.Render.Post;
+using Godot;
+
+namespace Echolot.Game;
+
+/// <summary>
+/// Takes the reference views of goldens/views.json again:
+///   --shot view out.png | --shot view,view folder | --shot all folder
+///   --exposure recorded     uses the exposure of the browser version, to tell errors of the meter from errors of the shading
+///   --quality niedrig       instead of the recorded level
+///   --times                 prints the GPU time of every stage
+/// </summary>
+public sealed class Shot(Node root, string[] args)
+{
+    private const int Width = 1280, Height = 720;
+    private const double Dt = 1 / 60.0, SecondsToWait = 90;
+
+    private readonly JsonElement _views = JsonDocument.Parse(File.ReadAllBytes(ProjectSettings.GlobalizePath("res://") + "../goldens/views.json")).RootElement.GetProperty("views");
+    private readonly ErrorCounter _errors = new();
+    private GameCore g = null!;
+    private RenderHost _host = null!;
+
+    private bool Has(string option) => Array.IndexOf(args, option) >= 0;
+
+    private string? Value(string option, int offset = 1)
+    {
+        var i = Array.IndexOf(args, option);
+        return i >= 0 && i + offset < args.Length ? args[i + offset] : null;
+    }
+
+    /// <summary>Exit code: 0 = all pictures taken.</summary>
+    public async Task<int> Run()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        string wanted = Value("--shot")!, target = Value("--shot", 2) ?? throw new ArgumentException("--shot needs a view and a target");
+        var names = wanted == "all" ? _views.EnumerateObject().Select(v => v.Name).ToArray() : wanted.Split(',');
+        var single = target.EndsWith(".png");
+        DirAccess.MakeDirRecursiveAbsolute(single ? Path.GetDirectoryName(Path.GetFullPath(target)) : target);
+
+        var window = root.GetWindow();
+        window.Borderless = true;
+        window.Size = new Vector2I(Width, Height);
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => GD.PushWarning($"{text}: {error}"), Paused = true };
+        _host = Main.BuildPicture(root, g);
+        await NextFrame();
+
+        OS.AddLogger(_errors);
+        var failures = 0;
+        foreach (var name in names)
+        {
+            if (!await Take(name, single ? target : $"{target}/{name}.png")) failures++;
+            if (_errors.Count > 0) break;
+        }
+        OS.RemoveLogger(_errors);
+        return failures == 0 ? 0 : 1;
+    }
+
+    private async Task NextFrame() => await root.ToSignal(root.GetTree(), SceneTree.SignalName.ProcessFrame);
+
+    private async Task<bool> Take(string name, string file)
+    {
+        var view = _views.GetProperty(name);
+        Apply(view);
+        var recorded = view.GetProperty("exposure");
+        _host.Post.FixedExposure = Value("--exposure") == "recorded" ? recorded.GetProperty("value").GetDouble() : 0;
+        var start = Time.GetTicksMsec();
+        // The meter answers a frame or two later. Measured afresh in every frame, its value stands still once everything is there.
+        int steady = 0, seen = _host.Post.Measured.Results;
+        double last = 0;
+        while (steady < 8)
+        {
+            if (_errors.Count > 0)
+            {
+                GD.Print($"{name}: FAILED, {_errors.Count} errors of the engine, the first: {_errors.First}");
+                return false;
+            }
+            if (Time.GetTicksMsec() - start > SecondsToWait * 1000)
+            {
+                GD.Print($"{name}: FAILED, not ready after {SecondsToWait} s");
+                return false;
+            }
+            g.Pipeline.ResetExposure = true;
+            g.Step(Dt);
+            await NextFrame();
+            if (_host.Post.Measured.Results == seen) continue;
+            seen = _host.Post.Measured.Results;
+            steady = _host.AllReady && Math.Abs(g.Pipeline.Exposure - last) <= 1e-4 * last ? steady + 1 : 0;
+            last = g.Pipeline.Exposure;
+        }
+        if (Has("--times")) await Times(name);
+        g.Step(Dt);
+        await root.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        var picture = root.GetViewport().GetTexture().GetImage();
+        if (picture.GetWidth() != Width || picture.GetHeight() != Height)
+        {
+            GD.Print($"{name}: FAILED, the picture has {picture.GetWidth()} x {picture.GetHeight()} pixels");
+            return false;
+        }
+        picture.SavePng(file);
+        var meter = _host.Post.Measured;
+        double Of(string key) => recorded.GetProperty(key).GetDouble();
+        GD.Print($"{name}: exposure {g.Pipeline.Exposure:0.0000} (web {Of("value"):0.0000}, {100 * (g.Pipeline.Exposure / Of("value") - 1):+0.0;-0.0} %), " +
+            $"unprotected {meter.Unprotected:0.0000} ({Of("unprotected"):0.0000}), highlight {meter.Highlight:0.0000} ({Of("highlight"):0.0000}), {(Time.GetTicksMsec() - start) / 1000.0:0.0} s");
+        return true;
+    }
+
+    private async Task Times(string name)
+    {
+        PostProfile.Clear();
+        PostProfile.On = true;
+        // A desktop card saves power with such small frames; the first ones only wake it up.
+        for (var i = 0; i < 400; i++)
+        {
+            if (i == 150) PostProfile.Clear();
+            g.Step(Dt);
+            await NextFrame();
+        }
+        PostProfile.On = false;
+        GD.Print($"{name}, {g.Settings.Quality}, {g.Pipeline.Width} x {g.Pipeline.Height}\n{PostProfile.Table()}");
+    }
+
+    private void Apply(JsonElement view)
+    {
+        var settings = view.GetProperty("settings");
+        g.Settings.Quality = Value("--quality") ?? settings.GetProperty("quality").GetString()!;
+        g.Settings.Resolution = settings.GetProperty("resolution").GetDouble();
+        g.Settings.DynamicRes = false;
+        g.Settings.Grain = settings.GetProperty("grain").GetBoolean();
+
+        g.SetRef(view.GetProperty("body").GetString()!);
+        g.SetMode(view.GetProperty("mode").GetString()!);
+        g.World.Jd = view.GetProperty("jd").GetDouble();
+        g.World.Update(0);
+        var camera = view.GetProperty("camera");
+        g.View.Pos = g.World.Camera = Vector(camera.GetProperty("pos"));
+        g.View.Quat = Quat(camera.GetProperty("quat"));
+        g.View.Fov = camera.GetProperty("fov").GetDouble();
+        g.View.Near = camera.GetProperty("near").GetDouble();
+        var focus = camera.GetProperty("focus");
+        g.View.FocusOn = focus.ValueKind != JsonValueKind.Null;
+        if (g.View.FocusOn) g.View.Focus = Vector(focus);
+        _host.Seconds = view.GetProperty("uniforms").GetProperty("uTime").GetDouble();
+
+        var p = view.GetProperty("pipeline");
+        double Of(string key) => p.GetProperty(key).GetDouble();
+        var state = g.Pipeline;
+        (state.BloomK, state.Fade, state.FadeColor, state.Hurt) = (Of("bloomK"), Of("fade"), Vector(p.GetProperty("fadeColor")), Of("hurt"));
+        (state.ExposureBias, state.AutoBias, state.SceneGain, state.Contrast) = (Of("exposureBias"), Of("autoBias"), Of("sceneGain"), Of("contrast"));
+        (state.KeepGrain, state.Vignette, state.Saturation, state.Aberration) = (Of("keepGrain"), Of("vignette"), Of("saturation"), Of("aberration"));
+        (state.Lift, state.Gain, state.AdaptRate) = (Vector(p.GetProperty("lift")), Vector(p.GetProperty("gain")), Of("adaptRate"));
+        (state.ExpMin, state.ExpMax, state.FlareK) = (Of("expMin"), Of("expMax"), Of("flareK"));
+        var protect = p.GetProperty("protect");
+        state.Protect = protect.ValueKind == JsonValueKind.Null ? null : protect.GetDouble();
+
+        var i = 0;
+        foreach (var from in view.GetProperty("lamps").EnumerateArray())
+        {
+            var lamp = g.Lamps[i++];
+            (lamp.Position, lamp.Target, lamp.Color) = (Vector(from.GetProperty("position")), Vector(from.GetProperty("target")), Vector(from.GetProperty("color")));
+            (lamp.Intensity, lamp.Angle, lamp.Penumbra) = (from.GetProperty("intensity").GetDouble(), from.GetProperty("angle").GetDouble(), from.GetProperty("penumbra").GetDouble());
+        }
+    }
+
+    private static DVec3 Vector(JsonElement e) => new(e[0].GetDouble(), e[1].GetDouble(), e[2].GetDouble());
+    private static DQuat Quat(JsonElement e) => new(e[0].GetDouble(), e[1].GetDouble(), e[2].GetDouble(), e[3].GetDouble());
+}
