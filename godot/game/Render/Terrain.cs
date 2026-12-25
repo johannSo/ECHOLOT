@@ -154,7 +154,7 @@ public sealed class Terrain : ITerrain, IDisposable
     }
 
     /// <summary>One frame, after all systems.</summary>
-    public void Update(GameCore g, in TileView view, ShadowSplits splits, double real)
+    public void Update(GameCore g, in TileView view, ShadowSplits splits, Vector3 shift, double real)
     {
         var tier = QualityTier.Of(g.Settings);
         (Tree.Lod, Tree.Tol, Tree.CastTol) = (tier.Lod, tier.Tol, tier.CastTol);
@@ -169,7 +169,7 @@ public sealed class Terrain : ITerrain, IDisposable
         _rows.Upload();
         _casterRows.Upload();
         foreach (var group in _picture) group.Update();
-        foreach (var group in _casters) group.Update();
+        foreach (var group in _casters) group.Update(shift);
 
         SetAll(Pix, (float)view.PixelSize);
         ApplyHeight();

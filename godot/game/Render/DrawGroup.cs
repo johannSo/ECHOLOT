@@ -43,7 +43,7 @@ public sealed class DrawGroup : IDisposable
         _instance = _node.GetInstance();
     }
 
-    /// <summary>Takes over number, first row and box. offset = where the origin of the rows lies relative to the camera.</summary>
+    /// <summary>Takes over number, first row and box. offset = where the origin of the rows lies in the scene.</summary>
     public void Update(Vector3 offset = default)
     {
         int count = Math.Min(_rows.Count[_group], _multi.InstanceCount), start = _rows.Start[_group];

@@ -19,7 +19,7 @@ struct Px { vec2 dx; vec2 dy; float m; vec2 k; };
 
 void vertex() {
 	vec3 dir, rel;
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(globeVertex(VERTEX, dir, rel), 1.);
+	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * globeVertex(VERTEX, dir, rel), 1.);
 	vD = dir;
 	vPb = rel;
 }

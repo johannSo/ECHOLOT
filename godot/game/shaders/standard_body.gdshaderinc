@@ -6,7 +6,7 @@ uniform float uCut = .5;
 #endif
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 }
 
 void fragment() {

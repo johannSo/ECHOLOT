@@ -16,13 +16,13 @@ varying vec3 vRack;
 #endif
 
 void vertex() {
-	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
 #ifdef FOIL
 	vOp = VERTEX;
 	vOn = NORMAL;
 #endif
 #ifdef RACK
-	vRack = (uToStation * vec4(vRel, 1.)).xyz;
+	vRack = (uToStation * vec4(vRel + uScene, 1.)).xyz;
 #endif
 }
 

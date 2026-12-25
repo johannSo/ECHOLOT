@@ -624,7 +624,7 @@ public class SurfaceRulesTests
         var splits = new ShadowSplits();
         splits.Update(ends.AsSpan(0, 2), 1536, DVec3.UnitY, DQuat.Identity, g.View.Fov, 16 / 9.0, g.View.Near);
         Assert.Equal(9, splits.Radius(0), 0.02);
-        Assert.Equal(70, splits.Radius(1), 0.2);
+        Assert.Equal(72, splits.Radius(1), 0.2); // 70 there; here a multiple of the finest, see ShadowGrid
         g.View.FineShadows = 2.5; // cockpit
         SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends);
         Assert.InRange(ends[0], 1.7, 2.1);

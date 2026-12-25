@@ -8,7 +8,7 @@ uniform sampler2D uAirT : hint_default_white, filter_linear, repeat_disable;   /
 
 void vertex() {
 	vec3 dir, rel;
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(globeVertex(VERTEX, dir, rel), 1.);
+	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * globeVertex(VERTEX, dir, rel), 1.);
 	vD = dir;
 	vPb = rel;
 }

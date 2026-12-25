@@ -30,10 +30,10 @@ void vertex() {
 	vec2 q = VERTEX.xy * 2.1;
 	vUv = vec2(a.w > 0. ? q.x : -q.x, q.y) + .5;
 	vS = vec2(b.w * smoothstep(0., .12, uT - c.w), d.x);
-	vRel = (MODEL_MATRIX * vec4(a.xyz, 1.)).xyz + vT * q.x * SIZE.x + vB * q.y * SIZE.y + vN * .004;
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(vRel, 1.)).xyz;
+	vRel = (MODEL_MATRIX * vec4(a.xyz, 1.)).xyz - uScene + vT * q.x * SIZE.x + vB * q.y * SIZE.y + vN * .004;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(vRel + uScene, 1.)).xyz;
 	NORMAL = inverse(mat3(MODEL_MATRIX)) * vN;
-	POSITION = markPosition(PROJECTION_MATRIX * VIEW_MATRIX * vec4(vRel, 1.), length(vRel), .03, .006);
+	POSITION = markPosition(PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * vRel, 1.), length(vRel), .03, .006);
 }
 
 float height(vec2 u, float lod) { return mix(LOW, HIGH, textureLod(uTex, u, lod).b); }
