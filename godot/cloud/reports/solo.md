@@ -74,3 +74,75 @@ Nobody has listened to it on loudspeakers yet.
 - In the game: speech, pause in the middle of a line, volume.
 - `dotnet test godot/tests --filter FullyQualifiedName~Under2ms` on the slowest computer.
 
+## C2: All missions
+
+**Built**
+- `core/Story/Missions/{InnerSystem,Jupiter,Saturn,Outer}.cs`: missions 2 to 10; `Bot.cs`: fight with the ice, choice at the end (also while paused); interfaces for ice, jolts, storm, dive, clouds and plumes in `Interfaces.cs`.
+- `tests/{StoryFullTests,StoryActionTests,StoryAction2Tests,ActionRun,StoryCompare}.cs`; the bench of the story runs with the real systems and the stand-in for the dive that the reference runs used.
+
+**Tests**
+- `Story_Full_MatchesWeb`: all 16 runs (both endings, styles normal, auto, ruhig, eilig, German and English) equal the browser version: every event, every call to the display and every save game, in the same tick (for example normal/answer/German: 79,470 ticks, 2986 events, 739 calls, 121 saves). All sixteen took 20 s + 12 s beside other work, 6 s + 5 s of computing on every processor.
+- `Save_EveryStage_Resumes`: every stage of M0 to M10 loaded from its save game goes on with the same stage and the same lines, and reaches the next stage.
+- `tests/action_story.ts` and `action_story2.ts` ported (30 and 26 names, several of them with all styles or worlds): all pass. `check.sh`: all passed (slow 12, others 516, story 124, 10 engine checks).
+
+**Decisions and deviations**
+- The time limit of the whole story counts the computing time per processor when the clock says more: beside other work the clock says nothing about the port.
+- `ActiveGoal_StaysTheSameObject` now starts from the stage `m2/probe`: the real stage `m2/wolken` sets a course itself, so the way back is never the goal there, as in the browser version.
+- "Plume ends without doing anything": the test takes the beam key away between the bot and the systems; the browser test replaced the method.
+- The bot's note "marke" (is there a marker for the goal?) needs the real display and is left to E1.
+
+**Open points**
+- The dive in the story runs is a stand-in, as in the reference data. The real dive is tested in C1.
+
+## D1: Bodies
+
+**Built**
+- Worlds of clouds (Jupiter, Saturn, Uranus, Neptune, Venus): `Render/{GasView,GasSystem}.cs`, `gas*.gdshader`; core `GasLooks`, `GasField`. With ring shadow and ring light on Saturn, shadows of moons, Neptune's cirrus, Venus' ultraviolet pattern.
+- Rings (`RingsView`, core `RingProfile`), polar light (`AuroraView`, core `AuroraOval`, `BodyMeshes`), dust ring under a prospector's hammer (`DustRing`, `DustRingView`), haze and clouds in front of transparent things (`AirVeil`, `behind_air.gdshaderinc`).
+- Exporter `tools/goldens/bodies.ts`. Shared files changed: `Main.cs`, `Interfaces.cs`, `check.sh`, `FarBodies`, `EarthView`, `SunView`, `Globe`, `FarMesh`, `GpuPass`, `EcholotPost`, `AirStage`, `PostUniforms`, `common.glslinc`, `compose.glsl`, `surf.gdshaderinc`, `airglow.gdshader`.
+- **Faults found in existing code and fixed:** the airglow used the height above its own shell instead of above the globe; maps of the Earth were never asked for again after a failure; `compose.glsl` computed the soft rim for the radius of the ground (Venus is drawn 66 km higher).
+
+**Tests**
+- `BodyTests`, `DustRingTests`: 16 passed, against data of the browser version. Engine checks without a picture: `BodyViewsLoad`, `GlobeMeetsTerrain`. With a picture: `BodiesShow`.
+- Jump between ball and terrain (11 bodies, from the maps, without light): mean brightness at most 0.7 %, share of a colour at most 0.038 (Triton), worst single place 7 % (Miranda).
+- Software rendering (llvmpipe), `compare.py`: luminance against the browser orbit_jupiter 0.998, orbit_saturn 0.999, orbit_earth_day 1.005, orbit_earth_limb 0.996, structure 0.998 to 1.000. Ten more views, drawn in software by both versions: luminance 0.985 (Uranus) to 1.006.
+- `SessionsComeAndGo` in software rendering fails with its limit of 30 s, because the ground is not loaded by then; with 150 s it passed (438 MB after session 1, 439 MB after session 3).
+
+**Decisions and deviations**
+- **Europa differs from the browser version on purpose:** its small map gets a factor (0.906, 1.002, 1.098), so that the hue no longer jumps by 0.106 between ball and terrain.
+- Saturn's ring colours come from the raw PNG; the browser rounds them through a canvas.
+- Dense rings are drawn in the transparent pass and write depth.
+- `--shot` waits for sharp maps and ring profiles.
+
+**Open points**
+- Where the dark Earth meets the twilight, the port draws a line about one pixel wide that is brighter than in the browser: `compose.glsl` takes the rim from the shape, the browser from the colour.
+- The edge of Venus has small teeth in both versions.
+
+**To look at with a graphics card**
+- The four `orbit_*` views, then `BodiesShow` (`ECHOLOT_OUT=folder` keeps its pictures).
+- Speed: Jupiter filling the picture, flight just above Saturn's rings. Flight through the ring plane: no flicker, no hard edge.
+- Descent to Europa, Triton, Enceladus: no jump in colour at nine radii. Polar light in motion.
+
+## D3: Weather and particles
+
+**Built**
+- Core: `PlumeSources`, `Plumes` (system "plumes" with orbit tone, polar night and Triton's winds), `Flurry`, `Sparks`, `Tracks`, `IceMeshes`, `SquallDrops`, `MachineSparks` (feeds sparks and tracks from the state of the prospectors).
+- Pictures: `Render/Post/{PlumeStage,SquallStage}.cs` (orders 8 and 9, size divisors and step counts as in the browser version), `Render/{FlurryView,BoltView,IceView,RowInstances,WeatherWarmUp}.cs`, `Entities/MachineSparksView.cs`, shaders `flurry`, `bolt`, `sparks`, `tracks`, `ice_*`, `post/{plumes,plumes_over,squall,squall_drops}`; `squall.gdshaderinc` and global uniforms also for Titan's sea.
+- Shared files changed: `Main.cs`, `RenderHost.cs`, `SceneGlobals.cs` (light changed in `Late` is sent again), `EcholotPost.cs`, `RingTexture.cs`, `DustRingView.cs`, `Astronaut.cs`, `project.godot`, `check.sh`, `tools/import.sh`, `goldens/run.mjs`.
+
+**Tests**
+- `PlumeTests` (6, with `PlumeDensity_MatchesWeb`, tolerance 1e-7) and `WeatherTests` (8), against data of the browser version (`goldens/plumes.ts`, `weather.ts`): all pass. They were written together with the port, not before it; constants changed on purpose made 5 of them fail as they should (not tried for the test of the squall).
+- `WeatherLoads` (headless): 1544 engine objects after round 2 and after round 4.
+- `WeatherShows` (needs a picture), software rendering: every effect shows up. Triton only counts at "niedrig" after a corrected view of the check; there was no complete run in one go after that.
+- `--shot`, software rendering: `enceladus_orbit` luminance 0.996, structure 0.998; `triton_orbit` 0.999 and 1.000; `io_orbit` and `site_triton_feld` were not ready in time.
+
+**Decisions and deviations**
+- Plumes are computed only inside the rectangle of a ball around them.
+- At "niedrig" the gust front only dims and adds light, which saves a copy of the picture; glints brighter than 5 times the haze are dimmed instead of cut off.
+- Models get darker with the front too, because they read `uSunColor`. Tracks respect the shadow of the sun, like the boot prints.
+
+**To look at with a graphics card**
+- `--check WeatherShows`, `--check SessionsComeAndGo`; `--shot enceladus_orbit,io_orbit,triton_orbit,site_triton_feld`: plumes upright, sharp at the horizon, no comb pattern.
+- Flight through Enceladus' plumes; Titan with the mast: wall, rain veils, cloud collar, spray, level drops, and GPU time of the stages "squall" and "rain" on the weakest computer.
+- Saturn's ring: facets and glow of the ice, beam from the bow. Jupiter: two bolts beside the middle. Prospector: beam, sparks, tracks; no stutter when they first appear.
+
