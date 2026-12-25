@@ -83,7 +83,7 @@ Nobody has listened to it on loudspeakers yet.
 **Tests**
 - `Story_Full_MatchesWeb`: all 16 runs (both endings, styles normal, auto, ruhig, eilig, German and English) equal the browser version: every event, every call to the display and every save game, in the same tick (for example normal/answer/German: 79,470 ticks, 2986 events, 739 calls, 121 saves). All sixteen took 20 s + 12 s beside other work, 6 s + 5 s of computing on every processor.
 - `Save_EveryStage_Resumes`: every stage of M0 to M10 loaded from its save game goes on with the same stage and the same lines, and reaches the next stage.
-- `tests/action_story.ts` and `action_story2.ts` ported (30 and 26 names, several of them with all styles or worlds): all pass. `check.sh`: all passed (slow 12, others 516, story 124, 10 engine checks).
+- `tests/action_story.ts` and `action_story2.ts` ported completely (29 and 30 cases, styles and worlds counted singly): all pass. `check.sh`: all passed (slow 12, others 516, story 124, 10 engine checks).
 
 **Decisions and deviations**
 - The time limit of the whole story counts the computing time per processor when the clock says more: beside other work the clock says nothing about the port.
