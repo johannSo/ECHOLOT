@@ -7,7 +7,7 @@ namespace Echolot.Core.Game;
 public sealed partial class Machines
 {
     /// <summary>The measuring beam is on the horn (called by the scan system every frame).</summary>
-    private void Beam(Prospector x, double dt)
+    internal void Beam(Prospector x, double dt)
     {
         x.Beamed = 2;
         if (x.Phase == MachinePhase.Hammer)

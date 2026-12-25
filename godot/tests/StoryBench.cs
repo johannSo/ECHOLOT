@@ -39,7 +39,8 @@ internal sealed class StoryBench
 
     /// <param name="storage">Holds the save game; null = empty.</param>
     /// <param name="world">Where antenna and machine stand; null = neither exists.</param>
-    public StoryBench(IStorage? storage = null, FakeWorld? world = null)
+    /// <param name="without">Names of systems to leave out.</param>
+    public StoryBench(IStorage? storage = null, FakeWorld? world = null, IReadOnlyList<string>? without = null)
     {
         G = new RoundWorlds(storage ?? new MemoryStorage());
         G.Warn = (text, e) => Warnings.Add($"{text}: {e}");
@@ -55,14 +56,10 @@ internal sealed class StoryBench
         G.Add(new Interact(G));
         G.Add(new Scan(G));
         G.Add(new Receiver(G));
-        if (world is not null)
-        {
-            G.Add(new FakeMachines(G, world));
-            G.Add(new FakePosts(G, world));
-        }
-        else G.Add(new Machines(G));
-        G.Add(new IceFight(G));
-        G.Add(new Jolts(G));
+        Add(new Machines(G));
+        if (world is not null) G.Add(new FakePosts(G, world));
+        Add(new IceFight(G));
+        Add(new Jolts(G));
         G.Add(new Logbook(G));
         G.Add(Ui);
         Story = G.Add(new StorySystem(G));
@@ -70,6 +67,11 @@ internal sealed class StoryBench
         G.Tasks.Run();
         G.SetMode("flight");
         G.Events.Tap = Record;
+
+        void Add(IGameSystem system)
+        {
+            if (without?.Contains(system.Name) != true) G.Add(system);
+        }
     }
 
     /// <summary>
@@ -502,156 +504,6 @@ internal sealed class StoryBench
             s = s.AddScaled(up, -s.Dot(up));
             d = d.AddScaled(up, -d.Dot(up));
             return d.AddScaled(s, -MathX.Clamp(d.Dot(s) / (s.LengthSq == 0 ? 1 : s.LengthSq), 0, 1)).Length;
-        }
-    }
-
-    /// <summary>
-    /// The part of src/game/machines.ts that can be seen when somebody only walks past the prospector on the Moon: it wakes,
-    /// waits until LOT has finished, and then strikes and listens in turn. Being hit and shutting it down come in phase C.
-    /// </summary>
-    private sealed class FakeMachines(GameCore g, FakeWorld world) : IMachines
-    {
-        private static readonly double[] Blows = [0.3, 0.6, 0.95];
-        private Machine? _machine;
-
-        private sealed class Machine : IMachine
-        {
-            public required MachineOrder Order;
-            public string Phase = "schlaf";
-            public double T, Ring = -1;
-            public int Blow;
-            public bool Passed = true, Missed;
-
-            public string Id => Order.Id;
-            public DVec3 Pos { get; set; }
-            public DVec3 Horn => Pos.AddScaled(Pos.Normalized(), 1.345);
-            public DVec3 Nrm => Pos.Normalized();
-            public DVec3 Fwd => DVec3.UnitZ;
-            public bool Off => false;
-            public bool Awake { get; set; }
-            public bool Open => Phase == "horcht";
-            public bool Rolling => Ring >= 0 && !Passed;
-            public bool Placed { get; set; }
-            public bool Battery { get; set; } = true;
-            public string Hint => Phase == "fahrt"
-                ? Loc.L("Bis auf 8 m heran und warten, bis der Trichter aufgeht", "Get within 8 m and wait for the horn to open")
-                : "not in the reference run";
-
-            public void Enter(string phase, double t = 0)
-            {
-                Phase = phase;
-                T = t;
-                Blow = 0;
-                if (phase == "schlag") Missed = false;
-            }
-        }
-
-        public string Name => "machines";
-        public double Heat => 0;
-        public IMachine? Active { get; private set; }
-        public bool Dodge => false;
-
-        public IMachine Spawn(MachineOrder order)
-        {
-            _machine ??= new Machine { Order = order };
-            _machine.Order = order;
-            return _machine;
-        }
-
-        public IMachine? Get(string id) => _machine?.Id == id ? _machine : null;
-        public void Remove(string id) => _machine = null;
-
-        public void Wake(string id)
-        {
-            var m = _machine!;
-            if (m.Awake) return;
-            m.Awake = true;
-            m.Enter("fahrt", -0.6);
-            Emit(m, "wake");
-        }
-
-        private void Emit(Machine m, string kind, int? n = null) => g.Events.Emit("machine", new MachineEvent(m.Id, kind, n, m.Pos));
-
-        public void Update(double dt)
-        {
-            if (dt <= 0 || _machine is not { } m) return;
-            Active = null;
-            var eva = g.Get<IEva>("eva")!;
-            if (g.World.Ref.Id != m.Order.Body || g.Ground is null)
-            {
-                m.Placed = false;
-                return;
-            }
-            if (!m.Placed)
-            {
-                if (m.Order.At?.Invoke() is null) return;
-                m.Pos = world.Machine;
-                m.Placed = true;
-                var flags = g.Get<StorySystem>("story")!.Flags;
-                if (flags["machines"] is not JsonObject records) flags["machines"] = records = [];
-                records[m.Id] = world.MachineRecord.DeepClone();
-            }
-            var foot = g.Mode == "eva" && eva.Active;
-            var story = g.Get<IStoryGoal>("story")!;
-            var d = foot ? eva.Pos.DistanceTo(m.Pos) : 1e9;
-            var live = foot && !eva.Locked && !story.Cine && !story.Recovering && d < 130;
-            if (!m.Awake && live && d < m.Order.Near) Wake(m.Id);
-            if (!m.Awake) return;
-            if (!live)
-            {
-                if (m.Phase != "fahrt" || m.T > 0) m.Enter("fahrt");
-                m.Ring = -1;
-                return;
-            }
-            Advance(m, dt);
-            Roll(m, dt, d);
-            Active = m;
-        }
-
-        private void Advance(Machine m, double dt)
-        {
-            if (!(m.Phase == "fahrt" && m.T < 0 && m.Order.Wait?.Invoke() == true)) m.T += dt;
-            if (m.Phase == "fahrt" && m.T >= 2.5)
-            {
-                m.Enter("anker", m.T - 2.5);
-                Emit(m, "anchor");
-            }
-            else if (m.Phase == "anker" && m.T >= 1)
-            {
-                m.Enter("schlag", m.T - 1);
-            }
-            if (m.Phase == "schlag")
-            {
-                while (m.Blow < Blows.Length && m.T >= Blows[m.Blow])
-                {
-                    Emit(m, "blow", ++m.Blow);
-                    if (m.Blow < Blows.Length) continue;
-                    m.Ring = Math.Max(0, m.T - Blows[^1]);
-                    m.Passed = false;
-                    Emit(m, "ring");
-                }
-                if (m.T < 1) return;
-                m.Enter("horcht", m.T - 1);
-                Emit(m, "listen");
-            }
-            else if (m.Phase == "horcht" && m.T >= (m.Missed ? 4.4 : 2))
-            {
-                m.Enter("fahrt");
-                Emit(m, "close");
-            }
-        }
-
-        private static void Roll(Machine m, double dt, double d)
-        {
-            if (m.Ring < 0) return;
-            m.Ring += dt;
-            var r = m.Ring * 9;
-            if (!m.Passed && r >= Math.Min(d, 10))
-            {
-                Assert.True(d > 10, "The ring has reached the player: this needs the real machine (phase C)");
-                m.Passed = m.Missed = true;
-            }
-            if (r > 10) m.Ring = -1;
         }
     }
 }
