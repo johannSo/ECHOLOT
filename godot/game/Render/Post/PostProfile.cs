@@ -93,6 +93,9 @@ public static class PostProfile
         return sorted.Count == 0 ? 0 : sorted[sorted.Count / 2];
     }
 
+    /// <summary>Sum of the median times in ms of all stages whose name fits; those of the engine exist with --gpu-profile only.</summary>
+    public static double Total(Func<string, bool> fits) => Order.Where(fits).Sum(name => Median(Samples[name]));
+
     /// <summary>Median time of every stage in ms.</summary>
     public static string Table()
     {
