@@ -1,7 +1,7 @@
-Der Ordner "public" (Karten, Modelle, Ton) fehlt hier, weil sein Inhalt unverändert im Spielpaket steckt.
-Zum Selbstbauen: Inhalt von "dist" aus echolot-spiel.zip (ohne index.html) in einen neuen Ordner "public" kopieren,
-dann: npm install && npm run build
+Dieses Repository enthält alles, auch den Ordner "public" (Karten, Modelle, Ton), der im ursprünglichen Quellpaket fehlte.
+Zum Selbstbauen: npm install && npm run build
+Starten: node start.mjs. Mehr steht in README.md.
 
-The folder "public" (maps, models, sound) is left out here because its contents are in the game package unchanged.
-To build it yourself: copy the contents of "dist" from echolot-spiel.zip (without index.html) into a new folder "public",
-then: npm install && npm run build
+This repository contains everything, including the folder "public" (maps, models, sound) that the original source package left out.
+To build it yourself: npm install && npm run build
+To start: node start.mjs. README.en.md has more.

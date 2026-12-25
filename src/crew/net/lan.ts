@@ -1,6 +1,6 @@
 import type { Link, Net, PeerInfo } from '../types';
 /** Vermittlung in start.mjs über /__crew (docs/CREW.md 3.7). start.mjs schreibt `<meta name="echolot-crew">` in die Startseite: Nur dann gibt es sie, im Alleinspiel wird nichts angefragt */
-export async function lan(): Promise<Net | null> { return document.querySelector('meta[name="echolot-crew"]') && /^http:$/.test(location.protocol) ? lanNet(location.origin) : null; }
+export async function lan(): Promise<Net | null> { return document.querySelector('meta[name="echolot-crew"]') && /^https?:$/.test(location.protocol) ? lanNet(location.origin) : null; }
 /** Die meisten Pakete je Sekunde, größtes Paket in Byte (die Vermittlung nimmt 6144), ab wann eine Lücke zählt, Stille bis zum Neuaufbau, Zahl der Versuche (rund zwei Minuten; im Ruhezustand zählt keiner) */
 const EVERY = 33, MAX = 5900, GRACE = 3000, SILENT = 13000, TRIES = 45, enc = new TextEncoder(), plain = (o: unknown): o is Record<string, unknown> => !!o && typeof o === 'object' && !Array.isArray(o);
 const secret = () => { let s = ''; for (const b of crypto.getRandomValues(new Uint8Array(24))) s += b.toString(16).padStart(2, '0'); return s; };

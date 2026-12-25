@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // ECHOLOT starten: node start.mjs  (braucht nur Node ≥ 18, keine Installation, kein Internet)
 // Gemeinsam spielen: Das Spiel öffnet das eigene Netz von selbst, sobald jemand ein Schiff bereitstellt. Von Anfang an: node start.mjs --lan, mit einer bestimmten eigenen Adresse (etwa von einem VPN): --lan=25.1.2.3
+// Auf einem Server hinter einem Proxy mit https: PUBLIC_URL=https://echolot.example.com (nur unter dieser Adresse gibt es dort die Vermittlung), im Container dazu LISTEN=0.0.0.0. Siehe Dockerfile und README
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { spawn } from 'node:child_process';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist'), index = path.join(root, 'index.html');
 if (!fs.existsSync(path.join(root, 'index.html'))) { console.error('Ordner "dist" fehlt. Einmalig bauen mit: npm install && npm run build\nFolder "dist" is missing. Build it once with: npm install && npm run build'); process.exit(1); }
@@ -9,8 +10,10 @@ const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs
 // ---------- Wer fragt? (docs/CREW.md 3.7) ----------
 // Host muss die Adresse sein, auf der die Anfrage ankam (sonst könnte eine fremde Seite ihren Namen auf diesen Rechner zeigen lassen), Origin dieselbe Seite. Die Marke bekommt nur, wer am eigenen Rechner über localhost oder 127.0.0.1 lädt
 const ip = (a) => String(a ?? '').replace(/^::ffff:/, ''), loop = (a) => ip(a).startsWith('127.'), token = crypto.randomBytes(24).toString('base64url');
-const hostOk = (q) => { const a = ip(q.socket.localAddress), m = /^([a-z0-9.]{1,64})(?::(\d{1,5}))?$/i.exec(q.headers.host ?? ''); return !!m && +(m[2] ?? 80) === q.socket.localPort && (m[1] === a || (loop(a) && m[1].toLowerCase() === 'localhost')); };
-const sameSite = (q) => hostOk(q) && q.headers.origin === 'http://' + q.headers.host, inner = (q) => loop(q.socket.localAddress) && loop(q.socket.remoteAddress) && hostOk(q), known = (t) => { const a = Buffer.from(String(t ?? '')), b = Buffer.from(token); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+// Mit PUBLIC_URL zählt auch die öffentliche Adresse; die Marke gibt es dort nie. Den Rechner des Mitspielers nennt dann der Proxy (letzter Eintrag in X-Forwarded-For)
+const PUB = (() => { const t = process.env.PUBLIC_URL; if (!t) return null; try { const u = new URL(t); if (/^https?:$/.test(u.protocol)) return u; } catch { /* Meldung unten */ } console.error(`PUBLIC_URL muss eine ganze Adresse sein, zum Beispiel https://echolot.example.com, nicht: ${t}\nPUBLIC_URL must be a full address, for example https://echolot.example.com, not: ${t}`); process.exit(1); })(), viaPub = (q) => !!PUB && q.headers.host === PUB.host;
+const hostOk = (q) => { if (viaPub(q)) return true; const a = ip(q.socket.localAddress), m = /^([a-z0-9.]{1,64})(?::(\d{1,5}))?$/i.exec(q.headers.host ?? ''); return !!m && +(m[2] ?? 80) === q.socket.localPort && (m[1] === a || (loop(a) && m[1].toLowerCase() === 'localhost')); };
+const sameSite = (q) => hostOk(q) && q.headers.origin === (viaPub(q) ? PUB.origin : 'http://' + q.headers.host), inner = (q) => !viaPub(q) && loop(q.socket.localAddress) && loop(q.socket.remoteAddress) && hostOk(q), known = (t) => { const a = Buffer.from(String(t ?? '')), b = Buffer.from(token); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 
 let realRoot; const handle = (q, r) => {
   let p; try { p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.includes('\0')) throw 0; } catch { r.writeHead(400).end(); return; }
@@ -74,7 +77,7 @@ const receive = (c, d) => {
 const pulse = () => { const t = Date.now(), ping = ++beats % 3 === 0; for (const c of socks) { if (t - c.seen > 40000) c.s.destroy(); else if (!c.room && t - c.born > 10000) shut(c, 1008); else if (c.s.writableLength === 0) { out(c, 1, '{}'); if (ping) out(c, 9, ''); } } };
 function upgrade(q, s, head) {
   s.on('error', () => s.destroy()); const no = (code, text) => { s.end(`HTTP/1.1 ${code} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); setTimeout(() => s.destroy(), 1000).unref(); }, key = q.headers['sec-websocket-key'] ?? ''; s.on('end', () => s.destroy());
-  if (q.url !== '/__crew') return no(404, 'Not Found'); if (!sameSite(q)) return no(403, 'Forbidden'); if (q.method !== 'GET' || String(q.headers.upgrade).toLowerCase() !== 'websocket' || q.headers['sec-websocket-version'] !== '13' || !/^[A-Za-z0-9+/]{22}==$/.test(key)) return no(400, 'Bad Request'); const from = ip(s.remoteAddress); if (socks.size >= MAXSOCK || (!loop(from) && ([...socks].filter((c) => !loop(c.from)).length >= MAXSOCK - OWN || [...socks].filter((c) => c.from === from).length >= MAXADDR))) return no(503, 'Service Unavailable');
+  if (q.url !== '/__crew') return no(404, 'Not Found'); if (!sameSite(q)) return no(403, 'Forbidden'); if (q.method !== 'GET' || String(q.headers.upgrade).toLowerCase() !== 'websocket' || q.headers['sec-websocket-version'] !== '13' || !/^[A-Za-z0-9+/]{22}==$/.test(key)) return no(400, 'Bad Request'); const from = viaPub(q) ? String(q.headers['x-forwarded-for'] ?? '').split(',').pop().trim() || ip(s.remoteAddress) : ip(s.remoteAddress); if (socks.size >= MAXSOCK || (!loop(from) && ([...socks].filter((c) => !loop(c.from)).length >= MAXSOCK - OWN || [...socks].filter((c) => c.from === from).length >= MAXADDR))) return no(503, 'Service Unavailable');
   const t = Date.now(), c = { s, from, id: '', room: '', data: '{}', dirty: new Set(), timer: null, sent: 0, buf: Buffer.alloc(0), seen: t, born: t, last: t, left: BURST, shut: false }; s.setTimeout(0); s.setNoDelay(true); s.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')}\r\n\r\n`);
   socks.add(c); beat ??= setInterval(pulse, 5000); s.on('close', () => { c.shut = true; gone(c); socks.delete(c); if (!socks.size) { clearInterval(beat); beat = null; } }); s.on('drain', () => flush(c)); s.on('data', (d) => receive(c, d)); if (head.length) receive(c, head);
 }
@@ -82,11 +85,11 @@ function upgrade(q, s, head) {
 const srv = http.createServer(handle).on('upgrade', upgrade);
 const say = (u) => console.log(`\n  ECHOLOT läuft:       ${u}\n  ECHOLOT is running:  ${u}\n\n  Dieses Fenster offen lassen, solange du spielst. Beenden mit Strg+C\n  Keep this window open while you play. Press Ctrl+C to quit\n`);
 const open = (u) => { if (process.argv.includes('--no-open')) return; const c = process.platform === 'darwin' ? ['open', [u]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', u]] : ['xdg-open', [u]]; try { spawn(c[0], c[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* Browser bitte selbst öffnen */ } };
-let port = +(process.env.PORT || 4280); const first = port, addr = (n) => `http://127.0.0.1:${n}/`;
+const LISTEN = process.env.LISTEN || '127.0.0.1'; let port = +(process.env.PORT || 4280); const first = port, addr = (n) => `http://127.0.0.1:${n}/`;
 // Läuft ECHOLOT schon, wird dieselbe Adresse benutzt: Spielstand und Einstellungen hängen im Browser an ihr
 const mine = (n) => new Promise((res) => { const q = http.request(addr(n), { method: 'HEAD', timeout: 1500 }, (a) => { a.resume(); res(a.headers['x-echolot'] === '1'); }); q.on('error', () => res(false)); q.on('timeout', () => { q.destroy(); res(false); }); q.end(); });
 srv.on('error', async (e) => {
   if (e.code !== 'EADDRINUSE' || port >= first + 20) { console.error(e.message); process.exit(1); }
-  if (await mine(port)) { console.log(`\n  ECHOLOT läuft schon:         ${addr(port)}\n  ECHOLOT is already running:  ${addr(port)}\n`); open(addr(port)); if (wantLan) await lanElsewhere(port); setTimeout(() => process.exit(0), 600); return; } srv.listen(++port, '127.0.0.1');
+  if (await mine(port)) { console.log(`\n  ECHOLOT läuft schon:         ${addr(port)}\n  ECHOLOT is already running:  ${addr(port)}\n`); open(addr(port)); if (wantLan) await lanElsewhere(port); setTimeout(() => process.exit(0), 600); return; } srv.listen(++port, LISTEN);
 });
-srv.on('listening', () => { say(addr(port)); open(addr(port)); if (wantLan) openLan().then((l) => { if (!l.length) console.log(NOLAN); }); }); srv.listen(port, '127.0.0.1');
+srv.on('listening', () => { say(addr(port)); open(addr(port)); if (wantLan) openLan().then((l) => { if (!l.length) console.log(NOLAN); }); }); srv.listen(port, LISTEN);

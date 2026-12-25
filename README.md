@@ -8,7 +8,7 @@ Die Handlung dauert ungefähr eine Stunde. Danach steht das ganze System zum fre
 
 ## Starten
 
-Du brauchst [Node.js](https://nodejs.org) ab Version 18 und einen aktuellen Chrome oder Edge. Das Spiel liegt fertig gebaut in `dist/`; es wird nichts installiert und nichts nachgeladen.
+Du brauchst [Node.js](https://nodejs.org) ab Version 18 und einen aktuellen Chrome oder Edge. Im Spielpaket liegt das Spiel fertig gebaut in `dist/`; es wird nichts installiert und nichts nachgeladen.
 
 ```bash
 node start.mjs
@@ -18,21 +18,20 @@ Der Browser öffnet sich von selbst. Doppelklick geht auch: `start.bat` (Windows
 
 Kopfhörer und Vollbild (F11) lohnen sich. Ruckelt es, hilft **Einstellungen → Qualität → Niedrig**.
 
-### „Der Start hat nicht geklappt“ mit `[object Event]`
+### Aus diesem Repository
 
-Dann fehlen meist Spieldaten; am Browser liegt es in dem Fall nicht, auch wenn die Meldung das nahelegt. Typisch ist das im Quellpaket `echolot-quellen`: Es enthält weder Karten noch Modelle noch Ton. Ein Build daraus läuft ohne Fehler durch, das Spiel bricht aber beim Laden ab.
-
-**Nur spielen:** Nimm das Spielpaket `echolot` (aus `echolot-spiel.zip`) und starte dort `node start.mjs`. Beende vorher mit Strg+C ein ECHOLOT, das noch läuft, sonst öffnet sich wieder das alte.
-
-**Selbst bauen:** Übernimm zuerst die Spieldaten aus dem Spielpaket. Liegen beide Ordner nebeneinander, geht das in `echolot-quellen` so (macOS, Linux):
+Das Repository enthält alle Spieldaten in `public/`, aber kein fertiges `dist/`. Baue es einmal selbst:
 
 ```bash
-mkdir public
-cp -r ../echolot/dist/. public/
-rm public/index.html
 npm install && npm run build
 node start.mjs
 ```
+
+### „Der Start hat nicht geklappt“ mit `[object Event]`
+
+Dann fehlen meist Spieldaten; am Browser liegt es in dem Fall nicht, auch wenn die Meldung das nahelegt. Prüfe, ob `public/` vollständig ist, und baue neu. Im ursprünglichen Quellpaket `echolot-quellen.zip` fehlt dieser Ordner: Nimm dieses Repository oder das Spielpaket `echolot-spiel.zip`.
+
+Beende vorher mit Strg+C ein ECHOLOT, das noch läuft, sonst öffnet sich wieder das alte.
 
 ## Zusammen spielen
 
@@ -48,16 +47,46 @@ Im Hauptmenü wählt eine Person **Gemeinsam fliegen → Schiff bereitstellen**.
 
 Das Fenster mit `start.mjs` bleibt offen, solange ihr spielt. `node start.mjs --lan` öffnet das eigene Netz schon beim Start und schreibt die Adresse ins Fenster. Wohnt ihr nicht zusammen, braucht ihr dafür ein gemeinsames VPN; erkennt das Spiel dessen Adresse nicht, hilft `--lan=ADRESSE`.
 
+**Auf einem eigenen Server.** Alle öffnen einfach den Link, egal wo sie sind; niemand braucht den Download. Wie du das einrichtest, steht unter [Auf einem Server](#auf-einem-server).
+
 **Als Seite auf claude.ai.** Alle melden sich dort an. Wem die Seite gehört, der lädt die anderen oben über **Teilen** namentlich ein, gibt ihnen das Recht zum Kommentieren (Commenter) und schickt ihnen den Link. Nur Ansehen reicht für Leute außerhalb der eigenen Organisation nicht: Ihnen gibt claude.ai dann die Modelle und Karten nicht heraus. Wer die Seite öffnet, sieht euer Schiff unter **Gemeinsam fliegen** in der Liste.
 
 Gut zu wissen:
 
 - Gespeichert wird auf dem Rechner jedes Mitspielers. Beim nächsten Mal steht eure Reise in der Lobby zur Auswahl. Eine Reise, die jemand allein angefangen hat, könnt ihr als Kopie mitnehmen.
 - Reißt die Verbindung ab, geht es nach dem Neuladen der Seite von selbst weiter. Geht jemand, fliegen die anderen weiter.
-- Alle brauchen dieselbe Fassung des Spiels. Wird die Seite auf claude.ai neu veröffentlicht, endet die laufende Reise für alle; der Spielstand bleibt.
+- Alle brauchen dieselbe Fassung des Spiels. Wird die Seite auf claude.ai neu veröffentlicht, endet die laufende Reise für alle; der Spielstand bleibt. Auch eine neue Fassung auf dem eigenen Server unterbricht die Reise.
 - Deutsch und Englisch lassen sich in einer Mannschaft mischen.
 - Einen Sprachkanal hat das Spiel nicht. Manche Funksprüche hört nur eine Person: Erzählt sie den anderen. Sitzt ihr im selben Raum, schaltet das in der Lobby ein; dann kommen diese Sätze nur als Untertitel.
 - Geprüft ist das gemeinsame Spiel bisher nur auf einem einzelnen Rechner, mit mehreren Browserfenstern und mit Testspielern. Ein Abend mit echten Leuten, ein zweiter Computer im Heimnetz und die Seite auf claude.ai mit mehreren Konten stehen noch aus.
+
+## Auf einem Server
+
+Das `Dockerfile` baut das Spiel und startet `start.mjs` auf Port 4280. Davor gehört ein Proxy, der https übernimmt und WebSockets durchlässt.
+
+| Einstellung | Bedeutung |
+|---|---|
+| `PUBLIC_URL` | Adresse, unter der alle das Spiel öffnen, zum Beispiel `https://echolot.example.com`, ohne Pfad. Ohne sie geht nur das Alleinspiel |
+| `PORT` | Port, voreingestellt 4280 |
+| `LISTEN` | Adresse, auf der das Spiel lauscht. Das Dockerfile setzt `0.0.0.0`, sonst gilt `127.0.0.1` |
+
+```bash
+docker build -t echolot .
+docker run -d --restart unless-stopped -p 127.0.0.1:4280:4280 -e PUBLIC_URL=https://echolot.example.com echolot
+```
+
+**Mit [ServerOS](https://serveros.com):**
+
+1. Lass die Domain per DNS auf den Server zeigen.
+2. Wähle auf der Seite der Maschine **Deploy service → Your own code** und trage die Adresse dieses Repositorys ein.
+3. Stelle Port 4280 ein und lege die Einstellung `PUBLIC_URL` an.
+4. Trage unter **Address** dieselbe Domain ein.
+
+Gut zu wissen:
+
+- Nur eine Instanz starten: Die Schiffe liegen im Arbeitsspeicher, Leute auf verschiedenen Instanzen finden sich nicht.
+- Eine Anmeldung gibt es nicht. Wer die Adresse kennt, kann spielen; zusammen spielen können höchstens 28 Leute gleichzeitig.
+- Das Image ist ungefähr 800 MB groß.
 
 ## Sprache
 
@@ -161,4 +190,4 @@ Aktuelle Bilder aus dem Spiel liegen in `docs/screenshots/`: `auswahl` (hohe Qua
 
 Alle verwendeten Karten, Fotos, Klänge, Schriften und Programme stehen mit Herkunft und Lizenz in `CREDITS.md` und im Spiel unter **Quellen und Dank**.
 
-Selbst bauen: `npm install && npm run build`; im Quellpaket vorher die Spieldaten nach `public/` kopieren (siehe [Starten](#starten)). Für Plattformen mit begrenzter Dateizahl fasst `node tools/hosted.mjs` danach die Stimmen je Sprache zu einer Datei zusammen und packt die Höhenkarten verlustfrei kleiner. Der Plan mit dem Verlauf der Arbeit steht in `PLAN.md`.
+Selbst bauen: `npm install && npm run build`. Für Plattformen mit begrenzter Dateizahl fasst `node tools/hosted.mjs` danach die Stimmen je Sprache zu einer Datei zusammen und packt die Höhenkarten verlustfrei kleiner. Der Plan mit dem Verlauf der Arbeit steht in `PLAN.md`.

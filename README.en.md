@@ -8,7 +8,7 @@ The story takes about an hour. After that the whole system is open to explore.
 
 ## Starting
 
-You need [Node.js](https://nodejs.org) version 18 or later and an up-to-date Chrome or Edge. The game comes ready-built in `dist/`; nothing is installed and nothing is downloaded.
+You need [Node.js](https://nodejs.org) version 18 or later and an up-to-date Chrome or Edge. In the game package it comes ready-built in `dist/`; nothing is installed and nothing is downloaded.
 
 ```bash
 node start.mjs
@@ -18,21 +18,20 @@ The browser opens by itself. A double click works too: `start.bat` (Windows), `s
 
 Headphones and full screen (F11) are worth it. If it stutters, choose **Settings → Quality → Low**.
 
-### "The game failed to start" with `[object Event]`
+### From this repository
 
-This usually means game data is missing; in that case the browser is not to blame, even though the message suggests it. It typically happens with the source package `echolot-quellen`, which contains no maps, models or sound. Building it reports no error, but the game then stops while loading.
-
-**Just playing:** use the game package `echolot` (from `echolot-spiel.zip`) and run `node start.mjs` there. First press Ctrl+C to quit any ECHOLOT that is still running, otherwise the old one opens again.
-
-**Building it yourself:** first copy the game data over from the game package. With both folders side by side, run this in `echolot-quellen` (macOS, Linux):
+The repository contains all the game data in `public/`, but no ready-built `dist/`. Build it once yourself:
 
 ```bash
-mkdir public
-cp -r ../echolot/dist/. public/
-rm public/index.html
 npm install && npm run build
 node start.mjs
 ```
+
+### "The game failed to start" with `[object Event]`
+
+This usually means game data is missing; in that case the browser is not to blame, even though the message suggests it. Check that `public/` is complete, then build again. The original source package `echolot-quellen.zip` lacks this folder: use this repository or the game package `echolot-spiel.zip` instead.
+
+First press Ctrl+C to quit any ECHOLOT that is still running, otherwise the old one opens again.
 
 ## Playing together
 
@@ -48,16 +47,46 @@ In the main menu one person chooses **Fly together → Open a ship**. The game s
 
 The window running `start.mjs` stays open for as long as you play. `node start.mjs --lan` opens your own network right at the start and prints the address in that window. If you don't live together you need a shared VPN; if the game doesn't recognise its address, `--lan=ADDRESS` helps.
 
+**On your own server.** Everybody just opens the link, wherever they are; nobody needs the download. [On a server](#on-a-server) explains how to set it up.
+
 **As a page on claude.ai.** Everybody signs in there. The person who owns the page invites the others by name through **Share** at the top, gives them the right to comment (Commenter) and sends them the link. Viewing alone is not enough for people outside the owner's organization: claude.ai then withholds the models and maps from them. Anyone who opens the page sees your ship in the list under **Fly together**.
 
 Good to know:
 
 - The journey is saved on every player's computer. Next time you can pick it in the lobby. A journey somebody started alone can be taken along as a copy.
 - If the connection breaks, reloading the page takes you straight back. If somebody leaves, the others fly on.
-- Everybody needs the same version of the game. When the page on claude.ai is published again, the running journey ends for everyone; the saved state stays.
+- Everybody needs the same version of the game. When the page on claude.ai is published again, the running journey ends for everyone; the saved state stays. A new version on your own server interrupts the journey too.
 - English and German can be mixed in one crew.
 - The game has no voice chat. Some radio lines are heard by one person only: tell the others. If you are in the same room, switch that on in the lobby; those lines then appear as subtitles only.
 - So far, playing together has been tested on a single computer only, with several browser windows and with test players. An evening with real people, a second computer on the home network and the claude.ai page with several accounts are still to be tried.
+
+## On a server
+
+The `Dockerfile` builds the game and runs `start.mjs` on port 4280. Put a proxy in front of it that handles https and lets WebSockets through.
+
+| Setting | Meaning |
+|---|---|
+| `PUBLIC_URL` | the address everybody opens the game at, for example `https://echolot.example.com`, without a path. Without it, only playing alone works |
+| `PORT` | port, 4280 by default |
+| `LISTEN` | address the game listens on. The Dockerfile sets `0.0.0.0`, otherwise it is `127.0.0.1` |
+
+```bash
+docker build -t echolot .
+docker run -d --restart unless-stopped -p 127.0.0.1:4280:4280 -e PUBLIC_URL=https://echolot.example.com echolot
+```
+
+**With [ServerOS](https://serveros.com):**
+
+1. Point the domain's DNS at the server.
+2. On the machine's page choose **Deploy service → Your own code** and enter the address of this repository.
+3. Set the port to 4280 and add the setting `PUBLIC_URL`.
+4. Enter the same domain under **Address**.
+
+Good to know:
+
+- Run a single instance: ships live in memory, so people on different instances can't find each other.
+- There is no login. Anyone who knows the address can play; at most 28 people can play together at the same time.
+- The image is about 800 MB.
 
 ## Language
 
@@ -161,4 +190,4 @@ Current pictures from the game are in `docs/screenshots/`: `auswahl` (selection 
 
 All maps, photos, sounds, fonts and programs used are listed with origin and licence in `CREDITS.md` and in the game under **Sources and thanks**.
 
-Building it yourself: `npm install && npm run build`; with the source package, copy the game data into `public/` first (see [Starting](#starting)). For platforms with a limited number of files, `node tools/hosted.mjs` then packs the voices into one file per language and shrinks the height maps without loss. The plan with the history of the work is in `PLAN.md` (German).
+Building it yourself: `npm install && npm run build`. For platforms with a limited number of files, `node tools/hosted.mjs` then packs the voices into one file per language and shrinks the height maps without loss. The plan with the history of the work is in `PLAN.md` (German).
