@@ -74,6 +74,26 @@ Nobody has listened to it on loudspeakers yet.
 - In the game: speech, pause in the middle of a line, volume.
 - `dotnet test godot/tests --filter FullyQualifiedName~Under2ms` on the slowest computer.
 
+**Review**
+
+Compared statement by statement: `AudioEngine.ts` and `spaces.ts` with `core/Audio`, `MixerOutput` and the exporter, and every call that `director`, `score`, `foley`, `action` and `heart` make.
+
+Fixed, each with a test unless noted:
+- Music broke off when the game stood still for long (0.25 s was missing in a standstill of 8 s right after the start of a piece); in the browser it goes on. The ring now holds 10.9 s instead of 5.5 s and is refilled below 3/4. `Music_OutlastsAStandstill`.
+- One gain, rate or direction that is not a number stayed in the filters and silenced everything until the end of the session; WebAudio refuses such numbers. No place in the game that produces one is known. `BadNumbers_DoNotSilenceTheRest`.
+- The length of a piece in bars (`trackBars`), which the score needs, was missing in `IAudioEngine`: now `TrackBars`.
+- No fault, but not tested before: `SoundPlays` now also ends four sessions in the middle of loading, music and speech. No engine, object of Godot or thread is left.
+
+Checked without finding a fault:
+- The sound thread allocates 0 bytes in 1000 rounds. It shares one lock with the game, which only takes it while there is no output. No deadlock found on quitting, by reading and in `SoundPlays`.
+- Every piece of music starts at the right sample at each fourth bar and at 25 random places per file.
+- No music came too late while the grounds of all 11 bodies were loading (without a graphics card).
+- `webaudio.json.gz` recorded again: identical. `audioengine.json.gz` differs from run to run, as the report says; the size of the difference was not measured again.
+
+`check.sh` has not passed in one run: with four people on the machine, `Story_Full_MatchesWeb` went over its limit of 30 s (46 s; contents equal). Everything else passed in that run, and this test passed alone afterwards (28 s and 17 s).
+
+Not checked: real loudspeakers, unplugging a device, standstills while a graphics driver compiles shaders, Windows.
+
 ## C2: All missions
 
 **Built**
