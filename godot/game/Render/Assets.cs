@@ -168,17 +168,28 @@ public static class Assets
 /// </summary>
 public sealed class Shared<T>(Func<GameTask<T>> load)
 {
-    private GameTask<T>? _task;
-    /// <summary>Weak: the queue leads to the whole game, which would stay in memory after its end.</summary>
+    private GameTask<T>? _done;
+    /// <summary>
+    /// Both weak: whoever waits for the task hangs on it, and the queue leads to the whole game. Held firmly, a session that
+    /// ends while something loads would stay in memory. Until it is done, the thread that loads keeps the task alive.
+    /// </summary>
+    private readonly WeakReference<GameTask<T>?> _running = new(null);
     private readonly WeakReference<TaskQueue?> _session = new(null);
 
     /// <summary>The task if there is one; does not start it.</summary>
-    public GameTask<T>? Started => _task;
+    public GameTask<T>? Started => _done ?? (_running.TryGetTarget(out var task) ? task : null);
 
     public GameTask<T> Get()
     {
-        if (_task is { IsFailed: false } known && (known.IsDone || _session.TryGetTarget(out var session) && session == TaskQueue.Current)) return known;
+        if (_done is not null) return _done;
+        if (_running.TryGetTarget(out var known) && !known.IsFailed && _session.TryGetTarget(out var session) && session == TaskQueue.Current) return known;
+        var task = load();
         _session.SetTarget(TaskQueue.Current);
-        return _task = load();
+        _running.SetTarget(task);
+        task.Finally(() =>
+        {
+            if (!task.IsFailed) _done = task;
+        });
+        return task;
     }
 }

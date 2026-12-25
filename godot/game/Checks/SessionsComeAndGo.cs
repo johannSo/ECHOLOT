@@ -71,7 +71,8 @@ public sealed class SessionsComeAndGo : Check
         Expect(tree is null || tree.WorkersAlive == 0, "threads of the ground are still running");
     }
 
-    private static double Megabytes() => Gpu.Rd.GetMemoryUsage(RenderingDevice.MemoryType.Total) / 1048576.0;
+    /// <summary>What is really in use. The total of the engine also counts what its allocator holds in reserve.</summary>
+    private static double Megabytes() => (Gpu.Rd.GetMemoryUsage(RenderingDevice.MemoryType.Textures) + Gpu.Rd.GetMemoryUsage(RenderingDevice.MemoryType.Buffers)) / 1048576.0;
 
     protected override async Task Run()
     {
@@ -95,6 +96,9 @@ public sealed class SessionsComeAndGo : Check
             await NextFrame(5);
             window.Size = new Vector2I(1280, 720);
             await NextFrame(10);
+            // Loading that the session has begun runs to its end on its thread, and holds the game until then.
+            var waited = 0;
+            for (; !Assets.Idle && waited < 600; waited++) await NextFrame();
             var after = "";
             // A material that .NET lets go of releases its pictures only for the next round.
             for (var round = 0; round < 4; round++)
@@ -104,10 +108,29 @@ public sealed class SessionsComeAndGo : Check
                 await NextFrame(3);
                 after += $" {Megabytes():0}";
             }
-            GD.Print($"info session {i + 1}: MB on the graphics card after each collection:{after}; {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, {_games.Count(w => w.TryGetTarget(out _))} of {_games.Count} games still in memory, window {window.Size}");
+            GD.Print($"info session {i + 1}: MB on the graphics card after each collection:{after}; {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, {_games.Count(w => w.TryGetTarget(out _))} of {_games.Count} games still in memory, {waited} frames until all threads had finished loading");
             memory.Add(Megabytes());
         }
-        Expect(memory[^1] < memory[0] + 40, $"sessions leave {memory[^1] - memory[0]:0} MB behind");
+        Expect(memory[^1] < memory[0] + 20, $"sessions leave {memory[^1] - memory[0]:0} MB behind");
+    }
+
+    /// <summary>To the moment when the rocks of Mars are being loaded, which no later session asks for.</summary>
+    private async Task LeaveWhileLoading(GameSession session)
+    {
+        var g = session.G;
+        g.SetRef("moon");
+        for (var i = 0; i < 900 && g.SurfaceId != "mars"; i++)
+        {
+            if (g.World.Ref.Id != "mars" && i > 5)
+            {
+                g.SetRef("mars");
+                g.View.Pos = new DVec3(0, 0, g.World.Ref.R + 5000);
+            }
+            session.Step(1 / 60.0);
+            await NextFrame();
+        }
+        Expect(g.SurfaceId == "mars", "the ground of Mars has not loaded");
+        GD.Print($"info the session ends {(Assets.Idle ? "after everything has loaded" : "while something is loading")}");
     }
 
     private async Task Whole(int i)
@@ -115,7 +138,11 @@ public sealed class SessionsComeAndGo : Check
         var session = Open();
         Root.AddChild(session);
         Expect(await Play(session, 30, false), $"session {i + 1}: not everything has loaded after 30 s (ground {session.G.SurfaceReady})");
-        if (i == 1) await Play(session, 6, true);
+        if (i == 1)
+        {
+            await Play(session, 6, true);
+            await LeaveWhileLoading(session);
+        }
         foreach (var failure in session.Failures) Fail(failure);
         await Close(session);
     }
