@@ -44,6 +44,8 @@ public sealed class MenuActions
     public Func<SaveSummary?> Saved { get; set; } = () => null;
     public Func<GameTask>? NewGame { get; set; }
     public Func<GameTask>? Continue { get; set; }
+    /// <summary>Everything open, without the story.</summary>
+    public Func<GameTask>? FreeFlight { get; set; }
     /// <summary>Saves the running game, before it is left.</summary>
     public Action? Autosave { get; set; }
     /// <summary>Clears the running game; the menu follows. The browser version reloaded the page here.</summary>

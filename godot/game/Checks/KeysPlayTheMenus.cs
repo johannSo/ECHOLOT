@@ -84,8 +84,8 @@ public sealed class KeysPlayTheMenus : Check
 
         // Esc leads back out of a question, and then out of the menu.
         await Tap(Key.Escape);
-        await Tap(Key.Down);
-        await Tap(Key.Down);
+        await Tap(Key.Up); // from the first entry to the last: quit
+        await Tap(Key.Up);
         await Tap(Key.Enter);
         await Tap(Key.Escape);
         Expect(_session.Ui.MenuOpen, "Esc in a question closes the whole menu");
@@ -93,8 +93,8 @@ public sealed class KeysPlayTheMenus : Check
         Expect(!_session.Ui.MenuOpen && !G.Paused, "Esc does not lead out of the pause");
 
         await Tap(Key.Escape);
-        await Tap(Key.Down);
-        await Tap(Key.Down);
+        await Tap(Key.Up);
+        await Tap(Key.Up);
         await Tap(Key.Enter); // to main menu
         await Tap(Key.Enter); // yes
         await Steps(3);

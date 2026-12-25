@@ -1,6 +1,7 @@
 using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
+using Echolot.Core.Story;
 using Echolot.Core.Ui;
 using Godot;
 
@@ -25,9 +26,12 @@ public sealed partial class GameUi : CanvasLayer, IUi
     private readonly List<Part> _parts = [];
     private readonly Menus _menus;
     private readonly MenuFlow _flow;
+    private BootScreen? _boot;
+    private Func<double> _loaded = () => 1;
+    private bool _begun;
     private readonly Markers _markers;
     private readonly Readouts _readouts;
-    private readonly IceReadout _ice; // Phase E1: draws it
+    private readonly IceReadout _ice;
 
     private readonly GoalPart _goal = new();
     private readonly PromptsPart _prompts = new();
@@ -84,7 +88,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
     public Func<bool>? Opening { get => _flow.Opening; set => _flow.Opening = value; }
 
     string IGameSystem.Name => "ui";
-    public bool MenuOpen => State.MenuOpen;
+    public bool MenuOpen => State.MenuOpen || Booting;
 
     private static Control Plane() => new() { MouseFilter = Control.MouseFilterEnum.Ignore };
 
@@ -117,6 +121,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
         State.PageLength = HudLayout.PageLength(_m.Width, _m.Rem);
         foreach (var part in _parts) part.Fit(_m);
         foreach (var screen in _screens) screen.Fit(_m);
+        _boot?.Fit(_m);
     }
 
     /// <summary>The language has changed: every display draws its words again.</summary>
@@ -124,6 +129,16 @@ public sealed partial class GameUi : CanvasLayer, IUi
     {
         _readouts.Relabel();
         foreach (var part in _parts) part.Fit(_m);
+    }
+
+    /// <summary>A setting has changed: applies and stores all of them.</summary>
+    public void ApplySettings()
+    {
+        g.Input.Sensitivity = g.Settings.Sensitivity;
+        g.Input.InvertY = g.Settings.InvertY;
+        g.Settings.Store(g.Storage);
+        // Size and quality of the picture follow by themselves; whoever makes the sound listens to this.
+        g.Events.Emit("settings", g.Settings);
     }
 
     public bool FullScreen
@@ -137,6 +152,12 @@ public sealed partial class GameUi : CanvasLayer, IUi
         // The way back on foot, if nobody else shows the ship.
         var home = new MarkerDef(() => g.Mode == "eva" && g.Ship.Landed && !_markers.Has("ship") ? g.Get<IEva>("eva")?.HatchPos() ?? g.Ship.Pos : null, "Kormoran", "ship", 18);
         g.Events.On<ModeChange>("mode", m => Marker("ui:heim", m.To == "eva" ? home : null));
+        g.Events.On<StoryStep>("story", s =>
+        {
+            if (s.Step != "free" || !_rolled) return;
+            _rolled = false;
+            _endAt = State.Clock + 4;
+        });
         g.Events.On<bool>("autoland", on =>
         {
             if (on) Notify(Loc.L("Landeautomatik übernimmt", "Autoland taking over"));
@@ -147,7 +168,42 @@ public sealed partial class GameUi : CanvasLayer, IUi
             : Loc.L("Antriebsregelung aktiv", "Drive control active")));
     }
 
-    private double _autolandEnded = double.PositiveInfinity;
+    private double _autolandEnded = double.PositiveInfinity, _endAt = double.PositiveInfinity;
+    /// <summary>The credits have been shown; once the story is over the last page follows.</summary>
+    private bool _rolled;
+
+    // ---------- Loading screen ----------
+
+    /// <summary>The loading screen is there and takes all input.</summary>
+    public bool Booting => _boot is { Gone: false };
+    /// <summary>For tests.</summary>
+    public BootScreen? Boot => _boot;
+
+    /// <summary>Shows the loading screen until <see cref="OpenMainMenu"/> has been called and the picture below is complete.</summary>
+    /// <param name="loaded">How much of the picture is loaded, 0…1.</param>
+    /// <param name="again">Starts the game afresh after a failure.</param>
+    public void StartBoot(Func<double> loaded, Action again)
+    {
+        _loaded = loaded;
+        _boot = new BootScreen(i => Callable.From(() => _menus.SetLanguage(i == 1 ? Lang.En : Lang.De, false)).CallDeferred(), again);
+        _top.AddChild(_boot);
+        _boot.Fit(_m);
+    }
+
+    /// <summary>System i of n is being prepared (GameCore.Init).</summary>
+    public void Loading(int i, int n, string name) => _boot?.Progress.Stage(i, n, name);
+
+    /// <summary>The game could not start.</summary>
+    public void Fail(string message) => _boot?.Fail(message);
+
+    private void TickBoot(float real)
+    {
+        if (_boot is not { } boot) return;
+        boot.Tick(real, _begun, boot.Gone ? 1 : _loaded());
+        if (!boot.Over) return;
+        boot.QueueFree();
+        _boot = null;
+    }
 
     // ---------- Screens ----------
 
@@ -157,7 +213,9 @@ public sealed partial class GameUi : CanvasLayer, IUi
         if (_screens.Count == 0) _padBefore = -1;
         State.Push(screen);
         _screens.Add(screen);
+        screen.CloseSelf = () => Pop(screen);
         _top.AddChild(screen);
+        _boot?.MoveToFront();
         screen.Fit(_m);
         CaptureMouse?.Invoke(false);
     }
@@ -179,21 +237,39 @@ public sealed partial class GameUi : CanvasLayer, IUi
     /// <summary>While a screen is open it gets every key, and the game none.</summary>
     public override void _Input(InputEvent e)
     {
-        if (_screens.Count == 0 || e is not InputEventKey key) return;
+        if (!MenuOpen || e is not InputEventKey key) return;
         GetViewport().SetInputAsHandled();
-        if (!key.Pressed || key.CtrlPressed || key.MetaPressed) return;
         var code = KeyCodes.Of(key);
-        if (key.Echo && !code.StartsWith("Arrow", StringComparison.Ordinal)) return;
-        Send(code);
+        if (!key.Pressed)
+        {
+            if (_screens.Count > 0) _screens[^1].KeyUp(code);
+            return;
+        }
+        if (key.CtrlPressed || key.MetaPressed) return;
+        // Held keys go on through lists and pages; the photo mode knows itself what is held.
+        if (key.Echo && !code.StartsWith("Arrow", StringComparison.Ordinal) && !code.StartsWith("Page", StringComparison.Ordinal)) return;
+        Send(code == "Tab" && key.ShiftPressed ? "Shift+Tab" : code);
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMWindowFocusOut && _screens.Count > 0) _screens[^1].LetGo();
     }
 
     private void Send(string code)
     {
+        if (Booting)
+        {
+            _boot!.Key(code);
+            return;
+        }
         if (_screens.Count == 0 || _flow.Leaving) return;
         var top = _screens[^1];
         if (top.Key(code)) return;
         if (code == "Escape" && !top.Back()) Pop(top);
     }
+
+    private double _repeatAt;
 
     /// <summary>Menus with the gamepad: d-pad or left stick, A, B.</summary>
     private void PadInMenu()
@@ -209,6 +285,20 @@ public sealed partial class GameUi : CanvasLayer, IUi
         if (pad.Buttons[1] > 0.5 || pad.Buttons[9] > 0.5) now |= 32;
         var fresh = now & ~_padBefore;
         _padBefore = now;
+        var top = Booting || _screens.Count == 0 ? null : _screens[^1];
+        if (top is { TakesStick: true })
+        {
+            fresh &= 48;
+            top.Stick(Lean(pad.Axes[0], pad.Buttons[15] - pad.Buttons[14]), Lean(pad.Axes[1], pad.Buttons[13] - pad.Buttons[12]));
+        }
+        // A slider goes on while the button is held.
+        var time = Time.GetTicksUsec() / 1e6;
+        if ((fresh & 12) != 0) _repeatAt = time + 0.42;
+        else if (top is { Repeats: true } && (now & 12) != 0 && time > _repeatAt)
+        {
+            fresh |= now & 12;
+            _repeatAt = time + 0.07;
+        }
         if ((fresh & 1) != 0) Send("ArrowUp");
         if ((fresh & 2) != 0) Send("ArrowDown");
         if ((fresh & 4) != 0) Send("ArrowLeft");
@@ -217,13 +307,28 @@ public sealed partial class GameUi : CanvasLayer, IUi
         if ((fresh & 32) != 0) Send("Escape");
     }
 
-    /// <summary>Main menu over the title picture. Call it once everything is loaded.</summary>
-    public void OpenMainMenu() => _menus.MainMenu();
+    private static double Lean(double axis, double buttons) => Math.Abs(axis) > 0.15 ? axis : buttons;
 
-    public void OpenPause()
+    /// <summary>Main menu over the title picture. Call it once everything is loaded.</summary>
+    public void OpenMainMenu()
     {
-        if (!MenuOpen) _menus.Pause();
+        _begun = true;
+        _menus.MainMenu();
     }
+
+    /// <param name="page">"controls" or "settings": begins with this page.</param>
+    public void OpenPause(string? page = null)
+    {
+        if (!MenuOpen) _menus.Pause(page);
+    }
+
+    public void OpenPhoto()
+    {
+        if (!MenuOpen && g.Mode != "cruise") Push(new PhotoScreen(g, this));
+    }
+
+    /// <summary>What lies on top, for tests.</summary>
+    public MenuScreen? TopScreen => _screens.Count > 0 ? _screens[^1] : null;
 
     // ---------- IUi ----------
 
@@ -252,17 +357,44 @@ public sealed partial class GameUi : CanvasLayer, IUi
         return result;
     }
 
-    // Phase E: the real map, logbook and credits.
-    public void OpenMap() => NotYet(Loc.L("Die Systemkarte", "The system map"));
-    public void OpenLog(string? id = null) => NotYet(Loc.L("Das Logbuch", "The logbook"));
-
-    public GameTask Credits()
+    public void Pick(string id)
     {
-        NotYet(Loc.L("Der Abspann", "The credits"));
-        return GameTask.Completed;
+        foreach (var screen in _screens)
+        {
+            if (screen is not ChoiceScreen choice) continue;
+            choice.Pick(id);
+            return;
+        }
     }
 
-    private void NotYet(string what) => Notify(what + Loc.L(" kommt in einer späteren Fassung.", " will come in a later version."));
+    public IEnumerable<MarkerDef> Markers => _markers.Defs;
+
+    public void OpenMap()
+    {
+        if (!MenuOpen) Push(new MapScreen(g));
+    }
+
+    public void OpenLog(string? id = null)
+    {
+        if (MenuOpen || g.Get<Logbook>("log") is not { } log) return;
+        var story = g.Get<StorySystem>("story");
+        Push(new LogScreen(g, new LogPages(log, line => story?.Radio.Heard.Contains(line) == true, story?.Done == true), id));
+    }
+
+    /// <summary>The rolling credits. Once the story stands at "free" the last page follows.</summary>
+    public GameTask Credits()
+    {
+        _rolled = true;
+        var result = new GameTask();
+        RollScreen screen = null!;
+        screen = new RollScreen(() =>
+        {
+            Pop(screen, false);
+            result.Resolve();
+        });
+        Push(screen);
+        return result;
+    }
 
     // ---------- Frame ----------
 
@@ -284,19 +416,27 @@ public sealed partial class GameUi : CanvasLayer, IUi
             // Not needed after touchdown.
             if (!g.Ship.Landed && g.Mode == "flight") Notify(Loc.L("Landeautomatik aus", "Autoland off"));
         }
+        if (State.Clock > _endAt && !MenuOpen)
+        {
+            _endAt = double.PositiveInfinity;
+            _menus.End();
+        }
         if (MenuOpen) PadInMenu();
         else if (State.Playing) Keys();
         _menus.Tick((float)real);
         _flow.Update(dt > 0 ? dt : real);
         for (var i = 0; i < _screens.Count; i++) _screens[i].Tick((float)real);
+        TickBoot((float)real);
     }
 
     private void Keys()
     {
         var input = g.Input;
-        if (input.Pressed("pause") || input.Pressed("help")) OpenPause();
+        if (input.Pressed("pause")) OpenPause();
         else if (input.Pressed("map") && g.Mode != "dive" && g.Get<IStoryGoal>("story")?.Choosing != true) OpenMap();
         else if (input.Pressed("log")) OpenLog();
+        else if (input.Pressed("photo")) OpenPhoto();
+        else if (input.Pressed("help")) OpenPause("controls");
     }
 
     public void Late(double dt)

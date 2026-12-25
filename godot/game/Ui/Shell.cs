@@ -3,8 +3,8 @@ using Godot;
 
 namespace Echolot.Game.Ui;
 
-/// <summary>Entry of a menu.</summary>
-public sealed record MenuItem(string Id, string Label, Action Go, string? Hint = null);
+/// <summary>Entry of a menu. Small: second line of an entry in the logbook.</summary>
+public sealed record MenuItem(string Id, string Label, Action Go, string? Hint = null, string? Small = null, bool Disabled = false);
 
 /// <summary>
 /// Port of src/ui/shell.ts, the frame of all menus: the plumb line, the entries on its left, the content (a
@@ -16,12 +16,13 @@ public partial class Shell : MenuScreen
     private readonly bool _title;
     private readonly List<MenuItem> _items = [];
     private readonly List<UiButton> _buttons = [];
-    private readonly Bob _bob = new();
+    private readonly ScrollArea _rail = new(fade: false);
+    private readonly BobShape _bob = new();
     private SegmentRow? _extra;
     private Pane? _pane;
     private int _current;
     private bool _onExtra;
-    private float _lotX, _railTop, _bobY = -1, _bobGoal;
+    private float _lotX, _bobY = -1, _bobGoal;
     private Letters _mark = null!, _hint = null!, _head = null!, _small = null!;
     private float _stem;
 
@@ -29,7 +30,9 @@ public partial class Shell : MenuScreen
     public Shell(bool title)
     {
         _title = title;
+        AddChild(_rail);
         AddChild(_bob);
+        _rail.Moved = Point;
     }
 
     /// <summary>Large heading left of the line and lines below it (pause menu).</summary>
@@ -37,28 +40,44 @@ public partial class Shell : MenuScreen
     public IReadOnlyList<string> HeadingLines { get; init; } = [];
     /// <summary>Small text at the lower right.</summary>
     public string Foot { get; init; } = "";
+    /// <summary>F1 closes the menu: it has been opened with this key.</summary>
+    public bool HelpCloses { get; init; }
 
     public Pane? Open => _pane;
-    public string CurrentId => _items[_current].Id;
+    public string CurrentId => _items.Count > 0 ? _items[_current].Id : "";
+    /// <summary>What can be chosen on the left, from top to bottom.</summary>
+    public IReadOnlyList<MenuItem> Items => _items;
+    protected float LotX => _lotX;
+    /// <summary>Height of the upper edge of heading and page in parts of the window.</summary>
+    protected float HeadTop => (M.Height <= 620 ? 0.08f : 0.12f) * M.Height;
+    /// <summary>The entries are a list that may be longer than the window (logbook).</summary>
+    protected virtual bool Listed => false;
+    public override bool Repeats => _pane is { Repeats: true };
 
-    public void SetItems(IEnumerable<MenuItem> items, SegmentRow? extra = null)
+    public void SetItems(IEnumerable<MenuItem> items, SegmentRow? extra = null, int select = 0)
     {
+        foreach (var button in _buttons) button.QueueFree();
+        _items.Clear();
+        _buttons.Clear();
+        _onExtra = false;
         foreach (var item in items)
         {
             var index = _items.Count;
-            var button = new UiButton(UiButton.Look.Rail, item.Label, () =>
+            var button = new UiButton(Listed ? UiButton.Look.List : UiButton.Look.Rail, item.Label, () =>
             {
                 Select(index);
                 item.Go();
-            });
+            }, item.Small) { Disabled = item.Disabled };
             button.Entered = () => { if (_pane is null) Select(index); };
             _items.Add(item);
             _buttons.Add(button);
-            AddChild(button);
+            _rail.Body.AddChild(button);
         }
         _extra = extra;
         if (extra is not null) AddChild(extra);
-        _buttons[0].Marked = true;
+        _current = _items.Count == 0 || !_items[select].Disabled ? select : Math.Max(0, _items.FindIndex(i => !i.Disabled));
+        if (_items.Count > 0) _buttons[_current].Marked = true;
+        _bob.Visible = _items.Count > 0;
     }
 
     /// <summary>Opens an entry as if it had been chosen.</summary>
@@ -70,20 +89,34 @@ public partial class Shell : MenuScreen
         _items[i].Go();
     }
 
-    private void Select(int index)
+    protected void Select(int index)
     {
         if (_onExtra) LeaveExtra();
-        if (index != _current) _buttons[_current].Marked = false;
+        var fresh = index != _current;
+        if (fresh) _buttons[_current].Marked = false;
         _current = index;
         _buttons[index].Marked = true;
-        _bobGoal = _buttons[index].Position.Y + _buttons[index].Size.Y / 2;
+        _rail.Reveal(_buttons[index].Position.Y, _buttons[index].Position.Y + _buttons[index].Size.Y);
+        Point();
+        if (fresh) Selected(index);
         QueueRedraw();
     }
+
+    /// <summary>Another entry has been chosen.</summary>
+    protected virtual void Selected(int index) { }
 
     private void LeaveExtra()
     {
         _onExtra = false;
-        _extra?.Mark(-1);
+        _extra?.Mark(false);
+    }
+
+    /// <summary>Lets the bob hang at the chosen entry.</summary>
+    private void Point()
+    {
+        if (_buttons.Count == 0) return;
+        var b = _buttons[_current];
+        _bobGoal = Mathf.Max(0, _rail.Position.Y + _rail.Body.Position.Y + b.Position.Y + b.Size.Y / 2);
     }
 
     /// <summary>Shows a page on the right, or none.</summary>
@@ -101,49 +134,69 @@ public partial class Shell : MenuScreen
 
     private void FitPane()
     {
-        var left = _lotX + (_title ? 4.8f : 2.6f) * M.Rem;
-        _pane!.Position = new Vector2(Mathf.Round(left), Mathf.Round(0.12f * M.Height));
-        _pane.Fit(M, Mathf.Min(50 * M.Rem, M.Width - left - 3 * M.Rem));
+        _pane!.Position = Vector2.Zero;
+        _pane.Fit(M, _lotX + (_title ? 4.8f : 2.6f) * M.Rem);
     }
 
     protected override void Arrange()
     {
-        float r = M.Rem, mark = (M.Width <= 1080 ? 7.4f : 9.4f) * r;
-        _mark = new Letters(Style.Big, Mathf.RoundToInt(mark));
+        var r = M.Rem;
         _hint = new Letters(Style.Text, M.Font(1));
         _head = new Letters(Style.Big, M.Font(3.6f));
         _small = new Letters(Style.Text, M.Font(0.9f));
-        var spacing = 0.035f * _mark.Size;
-        // The line hangs from the middle of the stem of the T, in all menus at the same place.
-        var last = _mark.Width("T") + spacing;
-        _stem = MarkWidth(TitleText[..^1]) + (last - spacing) / 2;
-        _lotX = Mathf.Round(Mathf.Max(2.4f * r, 0.055f * M.Width) + _stem);
-        _railTop = _title ? (M.Height <= 620 ? 0.09f : 0.13f) * M.Height + 0.8f * mark + (M.Height <= 620 ? 1.4f : 3.2f) * r : 0.12f * M.Height + 9.6f * r;
-        var y = Mathf.Round(_railTop);
-        foreach (var button in _buttons)
-        {
-            button.Fit(M);
-            button.Position = new Vector2(_lotX - button.Size.X, y);
-            y += button.Size.Y;
-        }
+        (_lotX, _stem, _mark) = Lot(M);
+        FitRail();
         if (_extra is not null)
         {
             _extra.Fit(M, 11.1f * r);
             _extra.Position = new Vector2(_lotX - 1.6f * r - _extra.Size.X, M.Height - 0.8f * M.Edge - _extra.Size.Y).Round();
         }
         _bob.Fit(r);
-        _bobGoal = _buttons[_current].Position.Y + _buttons[_current].Size.Y / 2;
+        Point();
         _bobY = _bobGoal;
         PlaceBob();
         if (_pane is not null) FitPane();
     }
 
-    private float MarkWidth(string text)
+    /// <summary>Where the plumb line hangs: below the middle of the stem of the T, in all menus at the same place.</summary>
+    internal static (float X, float Stem, Letters Mark) Lot(in Metrics m)
     {
+        var mark = new Letters(Style.Big, Mathf.RoundToInt((m.Width <= 1080 ? 7.4f : 9.4f) * m.Rem));
+        var spacing = 0.035f * mark.Size;
         var width = 0f;
-        foreach (var c in text) width += _mark.Width(c.ToString()) + 0.035f * _mark.Size;
-        return width;
+        foreach (var c in TitleText[..^1]) width += mark.Width(c.ToString()) + spacing;
+        var stem = width + mark.Width("T") / 2;
+        return (Mathf.Round(Mathf.Max(2.4f * m.Rem, 0.055f * m.Width) + stem), stem, mark);
     }
+
+    private float MarkSize => (M.Width <= 1080 ? 7.4f : 9.4f) * M.Rem;
+
+    /// <summary>Where the entries begin and, for a list, where they end.</summary>
+    protected virtual (float Top, float Bottom) RailRange()
+    {
+        var low = M.Height <= 620;
+        var top = _title ? (low ? 0.09f : 0.13f) * M.Height + 0.8f * MarkSize + (low ? 1.4f : 3.2f) * M.Rem : HeadTop + (low ? 8.6f : 9.6f) * M.Rem;
+        return (top, M.Height);
+    }
+
+    protected void FitRail()
+    {
+        var (top, bottom) = RailRange();
+        // The names on the left may be as wide as the space beside the line.
+        float left = M.Rem, width = _lotX - left, y = 0;
+        foreach (var button in _buttons)
+        {
+            button.Fit(M, Listed ? width : 0);
+            button.Position = new Vector2(width - button.Size.X, y);
+            y += button.Size.Y;
+        }
+        _rail.Fit(M, new Rect2(left, Mathf.Round(top), width, bottom - top), y + RailTail(y));
+        Point();
+    }
+
+    /// <summary>Height of what follows below the entries.</summary>
+    protected virtual float RailTail(float top) => 0;
+    protected Control RailBody => _rail.Body;
 
     private void PlaceBob() => _bob.Position = new Vector2(_lotX + 0.5f * M.Line, Mathf.Round(_bobY));
 
@@ -168,6 +221,11 @@ public partial class Shell : MenuScreen
 
     public override bool Key(string code)
     {
+        if (HelpCloses && code == "F1")
+        {
+            CloseSelf?.Invoke();
+            return true;
+        }
         if (_pane is { Active: true })
         {
             if (_pane.Key(code)) return true;
@@ -180,28 +238,28 @@ public partial class Shell : MenuScreen
             case "ArrowDown" or "ArrowUp":
                 Step(code == "ArrowDown" ? 1 : -1);
                 return true;
-            case "ArrowRight" when _onExtra:
-            case "ArrowLeft" when _onExtra:
-                _extra!.Step(code == "ArrowRight" ? 1 : -1);
+            case "ArrowRight" or "ArrowLeft" or "Enter" or "NumpadEnter" or "Space" when _onExtra:
+                _extra!.Key(code);
                 return true;
             case "ArrowRight":
                 _pane?.Enter();
                 return true;
             case "Enter" or "NumpadEnter" or "Space":
-                if (_onExtra) _extra!.Press();
-                else _items[_current].Go();
+                if (_buttons.Count > 0) _buttons[_current].Press();
                 return true;
             default:
-                return false;
+                return _pane?.Turn(code) == true;
         }
     }
 
     /// <summary>Up and down through the entries and, in the main menu, the choice of language below them.</summary>
     private void Step(int by)
     {
-        if (_pane is not null && !_onExtra && _pane.Active) return;
+        if (_buttons.Count == 0) return;
         var count = _buttons.Count + (_extra is null ? 0 : 1);
-        var next = ((_onExtra ? _buttons.Count : _current) + by + count) % count;
+        var next = _onExtra ? _buttons.Count : _current;
+        do next = (next + by + count) % count;
+        while (next < _buttons.Count && _items[next].Disabled);
         if (next < _buttons.Count)
         {
             Select(next);
@@ -209,7 +267,7 @@ public partial class Shell : MenuScreen
         }
         _buttons[_current].Marked = false;
         _onExtra = true;
-        _extra!.MarkChecked();
+        _extra!.Mark(true);
         QueueRedraw();
     }
 
@@ -227,7 +285,7 @@ public partial class Shell : MenuScreen
         DrawRect(new Rect2(_lotX, top, line, M.Height - top), Style.Dim);
         if (Heading.Length > 0) DrawHeading();
         if (Foot.Length > 0 && _pane is null) Pen.Text(this, _small, Mathf.Round(M.Width - M.Edge - _small.Width(Foot)), _small.Baseline(M.Height - 0.8f * M.Edge - 0.9f * 1.45f * r, 0.9f * 1.45f * r), Foot, Style.Dim);
-        if (_pane is not null || _onExtra || _items[_current].Hint is not { } hint) return;
+        if (_pane is not null || _onExtra || _items.Count == 0 || _items[_current].Hint is not { } hint) return;
         var lines = RichText.Layout(hint, 21 * r, _hint, rich: false);
         Pen.Lines(this, _hint, lines, _lotX + 1.8f * r, _bobGoal - 0.72f * r, 1.45f * r, line, Style.Ink, Halo.Marker);
     }
@@ -255,7 +313,7 @@ public partial class Shell : MenuScreen
 
     private void DrawHeading()
     {
-        float r = M.Rem, right = _lotX - 1.5f * r, y = 0.12f * M.Height;
+        float r = M.Rem, right = _lotX - 1.5f * r, y = HeadTop;
         Pen.Text(this, _head, Mathf.Round(right - _head.Width(Heading)), _head.Baseline(y, 3.6f * r), Heading, Style.Ink, Halo.None);
         y += 4 * r;
         foreach (var text in HeadingLines)
@@ -263,93 +321,5 @@ public partial class Shell : MenuScreen
             Pen.Text(this, _hint, Mathf.Round(right - _hint.Width(text)), _hint.Baseline(y, 1.45f * r), text, Style.Dim, Halo.None);
             y += 1.45f * r;
         }
-    }
-
-    /// <summary>The plumb bob.</summary>
-    private sealed partial class Bob : Control
-    {
-        private static readonly Vector2[] Shape = [new(10, 0), new(12, 0), new(12, 7), new(17, 7), new(20, 15), new(11, 38), new(2, 15), new(5, 7), new(10, 7)];
-        private readonly Vector2[] _points = new Vector2[9];
-
-        public Bob() => MouseFilter = MouseFilterEnum.Ignore;
-
-        public void Fit(float rem)
-        {
-            for (var i = 0; i < Shape.Length; i++) _points[i] = new Vector2((Shape[i].X - 11) * rem / 20, Shape[i].Y * rem / 20 - 1.18f * rem);
-            QueueRedraw();
-        }
-
-        public override void _Draw() => Pen.Shape(this, _points, Style.Sig);
-    }
-}
-
-/// <summary>A few values side by side, one of which is chosen.</summary>
-public sealed partial class SegmentRow : Control
-{
-    private readonly List<UiButton> _buttons = [];
-    private readonly Action<int> _choose;
-    private int _checked, _marked = -1;
-
-    public SegmentRow(IReadOnlyList<string> labels, int current, Action<int> choose)
-    {
-        MouseFilter = MouseFilterEnum.Ignore;
-        _choose = choose;
-        _checked = current;
-        for (var i = 0; i < labels.Count; i++)
-        {
-            var index = i;
-            var button = new UiButton(UiButton.Look.Segment, labels[i], () => Choose(index)) { Checked = i == current };
-            _buttons.Add(button);
-            AddChild(button);
-        }
-    }
-
-    private void Choose(int index)
-    {
-        if (index == _checked) return;
-        _buttons[_checked].Checked = false;
-        _buttons[index].Checked = true;
-        _checked = index;
-        _choose(index);
-    }
-
-    public void Fit(in Metrics m, float width)
-    {
-        var x = 0f;
-        for (var i = 0; i < _buttons.Count; i++)
-        {
-            // Neighbours share their border.
-            var right = Mathf.Round(width * (i + 1) / _buttons.Count);
-            _buttons[i].Fit(m, right - x);
-            _buttons[i].Position = new Vector2(x, 0);
-            x = right - m.Line;
-        }
-        Size = new Vector2(width, _buttons[0].Size.Y);
-    }
-
-    /// <summary>Puts the keys on a value; −1 takes them away.</summary>
-    public void Mark(int index)
-    {
-        _marked = index;
-        for (var i = 0; i < _buttons.Count; i++)
-        {
-            _buttons[i].Marked = i == index;
-            // The frame around the marked one lies above its neighbours.
-            _buttons[i].ZIndex = i == index ? 1 : 0;
-        }
-    }
-
-    public void MarkChecked() => Mark(_checked);
-
-    public bool Step(int by)
-    {
-        if (_marked + by < 0 || _marked + by >= _buttons.Count) return false;
-        Mark(_marked + by);
-        return true;
-    }
-
-    public void Press()
-    {
-        if (_marked >= 0) Choose(_marked);
     }
 }

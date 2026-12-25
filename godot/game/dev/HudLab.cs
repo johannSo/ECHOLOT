@@ -1,6 +1,7 @@
 using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
+using Echolot.Core.Story;
 using Echolot.Core.Ui;
 using Echolot.Core.World;
 using Echolot.Game.Ui;
@@ -20,7 +21,21 @@ namespace Echolot.Game.Dev;
 public partial class HudLab : Node
 {
     private static readonly string[] All =
-        ["hud", "white", "aid", "eva", "cruise", "choice", "title", "lone", "menu", "menu1", "settings", "confirm", "pause", "pausesettings", "pausequit", "markers", "dark"];
+    [
+        "hud", "white", "aid", "eva", "cruise", "choice", "title", "lone", "markers", "dark",
+        "boot", "bootfail", "menu", "menu1", "settings", "controls", "sources", "confirm", "free",
+        "pause", "pausesettings", "pausecontrols", "pausequit", "map", "jupiter", "saturn", "mapfree",
+        "logempty", "log", "funk", "leben", "technik", "photo", "credits", "credits2", "end",
+    ];
+
+    /// <summary>All states, for the checks that go through them.</summary>
+    internal static IReadOnlyList<string> States => All;
+    /// <summary>A check sets the states and draws the frames.</summary>
+    internal bool Driven { get; init; }
+    internal GameUi Interface => _ui;
+    internal GameCore Game => g;
+    /// <summary>What the menus have asked for.</summary>
+    internal IReadOnlyList<string> Asked => _log;
 
     private GameCore g = null!;
     private GameUi _ui = null!;
@@ -82,9 +97,11 @@ public partial class HudLab : Node
     private DVec3? _bearing;
     private TravelTarget? _nav;
     private readonly List<string> _log = [];
+    private static readonly string[] StoryStates = ["map", "jupiter", "saturn", "mapfree", "logempty", "log", "funk", "leben", "technik", "photo", "end", "pause"];
+    private StorySystem? _story;
 
     /// <summary>A new game with a new interface.</summary>
-    private void Fresh()
+    private void Fresh(string state)
     {
         foreach (var old in (Node?[])[_bridge, _ui, _back])
         {
@@ -99,6 +116,12 @@ public partial class HudLab : Node
         g.Add(new Cruise(g));
         g.Add(new Flight(g));
         g.Add(new Eva(g));
+        _story = null;
+        if (StoryStates.Contains(state))
+        {
+            g.Add(new Logbook(g));
+            _story = g.Add(new StorySystem(g));
+        }
         var sources = new HudSources
         {
             Nav = () => _nav,
@@ -109,6 +132,7 @@ public partial class HudLab : Node
             Saved = () => _saved ? new SaveSummary("Nereus", "2080-09-14", false) : null,
             NewGame = () => Log("new"),
             Continue = () => Log("continue"),
+            FreeFlight = () => Log("free"),
             Autosave = () => _log.Add("save"),
             LeaveGame = () => _log.Add("leave"),
             Quit = () => _log.Add("quit"),
@@ -133,9 +157,9 @@ public partial class HudLab : Node
 
     // ---------- States ----------
 
-    private void Set(string state)
+    internal void Set(string state)
     {
-        Fresh();
+        Fresh(state);
         var s = g.Ship;
         var flight = g.Get<Flight>("flight")!;
         string L(string de, string en) => Loc.L(de, en);
@@ -192,22 +216,51 @@ public partial class HudLab : Node
                 Ui.Prompt("b", L("Nur Text", "Only text"));
                 Ui.Notify(L("Kein Weg zurück? F  halten: LOT steuert den Anzug zum Schiff.", "No way back? F  hold: LOT steers the suit to the ship."), "warn");
                 break;
-            case "menu" or "menu1" or "settings" or "confirm":
+            case "boot" or "bootfail":
+                g.SetMode("menu");
+                _ui.StartBoot(() => 0, () => _log.Add("again"));
+                _ui.Loading(3, 6, "shipView");
+                if (state == "bootfail") _ui.Fail(L("Datei fehlt: res://assets/props/kormoran.glb", "File missing: res://assets/props/kormoran.glb"));
+                break;
+            case "menu" or "menu1" or "settings" or "controls" or "sources" or "confirm" or "free":
                 _saved = state != "menu1";
                 _ui.OpenMainMenu();
-                if (state == "settings") Keys("ArrowDown", "ArrowDown", "Enter", "ArrowRight", "ArrowDown");
-                if (state == "confirm") Keys("ArrowDown", "Enter");
+                if (state != "menu" && state != "menu1") Choose(state switch { "sources" => "credits", "confirm" => "new", _ => state });
+                if (state == "settings") Keys("ArrowRight", "ArrowDown");
                 break;
             case "pause":
                 _ui.OpenPause();
                 break;
             case "pausesettings":
-                _ui.OpenPause();
-                Keys("ArrowDown", "Enter");
+                _ui.OpenPause("settings");
+                break;
+            case "pausecontrols":
+                _ui.OpenPause("controls");
                 break;
             case "pausequit":
                 _ui.OpenPause();
-                Keys("ArrowUp", "Enter");
+                Choose("quit");
+                break;
+            case "map" or "jupiter" or "saturn" or "mapfree":
+                OpenMap(state);
+                break;
+            case "logempty" or "log" or "funk" or "leben" or "technik":
+                OpenLog(state);
+                break;
+            case "photo":
+                flight.Cam = "chase";
+                _ui.OpenPhoto();
+                break;
+            case "credits" or "credits2":
+                Ui.Credits();
+                for (var i = 0; i < (state == "credits" ? 60 : 400); i++) Frame(0.1);
+                break;
+            case "end":
+                _story!.Flags["branch"] = "answer";
+                _ = Ui.Credits();
+                Keys("Escape");
+                g.Events.Emit("story", new StoryStep("free", "", ""));
+                for (var i = 0; i < 50; i++) Frame(0.1);
                 break;
             case "markers":
                 MarkerKinds();
@@ -221,6 +274,45 @@ public partial class HudLab : Node
             default:
                 throw new ArgumentException("unknown state " + state);
         }
+    }
+
+    /// <summary>Opens an entry of the menu that is open.</summary>
+    internal void Choose(string id) => ((Shell)_ui.TopScreen!).Choose(id);
+
+    private void OpenMap(string state)
+    {
+        if (state == "mapfree")
+        {
+            typeof(StorySystem).GetProperty(nameof(StorySystem.Done))!.SetValue(_story, true); // only the story itself can end
+            g.SetRef("mars");
+        }
+        _ui.OpenMap();
+        var map = ((MapScreen)_ui.TopScreen!).Map;
+        if (state is not ("jupiter" or "saturn")) return;
+        map.Pick(state);
+        map.Enter(state);
+        map.Pick(state == "jupiter" ? "europa" : "enceladus");
+    }
+
+    /// <summary>Entries and recordings as in tests/ui-shots.mjs; FillLog has everything.</summary>
+    private void OpenLog(string state)
+    {
+        var log = g.Get<Logbook>("log")!;
+        if (state != "logempty")
+        {
+            log.Restore(log.Entries.Take(14).Select(e => e.Id));
+            foreach (var id in (string[])["m0_02", "m0_03", "m0_04", "m1_10", "m1_11", "m5_14", "m5_15"]) _story!.Radio.Heard.Add(id);
+        }
+        LogPages.LastTab = state switch { "funk" => LogTab.Radio, "leben" => LogTab.Life, "technik" => LogTab.Knowledge, _ => LogTab.Places };
+        _ui.OpenLog();
+    }
+
+    /// <summary>Everything found and heard, for going through all pages.</summary>
+    internal void FillLog()
+    {
+        var log = g.Get<Logbook>("log")!;
+        log.Restore(log.Entries.Select(e => e.Id));
+        foreach (var line in Lines.All) _story!.Radio.Heard.Add(line.Id);
     }
 
     private void Listen(string body)
@@ -301,6 +393,7 @@ public partial class HudLab : Node
 
     public override async void _Ready()
     {
+        if (Driven) return;
         var args = OS.GetCmdlineUserArgs();
         string? Option(string name)
         {
@@ -339,7 +432,7 @@ public partial class HudLab : Node
     }
 
     /// <summary>One frame of the interface; the other systems stand still, so that every value stays as it was set.</summary>
-    private void Frame(double real)
+    internal void Frame(double real)
     {
         _bridge.Poll();
         g.Input.BeginFrame(real);
@@ -350,11 +443,11 @@ public partial class HudLab : Node
         g.Tasks.Run();
     }
 
-    private void Keys(params string[] names)
+    internal void Keys(params string[] names)
     {
         foreach (var name in names)
         {
-            var key = name switch { "ArrowUp" => Key.Up, "ArrowDown" => Key.Down, "ArrowLeft" => Key.Left, "ArrowRight" => Key.Right, "Enter" => Key.Enter, "Escape" => Key.Escape, _ => OS.FindKeycodeFromString(name) };
+            var key = name switch { "ArrowUp" => Key.Up, "ArrowDown" => Key.Down, "ArrowLeft" => Key.Left, "ArrowRight" => Key.Right, "Enter" => Key.Enter, "Escape" => Key.Escape, "Tab" => Key.Tab, "PageDown" => Key.Pagedown, "PageUp" => Key.Pageup, "Space" => Key.Space, _ => OS.FindKeycodeFromString(name) };
             Press(key, true);
             Press(key, false);
         }
@@ -466,11 +559,11 @@ public partial class HudLab : Node
         Expect(_log.SequenceEqual(["new"]) && !_ui.MenuOpen, "New journey asks first, then starts");
 
         Set("settings");
-        Keys("ArrowRight", "Enter");
+        Keys("ArrowRight", "ArrowRight", "Enter");
         Expect(g.Settings.Quality == "hoch" && Settings.Load(g.Storage).Quality == "hoch", "quality is changed and stored");
 
         Set("pause");
-        Keys("ArrowDown", "ArrowDown", "Enter", "Enter");
+        Keys("ArrowUp", "ArrowUp", "Enter", "Enter");
         Expect(_log.SequenceEqual(["save", "leave"]) && g.Mode == "menu" && _ui.MenuOpen, "back to the main menu saves first");
 
         Set("choice");
@@ -481,10 +574,10 @@ public partial class HudLab : Node
         Keys("2");
         Expect(chosen == "listen" && !_ui.MenuOpen, "a digit chooses an answer");
 
-        Set("lone");
-        _ui.OpenMap();
-        _ui.OpenLog();
-        Expect(Ui.Credits().IsDone && _ui.State.Notes.Count == 4, "map, logbook and credits only leave a note");
+        Set("settings");
+        // One further down: the resolution.
+        Keys("ArrowDown", "ArrowLeft", "ArrowLeft");
+        Expect(Math.Abs(g.Settings.Resolution - 0.9) < 1e-9, $"left moves a slider ({g.Settings.Resolution})");
     }
 
     private T Find<T>(Node from, Func<T, bool> fits) where T : Node =>

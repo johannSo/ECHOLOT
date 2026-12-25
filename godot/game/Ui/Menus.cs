@@ -1,21 +1,18 @@
 using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Ui;
+using Echolot.Core.Story;
 using Godot;
 
 namespace Echolot.Game.Ui;
 
-/// <summary>
-/// Port of src/ui/menus.ts, small version for Gate 1: main menu and pause with the most important settings.
-/// </summary>
-/// <remarks>
-/// Phase E adds entries in <see cref="MainMenu"/> and <see cref="Pause"/> (free exploration, map, logbook, photo mode, controls,
-/// sources) and settings in <see cref="SettingsPane"/>; Shell and Pane stay as they are. Phase G: "Fly together".
-/// </remarks>
-public sealed class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions actions)
+/// <summary>Port of src/ui/menus.ts: main menu, pause, settings, controls and sources. The texts are in <see cref="MenuTexts"/>.</summary>
+// Phase G: "Fly together", page of the crew, leaving the ship.
+public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions actions)
 {
-    private static readonly string[] Qualities = ["niedrig", "mittel", "hoch"];
     private Shell? _main;
+
+    private static string L(string de, string en) => Loc.L(de, en);
 
     // ---------- Main menu ----------
 
@@ -24,39 +21,32 @@ public sealed class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions acti
     {
         flow.ToMenu();
         var shell = new Shell(title: true) { Foot = L("Am besten mit Kopfhörern und im Vollbild", "Best with headphones and in full screen") };
-        var items = new List<MenuItem>();
         var save = actions.Saved();
-        if (save is not null) items.Add(new MenuItem("continue", L("Fortsetzen", "Continue"), () => Begin(actions.Continue), $"{save.Title}. {SavedOn(save)}"));
-        items.Add(new MenuItem("new", L("Neue Reise", "New journey"), () =>
+        shell.SetItems(MenuTexts.Main(save).Select(e => Item(e, e.Id switch
         {
-            if (save is null) Begin(actions.NewGame);
-            else ConfirmNew(shell, save);
-        }, L("Erster März 2080. Jemand hat etwas gehört.", "The first of March, 2080. Somebody has heard something.")));
-        items.Add(new MenuItem("settings", L("Einstellungen", "Settings"), () => shell.ShowPane(SettingsPane(false))));
-        items.Add(new MenuItem("quit", L("Beenden", "Quit"), () => actions.Quit?.Invoke()));
-        shell.SetItems(items, LanguageRow(false));
+            "continue" => () => Begin(actions.Continue),
+            "new" when save is null => () => Begin(actions.NewGame),
+            "new" => () => Ask(shell, MenuTexts.NewJourney(save), () => Begin(actions.NewGame)),
+            "free" when save?.Done == true => () => Begin(actions.Continue),
+            "free" => () => Ask(shell, MenuTexts.FreeFlight(save), () => Begin(actions.FreeFlight)),
+            "settings" => () => shell.ShowPane(SettingsPane(false)),
+            "controls" => () => shell.ShowPane(ControlsPane()),
+            "credits" => () => shell.ShowPane(SourcesPane()),
+            "quit" => () => actions.Quit?.Invoke(),
+            _ => throw new InvalidOperationException(e.Id),
+        })), LanguageRow(false));
         _main = shell;
         ui.Push(shell);
         if (open is not null) shell.Choose(open);
     }
 
-    private static string L(string de, string en) => Loc.L(de, en);
+    private static MenuItem Item(MenuEntry e, Action go) => new(e.Id, e.Label, go, e.Hint, Disabled: e.Disabled);
 
-    private static string SavedOn(SaveSummary save) =>
-        DateTime.TryParse(save.Date, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var date)
-            ? Fmt.Date((date - DateTime.UnixEpoch).TotalDays + 2440587.5) : save.Date;
-
-    private void ConfirmNew(Shell shell, SaveSummary save) => Confirm(shell,
-        L("Neue Reise beginnen?", "Start a new journey?"),
-        save.Done ? L("Deine abgeschlossene Reise mit Logbuch und freier Erkundung wird dabei überschrieben.", "This overwrites your completed journey, along with its logbook and free exploration.")
-            : L($"Der gespeicherte Stand „{save.Title}“ wird dabei überschrieben.", $"This overwrites your saved game “{save.Title}”."),
-        L("Neue Reise beginnen", "Start new journey"), () => Begin(actions.NewGame));
-
-    private static void Confirm(Shell shell, string question, string text, string yes, Action go)
+    private static void Ask(Shell shell, Question q, Action yes)
     {
-        var pane = new Pane(question).Text(text).Buttons(
-            new UiButton(UiButton.Look.Go, yes, go),
-            new UiButton(UiButton.Look.Plain, L("Abbrechen", "Cancel"), () => shell.ShowPane(null)));
+        var pane = new Pane(q.Title).Text(q.Text).Buttons(
+            new UiButton(UiButton.Look.Go, q.Yes, yes),
+            new UiButton(UiButton.Look.Plain, MenuTexts.Cancel, () => shell.ShowPane(null)));
         shell.ShowPane(pane);
         pane.Enter();
     }
@@ -76,52 +66,66 @@ public sealed class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions acti
 
     // ---------- Pause ----------
 
-    public void Pause()
+    /// <param name="open">"controls" or "settings": begins with this page.</param>
+    public void Pause(string? open = null)
     {
-        var day = L($"Tag {Fmt.Number(Fmt.Day(g.World.Jd))}, {Fmt.Date(g.World.Jd)}", $"Day {Fmt.Number(Fmt.Day(g.World.Jd))}, {Fmt.Date(g.World.Jd)}");
-        var shell = new Shell(title: false) { Heading = L("Pause", "Paused"), HeadingLines = [day, Where()] };
-        shell.SetItems(
-        [
-            new MenuItem("resume", L("Weiter", "Resume"), () => ui.Pop(shell)),
-            new MenuItem("settings", L("Einstellungen", "Settings"), () => shell.ShowPane(SettingsPane(true))),
-            new MenuItem("menu", L("Zum Hauptmenü", "To main menu"), () => Interrupt(shell, L("Zum Hauptmenü", "To main menu"), BackToMain)),
-            new MenuItem("quit", L("Beenden", "Quit"), () => Interrupt(shell, L("Beenden", "Quit"), () =>
+        var shell = new Shell(title: false) { Heading = MenuTexts.Paused, HeadingLines = MenuTexts.PauseLines(g), HelpCloses = open == "controls" };
+        var entries = MenuTexts.Pause(g.Mode);
+
+        Action Instead(Action next) => () =>
+        {
+            ui.Pop(shell, false);
+            next();
+        };
+
+        shell.SetItems(entries.Select(e => Item(e, e.Id switch
+        {
+            "resume" => () => ui.Pop(shell),
+            "map" => Instead(ui.OpenMap),
+            "log" => Instead(() => ui.OpenLog()),
+            "photo" => Instead(ui.OpenPhoto),
+            "settings" => () => shell.ShowPane(SettingsPane(true)),
+            "controls" => () => shell.ShowPane(ControlsPane()),
+            "menu" => () => Ask(shell, MenuTexts.Interrupt("menu"), BackToMain),
+            "quit" => () => Ask(shell, MenuTexts.Interrupt("quit"), () =>
             {
                 actions.Autosave?.Invoke();
                 actions.Quit?.Invoke();
-            })),
-        ]);
+            }),
+            _ => throw new InvalidOperationException(e.Id),
+        })), select: Math.Max(0, entries.FindIndex(e => e.Id == open)));
         ui.Push(shell);
+        if (open is not null) shell.Choose(open);
     }
 
-    private static void Interrupt(Shell shell, string yes, Action go) => Confirm(shell,
-        L("Reise unterbrechen?", "Interrupt your journey?"),
-        L("Gespeichert ist der Beginn des aktuellen Abschnitts. Dort geht es weiter, wenn du im Hauptmenü „Fortsetzen“ wählst.", "The start of the current section is saved. Choose “Continue” in the main menu to pick up from there."),
-        yes, go);
-
-    private string Where()
+    /// <summary>The last page after the credits: port of endScreen() in src/ui/credits.ts.</summary>
+    public void End()
     {
-        var body = g.World.Ref;
-        var name = body.Id switch
+        var log = g.Get<Logbook>("log");
+        var story = g.Get<StorySystem>("story");
+        var branch = (string?)story?.Flags["branch"];
+        var (title, text, facts) = MenuTexts.EndPage(g.World.Jd, story?.PlayTime ?? 0, log?.Count ?? 0, log?.Entries.Count ?? 0, branch is null ? null : branch == "answer");
+        EndShell shell = null!;
+        shell = new EndShell(() => ui.Pop(shell)) { Heading = MenuTexts.Home, HeadingLines = [MenuTexts.HomeLine(g.World.Jd)] };
+        shell.SetItems(MenuTexts.End().Select(e => Item(e, e.Id == "free" ? () => ui.Pop(shell) : BackToMain)));
+        ui.Push(shell);
+        shell.ShowPane(new Pane(title).Text(text).Add(new FactsBlock([.. facts.Select(f => new LogFact(f.Label, f.Value))], 30)));
+    }
+
+    /// <summary>The game goes on behind the last page, and Esc leads back into it.</summary>
+    private sealed partial class EndShell(Action free) : Shell(title: false)
+    {
+        public override bool Pauses => false;
+
+        public override bool Back()
         {
-            "sun" => L("der Sonne", "the Sun"),
-            "earth" => L("der Erde", body.Name.En),
-            "moon" => L("dem Mond", "the Moon"),
-            "venus" => L("der Venus", body.Name.En),
-            "mercury" or "mars" or "jupiter" or "saturn" or "uranus" or "neptune" => L("dem " + body.Name.De, body.Name.En),
-            _ => (string)body.Name,
-        };
-        return g.Mode switch
-        {
-            "cruise" => L("Unterwegs", "Under way"),
-            "dive" => L("Unter dem Eis von Europa", "Under the ice of Europa"),
-            _ when g.Mode == "eva" || g.Ship.Landed => L($"Auf {name}", $"On {name}"),
-            _ => L($"Bei {name}", $"Near {name}"),
-        };
+            free();
+            return true;
+        }
     }
 
     /// <summary>Saves, leaves the game and shows the main menu. The browser version loaded its page anew here.</summary>
-    private void BackToMain()
+    public void BackToMain()
     {
         actions.Autosave?.Invoke();
         ui.PopAll();
@@ -138,7 +142,7 @@ public sealed class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions acti
         Callable.From(() => SetLanguage(i == 1 ? Lang.En : Lang.De, inGame)).CallDeferred();
     });
 
-    private void SetLanguage(Lang language, bool inGame)
+    public void SetLanguage(Lang language, bool inGame)
     {
         if (language == Loc.Lang) return;
         // The story has its texts from the old language; so the way leads over the main menu, as in the browser version.
@@ -148,6 +152,7 @@ public sealed class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions acti
         Settings.StoreLanguage(g.Storage);
         ui.PopAll();
         ui.Relabel();
+        if (ui.Booting && _main is null) return;
         if (inGame)
         {
             actions.LeaveGame?.Invoke();
@@ -158,21 +163,25 @@ public sealed class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions acti
 
     private Pane SettingsPane(bool inGame)
     {
-        string[] note = inGame
-            ? [L("Das Spiel kehrt ins Hauptmenü zurück. Über „Fortsetzen“ geht es am letzten Speicherpunkt weiter.", "The game returns to the main menu. “Continue” takes you on from the last save point."),
-                L("The game returns to the main menu. “Continue” takes you on from the last save point.", "Das Spiel kehrt ins Hauptmenü zurück. Über „Fortsetzen“ geht es am letzten Speicherpunkt weiter.")]
-            : [];
-        var quality = new SegmentRow([L("Niedrig", "Low"), L("Mittel", "Medium"), L("Hoch", "High")], Math.Max(0, Array.IndexOf(Qualities, g.Settings.Quality)), i =>
+        const string de = "Das Spiel kehrt ins Hauptmenü zurück. Über „Fortsetzen“ geht es am letzten Speicherpunkt weiter.";
+        const string en = "The game returns to the main menu. “Continue” takes you on from the last save point.";
+        // Whoever changes the language reads the other one: the note stands there in both.
+        string[] note = inGame ? [L(de, en), L(en, de)] : [];
+        var pane = new Pane(L("Einstellungen", "Settings")).Add(new SettingBlock("Sprache / Language", LanguageRow(inGame), note));
+        foreach (var group in SettingsPage.Groups(g.Settings, ui.ApplySettings))
         {
-            g.Settings.Quality = Qualities[i];
-            g.Settings.Store(g.Storage);
-            g.Events.Emit("settings", g.Settings);
-        });
-        var full = new SegmentRow([L("An", "On"), L("Aus", "Off")], ui.FullScreen ? 0 : 1, i => ui.FullScreen = i == 0);
-        return new Pane(L("Einstellungen", "Settings"))
-            .Setting("Sprache / Language", LanguageRow(inGame), note)
-            .Heading(L("Bild", "Picture"))
-            .Setting(L("Qualität", "Quality"), quality)
-            .Setting(L("Vollbild", "Full screen"), full);
+            pane.Heading(group.Title);
+            foreach (var row in group.Rows) pane.Add(SettingBlock.For(row));
+        }
+        return pane.Buttons(new UiButton(UiButton.Look.Plain, SettingsPage.FullScreen, () => ui.FullScreen = !ui.FullScreen));
+    }
+
+    private static Pane ControlsPane() => new Pane(L("Steuerung", "Controls"), wide: true).Add(new KeysBlock([.. Controls.All])).Text(Controls.Footer);
+
+    private static Pane SourcesPane()
+    {
+        var pane = new Pane(CreditsText.Title);
+        foreach (var block in SourcesBlock.Of(CreditsText.Sources())) pane.Add(block);
+        return pane;
     }
 }

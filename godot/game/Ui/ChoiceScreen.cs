@@ -13,16 +13,25 @@ public sealed partial class ChoiceScreen : MenuScreen
     private List<FlowLine> _lines = [];
     private float _top;
     private int _marked = -1;
+    private readonly IReadOnlyList<ChoiceOption> _options;
+    private readonly Action<string> _pick;
 
     public ChoiceScreen(string question, IReadOnlyList<ChoiceOption> options, Action<string> pick)
     {
         _question = question;
+        (_options, _pick) = (options, pick);
         foreach (var o in options)
         {
             var button = new UiButton(UiButton.Look.Choice, o.Label, () => pick(o.Id), o.Detail);
             _buttons.Add(button);
             AddChild(button);
         }
+    }
+
+    /// <summary>Takes an answer by its id, as if it had been clicked.</summary>
+    public void Pick(string id)
+    {
+        if (_options.Any(o => o.Id == id)) _pick(id);
     }
 
     public override bool Pauses => false;

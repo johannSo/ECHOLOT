@@ -10,6 +10,8 @@ namespace Echolot.Core.Game;
 public sealed record ModeChange(string From, string To);
 public sealed record RefChange(string From, string To);
 public sealed record IdEvent(string Id);
+/// <summary>"photo": a picture has been saved. Size in bytes.</summary>
+public sealed record PhotoTaken(long Size);
 public sealed record StoryStep(string Step, string Stage, string Title);
 public sealed record SayStart(string Id, string Who, double Duration, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Text = null);
 public sealed record ObjectiveChange(string? Text, string? Hint);

@@ -26,7 +26,7 @@ public sealed class Letters(Font font, int size) : ITextMeasure
     /// Godot rounds the width of a text up to whole pixels, which adds up over the words of a line. The widths of the letters
     /// are exact but know no kerning; where both agree the exact one is right.
     /// </summary>
-    private static float Measure(Font font, int size, string text)
+    internal static float Measure(Font font, int size, string text)
     {
         if (text.Length == 0) return 0;
         var rounded = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
@@ -46,6 +46,7 @@ public sealed class Letters(Font font, int size) : ITextMeasure
         float ascent = Style.Medium.GetAscent(KeySize), descent = Style.Medium.GetDescent(KeySize);
         var top = Mathf.Round(baseline - ascent - (height - ascent - descent) / 2);
         Pen.Frame(c, new Rect2(x, top, Mathf.Round(KeyBox(name)), height), frame, line);
+        Pen.Heard(c, this, x + line + KeyPadding * KeySize, baseline, name, true);
         c.DrawString(Style.Medium, new Vector2(x + line + KeyPadding * KeySize, baseline), name, HorizontalAlignment.Left, -1, KeySize, Style.Ink);
     }
 }
@@ -63,9 +64,24 @@ public static class Pen
         [(0.3f, 0.05f), (0.16f, 0.07f), (0.06f, 0.16f)],
     ];
 
+    /// <summary>Hears of every text that is drawn, with the box its letters fill; set by checks.</summary>
+    public static Action<CanvasItem, Rect2, string>? Audit { get; set; }
+
+    internal static void Heard(CanvasItem c, Letters f, float x, float baseline, string text, bool key)
+    {
+        if (Audit is null) return;
+        var size = key ? f.KeySize : f.Size;
+        var width = Letters.Measure(key ? Style.Medium : f.Font, size, text);
+        Hear(c, x, baseline, width, size, text);
+    }
+
+    private static void Hear(CanvasItem c, float x, float baseline, float width, int size, string text) =>
+        Audit?.Invoke(c, new Rect2(x, baseline - 0.72f * size, width, (text.IndexOfAny(['g', 'j', 'p', 'q', 'y', 'Q', '(', ',']) >= 0 ? 0.92f : 0.74f) * size), text);
+
     public static void Text(CanvasItem c, Letters f, float x, float baseline, string text, Color color, Halo halo = Halo.Hud)
     {
         if (text.Length == 0) return;
+        Heard(c, f, x, baseline, text, false);
         var at = new Vector2(x, baseline);
         foreach (var (em, alpha) in Halos[(int)halo])
         {
@@ -78,6 +94,15 @@ public static class Pen
     /// <summary>Text in monospaced digits, comma and point closer to their neighbours. Returns the width; draws nothing without a canvas.</summary>
     public static float Number(CanvasItem? c, Letters f, float x, float baseline, string text, Color color, Halo halo = Halo.Hud, float spacing = 0)
     {
+        if (c is not null && Audit is { } audit)
+        {
+            // One text for the check, although its parts are drawn one by one.
+            Hear(c, x, baseline, NumberWidth(f, text, spacing), f.Size, text);
+            Audit = null;
+            var width = Number(c, f, x, baseline, text, color, halo, spacing);
+            Audit = audit;
+            return width;
+        }
         var step = f.Font.GetCharSize('0', f.Size).X + spacing * f.Size;
         var start = x;
         var from = 0;

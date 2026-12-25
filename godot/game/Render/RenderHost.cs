@@ -116,6 +116,17 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     /// <summary>The part of this kind.</summary>
     public T Part<T>() where T : class, IRenderPart => _parts.OfType<T>().First();
 
+    /// <summary>Share of the parts that have what they need for the present view, 0…1 (loading screen).</summary>
+    public double ReadyShare
+    {
+        get
+        {
+            var ready = 0;
+            foreach (var part in _parts) if (part.Ready) ready++;
+            return _parts.Count == 0 ? 1 : (double)ready / _parts.Count;
+        }
+    }
+
     /// <summary>All parts have what they need for the present view.</summary>
     public bool AllReady
     {

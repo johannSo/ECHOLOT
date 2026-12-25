@@ -138,6 +138,13 @@ public sealed partial class GameSession : Node
             return GameTask.Completed;
         },
         Continue = () => Story.ContinueGame(),
+        FreeFlight = () =>
+        {
+            Story.NewGame();
+            _ = Story.Go("free");
+            Story.Cue("cockpit_boot");
+            return GameTask.Completed;
+        },
         Autosave = Save,
         LeaveGame = Leave,
         Quit = Quit,

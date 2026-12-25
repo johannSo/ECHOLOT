@@ -36,6 +36,7 @@ public sealed class PictureSize(GameCore g, Viewport viewport)
         // The browser counts in CSS pixels times the density of the screen, at most Dpr. Godot's windows have real pixels.
         double density = Math.Max(1, DisplayServer.ScreenGetScale());
         var scale = Math.Min(density, tier.Dpr) / density * Math.Clamp(g.Settings.Resolution * tier.Scale * _dynamic.Scale, 0.36, 1);
+        if (g.Pipeline.FullSize) scale = 1;
         var window = viewport.GetVisibleRect().Size;
         if (tier == _tier && scale == _scale && window == _window) return;
 

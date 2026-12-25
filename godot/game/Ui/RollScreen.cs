@@ -1,0 +1,120 @@
+using Echolot.Core;
+using Echolot.Core.Ui;
+using Godot;
+
+namespace Echolot.Game.Ui;
+
+/// <summary>The credits after the last mission: port of runCredits() in src/ui/credits.ts.</summary>
+public sealed partial class RollScreen : MenuScreen
+{
+    private readonly Control _text = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly List<Block> _blocks = [];
+    private readonly Action _end;
+    private CreditsRoll? _roll;
+    private Letters _hint = null!;
+    private List<FlowLine> _foot = [];
+    private bool _fast, _ended;
+
+    public RollScreen(Action end)
+    {
+        _end = end;
+        AddChild(_text);
+        foreach (var line in CreditsText.Roll())
+        {
+            _blocks.Add(line.Kind switch
+            {
+                RollKind.Mark => new MarkBlock(line.Text),
+                RollKind.Small => new ParagraphBlock(line.Text) { LineHeight = 1.5f, Under = 0.3f, Align = 0.5f, Balanced = true },
+                RollKind.Heading => new ParagraphBlock(line.Text) { Font = Style.Medium, FontSize = 1.05f, LineHeight = 1.4f, Over = 3.4f, Under = 0.6f, Align = 0.5f },
+                RollKind.Quote => new ParagraphBlock(line.Text) { Font = Style.Big, FontSize = 2.3f, LineHeight = 1.3f, Color = Style.Ink, Over = 5, Under = 1, Align = 0.5f, Balanced = true },
+                _ => new ParagraphBlock(line.Text) { FontSize = 1.28f, LineHeight = 1.5f, Color = Style.Ink, Under = 0.3f, Align = 0.5f, Balanced = true },
+            });
+        }
+        foreach (var block in _blocks) _text.AddChild(block);
+    }
+
+    /// <summary>The world goes on behind it.</summary>
+    public override bool Pauses => false;
+    /// <summary>For tests.</summary>
+    public CreditsRoll? Roll => _roll;
+
+    protected override void Arrange()
+    {
+        var width = Mathf.Min(44 * M.Rem, 0.84f * M.Width);
+        var length = Block.Stack(_blocks, M, 0, width);
+        // As in the browser version a change of the window does not begin again from the start.
+        _roll ??= new CreditsRoll(M.Height, length);
+        _text.Position = new Vector2(Mathf.Round((M.Width - width) / 2), (float)_roll.Y);
+        _hint = new Letters(Style.Text, M.Font(0.9f));
+        _foot = RichText.Layout([new TextPiece(Loc.L("Leertaste", "Space"), true), new TextPiece(Loc.L("schneller", "faster") + Fmt.Nbsp + Fmt.Nbsp, false), new TextPiece("Esc", true), new TextPiece(Loc.L("beenden", "close"), false)], M.Width, _hint);
+    }
+
+    public override void Tick(float real)
+    {
+        base.Tick(real);
+        _roll!.Fast = _fast;
+        _roll.Tick(real);
+        _text.Position = new Vector2(_text.Position.X, (float)_roll.Y);
+        if (_roll.Done) End();
+    }
+
+    public override bool Key(string code)
+    {
+        if (code is not ("Space" or "ArrowDown")) return false;
+        _fast = true;
+        return true;
+    }
+
+    public override void KeyUp(string code)
+    {
+        if (code is "Space" or "ArrowDown") _fast = false;
+    }
+
+    public override void LetGo() => _fast = false;
+
+    public override bool Back()
+    {
+        End();
+        return true;
+    }
+
+    public void End()
+    {
+        if (_ended) return;
+        _ended = true;
+        _end();
+    }
+
+    public override void _Draw()
+    {
+        Pen.Gradient(this, new Rect2(0, 0, M.Width, M.Height), false, (0, new Color(0, 0, 0, 0.45f)), (0.35f, new Color(0, 0, 0, 0.8f)), (0.65f, new Color(0, 0, 0, 0.8f)), (1, new Color(0, 0, 0, 0.45f)));
+        var line = 0.9f * 1.45f * M.Rem;
+        Pen.Lines(this, _hint, _foot, M.Width - M.Edge, M.Height - 0.8f * M.Edge - line, line, M.Line, Style.Dim, Halo.None, 1);
+    }
+
+    /// <summary>The name of the game, spaced a little.</summary>
+    private sealed partial class MarkBlock(string text) : Block
+    {
+        private Letters _font = null!;
+
+        protected override float Arrange(float width)
+        {
+            _font = new Letters(Style.Big, M.Font(7));
+            return 7 * M.Rem;
+        }
+
+        public override void _Draw()
+        {
+            var spacing = 0.035f * _font.Size;
+            var width = 0f;
+            foreach (var c in text) width += _font.Width(c.ToString()) + spacing;
+            var x = (Size.X - width) / 2;
+            foreach (var c in text)
+            {
+                var letter = c.ToString();
+                Pen.Text(this, _font, Mathf.Round(x), _font.Baseline(0, Size.Y), letter, Style.Ink, Halo.None);
+                x += _font.Width(letter) + spacing;
+            }
+        }
+    }
+}
