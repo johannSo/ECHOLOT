@@ -18,8 +18,10 @@ public sealed partial class GameSession : Node
 {
     /// <summary>Longest time a frame may simulate, so that a hitch does not throw the ship through the ground.</summary>
     private const double LongestStep = 0.1, ShortestStep = 0.0005;
+    /// <summary>The bot plays with a fixed step, so that its runs can be compared.</summary>
+    private const double BotStep = 1 / 30.0;
 
-    private InputBridge _bridge = null!;
+    private InputBridge? _bridge;
     private bool _loaded;
 
     public GameCore G { get; private set; } = null!;
@@ -33,6 +35,11 @@ public sealed partial class GameSession : Node
     /// <summary>The player wants to go back to the main menu, or out of the program.</summary>
     public required Action Leave { get; init; }
     public required Action Quit { get; init; }
+    /// <summary>The bot plays instead of a person; the result goes to BotDone.</summary>
+    public BotOptions? Autoplay { get; init; }
+    public Action<BotResult>? BotDone { get; init; }
+    /// <summary>Steps per frame while the bot plays.</summary>
+    public int BotSpeed { get; init; } = 1;
 
     public override void _Ready()
     {
@@ -56,8 +63,11 @@ public sealed partial class GameSession : Node
         Ui = G.Add(new GameUi(G, Sources(interact, receiver), Actions())); // … except for the interface
         Ui.Opening = () => Story is { Step: "m0", Stage.Id: "boot" };
         AddChild(Ui);
-        _bridge = new InputBridge(G, Ui);
-        AddChild(_bridge);
+        if (Autoplay is null)
+        {
+            _bridge = new InputBridge(G, Ui);
+            AddChild(_bridge);
+        }
         _ = Load();
     }
 
@@ -65,7 +75,9 @@ public sealed partial class GameSession : Node
     {
         await G.Init();
         _loaded = true;
-        Ui.OpenMainMenu();
+        if (Autoplay is not null) G.Events.On<StoryStep>("story", e => GD.Print($"{G.Time,8:0.0}  {e.Step}/{e.Stage}"));
+        if (BotDone is not null && Autoplay is not null) BotDone(await new Bot(G, Story).Run(Autoplay));
+        else if (!Manual) Ui.OpenMainMenu();
     }
 
     /// <summary>All systems have loaded.</summary>
@@ -111,7 +123,8 @@ public sealed partial class GameSession : Node
 
     public void Step(double delta)
     {
-        _bridge.Poll();
-        G.Step(Math.Clamp(delta, ShortestStep, LongestStep));
+        _bridge?.Poll();
+        if (Autoplay is null || !_loaded) G.Step(Math.Clamp(delta, ShortestStep, LongestStep));
+        else for (var i = 0; i < BotSpeed; i++) G.Step(BotStep);
     }
 }
