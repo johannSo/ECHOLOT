@@ -91,7 +91,7 @@ internal class SilentEngine(GameCore g) : IAudioEngine
         }
     }
 
-    public IShot Play(string id, in PlayOptions o = default)
+    public virtual IShot Play(string id, in PlayOptions o = default)
     {
         OnPlay(id, o);
         return new SilentShot(this, id);
