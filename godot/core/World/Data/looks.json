@@ -1,0 +1,1022 @@
+{
+ "moon": {
+  "base": "regolith_fine",
+  "second": "regolith_gravel",
+  "rock": "basalt_rock",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 1,
+  "rough": 1,
+  "spec": 0.06,
+  "tint": [
+   0.122,
+   0.112,
+   0.097
+  ],
+  "tintMix": 0.25,
+  "secondBias": -0.04,
+  "rockSlope": 0.34,
+  "bump": 1.5,
+  "sss": 0,
+  "saturation": 0.55,
+  "relief": "crater",
+  "reliefK": 1,
+  "bright": [
+   1.75,
+   1.78,
+   1.82
+  ],
+  "dark": [
+   0.55,
+   0.55,
+   0.56
+  ],
+  "glint": 0,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 1,
+  "reliefA": 0.6,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_lunar.glb",
+   "k": 0.0026,
+   "exp": 2.45,
+   "clump": 1,
+   "tint": 0.75,
+   "gain": 1.1,
+   "dust": 0.6
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.5,
+   1.24
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   1,
+   1,
+   1
+  ],
+  "aerial": null,
+  "salt": 0
+ },
+ "mercury": {
+  "base": "regolith_fine",
+  "second": "regolith_gravel",
+  "rock": "basalt_rock",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 1,
+  "rough": 1,
+  "spec": 0.06,
+  "tint": [
+   0.105,
+   0.097,
+   0.086
+  ],
+  "tintMix": 0.25,
+  "secondBias": -0.04,
+  "rockSlope": 0.34,
+  "bump": 1.5,
+  "sss": 0,
+  "saturation": 0.55,
+  "relief": "crater",
+  "reliefK": 1,
+  "bright": [
+   1.9,
+   1.95,
+   2.05
+  ],
+  "dark": [
+   0.55,
+   0.55,
+   0.56
+  ],
+  "glint": 0,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 1,
+  "reliefA": 0.6,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_lunar.glb",
+   "k": 0.0026,
+   "exp": 2.45,
+   "clump": 1,
+   "tint": 0.75,
+   "gain": 1.1,
+   "dust": 0.6
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.5,
+   1.24
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   1,
+   1,
+   1
+  ],
+  "aerial": null,
+  "salt": 0
+ },
+ "mars": {
+  "base": "mars_sand_ripples",
+  "second": "mars_gravel_pavement",
+  "rock": "layered_sandstone",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 7,
+  "lunar": 0.3,
+  "rough": 0.95,
+  "spec": 0.1,
+  "tint": [
+   0.33,
+   0.185,
+   0.1
+  ],
+  "tintMix": 0.35,
+  "secondBias": 0.06,
+  "rockSlope": 0.12,
+  "bump": 1.6,
+  "sss": 0,
+  "saturation": 1,
+  "relief": "rock",
+  "reliefK": 0.9,
+  "bright": [
+   1.45,
+   1.4,
+   1.27
+  ],
+  "dark": [
+   0.4,
+   0.47,
+   0.58
+  ],
+  "glint": 0,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 1,
+  "reliefA": 0.4,
+  "far": 0,
+  "rocks": {
+   "glb": "props/rocks_mars.glb",
+   "k": 0.0034,
+   "exp": 2.3,
+   "clump": 1.2,
+   "tint": 0.6,
+   "gain": 0.95,
+   "dust": 0.75
+  },
+  "tintA": [
+   0.62,
+   0.7,
+   0.82
+  ],
+  "tintB": [
+   1.16,
+   1.1,
+   1
+  ],
+  "tone": [
+   1.4,
+   1.2
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   1,
+   9
+  ],
+  "cast": [
+   1,
+   1,
+   1
+  ],
+  "aerial": {
+   "n": 1.5,
+   "grain": 0.25,
+   "map": 2.2,
+   "cav": 0.45,
+   "dark": 0.4,
+   "sat": 1.25,
+   "hue": [
+    1.16,
+    0.9,
+    0.86
+   ]
+  },
+  "salt": 0
+ },
+ "io": {
+  "base": "sulfur_plains",
+  "second": "salt_hydrate",
+  "rock": "basalt_rock",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0.4,
+  "rough": 0.85,
+  "spec": 0.15,
+  "tint": [
+   0.64,
+   0.54,
+   0.31
+  ],
+  "tintMix": 0.2,
+  "secondBias": -0.04,
+  "rockSlope": 0.34,
+  "bump": 1.5,
+  "sss": 0,
+  "saturation": 1,
+  "relief": "crater",
+  "reliefK": 0.6,
+  "bright": [
+   1.3,
+   1.35,
+   1.7
+  ],
+  "dark": [
+   0.28,
+   0.24,
+   0.24
+  ],
+  "glint": 0.12,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 1,
+  "reliefA": 0.6,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_basalt.glb",
+   "k": 0.0006,
+   "exp": 2.45,
+   "clump": 1.5,
+   "tint": 0.4,
+   "gain": 1.05,
+   "dust": 0.6
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.6,
+   1.2
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0.45,
+   22
+  ],
+  "cast": [
+   1.2,
+   0.93,
+   0.95
+  ],
+  "aerial": null,
+  "salt": 0
+ },
+ "europa": {
+  "base": "ice_fractured",
+  "second": "salt_hydrate",
+  "rock": "ice_fractured",
+  "baseSize": 7,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0.02,
+  "rough": 0.52,
+  "spec": 0.75,
+  "tint": [
+   0.77,
+   0.845,
+   0.92
+  ],
+  "tintMix": 0.7,
+  "secondBias": -0.04,
+  "rockSlope": 0.16,
+  "bump": 0.7,
+  "sss": 0.5,
+  "saturation": 1.15,
+  "relief": "ice",
+  "reliefK": 0.7,
+  "bright": [
+   1.12,
+   1.14,
+   1.16
+  ],
+  "dark": [
+   0.62,
+   0.41,
+   0.27
+  ],
+  "glint": 1,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 0.3,
+  "reliefA": 0.4,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_ice.glb",
+   "k": 0.0016,
+   "exp": 2.45,
+   "clump": 1.6,
+   "tint": 0.55,
+   "gain": 1.35,
+   "dust": 0.45
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   0.91,
+   0.8
+  ],
+  "tone": [
+   4.9,
+   1.16
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   0.91,
+   1,
+   1.1
+  ],
+  "aerial": {
+   "n": 0.5,
+   "grain": 0.35,
+   "map": 1.5,
+   "cav": 0.25,
+   "dark": 0.15,
+   "sat": 0.55,
+   "hue": [
+    1,
+    1,
+    1
+   ]
+  },
+  "salt": 1
+ },
+ "ganymede": {
+  "base": "ice_rough_granular",
+  "second": "regolith_gravel",
+  "rock": "ice_fractured",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0.55,
+  "rough": 0.85,
+  "spec": 0.2,
+  "tint": [
+   0.42,
+   0.39,
+   0.34
+  ],
+  "tintMix": 0.15,
+  "secondBias": -0.04,
+  "rockSlope": 0.34,
+  "bump": 0.9,
+  "sss": 0.12,
+  "saturation": 0.55,
+  "relief": "crater",
+  "reliefK": 1,
+  "bright": [
+   1.5,
+   1.55,
+   1.62
+  ],
+  "dark": [
+   0.55,
+   0.52,
+   0.48
+  ],
+  "glint": 0.25,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 1,
+  "reliefA": 0.45,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_ice.glb",
+   "k": 0.0009,
+   "exp": 2.45,
+   "clump": 1,
+   "tint": 0.7,
+   "gain": 1.1,
+   "dust": 0.6
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.5,
+   1.24
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   1,
+   1,
+   1
+  ],
+  "aerial": null,
+  "salt": 0
+ },
+ "callisto": {
+  "base": "regolith_fine",
+  "second": "ice_rough_granular",
+  "rock": "ice_fractured",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0.8,
+  "rough": 1,
+  "spec": 0.06,
+  "tint": [
+   0.19,
+   0.175,
+   0.15
+  ],
+  "tintMix": 0.15,
+  "secondBias": -0.16,
+  "rockSlope": 0.34,
+  "bump": 1,
+  "sss": 0.04,
+  "saturation": 0.55,
+  "relief": "crater",
+  "reliefK": 1,
+  "bright": [
+   2.9,
+   2.95,
+   3.05
+  ],
+  "dark": [
+   0.62,
+   0.58,
+   0.52
+  ],
+  "glint": 0.15,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 1,
+  "reliefA": 0.45,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_ice.glb",
+   "k": 0.0007,
+   "exp": 2.45,
+   "clump": 1,
+   "tint": 0.75,
+   "gain": 1.1,
+   "dust": 0.6
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.5,
+   1.24
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   1,
+   1,
+   1
+  ],
+  "aerial": null,
+  "salt": 0
+ },
+ "titan": {
+  "base": "titan_pebbles",
+  "second": "titan_pebbles",
+  "rock": "titan_pebbles",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0,
+  "rough": 0.8,
+  "spec": 0.5,
+  "tint": [
+   0.16,
+   0.105,
+   0.055
+  ],
+  "tintMix": 0.4,
+  "secondBias": -0.04,
+  "rockSlope": 0.4,
+  "bump": 1.4,
+  "sss": 0,
+  "saturation": 1,
+  "relief": "rock",
+  "reliefK": 0.55,
+  "bright": [
+   1.6,
+   1.62,
+   1.66
+  ],
+  "dark": [
+   0.5,
+   0.46,
+   0.42
+  ],
+  "glint": 0,
+  "wet": [
+   1,
+   2.6
+  ],
+  "contrast": 1,
+  "reliefA": 0.35,
+  "far": 1,
+  "rocks": {
+   "glb": "props/titan_cobbles.glb",
+   "k": 0.0012,
+   "exp": 2.3,
+   "clump": 0.6,
+   "tint": 0.85,
+   "gain": 1,
+   "dust": 0.45
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.25,
+   1.2
+  ],
+  "skyTint": [
+   0.82,
+   0.6,
+   0.3
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   1,
+   1,
+   1
+  ],
+  "aerial": null,
+  "salt": 0
+ },
+ "enceladus": {
+  "base": "ice_rough_granular",
+  "second": "ice_clean",
+  "rock": "ice_fractured",
+  "baseSize": 1.5,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0.02,
+  "rough": 0.7,
+  "spec": 0.35,
+  "tint": [
+   0.92,
+   0.94,
+   0.96
+  ],
+  "tintMix": 0.85,
+  "secondBias": -0.16,
+  "rockSlope": 0.26,
+  "bump": 0.5,
+  "sss": 0.6,
+  "saturation": 0.6,
+  "relief": "ice",
+  "reliefK": 0.5,
+  "bright": [
+   1.04,
+   1.04,
+   1.04
+  ],
+  "dark": [
+   0.62,
+   0.8,
+   0.9
+  ],
+  "glint": 1,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 0.25,
+  "reliefA": 0.14,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_ice.glb",
+   "k": 0.001,
+   "exp": 2.45,
+   "clump": 1.8,
+   "tint": 0.7,
+   "gain": 1.2,
+   "dust": 0.4
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   3,
+   1.12
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   0.95,
+   1,
+   1.05
+  ],
+  "aerial": {
+   "n": 0.45,
+   "grain": 0.3,
+   "map": 0.5,
+   "cav": 0.3,
+   "dark": 1.5,
+   "sat": 1,
+   "hue": [
+    1,
+    1,
+    1
+   ]
+  },
+  "salt": 0
+ },
+ "miranda": {
+  "base": "regolith_fine",
+  "second": "ice_rough_granular",
+  "rock": "ice_fractured",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0.6,
+  "rough": 1,
+  "spec": 0.06,
+  "tint": [
+   0.32,
+   0.32,
+   0.32
+  ],
+  "tintMix": 0.25,
+  "secondBias": -0.04,
+  "rockSlope": 0.34,
+  "bump": 1,
+  "sss": 0.1,
+  "saturation": 0.55,
+  "relief": "crater",
+  "reliefK": 1,
+  "bright": [
+   1.5,
+   1.52,
+   1.55
+  ],
+  "dark": [
+   0.62,
+   0.62,
+   0.62
+  ],
+  "glint": 0.12,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 1,
+  "reliefA": 0.6,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_ice.glb",
+   "k": 0.001,
+   "exp": 2.45,
+   "clump": 1,
+   "tint": 0.8,
+   "gain": 1.1,
+   "dust": 0.6
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.75,
+   1.2
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0.8,
+   14
+  ],
+  "cast": [
+   1,
+   1,
+   1
+  ],
+  "aerial": null,
+  "salt": 0
+ },
+ "triton": {
+  "base": "ice_rough_granular",
+  "second": "snow_nitrogen",
+  "rock": "ice_fractured",
+  "baseSize": 1.6,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0.03,
+  "rough": 0.6,
+  "spec": 0.45,
+  "tint": [
+   0.84,
+   0.72,
+   0.665
+  ],
+  "tintMix": 0.75,
+  "secondBias": -0.04,
+  "rockSlope": 0.34,
+  "bump": 0.7,
+  "sss": 0.55,
+  "saturation": 1.35,
+  "relief": "rock",
+  "reliefK": 0.8,
+  "bright": [
+   1.12,
+   1.12,
+   1.12
+  ],
+  "dark": [
+   0.76,
+   0.71,
+   0.685
+  ],
+  "glint": 0.9,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 0.5,
+  "reliefA": 0.3,
+  "far": 0.3,
+  "rocks": {
+   "glb": "props/rocks_ice.glb",
+   "k": 0.00012,
+   "exp": 2.45,
+   "clump": 1,
+   "tint": 0.8,
+   "gain": 1.1,
+   "dust": 0.6
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.9,
+   1.18
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   1.04,
+   0.98,
+   0.99
+  ],
+  "aerial": {
+   "n": 3,
+   "grain": 0.35,
+   "map": 1.4,
+   "cav": 0.25,
+   "dark": 1.3,
+   "sat": 0.85,
+   "hue": [
+    1,
+    1,
+    1
+   ]
+  },
+  "salt": 0
+ },
+ "ice": {
+  "base": "ice_rough_granular",
+  "second": "regolith_gravel",
+  "rock": "ice_fractured",
+  "baseSize": 0,
+  "secondSize": 0,
+  "rockSize": 0,
+  "lunar": 0.6,
+  "rough": 1,
+  "spec": 0.06,
+  "tint": [
+   0.5,
+   0.5,
+   0.48
+  ],
+  "tintMix": 0.25,
+  "secondBias": -0.04,
+  "rockSlope": 0.34,
+  "bump": 1.5,
+  "sss": 0.15,
+  "saturation": 0.55,
+  "relief": "crater",
+  "reliefK": 1,
+  "bright": [
+   1.4,
+   1.42,
+   1.45
+  ],
+  "dark": [
+   0.6,
+   0.6,
+   0.6
+  ],
+  "glint": 0,
+  "wet": [
+   0,
+   1
+  ],
+  "contrast": 1,
+  "reliefA": 0.6,
+  "far": 1,
+  "rocks": {
+   "glb": "props/rocks_ice.glb",
+   "k": 0.0026,
+   "exp": 2.45,
+   "clump": 1,
+   "tint": 0.8,
+   "gain": 1.1,
+   "dust": 0.6
+  },
+  "tintA": [
+   1,
+   1,
+   1
+  ],
+  "tintB": [
+   1,
+   1,
+   1
+  ],
+  "tone": [
+   1.5,
+   1.24
+  ],
+  "skyTint": [
+   1,
+   1,
+   1
+  ],
+  "strata": [
+   0,
+   8
+  ],
+  "cast": [
+   1,
+   1,
+   1
+  ],
+  "aerial": null,
+  "salt": 0
+ }
+}

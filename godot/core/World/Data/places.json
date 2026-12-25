@@ -1,0 +1,546 @@
+[
+ {
+  "id": "daedalus",
+  "body": "moon",
+  "name": {
+   "de": "Station Daedalus",
+   "en": "Daedalus station"
+  },
+  "lat": -5.8124,
+  "lon": 179.1797,
+  "sunEl": 24,
+  "pads": [
+   {
+    "lat": -5.8124,
+    "lon": 179.1797,
+    "r0": 150,
+    "r1": 420,
+    "rough": 0.35
+   }
+  ],
+  "mission": "m1"
+ },
+ {
+  "id": "candor",
+  "body": "mars",
+  "name": {
+   "de": "Candor Chasma",
+   "en": "Candor Chasma"
+  },
+  "lat": -5.9741,
+  "lon": -69.4416,
+  "sunEl": 32,
+  "pads": [
+   {
+    "lat": -5.9741,
+    "lon": -69.4416,
+    "r0": 60,
+    "r1": 260,
+    "rough": 0.4
+   },
+   {
+    "lat": -5.9741,
+    "lon": -69.4416,
+    "add": true,
+    "off": [
+     -68,
+     102.5
+    ],
+    "hx": 14,
+    "hz": 17,
+    "r0": 0,
+    "r1": 38,
+    "front": 8,
+    "raise": 13.5,
+    "jag": 0.22
+   }
+  ],
+  "mission": "m3"
+ },
+ {
+  "id": "conamara",
+  "body": "europa",
+  "name": {
+   "de": "Conamara Chaos",
+   "en": "Conamara Chaos"
+  },
+  "lat": 9.5161,
+  "lon": 86.22,
+  "sunEl": 17,
+  "pads": [
+   {
+    "lat": 9.5161,
+    "lon": 86.22,
+    "r0": 74,
+    "r1": 210,
+    "rough": 0.1
+   },
+   {
+    "lat": 9.5161,
+    "lon": 86.22,
+    "add": true,
+    "off": [
+     -50,
+     93
+    ],
+    "hx": 0.7,
+    "hz": 82,
+    "rot": 6,
+    "r0": 0,
+    "r1": 5.5,
+    "raise": -2.1,
+    "rag": 2,
+    "alb": -1.1,
+    "albR": 2.6
+   },
+   {
+    "lat": 9.5161,
+    "lon": 86.22,
+    "add": true,
+    "off": [
+     -51,
+     -99
+    ],
+    "hx": 0.7,
+    "hz": 86,
+    "rot": -5,
+    "r0": 0,
+    "r1": 5.5,
+    "raise": -2.1,
+    "rag": 2,
+    "alb": -1.1,
+    "albR": 2.6
+   },
+   {
+    "lat": 9.5161,
+    "lon": 86.22,
+    "add": true,
+    "off": [
+     -58,
+     -1
+    ],
+    "r0": 1.25,
+    "r1": 2.2,
+    "raise": -16,
+    "alb": -0.5,
+    "albR": 4
+   }
+  ],
+  "mission": "m5",
+  "sunSide": 1
+ },
+ {
+  "id": "damascus",
+  "body": "enceladus",
+  "name": {
+   "de": "Damaskus-Sulcus",
+   "en": "Damascus Sulcus"
+  },
+  "lat": -79.531,
+  "lon": 77.3907,
+  "sunEl": null,
+  "pads": [
+   {
+    "lat": -79.531,
+    "lon": 77.3907,
+    "r0": 150,
+    "r1": 330,
+    "rough": 0.22
+   },
+   {
+    "lat": -79.531,
+    "lon": 77.3907,
+    "add": true,
+    "off": [
+     71.8,
+     61.8
+    ],
+    "hx": 8.4,
+    "hz": 29.5,
+    "rot": 45,
+    "r0": 0,
+    "r1": 4.2,
+    "raise": -27
+   },
+   {
+    "lat": -79.531,
+    "lon": 77.3907,
+    "add": true,
+    "off": [
+     318,
+     308
+    ],
+    "hx": 2.5,
+    "hz": 300,
+    "rot": 45,
+    "r0": 0,
+    "r1": 13,
+    "raise": -15,
+    "rag": 5,
+    "jag": 0.2,
+    "alb": -0.8,
+    "albR": 1.1
+   },
+   {
+    "lat": -79.531,
+    "lon": 77.3907,
+    "add": true,
+    "off": [
+     284,
+     200
+    ],
+    "hx": 5,
+    "hz": 300,
+    "rot": 45,
+    "r0": 0,
+    "r1": 34,
+    "raise": 9.5,
+    "rag": 9,
+    "jag": 0.25
+   },
+   {
+    "lat": -79.531,
+    "lon": 77.3907,
+    "add": true,
+    "off": [
+     207,
+     277
+    ],
+    "hx": 6,
+    "hz": 310,
+    "rot": 45,
+    "r0": 0,
+    "r1": 34,
+    "raise": 8,
+    "rag": 10,
+    "jag": 0.25
+   },
+   {
+    "lat": -79.531,
+    "lon": 77.3907,
+    "add": true,
+    "off": [
+     330,
+     100
+    ],
+    "hx": 20,
+    "hz": 900,
+    "rot": 43,
+    "r0": 0,
+    "r1": 120,
+    "raise": 30,
+    "rag": 30,
+    "jag": 0.2
+   },
+   {
+    "lat": -79.531,
+    "lon": 77.3907,
+    "add": true,
+    "off": [
+     90,
+     370
+    ],
+    "hx": 22,
+    "hz": 1000,
+    "rot": 46,
+    "r0": 0,
+    "r1": 130,
+    "raise": 34,
+    "rag": 30,
+    "jag": 0.2
+   }
+  ],
+  "mission": "m6"
+ },
+ {
+  "id": "ligeia",
+  "body": "titan",
+  "name": {
+   "de": "Ligeia Mare, Ufer",
+   "en": "Ligeia Mare, shore"
+  },
+  "lat": 76.60729,
+  "lon": 111.99011,
+  "sunEl": 20,
+  "pads": [
+   {
+    "lat": 76.60729,
+    "lon": 111.99011,
+    "r0": 24,
+    "r1": 60,
+    "rough": 0.4
+   }
+  ],
+  "mission": "m7"
+ },
+ {
+  "id": "triton_feld",
+  "body": "triton",
+  "name": {
+   "de": "Klareis-Feld",
+   "en": "Clear Ice Field"
+  },
+  "lat": -18,
+  "lon": 78,
+  "sunEl": 9,
+  "pads": [
+   {
+    "lat": -18,
+    "lon": 78,
+    "r0": 4200,
+    "r1": 7000,
+    "rough": 0.022
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     -1124,
+     1749
+    ],
+    "r0": 2030,
+    "r1": 2125,
+    "raise": -2.3
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     112,
+     -42
+    ],
+    "hx": 6,
+    "hz": 20,
+    "rot": 30,
+    "r0": 2,
+    "r1": 34,
+    "raise": 2.1
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     -62,
+     8
+    ],
+    "hx": 16,
+    "hz": 3,
+    "rot": -20,
+    "r0": 1,
+    "r1": 26,
+    "raise": -2
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     262,
+     -40
+    ],
+    "hx": 14,
+    "hz": 120,
+    "rot": 24,
+    "r0": 0,
+    "r1": 75,
+    "raise": 15
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     70,
+     -235
+    ],
+    "hx": 130,
+    "hz": 10,
+    "rot": 12,
+    "r0": 0,
+    "r1": 70,
+    "raise": 12
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     -190,
+     -190
+    ],
+    "hx": 80,
+    "hz": 12,
+    "rot": -28,
+    "r0": 0,
+    "r1": 62,
+    "raise": 9
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     430,
+     420
+    ],
+    "hx": 20,
+    "hz": 210,
+    "rot": 8,
+    "r0": 0,
+    "r1": 120,
+    "raise": 24
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     900,
+     1500
+    ],
+    "hx": 60,
+    "hz": 500,
+    "rot": -12,
+    "r0": 0,
+    "r1": 300,
+    "raise": 46
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     -3300,
+     900
+    ],
+    "hx": 90,
+    "hz": 520,
+    "rot": 14,
+    "r0": 0,
+    "r1": 300,
+    "raise": 40
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     -1900,
+     -700
+    ],
+    "hx": 420,
+    "hz": 50,
+    "rot": 10,
+    "r0": 0,
+    "r1": 260,
+    "raise": 30
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     250,
+     110
+    ],
+    "hx": 40,
+    "hz": 130,
+    "r0": 0,
+    "r1": 62,
+    "raise": 7,
+    "cell": 32
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     20,
+     -205
+    ],
+    "hx": 170,
+    "hz": 60,
+    "r0": 0,
+    "r1": 62,
+    "raise": 8,
+    "cell": 34
+   },
+   {
+    "lat": -18,
+    "lon": 78,
+    "add": true,
+    "off": [
+     -235,
+     -215
+    ],
+    "hx": 100,
+    "hz": 40,
+    "rot": -28,
+    "r0": 0,
+    "r1": 50,
+    "raise": 6,
+    "cell": 28
+   }
+  ],
+  "mission": "m9",
+  "sunSide": 1
+ },
+ {
+  "id": "verona",
+  "body": "miranda",
+  "name": {
+   "de": "Verona Rupes",
+   "en": "Verona Rupes"
+  },
+  "lat": -14.8166,
+  "lon": -10.5602,
+  "sunEl": 25,
+  "pads": [
+   {
+    "lat": -14.8166,
+    "lon": -10.5602,
+    "r0": 58,
+    "r1": 104,
+    "rough": 0.35,
+    "raise": 52
+   },
+   {
+    "lat": -14.8166,
+    "lon": -10.5602,
+    "add": true,
+    "off": [
+     -88.9,
+     -74.6
+    ],
+    "hx": 125,
+    "hz": 50,
+    "rot": 230,
+    "r0": 0,
+    "r1": 90,
+    "front": 4,
+    "raise": -72
+   },
+   {
+    "lat": -14.8166,
+    "lon": -10.5602,
+    "add": true,
+    "off": [
+     98,
+     82
+    ],
+    "hx": 130,
+    "hz": 45,
+    "rot": 50,
+    "r0": 0,
+    "r1": 110,
+    "front": 9,
+    "raise": 50,
+    "jag": 0.2
+   }
+  ],
+  "sunSide": -1
+ }
+]

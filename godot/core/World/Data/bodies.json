@@ -1,0 +1,1478 @@
+[
+ {
+  "flat": 0,
+  "g": 274.20011169456336,
+  "geoAlbedo": 0.3,
+  "landable": false,
+  "major": true,
+  "id": "sun",
+  "name": {
+   "de": "Sonne",
+   "en": "Sun"
+  },
+  "parent": null,
+  "kind": "star",
+  "R": 695700000,
+  "mu": 132712440018000000000,
+  "albedo": [
+   1,
+   1,
+   1
+  ],
+  "tempK": 5772,
+  "pole": [
+   286.13,
+   63.87
+  ],
+  "W0": 84.176,
+  "Wd": 14.1844
+ },
+ {
+  "flat": 0,
+  "g": 3.7015064284257653,
+  "geoAlbedo": 0.142,
+  "landable": true,
+  "major": true,
+  "id": "mercury",
+  "name": {
+   "de": "Merkur",
+   "en": "Mercury"
+  },
+  "parent": "sun",
+  "kind": "rocky",
+  "R": 2439700,
+  "mu": 22031870000000,
+  "albedo": [
+   0.105,
+   0.098,
+   0.09
+  ],
+  "tempK": 440,
+  "style": "mercury",
+  "orbit": {
+   "a": 57909226541.52439,
+   "da": 55351.212159,
+   "e": 0.20563593,
+   "de": 0.00001906,
+   "i": 7.00497902,
+   "di": -0.00594749,
+   "L": 252.2503235,
+   "n": 4.092338784715948,
+   "peri": 77.45779628,
+   "dperi": 0.16047689,
+   "node": 48.33076593,
+   "dnode": -0.12534081,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   281.0103,
+   61.4155
+  ],
+  "W0": 329.5988,
+  "Wd": 6.1385108
+ },
+ {
+  "flat": 0,
+  "g": 8.870032701287071,
+  "geoAlbedo": 0.689,
+  "landable": false,
+  "major": true,
+  "id": "venus",
+  "name": {
+   "de": "Venus",
+   "en": "Venus"
+  },
+  "parent": "sun",
+  "kind": "cloudy",
+  "R": 6051800,
+  "mu": 324858590000000,
+  "albedo": [
+   0.86,
+   0.8,
+   0.66
+  ],
+  "tempK": 737,
+  "orbit": {
+   "a": 108209474537.37917,
+   "da": 583431.69573,
+   "e": 0.00677672,
+   "de": -0.00004107,
+   "i": 3.39467605,
+   "di": -0.0007889,
+   "L": 181.9790995,
+   "n": 1.6021304691934293,
+   "peri": 131.60246718,
+   "dperi": 0.00268329,
+   "node": 76.67984255,
+   "dnode": -0.27769418,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   272.76,
+   67.16
+  ],
+  "W0": 160.2,
+  "Wd": -1.4813688,
+  "atmo": {
+   "base": 66000,
+   "top": 115000,
+   "rayleigh": [
+    0,
+    0,
+    0
+   ],
+   "hR": 10700,
+   "mie": [
+    0.000015,
+    0.000015,
+    0.0000145
+   ],
+   "mieAbs": [
+    0,
+    0,
+    2e-7
+   ],
+   "hM": 4600,
+   "g": 0.72,
+   "abs": [
+    0,
+    0,
+    0
+   ],
+   "absC": 0,
+   "absW": 1,
+   "ground": [
+    0.8,
+    0.74,
+    0.6
+   ],
+   "p0": 9200000,
+   "t0": 737
+  }
+ },
+ {
+  "flat": 0.00335,
+  "g": 9.820250442717638,
+  "geoAlbedo": 0.434,
+  "landable": false,
+  "major": true,
+  "id": "earth",
+  "name": {
+   "de": "Erde",
+   "en": "Earth"
+  },
+  "parent": "sun",
+  "kind": "cloudy",
+  "R": 6371000,
+  "mu": 398600440000000,
+  "albedo": [
+   0.28,
+   0.32,
+   0.4
+  ],
+  "tempK": 288,
+  "orbit": {
+   "a": 149598261150.4425,
+   "da": 840740.033334,
+   "e": 0.01671123,
+   "de": -0.00004392,
+   "i": -0.00001531,
+   "di": -0.01294668,
+   "L": 100.46457166,
+   "n": 0.9856091019797398,
+   "peri": 102.93768193,
+   "dperi": 0.32327364,
+   "node": 0,
+   "dnode": 0,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   0,
+   90
+  ],
+  "W0": 190.147,
+  "Wd": 360.9856235,
+  "atmo": {
+   "top": 100000,
+   "rayleigh": [
+    0.0000049,
+    0.0000114,
+    0.0000276
+   ],
+   "hR": 8000,
+   "mie": [
+    0.000003996,
+    0.000003996,
+    0.000003996
+   ],
+   "mieAbs": [
+    4.4e-7,
+    4.4e-7,
+    4.4e-7
+   ],
+   "hM": 1200,
+   "g": 0.8,
+   "abs": [
+    5.5e-7,
+    0.0000013,
+    8.5e-8
+   ],
+   "absC": 25000,
+   "absW": 15000,
+   "ground": [
+    0.1,
+    0.12,
+    0.15
+   ],
+   "p0": 101325,
+   "t0": 288
+  }
+ },
+ {
+  "flat": 0.00589,
+  "g": 3.727865797642516,
+  "geoAlbedo": 0.17,
+  "landable": true,
+  "major": true,
+  "id": "mars",
+  "name": {
+   "de": "Mars",
+   "en": "Mars"
+  },
+  "parent": "sun",
+  "kind": "rocky",
+  "R": 3389500,
+  "mu": 42828370000000,
+  "albedo": [
+   0.32,
+   0.19,
+   0.11
+  ],
+  "tempK": 210,
+  "style": "mars",
+  "orbit": {
+   "a": 227943822427.57306,
+   "da": 2763072.671829,
+   "e": 0.0933941,
+   "de": 0.00007882,
+   "i": 1.84969142,
+   "di": -0.00813131,
+   "L": -4.55343205,
+   "n": 0.5240329277204655,
+   "peri": -23.94362959,
+   "dperi": 0.44441088,
+   "node": 49.55953891,
+   "dnode": -0.29257343,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   317.681,
+   52.887
+  ],
+  "W0": 176.63,
+  "Wd": 350.89198226,
+  "atmo": {
+   "top": 90000,
+   "rayleigh": [
+    1.9e-7,
+    4.4e-7,
+    0.00000108
+   ],
+   "hR": 11100,
+   "mie": [
+    0.000031,
+    0.0000275,
+    0.000021
+   ],
+   "mieAbs": [
+    0.0000012,
+    0.0000042,
+    0.0000105
+   ],
+   "hM": 11000,
+   "g": 0.72,
+   "abs": [
+    0,
+    0,
+    0
+   ],
+   "absC": 0,
+   "absW": 1,
+   "ground": [
+    0.32,
+    0.19,
+    0.11
+   ],
+   "p0": 636,
+   "t0": 210
+  }
+ },
+ {
+  "flat": 0.06487,
+  "g": 25.925631042012242,
+  "geoAlbedo": 0.538,
+  "landable": false,
+  "major": true,
+  "id": "jupiter",
+  "name": {
+   "de": "Jupiter",
+   "en": "Jupiter"
+  },
+  "parent": "sun",
+  "kind": "gas",
+  "R": 69911000,
+  "mu": 126712764100000000,
+  "albedo": [
+   0.62,
+   0.54,
+   0.44
+  ],
+  "tempK": 165,
+  "orbit": {
+   "a": 778340816692.7108,
+   "da": -17363824.852149002,
+   "e": 0.04838624,
+   "de": -0.00013253,
+   "i": 1.30439695,
+   "di": -0.00183714,
+   "L": 34.39644051,
+   "n": 0.08308682074606434,
+   "peri": 14.72847983,
+   "dperi": 0.21252668,
+   "node": 100.47390909,
+   "dnode": 0.20469106,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   268.057,
+   64.495
+  ],
+  "W0": 284.95,
+  "Wd": 870.536,
+  "atmo": {
+   "top": 300000,
+   "rayleigh": [
+    7e-7,
+    0.00000155,
+    0.0000036
+   ],
+   "hR": 27000,
+   "mie": [
+    0.0000014,
+    0.0000013,
+    0.0000011
+   ],
+   "mieAbs": [
+    0,
+    1e-7,
+    4e-7
+   ],
+   "hM": 22000,
+   "g": 0.7,
+   "abs": [
+    0,
+    0,
+    0
+   ],
+   "absC": 0,
+   "absW": 1,
+   "ground": [
+    0.6,
+    0.52,
+    0.42
+   ],
+   "p0": 100000,
+   "t0": 165
+  }
+ },
+ {
+  "flat": 0.09796,
+  "g": 11.188725209635141,
+  "geoAlbedo": 0.499,
+  "landable": false,
+  "major": true,
+  "id": "saturn",
+  "name": {
+   "de": "Saturn",
+   "en": "Saturn"
+  },
+  "parent": "sun",
+  "kind": "gas",
+  "R": 58232000,
+  "mu": 37940584800000000,
+  "albedo": [
+   0.68,
+   0.58,
+   0.42
+  ],
+  "tempK": 134,
+  "rings": {
+   "inner": 74658000,
+   "outer": 140220000
+  },
+  "orbit": {
+   "a": 1426666414179.921,
+   "da": -187087097.09741998,
+   "e": 0.05386179,
+   "de": -0.00050991,
+   "i": 2.48599187,
+   "di": 0.00193609,
+   "L": 49.95424423,
+   "n": 0.03347005125284052,
+   "peri": 92.59887831,
+   "dperi": -0.41897216,
+   "node": 113.66242448,
+   "dnode": -0.28867794,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   40.589,
+   83.537
+  ],
+  "W0": 38.9,
+  "Wd": 810.7939024,
+  "atmo": {
+   "top": 600000,
+   "rayleigh": [
+    5e-7,
+    0.00000115,
+    0.0000027
+   ],
+   "hR": 59500,
+   "mie": [
+    0.0000012,
+    0.00000105,
+    7.5e-7
+   ],
+   "mieAbs": [
+    0,
+    1e-7,
+    4e-7
+   ],
+   "hM": 45000,
+   "g": 0.68,
+   "abs": [
+    0,
+    0,
+    0
+   ],
+   "absC": 0,
+   "absW": 1,
+   "ground": [
+    0.66,
+    0.56,
+    0.4
+   ],
+   "p0": 100000,
+   "t0": 134
+  }
+ },
+ {
+  "flat": 0.02293,
+  "g": 9.008514831569602,
+  "geoAlbedo": 0.488,
+  "landable": false,
+  "major": true,
+  "id": "uranus",
+  "name": {
+   "de": "Uranus",
+   "en": "Uranus"
+  },
+  "parent": "sun",
+  "kind": "gas",
+  "R": 25362000,
+  "mu": 5794556400000000,
+  "albedo": [
+   0.45,
+   0.62,
+   0.66
+  ],
+  "tempK": 76,
+  "rings": {
+   "inner": 38000000,
+   "outer": 51200000
+  },
+  "orbit": {
+   "a": 2870658170655.7324,
+   "da": -293475118.82443196,
+   "e": 0.04725744,
+   "de": -0.00004397,
+   "i": 0.77263783,
+   "di": -0.00242939,
+   "L": 313.23810451,
+   "n": 0.011731198572210815,
+   "peri": 170.9542763,
+   "dperi": 0.40805281,
+   "node": 74.01692503,
+   "dnode": 0.04240589,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   257.311,
+   -15.175
+  ],
+  "W0": 203.81,
+  "Wd": -501.1600928,
+  "atmo": {
+   "top": 300000,
+   "rayleigh": [
+    6e-7,
+    0.0000014,
+    0.0000033
+   ],
+   "hR": 27700,
+   "mie": [
+    5e-7,
+    6e-7,
+    6e-7
+   ],
+   "mieAbs": [
+    5e-7,
+    5e-8,
+    0
+   ],
+   "hM": 24000,
+   "g": 0.65,
+   "abs": [
+    0,
+    0,
+    0
+   ],
+   "absC": 0,
+   "absW": 1,
+   "ground": [
+    0.45,
+    0.62,
+    0.66
+   ],
+   "p0": 100000,
+   "t0": 76
+  }
+ },
+ {
+  "flat": 0.01708,
+  "g": 11.276878096931195,
+  "geoAlbedo": 0.442,
+  "landable": false,
+  "major": true,
+  "id": "neptune",
+  "name": {
+   "de": "Neptun",
+   "en": "Neptune"
+  },
+  "parent": "sun",
+  "kind": "gas",
+  "R": 24622000,
+  "mu": 6836527100000000,
+  "albedo": [
+   0.38,
+   0.56,
+   0.68
+  ],
+  "tempK": 72,
+  "orbit": {
+   "a": 4498396417009.467,
+   "da": 39330776.185737,
+   "e": 0.00859048,
+   "de": 0.00005105,
+   "i": 1.77004347,
+   "di": 0.00035372,
+   "L": -55.12002969,
+   "n": 0.00598109386036961,
+   "peri": 44.96476227,
+   "dperi": -0.32241464,
+   "node": 131.78422574,
+   "dnode": -0.00508664,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   299.36,
+   43.46
+  ],
+  "W0": 249.978,
+  "Wd": 541.1397757,
+  "atmo": {
+   "top": 250000,
+   "rayleigh": [
+    6e-7,
+    0.0000014,
+    0.0000035
+   ],
+   "hR": 20000,
+   "mie": [
+    4e-7,
+    5e-7,
+    5.5e-7
+   ],
+   "mieAbs": [
+    6e-7,
+    6e-8,
+    0
+   ],
+   "hM": 18000,
+   "g": 0.65,
+   "abs": [
+    0,
+    0,
+    0
+   ],
+   "absC": 0,
+   "absW": 1,
+   "ground": [
+    0.38,
+    0.56,
+    0.68
+   ],
+   "p0": 100000,
+   "t0": 72
+  }
+ },
+ {
+  "flat": 0,
+  "g": 1.6242188374693094,
+  "geoAlbedo": 0.12,
+  "landable": true,
+  "major": true,
+  "id": "moon",
+  "name": {
+   "de": "Mond",
+   "en": "Moon"
+  },
+  "parent": "earth",
+  "kind": "rocky",
+  "R": 1737400,
+  "mu": 4902800000000,
+  "albedo": [
+   0.128,
+   0.12,
+   0.108
+  ],
+  "tempK": 250,
+  "style": "moon",
+  "locked": true,
+  "orbit": {
+   "a": 384400000,
+   "e": 0.0554,
+   "i": 5.16,
+   "node": 125.08,
+   "peri": 83.353,
+   "L": 218.316,
+   "n": 13.176396593725796,
+   "plane": "ecliptic"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.005783341370277209,
+  "geoAlbedo": 0.071,
+  "landable": false,
+  "major": false,
+  "id": "phobos",
+  "name": {
+   "de": "Phobos",
+   "en": "Phobos"
+  },
+  "parent": "mars",
+  "kind": "rocky",
+  "R": 11080,
+  "mu": 710000,
+  "albedo": [
+   0.07,
+   0.065,
+   0.06
+  ],
+  "tempK": 233,
+  "locked": true,
+  "orbit": {
+   "a": 9376000,
+   "e": 0.0151,
+   "i": 1.075,
+   "node": 0,
+   "peri": 0,
+   "L": 92,
+   "n": 1128.526645768025,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.002497398543184183,
+  "geoAlbedo": 0.068,
+  "landable": false,
+  "major": false,
+  "id": "deimos",
+  "name": {
+   "de": "Deimos",
+   "en": "Deimos"
+  },
+  "parent": "mars",
+  "kind": "rocky",
+  "R": 6200,
+  "mu": 96000,
+  "albedo": [
+   0.075,
+   0.07,
+   0.062
+  ],
+  "tempK": 233,
+  "locked": true,
+  "orbit": {
+   "a": 23458000,
+   "e": 0.0002,
+   "i": 1.79,
+   "node": 0,
+   "peri": 0,
+   "L": 296,
+   "n": 285.03562945368174,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 1.7961100281229743,
+  "geoAlbedo": 0.63,
+  "landable": true,
+  "major": true,
+  "id": "io",
+  "name": {
+   "de": "Io",
+   "en": "Io"
+  },
+  "parent": "jupiter",
+  "kind": "rocky",
+  "R": 1821600,
+  "mu": 5959900000000,
+  "albedo": [
+   0.7,
+   0.62,
+   0.38
+  ],
+  "tempK": 110,
+  "style": "io",
+  "locked": true,
+  "orbit": {
+   "a": 421800000,
+   "e": 0.0041,
+   "i": 0.036,
+   "node": 0,
+   "peri": 0,
+   "L": 106.077,
+   "n": 203.48893076741328,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 1.3146851185673816,
+  "geoAlbedo": 0.67,
+  "landable": true,
+  "major": true,
+  "id": "europa",
+  "name": {
+   "de": "Europa",
+   "en": "Europa"
+  },
+  "parent": "jupiter",
+  "kind": "rocky",
+  "R": 1560800,
+  "mu": 3202700000000,
+  "albedo": [
+   0.68,
+   0.64,
+   0.57
+  ],
+  "tempK": 102,
+  "style": "europa",
+  "locked": true,
+  "orbit": {
+   "a": 671100000,
+   "e": 0.0094,
+   "i": 0.466,
+   "node": 0,
+   "peri": 0,
+   "L": 175.7,
+   "n": 101.37472576024707,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 1.4282096147536945,
+  "geoAlbedo": 0.43,
+  "landable": true,
+  "major": true,
+  "id": "ganymede",
+  "name": {
+   "de": "Ganymed",
+   "en": "Ganymede"
+  },
+  "parent": "jupiter",
+  "kind": "rocky",
+  "R": 2631200,
+  "mu": 9887800000000,
+  "albedo": [
+   0.44,
+   0.41,
+   0.36
+  ],
+  "tempK": 110,
+  "style": "ganymede",
+  "locked": true,
+  "orbit": {
+   "a": 1070400000,
+   "e": 0.0013,
+   "i": 0.177,
+   "node": 0,
+   "peri": 0,
+   "L": 120.6,
+   "n": 50.31760894076821,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 1.2357764081358722,
+  "geoAlbedo": 0.17,
+  "landable": true,
+  "major": true,
+  "id": "callisto",
+  "name": {
+   "de": "Kallisto",
+   "en": "Callisto"
+  },
+  "parent": "jupiter",
+  "kind": "rocky",
+  "R": 2410300,
+  "mu": 7179300000000,
+  "albedo": [
+   0.2,
+   0.185,
+   0.16
+  ],
+  "tempK": 134,
+  "style": "callisto",
+  "locked": true,
+  "orbit": {
+   "a": 1882700000,
+   "e": 0.0074,
+   "i": 0.192,
+   "node": 0,
+   "peri": 0,
+   "L": 84.4,
+   "n": 21.571072760007375,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.06371674026887802,
+  "geoAlbedo": 0.96,
+  "landable": false,
+  "major": false,
+  "id": "mimas",
+  "name": {
+   "de": "Mimas",
+   "en": "Mimas"
+  },
+  "parent": "saturn",
+  "kind": "rocky",
+  "R": 198200,
+  "mu": 2503000000,
+  "albedo": [
+   0.6,
+   0.6,
+   0.58
+  ],
+  "tempK": 64,
+  "locked": true,
+  "orbit": {
+   "a": 185540000,
+   "e": 0.0196,
+   "i": 1.574,
+   "node": 0,
+   "peri": 0,
+   "L": 128,
+   "n": 381.99447805760053,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.11344610075052226,
+  "geoAlbedo": 1.37,
+  "landable": true,
+  "major": true,
+  "id": "enceladus",
+  "name": {
+   "de": "Enceladus",
+   "en": "Enceladus"
+  },
+  "parent": "saturn",
+  "kind": "rocky",
+  "R": 252100,
+  "mu": 7210000000,
+  "albedo": [
+   0.88,
+   0.9,
+   0.92
+  ],
+  "tempK": 75,
+  "style": "enceladus",
+  "locked": true,
+  "orbit": {
+   "a": 238040000,
+   "e": 0.0047,
+   "i": 0.009,
+   "node": 0,
+   "peri": 0,
+   "L": 40,
+   "n": 262.73191565137813,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.14609993128942567,
+  "geoAlbedo": 1.2,
+  "landable": false,
+  "major": false,
+  "id": "tethys",
+  "name": {
+   "de": "Tethys",
+   "en": "Tethys"
+  },
+  "parent": "saturn",
+  "kind": "rocky",
+  "R": 531100,
+  "mu": 41210000000,
+  "albedo": [
+   0.75,
+   0.75,
+   0.73
+  ],
+  "tempK": 86,
+  "locked": true,
+  "orbit": {
+   "a": 294670000,
+   "e": 0.0001,
+   "i": 1.091,
+   "node": 0,
+   "peri": 0,
+   "L": 250,
+   "n": 190.69796514676858,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.23197007735128056,
+  "geoAlbedo": 0.998,
+  "landable": false,
+  "major": false,
+  "id": "dione",
+  "name": {
+   "de": "Dione",
+   "en": "Dione"
+  },
+  "parent": "saturn",
+  "kind": "rocky",
+  "R": 561400,
+  "mu": 73110000000,
+  "albedo": [
+   0.65,
+   0.65,
+   0.63
+  ],
+  "tempK": 87,
+  "locked": true,
+  "orbit": {
+   "a": 377420000,
+   "e": 0.0022,
+   "i": 0.028,
+   "node": 0,
+   "peri": 0,
+   "L": 320,
+   "n": 131.53491009588896,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.26407871583704623,
+  "geoAlbedo": 0.949,
+  "landable": false,
+  "major": false,
+  "id": "rhea",
+  "name": {
+   "de": "Rhea",
+   "en": "Rhea"
+  },
+  "parent": "saturn",
+  "kind": "rocky",
+  "R": 763500,
+  "mu": 153940000000,
+  "albedo": [
+   0.62,
+   0.61,
+   0.59
+  ],
+  "tempK": 76,
+  "locked": true,
+  "orbit": {
+   "a": 527070000,
+   "e": 0.001,
+   "i": 0.333,
+   "node": 0,
+   "peri": 0,
+   "L": 15,
+   "n": 79.69004115769265,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 1.3543252846568765,
+  "geoAlbedo": 0.22,
+  "landable": true,
+  "major": true,
+  "id": "titan",
+  "name": {
+   "de": "Titan",
+   "en": "Titan"
+  },
+  "parent": "saturn",
+  "kind": "rocky",
+  "R": 2574730,
+  "mu": 8978140000000,
+  "albedo": [
+   0.3,
+   0.2,
+   0.09
+  ],
+  "tempK": 94,
+  "style": "titan",
+  "locked": true,
+  "orbit": {
+   "a": 1221870000,
+   "e": 0.0288,
+   "i": 0.306,
+   "node": 0,
+   "peri": 0,
+   "L": 190,
+   "n": 22.57697620035511,
+   "plane": "equator"
+  },
+  "atmo": {
+   "top": 600000,
+   "rayleigh": [
+    5e-7,
+    0.0000012,
+    0.0000029
+   ],
+   "hR": 21000,
+   "mie": [
+    0.0000095,
+    0.0000076,
+    0.0000046
+   ],
+   "mieAbs": [
+    3e-7,
+    0.0000022,
+    0.0000066
+   ],
+   "hM": 62000,
+   "g": 0.62,
+   "abs": [
+    0,
+    1.5e-7,
+    9e-7
+   ],
+   "absC": 420000,
+   "absW": 90000,
+   "ground": [
+    0.2,
+    0.13,
+    0.06
+   ],
+   "p0": 146700,
+   "t0": 94
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.223517775495905,
+  "geoAlbedo": 0.6,
+  "landable": false,
+  "major": false,
+  "id": "iapetus",
+  "name": {
+   "de": "Iapetus",
+   "en": "Iapetus"
+  },
+  "parent": "saturn",
+  "kind": "rocky",
+  "R": 734300,
+  "mu": 120520000000,
+  "albedo": [
+   0.35,
+   0.32,
+   0.27
+  ],
+  "tempK": 110,
+  "locked": true,
+  "orbit": {
+   "a": 3560840000,
+   "e": 0.0293,
+   "i": 8.298,
+   "node": 0,
+   "peri": 0,
+   "L": 70,
+   "n": 4.538492086004425,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.07733584836706256,
+  "geoAlbedo": 0.32,
+  "landable": true,
+  "major": true,
+  "id": "miranda",
+  "name": {
+   "de": "Miranda",
+   "en": "Miranda"
+  },
+  "parent": "uranus",
+  "kind": "rocky",
+  "R": 235800,
+  "mu": 4300000000,
+  "albedo": [
+   0.33,
+   0.33,
+   0.33
+  ],
+  "tempK": 60,
+  "style": "miranda",
+  "locked": true,
+  "orbit": {
+   "a": 129900000,
+   "e": 0.0013,
+   "i": 4.338,
+   "node": 0,
+   "peri": 0,
+   "L": 210,
+   "n": 254.77707006369425,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.2491606047781365,
+  "geoAlbedo": 0.53,
+  "landable": false,
+  "major": false,
+  "id": "ariel",
+  "name": {
+   "de": "Ariel",
+   "en": "Ariel"
+  },
+  "parent": "uranus",
+  "kind": "rocky",
+  "R": 578900,
+  "mu": 83500000000,
+  "albedo": [
+   0.42,
+   0.41,
+   0.4
+  ],
+  "tempK": 60,
+  "locked": true,
+  "orbit": {
+   "a": 190900000,
+   "e": 0.0012,
+   "i": 0.041,
+   "node": 0,
+   "peri": 0,
+   "L": 60,
+   "n": 142.85714285714286,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.24892205197533396,
+  "geoAlbedo": 0.26,
+  "landable": false,
+  "major": false,
+  "id": "umbriel",
+  "name": {
+   "de": "Umbriel",
+   "en": "Umbriel"
+  },
+  "parent": "uranus",
+  "kind": "rocky",
+  "R": 584700,
+  "mu": 85100000000,
+  "albedo": [
+   0.2,
+   0.2,
+   0.2
+  ],
+  "tempK": 75,
+  "locked": true,
+  "orbit": {
+   "a": 266000000,
+   "e": 0.0039,
+   "i": 0.128,
+   "node": 0,
+   "peri": 0,
+   "L": 130,
+   "n": 86.87258687258687,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.36457810544424696,
+  "geoAlbedo": 0.35,
+  "landable": false,
+  "major": false,
+  "id": "titania",
+  "name": {
+   "de": "Titania",
+   "en": "Titania"
+  },
+  "parent": "uranus",
+  "kind": "rocky",
+  "R": 788900,
+  "mu": 226900000000,
+  "albedo": [
+   0.3,
+   0.29,
+   0.28
+  ],
+  "tempK": 70,
+  "locked": true,
+  "orbit": {
+   "a": 436300000,
+   "e": 0.0011,
+   "i": 0.079,
+   "node": 0,
+   "peri": 0,
+   "L": 280,
+   "n": 41.35079255685734,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.3541303954689525,
+  "geoAlbedo": 0.31,
+  "landable": false,
+  "major": false,
+  "id": "oberon",
+  "name": {
+   "de": "Oberon",
+   "en": "Oberon"
+  },
+  "parent": "uranus",
+  "kind": "rocky",
+  "R": 761400,
+  "mu": 205300000000,
+  "albedo": [
+   0.26,
+   0.25,
+   0.23
+  ],
+  "tempK": 75,
+  "locked": true,
+  "orbit": {
+   "a": 583500000,
+   "e": 0.0014,
+   "i": 0.068,
+   "node": 0,
+   "peri": 0,
+   "L": 30,
+   "n": 26.739953947857092,
+   "plane": "equator"
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.7798802108363703,
+  "geoAlbedo": 0.76,
+  "landable": true,
+  "major": true,
+  "id": "triton",
+  "name": {
+   "de": "Triton",
+   "en": "Triton"
+  },
+  "parent": "neptune",
+  "kind": "rocky",
+  "R": 1353400,
+  "mu": 1428500000000,
+  "albedo": [
+   0.72,
+   0.66,
+   0.6
+  ],
+  "tempK": 38,
+  "style": "triton",
+  "locked": true,
+  "orbit": {
+   "a": 354759000,
+   "e": 0.000016,
+   "i": 156.865,
+   "node": 0,
+   "peri": 0,
+   "L": 264,
+   "n": 61.257264516014864,
+   "plane": "equator"
+  },
+  "atmo": {
+   "top": 60000,
+   "rayleigh": [
+    2e-10,
+    4.7e-10,
+    1.15e-9
+   ],
+   "hR": 14500,
+   "mie": [
+    3.2e-8,
+    3.4e-8,
+    3.8e-8
+   ],
+   "mieAbs": [
+    0,
+    0,
+    0
+   ],
+   "hM": 9000,
+   "g": 0.7,
+   "abs": [
+    0,
+    0,
+    0
+   ],
+   "absC": 0,
+   "absW": 1,
+   "ground": [
+    0.7,
+    0.65,
+    0.6
+   ],
+   "p0": 1.4,
+   "t0": 38
+  }
+ },
+ {
+  "flat": 0,
+  "g": 0.2838842453943827,
+  "geoAlbedo": 0.09,
+  "landable": false,
+  "major": false,
+  "id": "ceres",
+  "name": {
+   "de": "Ceres",
+   "en": "Ceres"
+  },
+  "parent": "sun",
+  "kind": "rocky",
+  "R": 469700,
+  "mu": 62630000000,
+  "albedo": [
+   0.09,
+   0.088,
+   0.085
+  ],
+  "tempK": 168,
+  "orbit": {
+   "a": 413937308226.89996,
+   "e": 0.0785,
+   "i": 10.59,
+   "node": 80.3,
+   "peri": 153.9,
+   "L": 160,
+   "n": 0.21408,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   291.4,
+   66.76
+  ],
+  "W0": 170.65,
+  "Wd": 952.1532
+ },
+ {
+  "flat": 0,
+  "g": 0.6158392102743112,
+  "geoAlbedo": 0.52,
+  "landable": false,
+  "major": false,
+  "id": "pluto",
+  "name": {
+   "de": "Pluto",
+   "en": "Pluto"
+  },
+  "parent": "sun",
+  "kind": "rocky",
+  "R": 1188300,
+  "mu": 869600000000,
+  "albedo": [
+   0.55,
+   0.48,
+   0.4
+  ],
+  "tempK": 44,
+  "orbit": {
+   "a": 5906423130977.399,
+   "e": 0.2488,
+   "i": 17.14,
+   "node": 110.3,
+   "peri": 224.07,
+   "L": 238.93,
+   "n": 0.003964,
+   "plane": "ecliptic"
+  },
+  "pole": [
+   132.993,
+   -6.163
+  ],
+  "W0": 302.695,
+  "Wd": 56.3625225
+ },
+ {
+  "flat": 0,
+  "g": 0.2883704212005359,
+  "geoAlbedo": 0.37,
+  "landable": false,
+  "major": false,
+  "id": "charon",
+  "name": {
+   "de": "Charon",
+   "en": "Charon"
+  },
+  "parent": "pluto",
+  "kind": "rocky",
+  "R": 606000,
+  "mu": 105900000000,
+  "albedo": [
+   0.36,
+   0.35,
+   0.34
+  ],
+  "tempK": 53,
+  "locked": true,
+  "orbit": {
+   "a": 19591000,
+   "e": 0.0002,
+   "i": 0.08,
+   "node": 0,
+   "peri": 0,
+   "L": 100,
+   "n": 56.362725450901806,
+   "plane": "equator"
+  }
+ }
+]

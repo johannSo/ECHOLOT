@@ -3,4 +3,7 @@
     <RootNamespace>Echolot.Core</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="World/Data/*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

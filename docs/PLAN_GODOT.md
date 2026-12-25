@@ -221,8 +221,8 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 **Port:** `core/math.ts`, `core/events.ts`, `core/i18n.ts`, `core/settings.ts`, `world/{bodies,places,looks,world}.ts` → `core/Maths/`, `core/World/`.
 **Produces:** `struct DVec3`, `struct DQuat` (three.js conventions), `Rng(uint seed).Next()`, `Events.On/Emit`, `World.Update/SetRef/Convert/BodyPos/BodyQuat/SunE`.
 
-- [ ] Tests: `Ephemeris_MatchesWeb`; `Convert_RoundTrip` (Earth → Moon → Earth, ≤ 1e-3 m); `Rng_MatchesMulberry32` (first 1000 values exact); `Settings_BrokenFile_GivesDefaults`.
-- [ ] Settings and saves are JSON in `user://`, written to a temporary file and then renamed.
+- [x] Tests: `Ephemeris_MatchesWeb`; `Convert_RoundTrip` (Earth → Moon → Earth, ≤ 1e-3 m); `Rng_MatchesMulberry32` (first 1000 values exact); `Settings_BrokenFile_GivesDefaults`.
+- [x] Settings and saves are JSON in `user://`, written to a temporary file and then renamed.
 
 #### B2: Height function and tiles
 **Port:** `world/height.ts`, `world/terrain.worker.ts` → `core/World/{HeightField,TileBuilder,TileWorkers}.cs`.
@@ -389,6 +389,8 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **A1:** All code is compiled with optimisation in every configuration, so that speed tests mean something.
 - **A1:** `tools/offscreen.sh` runs Godot and the browser on an invisible display with the real GPU.
 - **A3, A4, Gate 1:** Frame times measured on "pc" only show regressions. S6 and the 1.15× / 1.5× limits need the laptop, so they are measured there at Gate 1, for both versions.
+- **B1:** Bodies, places and looks are exported from the TypeScript as JSON (`tools/worlddata.mjs`) and embedded in Core, so no number is retyped. The class is `WorldModel`, because the namespace is already `World`.
+- **B1:** JavaScript's `toFixed` rounds exact ties up, .NET to the even digit. `Loc.Dec` follows JavaScript.
 - Agents don't commit. Each task is committed after its review.
 
 ## 11. Open points for you
