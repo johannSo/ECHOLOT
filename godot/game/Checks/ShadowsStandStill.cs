@@ -73,7 +73,8 @@ public sealed class ShadowsStandStill : GroundCheck
                     changed[still] = Compare(views, folder.Length == 0 ? null : $"{folder}/crawl-{quality}-{height.ToString(CultureInfo.InvariantCulture)}-{(still == 1 ? "still" : "before")}.png");
                 }
                 GD.Print(string.Create(CultureInfo.InvariantCulture, $"info {quality}, {height} m up, step {StepX * pixel * 100:0.0} cm: change of the pixels at the edges from frame to frame {changed[0]:0.0} % without the grid, {changed[1]:0.0} % with it"));
-                Expect(changed[1] < 1.5 && changed[1] < changed[0] / 3, $"{quality}, {height} m: edges crawl ({changed[1]:0.0} %)");
+                // With the coarsest filter ("niedrig") more of its pattern is left.
+                Expect(changed[1] < (quality == "niedrig" ? 2.5 : 1) && changed[1] < changed[0] / 3, $"{quality}, {height} m: edges crawl ({changed[1]:0.0} %)");
             }
         }
     }

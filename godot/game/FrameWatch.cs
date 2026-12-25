@@ -43,6 +43,8 @@ public sealed partial class FrameWatch(GameSession session) : Node
         {
             _playing = true;
             _seen.CopyTo(_atStart, 0);
+            foreach (var name in (string[])["surface", "surfaceReady", "site", "touchdown", "liftoff"])
+                session.G.Events.On(name, _ => GD.Print(string.Create(CultureInfo.InvariantCulture, $"EVENT {session.G.Time,8:0.0}  {name}")));
             return;
         }
         _frames.Add(ms);

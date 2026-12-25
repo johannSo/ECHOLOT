@@ -73,6 +73,9 @@ public sealed class EcholotPost
     public void Close()
     {
         _closed = true;
+        // The engine holds the effects, they hold this object, and this holds the compositor: no garbage collector sees such a
+        // circle, and the whole session with all its pictures would stay in memory.
+        Compositor.CompositorEffects = [];
         Gpu.Shutdown();
     }
 

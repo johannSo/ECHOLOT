@@ -13,8 +13,11 @@ namespace Echolot.Game.Checks;
 /// </summary>
 public sealed class WhitePlaneIs3183 : Check
 {
-    /// <summary>10 / pi, and the hundredth that a surface without metal reflects at its skin (0.04 / 4), as in three.js.</summary>
-    private const float Wanted = 10 / MathF.PI * 1.01f, LowSun = 0.12f;
+    /// <summary>
+    /// 10 / pi without the 4 % that the skin of a surface without metal keeps from the inside, and with the hundredth it
+    /// reflects itself (0.04 / 4): stdLit in standard.gdshaderinc, as in three.js r188.
+    /// </summary>
+    private const float Wanted = 10 / MathF.PI * 0.97f, LowSun = 0.12f;
     private const int Size = 256;
 
     protected override async Task Run()
@@ -35,7 +38,7 @@ public sealed class WhitePlaneIs3183 : Check
         var camera = new Camera3D { Current = true };
         view.AddChild(camera);
         FarCamera.Apply(camera, g.View.Fov, g.View.Near, new Vector2(Size, Size));
-        var sun = new DirectionalLight3D { ShadowEnabled = true, LightAngularDistance = 0 };
+        var sun = new DirectionalLight3D { ShadowEnabled = true, LightAngularDistance = 0, LightEnergy = 10 / MathF.PI };
         view.AddChild(sun);
         RenderingServer.GlobalShaderParameterSet("uSunColor", new Vector3(10, 10, 10));
 

@@ -137,6 +137,7 @@ public partial class Main : Node
     /// <summary>Systems that belong to the picture (ship, figure, rocks, places), in the order of src/main.ts.</summary>
     internal static void AddPictureSystems(Node parent, GameCore g, RenderHost host)
     {
+        g.Add(new GroundWarmUp(g, host));
         var pose = g.Add(new AstronautPose(g));
         var prints = g.Add(new Footprints(g));
         host.Add(g.Add(new Sites(g, host)));

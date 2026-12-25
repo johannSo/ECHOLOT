@@ -16,6 +16,8 @@ namespace Echolot.Game.Checks;
 /// </summary>
 public sealed class SessionsComeAndGo : Check
 {
+    private readonly List<WeakReference<GameCore>> _games = [];
+
     private GameSession Open() => new()
     {
         Name = "Session", Storage = new MemoryStorage(), Seed = 12345, Leave = () => { }, Quit = () => { }, Manual = true, Autoplay = new BotOptions { Fresh = false },
@@ -27,6 +29,7 @@ public sealed class SessionsComeAndGo : Check
         var clock = Stopwatch.StartNew();
         var window = Root.GetWindow();
         var g = session.G;
+        _games.Add(new WeakReference<GameCore>(g));
         for (var i = 0; clock.Elapsed.TotalSeconds < seconds; i++)
         {
             session.Step(1 / 60.0);
@@ -95,7 +98,7 @@ public sealed class SessionsComeAndGo : Check
                 await NextFrame(3);
                 after += $" {Megabytes():0}";
             }
-            GD.Print($"info session {i + 1}: MB on the graphics card after each collection:{after}; {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects");
+            GD.Print($"info session {i + 1}: MB on the graphics card after each collection:{after}; {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects, {_games.Count(w => w.TryGetTarget(out _))} of {_games.Count} games still in memory");
             memory.Add(Megabytes());
         }
         Expect(memory[^1] < memory[0] + 40, $"sessions leave {memory[^1] - memory[0]:0} MB behind");

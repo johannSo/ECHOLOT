@@ -128,9 +128,14 @@ public static class Assets
     /// <summary>Goes on in a later frame, to spread work that has to be done on the main thread.</summary>
     public static async GameTask NextFrame() => await Run(() => 0);
 
-    /// <summary>Colour space is decided by the shader (source_color); srgb only makes the mipmaps right.</summary>
-    public static async GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false) =>
-        ImageTexture.CreateFromImage(await Run(() => ReadImage(path, mipmaps, srgb)));
+    /// <summary>
+    /// The upload happens on the thread, too: the engine allows that for textures, and a large map would stop the picture.
+    /// Colour space is decided by the shader (source_color); srgb only makes the mipmaps right.</summary>
+    public static GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false) => Run(() =>
+    {
+        using var image = ReadImage(path, mipmaps, srgb);
+        return ImageTexture.CreateFromImage(image);
+    });
 
     /// <summary>A new copy of a model. The file is loaded once.</summary>
     public static async GameTask<Node3D> Model(string path)
@@ -164,15 +169,16 @@ public static class Assets
 public sealed class Shared<T>(Func<GameTask<T>> load)
 {
     private GameTask<T>? _task;
-    private TaskQueue? _session;
+    /// <summary>Weak: the queue leads to the whole game, which would stay in memory after its end.</summary>
+    private readonly WeakReference<TaskQueue?> _session = new(null);
 
     /// <summary>The task if there is one; does not start it.</summary>
     public GameTask<T>? Started => _task;
 
     public GameTask<T> Get()
     {
-        if (_task is { IsFailed: false } known && (known.IsDone || _session == TaskQueue.Current)) return known;
-        _session = TaskQueue.Current;
+        if (_task is { IsFailed: false } known && (known.IsDone || _session.TryGetTarget(out var session) && session == TaskQueue.Current)) return known;
+        _session.SetTarget(TaskQueue.Current);
         return _task = load();
     }
 }
