@@ -1,0 +1,37 @@
+// One uniform buffer for all stages of the post effect (plan, rendering rule 1).
+layout(set = 0, binding = 0, std140) uniform Frame {
+	mat4 uInvProjRot; // inverse projection, then camera rotation. Clip Y already points down (Vulkan)
+	vec4 uCamNear; // camera relative to the body centre, near plane
+	vec4 uSunDirR; // direction to the sun, uRg
+	vec4 uSunERt; // sun irradiance, uRt
+	vec4 uRayHr;
+	vec4 uMieHm;
+	vec4 uMieAbsG;
+	vec4 uAbsC;
+	vec4 uGroundW; // ground albedo, width of the absorbing layer
+	vec4 uSizes; // full size, low size
+	vec4 uMisc; // steps, mode, cloud strength, time
+};
+#define uRg uSunDirR.w
+#define uRt uSunERt.w
+#define uSunDir uSunDirR.xyz
+#define uNear uCamNear.w
+const float PI = 3.14159265359;
+
+// Reversed Z: depth = near/z, 0 = infinity.
+vec3 rayDir(vec2 uv) { vec4 v = uInvProjRot * vec4(uv * 2. - 1., .5, 1.); return normalize(v.xyz / v.w); }
+vec3 viewAxis() { vec4 v = uInvProjRot * vec4(0., 0., .5, 1.); return normalize(v.xyz / v.w); }
+
+void medium(float h, out vec3 sr, out vec3 sm, out vec3 ext) {
+	float dr = exp(-h / uRayHr.w), dm = exp(-h / uMieHm.w), da = max(0., 1. - abs(h - uAbsC.w) / uGroundW.w);
+	sr = uRayHr.rgb * dr; sm = uMieHm.rgb * dm; ext = sr + sm + uMieAbsG.rgb * dm + uAbsC.rgb * da;
+}
+float raySph(vec3 ro, vec3 rd, float R) { float b = dot(ro, rd), r = length(ro), c = (r - R) * (r + R), d = b * b - c; if (d < 0.) return -1.; d = sqrt(d); float t0 = -b - d, t1 = -b + d; return t0 > 0. ? t0 : (t1 > 0. ? t1 : -1.); }
+vec2 raySph2(vec3 ro, vec3 rd, float R) { float b = dot(ro, rd), r = length(ro), c = (r - R) * (r + R), d = b * b - c; if (d < 0.) return vec2(-1.); d = sqrt(d); return vec2(-b - d, -b + d); }
+float phR(float c) { return 3. / (16. * PI) * (1. + c * c); }
+float phM(float c, float g) { float g2 = g * g; return 3. / (8. * PI) * ((1. - g2) * (1. + c * c)) / ((2. + g2) * pow(max(1e-4, 1. + g2 - 2. * g * c), 1.5)); }
+vec2 tUv(float r, float mu) {
+	float H = sqrt(max(0., uRt * uRt - uRg * uRg)), rho = sqrt(max(0., r * r - uRg * uRg)), disc = r * r * (mu * mu - 1.) + uRt * uRt;
+	float d = max(0., -r * mu + sqrt(max(0., disc))), dmin = uRt - r, dmax = rho + H;
+	return vec2((d - dmin) / max(1., dmax - dmin), rho / H);
+}

@@ -30,6 +30,38 @@ public class LightTests
         Assert.Equal(9, bodies);
     }
 
+    [Fact]
+    public void Lighting_MatchesWebInAllViews()
+    {
+        var views = 0;
+        foreach (var view in Load("views").GetProperty("views").EnumerateObject().Select(p => p.Value))
+        {
+            var name = view.S("picture");
+            // Under the ice and inside clouds other systems change the light afterwards.
+            if (view.S("mode") == "dive" || name.Contains("clouds_")) continue;
+            var g = new GameCore(new MemoryStorage(), 1);
+            g.SetRef(view.S("body"));
+            g.World.Jd = view.D("jd");
+            g.World.Update(0);
+            g.View.Pos = g.World.Camera = view.GetProperty("camera").V("pos");
+            var nearest = Bodies.All.Where(b => b.Atmo is not null)
+                .Select(b => (Body: b, Distance: (g.World.BodyPos(b.Id) - g.World.Camera).Length / b.R)).MinBy(x => x.Distance);
+            if (nearest.Distance < 60) g.Atmos = new Atmosphere(nearest.Body);
+            Lighting.Update(g);
+            var u = view.GetProperty("uniforms");
+            Near(u.V("uSunDir"), g.Light.SunDir, 1e-9, what: name);
+            Near(u.V("uSunRaw"), g.Light.SunRaw, 1e-9, 1e-6, name);
+            Near(u.V("uSunColor"), g.Light.Sun, 1e-9, 1e-6, name);
+            Near(u.V("uAmbGround"), g.Light.AmbientGround, 1e-9, 1e-6, name);
+            // Damascus tints the light from the sky itself.
+            if (!name.Contains("site_damascus")) Near(u.V("uAmbSky"), g.Light.AmbientSky, 1e-9, 1e-6, name);
+            Near(u.GetProperty("uShine")[3].D(), g.Light.ShineShare, 1e-9, what: name);
+            Near(view.GetProperty("pipeline").D("refLum"), g.Pipeline.RefLum, 1e-9, 1e-6, name);
+            views++;
+        }
+        Assert.True(views >= 35, $"{views} views");
+    }
+
     private static GameCore OverMoon(double sunElevation)
     {
         var g = new GameCore(new MemoryStorage(), 1);

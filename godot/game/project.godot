@@ -40,3 +40,81 @@ anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=0
 anti_aliasing/quality/use_taa=false
 anti_aliasing/quality/use_debanding=false
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/16_bits=false
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+
+[shader_globals]
+
+uTime={
+"type": "float",
+"value": 0.0
+}
+uSunDir={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+uSunColor={
+"type": "vec3",
+"value": Vector3(10, 10, 10)
+}
+uSunRaw={
+"type": "vec3",
+"value": Vector3(10, 10, 10)
+}
+uAmbSky={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uAmbGround={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uShine={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+uUp={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+uPlanet={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+uRefLum={
+"type": "float",
+"value": 3.0
+}
+uLampPos0={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uLampPos1={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uLampDir0={
+"type": "vec3",
+"value": Vector3(0, 0, -1)
+}
+uLampDir1={
+"type": "vec3",
+"value": Vector3(0, 0, -1)
+}
+uLampCol0={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uLampCol1={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uLampCos0={
+"type": "vec2",
+"value": Vector2(0.9, 0.7)
+}
+uLampCos1={
+"type": "vec2",
+"value": Vector2(0.9, 0.7)
+}

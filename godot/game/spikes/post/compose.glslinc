@@ -1,0 +1,19 @@
+// COMPOSE of src/render/pipeline.ts, unchanged except for the texture calls. uL, uT, uSrc, uDepth and uLo come from the including file.
+#define T0(s, q) textureLod(s, q, 0.)
+vec4 compose(vec2 vUv) { vec4 s0=T0(uSrc,vUv); vec3 c=s0.rgb; float d0=T0(uDepth,vUv).r; vec2 p=vUv*uLo-.5, i=floor(p), f=p-i; vec3 L=vec3(0.),T=vec3(0.); float W=0.;
+ for(int y=0;y<2;y++)for(int x=0;x<2;x++){ vec2 q=(i+vec2(x,y)+.5)/uLo; float d=T0(uDepth,q+.25/vec2(textureSize(uDepth,0))).r; float w=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y); float dd=abs(log((d+uNear*3.3e-6)/(d0+uNear*3.3e-6))); w*=1./(1e-3+dd*dd*40.)+1e-4; vec3 l=T0(uL,q).rgb, t=T0(uT,q).rgb;
+  if(d>0.&&d0>0.){ float r=clamp(d/d0,.05,20.); vec3 a=1.-t, t2=pow(max(t,1e-6),vec3(r)); l*=mix((1.-t2)/max(a,1e-5),vec3(r),step(a,vec3(.004))); t=t2; } // Dunst auf die eigene Entfernung umrechnen: schmale Kämme trifft die halbe Auflösung nicht
+  else if(d0>0.){ float r=clamp(uNear/d0/3e4,0.,1.); vec3 a=1.-t, t2=pow(max(t,1e-6),vec3(r)); l*=mix((1.-t2)/max(a,1e-5),vec3(r),step(a,vec3(.004))); t=t2; } // Seile und Streben vor dem Himmel: alle vier Nachbarn sehen nur Himmel, sein Licht läge sonst über dem nahen Ding
+  L+=l*w; T+=t*w; W+=w; }
+
+ L/=W; T/=W;
+ // Umriss gegen den Himmel: die gemittelte Kantenfarbe enthält schwarzen Himmel, dessen Streulicht sonst fehlt (dunkler Saum)
+ vec2 e=1./vec2(textureSize(uSrc,0)); float near=uNear/2e3;
+ // Nahes vor dem Himmel: Deckung steht im Alphakanal, der freie Rest zeigt Himmel. Trifft die Tiefenprobe daneben, bleibt der Anteil des dünnen Dings trotzdem stehen
+ if(d0>near||d0<=0.){ float a=min(s0.a,1.); if(d0>0.?a<.996:a>.004){ float m=0., hi=1.; for(int k=0;k<9;k++){ float z=T0(uDepth,vUv+(vec2(k%3,k/3)-1.)*e).r; m=max(m,z); hi=min(hi,z); }
+   if(m>near&&hi<=0.){ vec3 S=vec3(0.); float n=0.; for(int s=1;s<9&&n==0.;s+=2) for(int k=0;k<16;k++){ vec2 q=(i+.5+(vec2(k%4,k/4)-1.5)*float(s)+.5)/uLo; if(T0(uDepth,q+.25/vec2(textureSize(uDepth,0))).r<=0.){ S+=T0(uL,q).rgb; n++; } } /* nur Proben, die wirklich Himmel sehen; im Gitterwerk notfalls weiter außen */
+    if(n>0.){ if(d0>0.) L+=S/n*(1.-a); else { T=mix(T,vec3(1.),smoothstep(0.,.25,a)); L=S/n*(1.-a); } } } } }
+ else { vec2 g=vec2(0.); for(int k=0;k<4;k++){ vec2 q=k<2?vec2(float(k)*2.-1.,0.):vec2(0.,float(k)*2.-5.); if(T0(uDepth,vUv+q*e).r<=0.) g+=q; }
+  if(dot(g,g)>0.){ g=normalize(g)*e; float cov=clamp(dot(c,vec3(1.))/max(dot(T0(uSrc,vUv-g*2.).rgb,vec3(1.)),1e-7),0.,1.); L=mix(T0(uL,vUv+g*3.).rgb,L,cov*max(step(2e5,uNear/d0),smoothstep(0.,.2,max(T.r,max(T.g,T.b))))); } }
+ return vec4(c*T+L,1.);
+}

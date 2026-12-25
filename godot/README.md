@@ -19,6 +19,14 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - `offscreen.sh` gives the window an invisible display on the real GPU. Frame times for the gates are measured in a visible window instead.
 - `--check` runs one of the tests that need the engine and exits with 0 or 1.
 
+## How the picture is built
+- `Main` builds the `GameCore` and calls `Step`. `Render/RenderHost` is its `IFrameHost`: camera, sun, global uniforms, then every `IRenderPart` in the order it was added. New parts get their own class and are added in `Main`; they do not change `RenderHost`.
+- The camera stands at (0, 0, 0). Nodes are moved only with `RenderHost.Place(node, truePos)`.
+- Shaders include `shaders/globals.gdshaderinc` (light, lamps) and work in scene axes with the camera at 0. Own lighting: everything but the sun goes to `EMISSION`; the sun goes to `SPECULAR_LIGHT` in `light()`, times `ATTENUATION`. Values from `fragment()` reach `light()` through varyings. Avoid names Godot already uses (`E`, `PI`, `TAU`).
+- Models use `shaders/standard.gdshader`.
+- `Render/Assets` loads files on threads and returns `GameTask`s.
+- Measured patterns and traps: `game/spikes/RESULTS.md`.
+
 ## Rules for code
 - Ordinary readable C#: one statement per line, English names and comments. The TypeScript is dense; do not copy its layout, only its behaviour, numbers and order of evaluation.
 - Keep names of systems, events, ids, settings and save fields. Name the source file at the top of each class (`// Port of src/world/height.ts`).

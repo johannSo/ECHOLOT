@@ -94,8 +94,10 @@ public sealed class PipelineState { /* fade, hurt, exposureBias, sceneGain, cont
 3. Godot's standard materials get the same light level through calibration: a white surface facing the sun at 1 AU must have luminance 10/π = 3.183.
 4. Vulkan's screen Y runs the other way: `rayDir()` flips it, once, in `depth.glslinc`.
 5. Depth stays `near/z`, 0 = infinity. No shader writes `DEPTH`.
-6. Exactly one sun and two spotlights in the scene. Everything else glows through emission.
-7. All former `ScreenPass`es become stages of the one post effect, in the old order: water 5, plumes 8, squall 9, clouds 10, ship effects 14, visor 90.
+6. Exactly one light in the scene, the sun. The two lamps are uniforms that every lit shader reads (`shaders/globals.gdshaderinc`), because Godot's spotlights fail without a far plane (S1). Models use our own `shaders/standard.gdshader`, never Godot's `StandardMaterial3D`. Everything else glows through emission.
+7. The post effect has two parts (S4). Before Godot's transparent pass: atmosphere and the former `ScreenPass`es water 5, plumes 8, squall 9, clouds 10. After it: ship effects 14, visor 90, bloom, meter, final, FXAA. Transparent things are drawn between them and appear in front of clouds.
+8. In C#, always `GetColorTexture(false)` and `GetDepthTexture(false)`. Without the argument the multisampled texture comes back.
+9. Depth is resolved by us (sample 0). Godot's average is wrong at every outline.
 
 **Terrain** keeps its design: a quadtree, 1536 tile layers in texture arrays, one draw call per mesh step. The five per-tile vectors move into a small data texture that the vertex shader reads by `INSTANCE_ID`. A second, shadow-only mesh carries the tiles outside the view. The workers become threads.
 
@@ -196,10 +198,10 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 #### A3: Reference data
 **Files:** create `godot/tools/goldens/{ephemeris,height,tiles,atmosphere,flight,eva,story,wire,score}.ts`, `godot/tools/shots.mjs`; output in `godot/goldens/`.
 
-- [ ] One JSON per area as in §4. `story` reuses `tests/storysim.ts` with seed 12345 and writes readable values: both endings; styles `normal`, `auto`, `ruhig`, `eilig`; de and en; ship and figure position every 10 s.
-- [ ] 40 views from the browser version at 1280×720, "mittel", film grain off, dynamic resolution off: 4 orbit, 11 surfaces × 2, 7 sites, 3 cloud, 2 dive, 2 cockpit. Each with its settings in `views.json`, so Godot can recreate it.
-- [ ] Frame times (median and 95th percentile over 20 s) for eight of them: cockpit in orbit, Moon landing, Moon on foot, Daedalus station, Mars cave, Jupiter clouds, Europa dive, Triton ice. Real GPU, visible window. Into `web-perf.json`.
-- [ ] Check: two runs of the logic exporters give identical files.
+- [x] One JSON per area as in §4. `story` reuses `tests/storysim.ts` with seed 12345 and writes readable values: both endings; styles `normal`, `auto`, `ruhig`, `eilig`; de and en; ship and figure position every 10 s.
+- [x] 40 views from the browser version at 1280×720, "mittel", film grain off, dynamic resolution off: 4 orbit, 11 surfaces × 2, 7 sites, 3 cloud, 2 dive, 2 cockpit. Each with its settings in `views.json`, so Godot can recreate it.
+- [x] Frame times (median and 95th percentile over 20 s) for eight of them: cockpit in orbit, Moon landing, Moon on foot, Daedalus station, Mars cave, Jupiter clouds, Europa dive, Triton ice. Real GPU, visible window. Into `web-perf.json`.
+- [x] Check: two runs of the logic exporters give identical files.
 
 #### A4: Six risks, tested before anything is built on them
 **Files:** `godot/game/spikes/` (deleted after Gate 1); results into section 10 of this file. Each spike ends in *works* or *fallback*.
@@ -393,6 +395,8 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B1:** JavaScript's `toFixed` rounds exact ties up, .NET to the even digit. `Loc.Dec` follows JavaScript.
 - **A2:** Ten KTX2 maps lacked their smallest mip levels, which Godot refuses; the converter repeats the smallest one. Loops carry a `seam` value that the mixer (E2) must apply. Only models and fonts are imported, everything else is read raw.
 - **A2:** A test export has 789 MB, because Godot stores the pictures inside models lossless. How models are loaded has to solve that (S5); the target of 600 MB counts in phase H.
+- **A3:** 41 views, because the Moon needs three. Every fourth cockpit frame of the browser version is about three times as long as the others, so Gate 1 compares the 95th percentile as well as the median. The frame times on pc are provisional until repeated on a quiet machine.
+- **A3:** The ground of Callisto has a step of about 5.5 m near 14.0° N, 56.0° W in the browser version. The port has it too.
 - **A3:** The old test bench gets stuck in the Europa dive with the styles `auto` and `eilig`. The exporter adds a small autopilot, described in each story file; C2 needs the same one.
 - **B2:** The browser version keeps crater-wall roughness between calls of the height function, so a height there can depend on the call before. The port starts every call clean. That makes it thread-safe and keeps collision and picture equal. Heights still agree within 1e-9 m.
 - **B2:** Far shadows have a thread of their own with low priority.
@@ -401,6 +405,10 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B6:** Feet may slide up to 2.3 cm in two of twelve test walks (Mars uneven, Titan running), exactly as in the browser version. Two small faults of the browser version are not copied: the lost downhill vector near obstacles, and the golden visor that stays invisible in third person.
 - **B5:** After a crash the ship stands on the ground at once; the browser version leaves it 2.5 m deep for one frame.
 - **B5:** Free look is on the right mouse button, as the in-game help says. The browser version tests for the middle button by mistake.
+- **A4:** The measured results and code patterns are in `godot/game/spikes/RESULTS.md`. S1 to S4 work. Rules 6 to 9 in section 3 follow from them.
+- **A4:** The Mobile renderer is no way out for the UHD 620: its depth has only 24 bits, which is zero at planetary distances.
+- **B3:** The light at the camera (sun, sky, ground, planetshine) agrees with the browser version within 1e-9 in all 35 comparable views.
+- **B3:** Checks that need the engine run with `--check <Name>`. Any engine error during a check counts as a failure.
 - Agents don't commit. Each task is committed after its review.
 
 ## 11. Open points for you
