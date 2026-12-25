@@ -1,7 +1,9 @@
 // weather.json.gz: the processor side of render/squall.ts, bolt.ts, sparks.ts, tracks.ts and icechunks.ts (meshes, attributes of
-// the instances, state over time)
-import { Color, Quaternion, Vector3, type BufferGeometry } from 'three';
+// the instances, state over time), and how entities/schuerfer.ts drives sparks and tracks
+import { Color, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { latLonToDir } from '../../../src/core/math';
+import { MachineFx } from '../../../src/entities/schuerfer';
+import { Prospector } from '../../../src/game/machines';
 import { Bolt } from '../../../src/render/bolt';
 import { IceChunks, type Chunk } from '../../../src/render/icechunks';
 import { U } from '../../../src/render/shared';
@@ -12,7 +14,7 @@ import { BODY } from '../../../src/world/bodies';
 import { World } from '../../../src/world/world';
 import { q4, v3, type Context, type Instance } from './common';
 
-export const parts = { bolt, sparks, tracks, ice, squall };
+export const parts = { bolt, sparks, tracks, machine, ice, squall };
 
 /** Every part gets its own copy of the game, so that each begins with the first random number of its seed. */
 export default async function (c: Context) {
@@ -46,6 +48,7 @@ function bolt() {
 
 function sparks() {
   const camera = new Vector3(1.7e6, 20, -30), g = { scene: { add() {}, remove() {} }, world: { camera }, pipeline: { refLum: 2.5, h: 900 }, view: { fov: 62 } } as any, s = new Sparks(g) as any, up = latLonToDir(4, 90), rows: unknown[] = [];
+  s.clear(); // as MachineFx does before every frame: a new Vector4 has w = 1
   for (let i = 0; i < 130; i++) {
     const dt = i % 9 === 0 ? 0.03 : 0.016, on = (i > 4 && i < 30) || (i > 50 && i < 60), p = camera.clone().add(new Vector3(1 + i * 0.01, 2, -5));
     if (i === 20) s.burst(p);
@@ -82,6 +85,54 @@ function tracks() {
   p.addScaledVector(dir, 400); roll(3); snap('far away');
   g.surfaceReady = false; snap('ground gone'); g.surfaceReady = true;
   return { start, dir: v3(dir), rows };
+}
+
+/** One prospector through all its phases, seen by the real MachineFx with an empty model: lamp, beam, glow, bursts, tracks. */
+function machine() {
+  const world = new World(), R = BODY.moon.R;
+  world.setRef('moon');
+  const terrain = { R, heightAt: () => 0, normalAt: (p: Vector3, _e: number, o: Vector3) => o.copy(p).normalize() };
+  const up = latLonToDir(12, 34), east = new Vector3(up.z, 0, -up.x).normalize(), north = new Vector3().crossVectors(up, east), eva = { active: true, grav: 1.62, up }, scan = { active: false, fight: true, current: null as { id: string } | null };
+  const view = { pos: up.clone().multiplyScalar(R + 1.7), quat: new Quaternion(0.2, 0.5, -0.1, 0.8).normalize(), fov: 62 }, events: Record<string, () => void> = {};
+  const g = { world: Object.assign(world, { place() {} }), terrain, surfaceReady: true, mode: 'eva', view, scene: { add() {}, remove() {} }, pipeline: { refLum: 2.5, h: 900 }, events: { on: (n: string, f: () => void) => { events[n] = f; } }, get: (n: string) => (n === 'eva' ? eva : n === 'scan' ? scan : null) } as any;
+  const fx = new MachineFx(g) as any, x = new Prospector({ id: 'm', body: 'moon', at: () => null, need: 3 }), tpl = new Object3D(), lamp = new Object3D(), rows: unknown[] = [];
+  lamp.name = 'a_lampe';
+  tpl.add(lamp);
+  fx.tpl = tpl;
+  x.placed = true;
+  x.up.copy(up);
+  x.nrm.copy(up).addScaledVector(east, 0.05).normalize();
+  x.fwd.copy(north).addScaledVector(east, 0.3).normalize();
+  x.pos.copy(up).multiplyScalar(R).addScaledVector(north, 5);
+  const list = new Map([['m', x]]);
+  world.camera.copy(view.pos);
+  for (let i = 0; i < 400; i++) {
+    const dt = 0.03 + 0.01 * (i % 3), phase = i < 30 ? 'schlaf' : i < 120 ? 'fahrt' : i < 150 ? 'anker' : i < 180 ? 'schlag' : i < 300 ? 'horcht' : 'aus';
+    if (phase !== x.phase) x.phase = phase, x.t = phase === 'fahrt' ? -0.6 : 0;
+    x.t += dt;
+    x.mute = i > 40 && i < 48;
+    if (i >= 45 && i < 45 + 8) x.t = -0.3;
+    if (phase === 'fahrt') x.pos.addScaledVector(x.fwd, 0.9 * dt), x.way[0] += 0.9 * dt, x.way[1] += 0.8 * dt;
+    x.hornYaw = Math.sin(i * 0.02);
+    x.lit = i > 200 && i < 260;
+    x.fill = x.lit ? (i - 200) / 60 : 0;
+    x.open = phase === 'horcht';
+    if (i === 240) x.hits = 1;
+    if (i === 300) x.hits = 3, x.off = true, x.dead = 0;
+    if (x.off) x.dead += dt;
+    x.pose();
+    scan.active = (i > 190 && i < 265) || (i > 160 && i < 166);
+    scan.current = i > 195 && i < 262 ? { id: 'schuerfer_m' } : null;
+    if (i === 163) events['scan:jam']();
+    view.quat.multiply(new Quaternion(0, 0.002, 0, 1).normalize());
+    fx.late(dt, list, i > 100 ? x : null);
+    const s = fx.sparks, u = s.u;
+    rows.push({
+      dt, phase: x.phase, t: x.t, pos: v3(x.pos), way: [...x.way], yaw: x.hornYaw, lit: x.lit, fill: x.fill, hits: x.hits, dead: x.dead, mute: x.mute, active: scan.active, current: !!scan.current, seen: i > 100, view: q4(view.quat),
+      tracks: fx.tracks.n, ...(i % 5 === 0 || i === 163 ? { visible: s.mesh.visible, next: s.next, uC: s.gc.map((c: any) => c.toArray()), uP: s.gp.map(v3), uS: [...s.gs], ...(s.mesh.visible ? { uA: v3(u.uA.value), uE: v3(u.uE.value), uBeam: u.uBeam.value.toArray(), uT0: [...u.uT0.value] } : {}) } : {}),
+    });
+  }
+  return { camera: v3(world.camera), up: v3(up), nrm: v3(x.nrm), fwd: v3(x.fwd), rows, tracks: ['iP', 'iD', 'iN', 'iS'].map((k) => attribute(fx.tracks.geo, k, 20)), anchor: v3(fx.tracks.at) };
 }
 
 function ice() {
