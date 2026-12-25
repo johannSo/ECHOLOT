@@ -48,15 +48,23 @@ public interface IPcmReader : IDisposable
     int Read(Span<float> to);
 }
 
-/// <summary>Ogg Vorbis through NVorbis.</summary>
+/// <summary>
+/// Ogg Vorbis through NVorbis. Its SeekTo (0.10.5) only works in the middle of a file: on the first page it throws, never returns or
+/// comes out elsewhere, on the last one it throws. So both ends are reached by reading on from a safe place.
+/// </summary>
 public sealed class VorbisPcm : IPcmReader
 {
-    private readonly VorbisReader _reader;
+    /// <summary>Far more than a page, which holds about 1 s.</summary>
+    private const int Unsafe = 2 * Dsp.Rate;
+
+    private readonly byte[] _file;
+    private VorbisReader _reader;
+    private float[]? _dropped;
 
     public VorbisPcm(byte[] file)
     {
-        Bytes = file.Length;
-        _reader = new VorbisReader(new MemoryStream(file, false)) { ClipSamples = false };
+        _file = file;
+        _reader = Open();
         if (_reader.SampleRate == Dsp.Rate && _reader.Channels is 1 or 2) return;
         _reader.Dispose();
         throw new InvalidDataException($"{_reader.SampleRate} Hz with {_reader.Channels} channels");
@@ -64,10 +72,34 @@ public sealed class VorbisPcm : IPcmReader
 
     public int Channels => _reader.Channels;
     public long Samples => _reader.TotalSamples;
-    public long Bytes { get; }
-    public void Seek(long sample) => _reader.SeekTo(sample);
+    public long Bytes => _file.Length;
     public int Read(Span<float> to) => _reader.ReadSamples(to) / Channels;
     public void Dispose() => _reader.Dispose();
+
+    private VorbisReader Open() => new(new MemoryStream(_file, false)) { ClipSamples = false };
+
+    public void Seek(long sample)
+    {
+        var safe = Math.Min(sample, Samples - Unsafe);
+        if (safe < Unsafe)
+        {
+            _reader.Dispose();
+            _reader = Open();
+            safe = 0;
+        }
+        else
+        {
+            _reader.SeekTo(safe);
+        }
+        if (safe == sample) return;
+        _dropped ??= new float[4096 * Channels];
+        for (var left = sample - safe; left > 0;)
+        {
+            var got = Read(_dropped.AsSpan(0, (int)Math.Min(4096, left) * Channels));
+            if (got == 0) return;
+            left -= got;
+        }
+    }
 }
 
 /// <summary>A clip as a recording, for tests and calculated sounds.</summary>

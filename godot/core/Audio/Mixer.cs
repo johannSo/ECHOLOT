@@ -100,6 +100,8 @@ public sealed class Mixer
     private int _spokenAt;
     /// <summary>What is left of the last block, if fewer samples were asked for.</summary>
     private int _rest;
+    /// <summary>Part of a sample left over by the last Skip, so that the clock does not drift.</summary>
+    private double _skipped;
 
     public Mixer(Volumes volume, double level, Medium medium)
     {
@@ -182,7 +184,9 @@ public sealed class Mixer
         if (_standing || seconds <= 0) return;
         lock (_turn)
         {
-            var count = (long)Math.Round(seconds * Dsp.Rate);
+            _skipped += seconds * Dsp.Rate;
+            var count = (long)_skipped;
+            _skipped -= count;
             Obey();
             for (var i = _players.Count - 1; i >= 0; i--)
             {

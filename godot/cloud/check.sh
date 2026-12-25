@@ -24,7 +24,7 @@ finish() {
   done
   jobs=()
 }
-# The speed tests are left out: they only mean something on a quiet computer (review.sh runs it).
+# The speed tests are left out: they only mean something on a quiet computer (review.sh runs them).
 tests story "Category!=Slow&FullyQualifiedName~Story"
 tests others "Category!=Slow&FullyQualifiedName!~Story&FullyQualifiedName!~Under8ms&FullyQualifiedName!~Under2ms"
 tests slow "Category=Slow"

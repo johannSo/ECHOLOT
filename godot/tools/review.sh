@@ -27,7 +27,7 @@ echo "== build, unit tests, checks without a picture"
 godot/cloud/prepare.sh && godot/cloud/check.sh || bad=1
 
 echo "== speed test"
-if dotnet test godot/tests --no-build --filter "FullyQualifiedName~Under8ms" > "$out/speed.log" 2>&1; then echo "ok    speed"; else
+if dotnet test godot/tests --no-build --filter "FullyQualifiedName~Under8ms|FullyQualifiedName~Under2ms" > "$out/speed.log" 2>&1; then echo "ok    speed"; else
   bad=1; echo "BAD   speed, log: $out/speed.log"
 fi
 
