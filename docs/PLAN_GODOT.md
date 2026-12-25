@@ -25,7 +25,7 @@
 | 6 | **No Godot physics.** Own triangle BVH | The game only uses `closestPointToPoint`, `raycastFirst` and one `shapecast` |
 | 7 | **Own audio mixer in C#**, output through `AudioStreamGenerator` | The graph is small (gain, filter, pan, convolution, compressor, clipper), needs exact timing on the 2.4 s bar, and stays testable without a sound card |
 | 8 | **Post-processing stays ours** (atmosphere, exposure, bloom, AgX, FXAA); Godot's is off | The look depends on it, and the exposure drives gameplay visuals such as the cockpit displays |
-| 9 | **Co-op comes last**, over the LAN protocol only | `hosted` (claude.ai) and `tab` make no sense on the desktop |
+| 9 | **Co-op comes last.** Over the internet through a **small relay on the user's VPS**, at home directly to the host's computer. Both speak the existing `/__crew` protocol | No router settings for players; the relay only forwards messages, every player still runs their own game. `hosted` (claude.ai) and `tab` make no sense on the desktop |
 
 **Not in scope:** new content, VR, consoles, mobile, Steam integration, cross-play with the browser version, importing browser saves.
 
@@ -60,6 +60,7 @@ godot/
   Echolot.sln
   core/     Echolot.Core.csproj    no Godot reference. Namespaces: Maths World Game Story Crew Audio
   tests/    Echolot.Tests.csproj   xUnit, reads ../goldens
+  relay/    Echolot.Relay.csproj   console program around Core's relay, Dockerfile
   game/     project.godot, Echolot.Game.csproj    Render Entities Ui Input AudioOut
             shaders/*.gdshader(inc), shaders/post/*.glsl
             assets/                generated, in .gitignore
@@ -127,10 +128,10 @@ This computer has 8 threads, 15 GB of memory and an **Intel UHD 620**. So at mos
 | E Interface and audio | All menus, map, log, music, sound | 2 | 1–1.5 h, partly alongside D |
 | F Integration | Full playthroughs, visual matching, speed | 2–3 | 2–3 h |
 | **Gate 2** | **Solo game complete. You play it through** | | *your time* |
-| G Co-op | 2–4 players on a network | 3 | 1.5–2 h |
+| G Co-op | 2–4 players, online through the VPS or at home | 3 | 2–2.5 h |
 | H Release | Linux and Windows builds | 1 | ~0.5 h |
 
-**Total: about 9–13 hours of running time**, not counting your play sessions, usage limits or downloads. The largest uncertainty is the GPU work in B and F.
+**Total: about 9.5–13.5 hours of running time**, not counting your play sessions, usage limits or downloads. The largest uncertainty is the GPU work in B and F.
 
 **Gate 1, measured on this computer** at the quality level "mittel", 1280×720, in the four views that exist by then (cockpit in orbit, landing, Moon on foot, station):
 - Frame time up to 1.15× the browser version: go on.
@@ -336,9 +337,23 @@ Each task ends with its views within 10 % luminance and a side-by-side sheet for
 - [ ] `Solo_Unchanged`: `Story_Full_MatchesWeb` still passes.
 
 #### G2: Network
-**Port:** the relay from `start.mjs` and `net/lan.ts` → `core/Crew/Net/{Relay,LanLink}.cs`. The host's game contains the relay; nobody needs Node.
-- [ ] Join by address and five-letter code. All limits from `CREW.md` 3.7 remain (6 KiB, 8 per room, 60 messages/s, checked `Host` and `Origin`). The relay listens on the network only once a ship has been opened to others.
-- [ ] Tests: port `tests/relay.mjs`; the C# client also works against the old `start.mjs`.
+**Port:** the relay from `start.mjs` and `net/lan.ts` → `core/Crew/Net/{Relay,RelayLink}.cs`. One relay class, used twice: inside the host's game (home network) and as `godot/relay/` on the VPS.
+**Produces:** `Relay(RelayOptions)`, `RelayLink : ILink`, `openNet(Online | Home)`.
+
+- [ ] **Online (default):** the player types only the five-letter code. The relay address is built in as `wss://<name>/__crew` and can be changed in the settings, so a new address needs no new build.
+- [ ] **At home:** join by address and code. The host's game listens on the network only once a ship has been opened to others.
+- [ ] Limits from `CREW.md` 3.7 remain: 6 KiB per message, 8 per room, 60 messages/s, checked `Host` and `Origin`. On the VPS additionally: at most 128 connections, and 10 failed joins per minute and address, so that codes cannot be guessed.
+- [ ] The version check exists already (`PROTO` and `contentHash` in `check.ts`): port it, with a message saying who has to update.
+- [ ] Relay unreachable: say so within 10 s and offer "at home". Solo play never contacts the relay.
+- [ ] The relay stores nothing and logs neither names nor messages.
+- [ ] Tests: port `tests/relay.mjs`; `Relay_RejectsCodeGuessing`; `Relay_Restart_PlayersReturn` (same seats within 15 s); the C# client also works against the old `start.mjs`.
+
+#### G2b: Relay on the VPS
+**Files:** `godot/relay/{Program.cs,Dockerfile}`, a short guide in `godot/relay/README.md`.
+- [ ] Container listens on one local port; the existing reverse proxy ends https and forwards WebSockets. Memory limit 128 MB, since the server has little to spare; `restart: unless-stopped`; health check at `/healthz`.
+- [ ] Load test before deployment: 16 crews of four at full rate stay under 128 MB and a quarter of one core.
+- [ ] **Deploying needs the user's go-ahead and a subdomain.** Until then everything is tested against a local container.
+- [ ] After deployment: two computers on different internet connections (for example one on a phone hotspot) play m0–m1 together.
 
 #### G3: Pictures and interface
 **Port:** `crew/{figure,figures,suit,lamps,heads,cabincrew,tags,sound}.ts`, `crew/ui/*`.
@@ -373,3 +388,6 @@ My assumption applies unless you say otherwise.
 2. **Weakest computer to support:** this one (UHD 620), at "niedrig" to "mittel".
 3. **Co-op stays in**, but last. Dropping it saves about 1.5–2 hours.
 4. **Windows testing:** you or a friend have a Windows computer.
+5. **Subdomain for the relay:** needed only in phase G.
+
+Decided: internet co-op runs through a relay on your VPS.
