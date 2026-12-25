@@ -9,7 +9,7 @@
 
 **Tech stack:** Godot 4.8 (.NET build, Forward+), .NET 10 / C# 14, xUnit, NVorbis (MIT). Node and the existing `node_modules` for asset conversion and reference data.
 
-**Status:** approved, in progress (phases A and B, up to Gate 1). Facts marked *(spike)* are assumptions that Task A4 must prove first.
+**Status:** approved; phases A and B are done, waiting at Gate 1. Facts marked *(spike)* are assumptions that Task A4 must prove first.
 
 ---
 
@@ -268,7 +268,7 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 
 - [x] Tests: `GameTask_OrderIsFifo`; `Stage_Cancel_StopsAllWaits`; `Story_M0M1_MatchesWeb` (event list identical through the end of m1).
 - [x] The bot (`autoplay.ts`, only what m0–m1 need) plays the slice in the real game without errors.
-- [ ] **Gate 1:** measure the four views, fill in section 10, hand over a playable build.
+- [x] **Gate 1:** measure the four views, fill in section 10, hand over a playable build. *(On pc; the laptop's numbers and the decision are the user's.)*
 
 ### Phase C: full simulation (no graphics)
 
@@ -395,7 +395,7 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B1:** JavaScript's `toFixed` rounds exact ties up, .NET to the even digit. `Loc.Dec` follows JavaScript.
 - **A2:** Ten KTX2 maps lacked their smallest mip levels, which Godot refuses; the converter repeats the smallest one. Loops carry a `seam` value that the mixer (E2) must apply. Only models and fonts are imported, everything else is read raw.
 - **A2, S5:** `game/import/pack_pictures.gd` compresses the pictures inside models (BC1/BC3/BC5 with mip levels) while importing. The import shrinks from 527 to 232 MB and the export from 789 to about 480 MB (calculated). KTX2 maps are marked as linear, otherwise Godot unpacks them; shaders read colour maps with `source_color`.
-- **A3:** 41 views, because the Moon needs three. Every fourth cockpit frame of the browser version is about three times as long as the others, so Gate 1 compares the 95th percentile as well as the median. The frame times on pc are provisional until repeated on a quiet machine.
+- **A3:** 41 views, because the Moon needs three. Every fourth cockpit frame of the browser version is about three times as long as the others, so Gate 1 compares the 95th percentile as well as the median.
 - **A3:** The ground of Callisto has a step of about 5.5 m near 14.0° N, 56.0° W in the browser version. The port has it too.
 - **A3:** The old test bench gets stuck in the Europa dive with the styles `auto` and `eilig`. The exporter adds a small autopilot, described in each story file; C2 needs the same one.
 - **B2:** The browser version keeps crater-wall roughness between calls of the height function, so a height there can depend on the call before. The port starts every call clean. That makes it thread-safe and keeps collision and picture equal. Heights still agree within 1e-9 m.
@@ -425,7 +425,26 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B7:** A game is a `GameSession`. "To the main menu" and a change of language drop it and build a new one, like the page reload of the browser version.
 - **B7:** Setting up the antenna (`posts`) and the machine on the Moon belong to phase C, so the slice goes straight from the landing to the station.
 - **Gate 1:** `--perf` measures the four scenes from the same start states as `tools/webperf.mjs`. Most frames are drawn without being shown, because Wayland does not always allow switching V-sync off.
+- **B3, review:** The shadow grid is fixed to the ground, so shadow edges no longer flicker while the camera moves. Shaders that take positions from `MODEL_MATRIX` must subtract `uScene`.
+- **B4, review:** The ground is warmed up while loading (`GroundWarmUp`). Before, the picture froze for almost a second at the first touchdown.
+- **B7, review:** Returning to the main menu left 150 MB behind each time; the check `SessionsComeAndGo` now guards against that.
+- **B3:** Godot rounds the shadow map at "mittel" up from 3072 to 4096. Kept, because it only makes shadows finer; a candidate if the laptop is too slow.
+- **B3:** White surfaces are 3 % darker than the 3.183 of S2, because three.js r188 calculates that way. The check `WhitePlaneIs3183` expects the browser version's value.
+- **Export:** The very first start compiles shaders and pauses once for 1.6 s on pc when the picture first appears. The second start has no frame over 100 ms up to the first task. F3 deals with the rest.
 - Agents work in checkouts of their own; every branch is merged after a review.
+
+### Gate 1: frame times on pc
+
+1280×720, 20 s per scene, quiet machine, exported build against the browser version. Median / 95th percentile in ms.
+
+| Scene | Godot "mittel" | Browser "mittel" | Godot "niedrig" | Browser "niedrig" |
+|---|---|---|---|---|
+| Cockpit in orbit | 1.7 / 1.8 | 4.2 / 10.5 | 0.8 / 0.9 | 2.7 / 7.0 |
+| Moon landing | 2.1 / 2.3 | 3.9 / 10.1 | 1.0 / 1.2 | 3.1 / 7.7 |
+| Moon on foot | 2.5 / 2.7 | 3.5 / 4.3 | 1.1 / 1.2 | 2.8 / 3.6 |
+| Daedalus station | 2.5 / 2.7 | 3.4 / 4.1 | 1.1 / 1.2 | 2.8 / 3.5 |
+
+That is 0.40 to 0.74 times the browser version's median at "mittel". These numbers do not decide the gate: that takes the same measurement on the laptop, where a slow graphics chip shares its memory with the processor.
 
 ## 11. Open points for you
 
