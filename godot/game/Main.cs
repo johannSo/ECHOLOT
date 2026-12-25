@@ -49,7 +49,20 @@ public partial class Main : Node
     public override void _Notification(int what)
     {
         if (what != NotificationWMCloseRequest) return;
-        _session?.Save();
+        SaveAndQuit();
+    }
+
+    private void SaveAndQuit()
+    {
+        if (_quitting) return;
+        try
+        {
+            _session?.Save();
+        }
+        catch (Exception e)
+        {
+            GD.PushError("saving: " + e);
+        }
         Quit(0);
     }
 
@@ -59,16 +72,23 @@ public partial class Main : Node
         if (_quitting) return;
         _quitting = true;
         LastResort.Arm(code);
-        Assets.Stopping = true;
-        _session?.Stop(); // no further step may touch what is freed below
-        var start = Time.GetTicksMsec();
-        if (_host is { } host)
+        try
         {
-            host.Post.Measured.Stopped = true;
-            while (!(host.Post.Measured.Idle && Assets.Idle) && Time.GetTicksMsec() - start < LongestWait) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            host.Close();
+            Assets.Stopping = true;
+            _session?.Stop(); // no further step may touch what is freed below
+            var start = Time.GetTicksMsec();
+            if (_host is { } host)
+            {
+                host.Post.Measured.Stopped = true;
+                while (!(host.Post.Measured.Idle && Assets.Idle) && Time.GetTicksMsec() - start < LongestWait) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                host.Close();
+            }
+            Gpu.Shutdown();
         }
-        Gpu.Shutdown();
+        catch (Exception e)
+        {
+            GD.PushError("quitting: " + e); // the window has to close anyway
+        }
         GetTree().Quit(code);
     }
 
@@ -135,11 +155,7 @@ public partial class Main : Node
             Name = "Session",
             Storage = storage,
             Leave = () => Callable.From(Restart).CallDeferred(),
-            Quit = () =>
-            {
-                _session?.Save();
-                Quit(0);
-            },
+            Quit = SaveAndQuit,
         };
         AddChild(_session);
     }
