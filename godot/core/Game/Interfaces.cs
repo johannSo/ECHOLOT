@@ -301,31 +301,6 @@ public interface IScan : IGameSystem
     bool Active { get; }
 }
 
-/// <summary>Something that can be used with F. Pos gives the true position, or null while it does not exist.</summary>
-public sealed record Interactable(string Id, Func<DVec3?> Pos, double Radius, Func<string> Label, Action Use)
-{
-    /// <summary>Seconds the key has to be held, 0 = a press is enough.</summary>
-    public double Hold { get; init; }
-    public IReadOnlyList<string> Modes { get; init; } = ["eva"];
-    /// <summary>Works without looking at it.</summary>
-    public bool Anywhere { get; init; }
-    public Func<bool>? Enabled { get; init; }
-}
-
-/// <summary>What the suit needs of the system "interact" (src/game/interact.ts).</summary>
-public interface IInteract : IGameSystem
-{
-    /// <summary>Adds a target; one with the same id is replaced.</summary>
-    void Add(Interactable target);
-}
-
-/// <summary>What the figure needs of the system "scan" (src/game/scan.ts).</summary>
-public interface IScan : IGameSystem
-{
-    /// <summary>The beam is on.</summary>
-    bool Active { get; }
-}
-
 /// <summary>What the suit needs of the system "rocks" (src/render/rocks.ts).</summary>
 public interface IRocks : IGameSystem
 {

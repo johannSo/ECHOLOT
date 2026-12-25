@@ -28,7 +28,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     private static StoryBench.FakeWorld WorldOf(JsonElement run)
     {
         var spot = run.Items("events").First(e => e[1].GetString() == "post")[2].V("pos");
-        var record = JsonObject.Create(run.Items("saves").Last()[2].GetProperty("flags").GetProperty("machines").GetProperty("moon"))!;
+        var record = JsonObject.Create(run.Items("saves").First(s => s[2].GetProperty("flags").TryGetProperty("machines", out _))[2].GetProperty("flags").GetProperty("machines").GetProperty("moon"))!;
         var dir = MathX.LatLonToDir((double)record["lat"]!, (double)record["lon"]!);
         var r = Bodies.Get("moon").R;
         var height = 40 * Math.Sin(dir.X * r / 9000) * Math.Cos(dir.Z * r / 7000) + 1.2 * Math.Sin(dir.X * r / 60);
@@ -59,10 +59,33 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
         Assert.Empty(bench.Warnings);
     }
 
-    /// <summary>Same entries in the same order, in the same tick, numbers within 1e-6 (positions 1 cm).</summary>
-    private void Compare(string list, JsonElement run, List<StoryBench.Entry> actual)
+    /// <summary>
+    /// The other two styles exist only as runs through the whole story: compared up to the stage in which the bot needs a
+    /// system of phase C (ruhig fights the prospector on the Moon in those runs).
+    /// </summary>
+    [Theory]
+    [InlineData("eilig", "de", "m2/anflug")]
+    [InlineData("eilig", "en", "m2/anflug")]
+    [InlineData("ruhig", "de", "m1/bericht")]
+    [InlineData("ruhig", "en", "m1/bericht")]
+    public void Story_OtherStyles_MatchWeb(string style, string lang, string until)
     {
-        var expected = run.Items(list).ToList();
+        Loc.Lang = Loc.Parse(lang, Lang.De);
+        var run = Golden.Load($"story-{style}-answer-{lang}").Items("runs").Single();
+        var stage = until.Split('/');
+        var last = run.Items("events").First(e => e[1].GetString() == "story" && e[2].S("step") == stage[0] && e[2].S("stage") == stage[1])[0].GetInt32();
+        var bench = new StoryBench(world: WorldOf(run));
+        bench.Play(new BotOptions { Style = style, Brave = true, Until = until });
+        Compare("events", run, bench.Events, last);
+        Compare("ui", run, bench.UiCalls, last);
+        Compare("saves", run, bench.Saves, last);
+        Assert.Empty(bench.Warnings);
+    }
+
+    /// <summary>Same entries in the same order, in the same tick, numbers within 1e-6 (positions 1 cm).</summary>
+    private void Compare(string list, JsonElement run, List<StoryBench.Entry> actual, int last = int.MaxValue)
+    {
+        var expected = run.Items(list).Where(e => e[0].GetInt32() <= last).ToList();
         for (var i = 0; i < Math.Max(expected.Count, actual.Count); i++)
         {
             var want = i < expected.Count ? expected[i].ToString() : "nothing";

@@ -47,7 +47,9 @@ internal sealed class StoryBench
         G.Add(new Cruise(G) { Now = () => G.Time * 1000 });
         G.Add(new Guide(G));
         G.Add(new Flight(G));
-        AddEva();
+        var sun = G.Add(new LampSun(G, null));
+        G.Add(new Eva(G));
+        G.Add(new LampSun(G, sun));
         G.Add(new Interact(G));
         G.Add(new Scan(G));
         G.Add(new Receiver(G));
@@ -63,10 +65,6 @@ internal sealed class StoryBench
         G.Tasks.Run();
         G.SetMode("flight");
         G.Events.Tap = Record;
-    }
-
-    private void AddEva()
-    {
     }
 
     /// <summary>
