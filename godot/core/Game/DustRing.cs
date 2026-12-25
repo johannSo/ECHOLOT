@@ -23,7 +23,7 @@ public sealed class DustRing(GameCore g, double speed = 9)
     private double _ring = Never, _last = Never;
     private string _body = "";
 
-    /// <summary>Share of the sunlight that reaches a true position past the mountains; from the terrain that is drawn.</summary>
+    /// <summary>Share of the sunlight that reaches a true position past the mountains; null = ask the terrain.</summary>
     public Func<DVec3, double>? SunLit { get; set; }
 
     public double Speed => speed;
@@ -95,7 +95,7 @@ public sealed class DustRing(GameCore g, double speed = 9)
         }
         var tint = Looks.Get(body.Style).Tint;
         Color = new DVec3(tint[0], tint[1], tint[2]) * (tint[0] < 0.2 ? 4.6 : tint[0] < 0.4 ? 2.4 : 1.5);
-        Lit = SunLit?.Invoke(At) ?? 1;
+        Lit = SunLit?.Invoke(At) ?? terrain?.SunLit(At) ?? 1;
         Gravity = gravity;
         Air = body.Atmo is { P0: > 50 };
         var r = (Time - _ring) * speed;

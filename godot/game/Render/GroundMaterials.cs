@@ -111,7 +111,7 @@ public sealed class GroundMaterials : IDisposable
         material.SetShaderParameter("uOg", ground);
         var m = volume.FromPlace;
         Basis Turn(double[] t) => new(new Vector3((float)t[0], (float)t[1], (float)t[2]), new Vector3((float)t[3], (float)t[4], (float)t[5]), new Vector3((float)t[6], (float)t[7], (float)t[8]));
-        material.SetShaderParameter("uOv", new Transform3D(Turn([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]]), new Vector3((float)m[12], (float)m[13], (float)m[14])));
+        material.SetShaderParameter("uOv", new Projection(new Transform3D(Turn([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]]), new Vector3((float)m[12], (float)m[13], (float)m[14]))));
         material.SetShaderParameter("uOn", Turn(volume.FromScene));
         material.SetShaderParameter("uO0", volume.Min.ToGodot());
         material.SetShaderParameter("uO1", volume.Size.ToGodot());
