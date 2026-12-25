@@ -44,7 +44,7 @@ public sealed partial class GameSession : Node
     public override void _Ready()
     {
         Loc.Lang = Loc.Parse(Storage.Get(Settings.LangKey), OS.GetLocaleLanguage() == "de" ? Lang.De : Lang.En);
-        G = new GameCore(Storage, Seed) { Warn = (text, error) => GD.PushWarning($"{text}: {error}") };
+        G = new GameCore(Storage, Seed) { Warn = Report };
         Host = Main.BuildPicture(this, G);
 
         // The order of src/main.ts. Pictures belong to BuildPicture; what is missing follows in phases C and D.
@@ -80,6 +80,15 @@ public sealed partial class GameSession : Node
         if (BotDone is not null && Autoplay is not null) BotDone(await new Bot(G, Story).Run(Autoplay));
         else if (!Manual) Ui.OpenMainMenu();
     }
+
+    /// <summary>The game goes on without what has failed, but the bot counts it.</summary>
+    private void Report(string text, Exception? error)
+    {
+        if (error is not null) Failures.Add($"{text}: {error.GetType().Name} {error.Message}");
+        GD.PushWarning($"{text}: {error}");
+    }
+
+    public List<string> Failures { get; } = [];
 
     /// <summary>All systems have loaded.</summary>
     public bool Loaded => _loaded;
@@ -121,6 +130,9 @@ public sealed partial class GameSession : Node
     {
         if (!Manual) Step(delta);
     }
+
+    /// <summary>The program ends: nothing moves any more, the last picture stays.</summary>
+    public void Stop() => ProcessMode = ProcessModeEnum.Disabled;
 
     public void Step(double delta)
     {

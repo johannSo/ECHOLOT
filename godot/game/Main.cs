@@ -24,6 +24,7 @@ public partial class Main : Node
 
     private static RenderHost? _host;
     private GameSession? _session;
+    private bool _quitting;
 
     public override void _Ready()
     {
@@ -52,6 +53,9 @@ public partial class Main : Node
     /// <summary>The only way out: lets the GPU finish first.</summary>
     private async void Quit(int code)
     {
+        if (_quitting) return;
+        _quitting = true;
+        _session?.Stop(); // no further step may touch what is freed below
         if (_host is { } host)
         {
             host.Post.Measured.Stopped = true;
@@ -180,8 +184,10 @@ public partial class Main : Node
             {
                 foreach (var note in result.Log) GD.Print($"{note.T,8:0.0}  {note.Kind} {note.What} {note.More}");
                 foreach (var error in result.Errors) GD.Print("ERROR IN STORY ", error);
+                var failures = _session!.Failures;
+                foreach (var failure in failures) GD.Print("ERROR ", failure);
                 GD.Print($"{result.Result} after {result.T / 60:0.0} min of play, {errors.Count} errors of the engine {errors.First}");
-                Quit(result.Result == "ok" && result.Errors.Count == 0 && errors.Count == 0 ? 0 : 1);
+                Quit(result.Result == "ok" && result.Errors.Count == 0 && errors.Count == 0 && failures.Count == 0 ? 0 : 1);
             },
         };
         AddChild(_session);

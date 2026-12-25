@@ -19,6 +19,12 @@ export const UNUSED = {
   'surface/clear_deep_ice_orm.webp': 'no code loads it',
 };
 
+/**
+ * Models whose geometry, skeleton or clips our own code reads too (Assets.Geometry). An export only holds what Godot made of a
+ * model, so these get a second file `<name>.geometry` without pictures.
+ */
+export const GEOMETRY = ['astronaut/astronaut.glb', 'props/daedalus_station.glb'];
+
 /** The weights src/ui/fonts.css imports. */
 export const FONTS = {
   barlow: [400, 500, 600],
@@ -58,7 +64,10 @@ export function makePlan(repo) {
       if (clips.has(rel)) jobs.push({ out, kind: 'audio', src, clip: clips.get(rel) });
       else if (voices[top]?.has(basename(rel))) jobs.push({ out, kind: 'audio', src, clip: null });
       else problems.push(`${rel}: in no manifest`);
-    } else if (rel.endsWith('.glb')) jobs.push({ out: rel, kind: 'glb', src });
+    } else if (rel.endsWith('.glb')) {
+      jobs.push({ out: rel, kind: 'glb', src });
+      if (GEOMETRY.includes(rel)) jobs.push({ out: rel.replace(/\.glb$/, '.geometry'), kind: 'geometry', src });
+    }
     else if (rel.endsWith('.gz')) jobs.push({ out: rel.slice(0, -3), kind: 'gunzip', src });
     else if (rel.endsWith('.ktx2')) jobs.push({ out: rel, kind: 'ktx2', src });
     else if (/\.(webp|png|bin|json)$/.test(rel)) jobs.push({ out: rel, kind: 'copy', src });
@@ -68,6 +77,7 @@ export function makePlan(repo) {
   for (const [dir, set] of Object.entries(voices)) {
     for (const file of set) if (!seen.has(`${dir}/${file}`)) problems.push(`${dir}/${file}: in the voice index but not on disk`);
   }
+  for (const rel of GEOMETRY) if (!seen.has(rel)) problems.push(`${rel}: listed for its geometry but not on disk`);
   for (const rel of Object.keys(UNUSED)) if (!seen.has(rel)) problems.push(`${rel}: listed as unused but not on disk`);
 
   // Pictures of the interface: vite takes them from src/, the hashed copies in public/assets are left out above.
