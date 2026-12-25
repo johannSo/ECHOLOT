@@ -15,8 +15,8 @@ public sealed partial class VoicePlayer : AudioStreamPlayer, ISound
     private const int MostPreloaded = 4;
 
     private readonly GameCore g;
-    private readonly string _folder;
-    private readonly JsonObject _index;
+    private string _folder = "";
+    private JsonObject _index = [];
     private readonly Dictionary<string, GameTask<AudioStreamOggVorbis>> _loaded = [];
     private int _token;
 
@@ -25,8 +25,17 @@ public sealed partial class VoicePlayer : AudioStreamPlayer, ISound
     public VoicePlayer(GameCore game)
     {
         g = game;
-        _folder = Loc.L("voice/", "voice-en/");
-        _index = Assets.ReadJson(_folder + "index.json").AsObject();
+        FollowLanguage();
+    }
+
+    /// <summary>The language can change in the main menu, long after this has been built.</summary>
+    private void FollowLanguage()
+    {
+        var folder = Loc.L("voice/", "voice-en/");
+        if (folder == _folder) return;
+        _folder = folder;
+        _index = Assets.ReadJson(folder + "index.json").AsObject();
+        _loaded.Clear();
     }
 
     private double Length(string id) => (double?)_index[id]?["duration"] ?? 0;
@@ -40,12 +49,14 @@ public sealed partial class VoicePlayer : AudioStreamPlayer, ISound
 
     public void PreloadVoice(IReadOnlyList<string> ids)
     {
+        FollowLanguage();
         for (var i = 0; i < Math.Min(ids.Count, MostPreloaded); i++) if (Length(ids[i]) > 0) Load(ids[i]);
     }
 
     public async GameTask<double> Voice(string id)
     {
         var token = ++_token;
+        FollowLanguage();
         if (Length(id) <= 0) return 0;
         var stream = await Load(id);
         if (token != _token) return 0;

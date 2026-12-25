@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Echolot.Core;
+using Echolot.Core.Game;
 
 namespace Echolot.Tests;
 
@@ -11,6 +12,7 @@ public class SettingsTests
     [InlineData("[1,2]")]
     [InlineData("null")]
     [InlineData("""{"quality":"ultra","fov":"weit","master":-3,"grain":7,"resolution":null}""")]
+    [InlineData("""{"quality":"hoch","quality":"niedrig"}""")]
     public void Settings_BrokenFile_GivesDefaults(string text)
     {
         var storage = new MemoryStorage();
@@ -33,6 +35,15 @@ public class SettingsTests
     }
 
     [Fact]
+    public void Settings_OfTheMouse_ReachTheInput()
+    {
+        var storage = new MemoryStorage();
+        storage.Set(Settings.Key, """{"sensitivity":2.5,"invertY":true}""");
+        var g = new GameCore(storage, 1);
+        Assert.Equal((2.5, true), (g.Input.Sensitivity, g.Input.InvertY));
+    }
+
+    [Fact]
     public void Files_AreReplacedWhole()
     {
         var dir = Directory.CreateTempSubdirectory("echolot-test-").FullName;
@@ -49,6 +60,7 @@ public class SettingsTests
             SaveGame.Clear(storage);
             Assert.Null(SaveGame.Load(storage));
             Assert.False(new Settings().Store(new FileStorage("/proc/echolot")));
+            Assert.False(Settings.StoreLanguage(new FileStorage("/proc/echolot")));
         }
         finally
         {

@@ -18,7 +18,9 @@ public sealed class BootPrints : IDisposable
     /// <summary>Order among the transparent marks: tracks 5, prints 6, contact shadow 7.</summary>
     private const int Priority = 6;
     private static readonly StringName T = "uT", Look = "uLook", Dist = "uDist";
-    private static GameTask<ImageTexture>? _relief;
+    /// <summary>Not a GameTask: that one would never finish if the session that began it has gone meanwhile.</summary>
+    private static Task<Image>? _picture;
+    private static ImageTexture? _relief;
 
     private readonly MultiMesh _multi;
     private readonly ShaderMaterial _material;
@@ -28,7 +30,11 @@ public sealed class BootPrints : IDisposable
     public MultiMeshInstance3D Node { get; }
 
     /// <summary>The relief of the sole; made once, on a thread.</summary>
-    public static GameTask<ImageTexture> Relief() => _relief ??= MakeRelief();
+    public static async GameTask<ImageTexture> Relief()
+    {
+        var picture = await GameTask.From(_picture ??= Task.Run(ReliefPicture));
+        return _relief ??= ImageTexture.CreateFromImage(picture);
+    }
 
     public BootPrints(string name, int capacity, ImageTexture relief)
     {
@@ -88,8 +94,6 @@ public sealed class BootPrints : IDisposable
         _material.Dispose();
         Rows.Dispose();
     }
-
-    private static async GameTask<ImageTexture> MakeRelief() => ImageTexture.CreateFromImage(await Assets.Run(ReliefPicture));
 
     /// <summary>Relief of an overshoe (measured on AS11-40-5877): rim, nine ribs across, raised edge. rg = normal, b = height, a = coverage.</summary>
     private static Image ReliefPicture()

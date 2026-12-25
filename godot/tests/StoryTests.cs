@@ -303,6 +303,9 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
         bench.Story.NewGame();
         Assert.True(bench.RunUntil(() => bench.Story.Radio.Heard.Contains("m0_01"), 30));
         Assert.Empty(bench.Story.Errors);
+        // The player is told, once.
+        bench.Story.Autosave();
+        Assert.Single(bench.UiCalls, c => c.Name == "notify" && ((string)c.Data![0]!).Contains("nicht speichern"));
     }
 
     private sealed class FullDisk : IStorage
@@ -448,7 +451,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
         Assert.True(bench.RunUntil(() => bench.Story.Radio.Current is not null, 2));
         sound.Started.Reject(new IOException("Test"));
         Assert.True(bench.RunUntil(() => done.IsDone, 10));
-        Assert.Empty(bench.Warnings);
+        Assert.Contains("m0_06", Assert.Single(bench.Warnings));
     }
 
     private sealed class FakeSound : ISound

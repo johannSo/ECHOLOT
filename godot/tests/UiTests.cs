@@ -451,6 +451,13 @@ public class UiTests : IDisposable
         Near(14, HudLayout.Rem(640, 360), 1e-9);
         Assert.Equal(104, HudLayout.PageLength(1280, 15.984));
         Assert.Equal(60, HudLayout.PageLength(800, 14));
+        // A subtitle of two lines is 7.4 rem high: prompts never lie on it.
+        foreach (var (width, height) in new[] { (1280.0, 720.0), (1920, 1080), (2560, 1080) })
+        {
+            var rem = HudLayout.Rem(width, height);
+            foreach (var landing in new[] { false, true })
+                Assert.True(HudLayout.PromptBottom(height, rem, false, landing, true) >= HudLayout.SubtitleBottom(height, rem, false, false, landing) + 7.4 * rem);
+        }
     }
 
     [Fact]

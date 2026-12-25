@@ -64,6 +64,8 @@ public sealed class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions acti
     private void Begin(Func<GameTask>? start)
     {
         if (flow.Leaving) return;
+        // At once, as in the browser version: no mouse pointer over the first picture, and nobody has to click before steering.
+        ui.CaptureMouse?.Invoke(true);
         _ = flow.Leave(start, ui.PopAll);
     }
 
@@ -143,7 +145,7 @@ public sealed class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions acti
         if (inGame) actions.Autosave?.Invoke();
         var open = _main is not null && GodotObject.IsInstanceValid(_main) && _main.Open is not null ? _main.CurrentId : null;
         Loc.Lang = language;
-        g.Storage.Set(Settings.LangKey, Loc.Code);
+        Settings.StoreLanguage(g.Storage);
         ui.PopAll();
         ui.Relabel();
         if (inGame)

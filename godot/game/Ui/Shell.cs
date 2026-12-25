@@ -172,7 +172,8 @@ public partial class Shell : MenuScreen
         {
             if (_pane.Key(code)) return true;
             if (code == "ArrowLeft") _pane.Leave();
-            return true;
+            // Esc closes the page, also while the keys are on it.
+            return code != "Escape";
         }
         switch (code)
         {

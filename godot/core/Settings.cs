@@ -39,6 +39,20 @@ public sealed class Settings
             return s;
         }
         if (o is null) return s;
+        try
+        {
+            s.Read(o);
+        }
+        catch (ArgumentException)
+        {
+            // The same field twice: what has been read until then counts.
+        }
+        return s;
+    }
+
+    private void Read(JsonObject o)
+    {
+        var s = this;
         s.Quality = OneOf(o, "quality", s.Quality, "niedrig", "mittel", "hoch");
         s.Resolution = Number(o, "resolution", s.Resolution, 0.25, 2);
         s.DynamicRes = Flag(o, "dynamicRes", s.DynamicRes);
@@ -52,8 +66,10 @@ public sealed class Settings
         s.Fov = Number(o, "fov", s.Fov, 30, 120);
         s.Grain = Flag(o, "grain", s.Grain);
         s.Resist = OneOf(o, "resist", s.Resist, "normal", "ruhig");
-        return s;
     }
+
+    /// <summary>Remembers the language. Returns false if the disk refuses.</summary>
+    public static bool StoreLanguage(IStorage storage) => SaveGame.TrySet(storage, LangKey, Loc.Code);
 
     /// <summary>Returns false if the disk refuses; the game goes on with the settings in memory.</summary>
     public bool Store(IStorage storage)

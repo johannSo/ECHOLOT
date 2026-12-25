@@ -19,9 +19,12 @@ public static class HudLayout
     public static double SubtitleBottom(double height, double rem, bool boxed, bool cruise, bool landing) =>
         boxed ? 0.12 * height : cruise ? 9.4 * rem : landing ? 14.2 * rem : 2.6 * rem;
 
-    /// <summary>The same for the column of prompts.</summary>
+    /// <summary>
+    /// The same for the column of prompts. While landing the subtitle stands higher, and the prompts go above it; in the browser
+    /// version they lie on top of each other.
+    /// </summary>
     public static double PromptBottom(double height, double rem, bool boxed, bool landing, bool talking) =>
-        boxed ? 0.3 * height : landing ? 0.38 * height : talking ? Math.Max(0.31 * height, 10.8 * rem) : 0.24 * height;
+        boxed ? 0.3 * height : landing ? Math.Max(0.38 * height, talking ? 22.4 * rem : 0) : talking ? Math.Max(0.31 * height, 10.8 * rem) : 0.24 * height;
 
     public static double TitleBottom(double height, bool talking) => (talking ? 0.38 : 0.32) * height;
 }
