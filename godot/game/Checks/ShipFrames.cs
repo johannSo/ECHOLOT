@@ -20,7 +20,8 @@ public sealed class ShipFrames : Check
         var g = new GameCore(new MemoryStorage(), 1) { Warn = (text, e) => Fail($"{text}: {e}") };
         g.Settings.DynamicRes = false;
         var flight = g.Add(new Flight(g));
-        Main.AddPictureSystems(Root, g, Main.BuildPicture(Root, g));
+        var host = Main.BuildPicture(Root, g);
+        Main.AddPictureSystems(Root, g, host);
         var ship = g.Get<ShipView>("shipView")!;
         g.SetRef("earth");
         g.SetMode("flight");
@@ -51,6 +52,15 @@ public sealed class ShipFrames : Check
         Expect(idle == 0, $"outside: {idle} bytes per frame");
         Expect(drawings == 0, $"outside: {drawings} displays drawn");
         g.Input.Virtual.Clear();
+
+        // Somebody else has the camera, the ship is far away
+        g.SetMode("cinematic");
+        await Frames(10);
+        (idle, _, _, _) = await Measure(60, () => screens.Layouts);
+        Expect(idle == 0, $"far away: {idle} bytes per frame");
+        // The next check builds a picture of its own.
+        host.QueueFree();
+        await Root.ToSignal(Root.GetTree(), SceneTree.SignalName.ProcessFrame);
 
         async Task Frames(int n)
         {
