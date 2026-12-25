@@ -1,6 +1,7 @@
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.World;
+using Echolot.Game.Render.Post;
 using Godot;
 
 namespace Echolot.Game.Render;
@@ -14,6 +15,8 @@ public sealed class EarthView : IBodyView, IDisposable
     private readonly RenderHost _host;
     private readonly Globe _globe, _glow;
     private readonly Texture2Drd _air = new();
+    /// <summary>What _air shows. Its own property still returns the old one after it was set to nothing.</summary>
+    private Rid _shown;
     private bool _started;
 
     public Node3D Node { get; } = new() { Name = "earth", Visible = false };
@@ -35,11 +38,15 @@ public sealed class EarthView : IBodyView, IDisposable
     public void Dispose()
     {
         Node.Visible = false;
-        _air.TextureRdRid = default;
+        _air.TextureRdRid = _shown = default;
     }
 
     public void Want(double px)
     {
+        // Also while the Earth is not drawn: the stage frees a replaced picture after a few frames. Never without a picture,
+        // because the engine then drops the texture the material knows, and never asks for it again.
+        var air = _host.Post.AirTransmission.IsValid ? _host.Post.AirTransmission : Gpu.White;
+        if (air != _shown) _air.TextureRdRid = _shown = air;
         if (_started || px <= 1.5) return;
         _started = true;
         Load();
@@ -77,7 +84,6 @@ public sealed class EarthView : IBodyView, IDisposable
 
         _glow.Node.Visible = _glow.Place(w) && _glow.H < 6e6;
         _glow.Coarse(coarse);
-        if (_air.TextureRdRid != _host.Post.AirTransmission) _air.TextureRdRid = _host.Post.AirTransmission;
     }
 }
 

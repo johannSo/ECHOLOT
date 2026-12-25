@@ -18,7 +18,7 @@ public static class Gpu
 {
     private static readonly Dictionary<(string, string), Rid> Shaders = [];
     private static readonly List<Rid> Kept = [];
-    private static Rid _nearest, _linear, _repeat;
+    private static Rid _nearest, _linear, _repeat, _white;
 
     public static RenderingDevice Rd => RenderingServer.GetRenderingDevice();
 
@@ -60,7 +60,7 @@ public static class Gpu
         Kept.Clear();
         Shaders.Clear();
         GpuPass.ForgetPipelines();
-        _nearest = _linear = _repeat = default;
+        _nearest = _linear = _repeat = _white = default;
     }
 
     /// <summary>For pictures with mipmaps that repeat sideways, such as maps of the sky.</summary>
@@ -84,6 +84,18 @@ public static class Gpu
         var error = file.BaseError + code.CompileErrorCompute + code.CompileErrorVertex + code.CompileErrorFragment;
         if (error.Length > 0) throw new InvalidOperationException($"{name}.glsl: {error}");
         return Shaders[(name, version)] = Keep(Rd.ShaderCreateFromSpirV(code, name));
+    }
+
+    /// <summary>A single white pixel, for materials whose picture does not exist at the moment.</summary>
+    public static Rid White
+    {
+        get
+        {
+            if (_white.IsValid) return _white;
+            _white = Texture(1, 1, RenderingDevice.DataFormat.R8G8B8A8Unorm, RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanCopyToBit);
+            Rd.TextureClear(_white, Colors.White, 0, 1, 0, 1);
+            return _white;
+        }
     }
 
     /// <summary>One of our textures for use in Godot's materials.</summary>

@@ -15,7 +15,7 @@ for ((i = 1; i <= n; i++)); do
   begin=; hung=
   while kill -0 $pid 2>/dev/null; do
     now=$(date +%s%N)
-    [ -z "$begin" ] && grep -qE '^(closing|ok  |BAD )' "$log" && begin=$now
+    [ -z "$begin" ] && grep -qE '^(closing|ok  |BAD |[a-z]+ after )' "$log" && begin=$now
     if [ -n "$begin" ] && [ -z "$hung" ] && (( now - begin > limit * 1000000000 )); then
       hung=1; echo "run $i ($args): still there after $limit s"
       timeout 40 gdb -p $pid -batch -ex 'set pagination off' -ex 'thread apply all bt 40' > "$out/hang-$i.txt" 2>&1

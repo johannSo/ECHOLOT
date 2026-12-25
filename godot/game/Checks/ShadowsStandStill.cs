@@ -23,6 +23,8 @@ public sealed class ShadowsStandStill : GroundCheck
         window.Borderless = true;
         window.Size = new Vector2I(Width, Height);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        for (var i = 0; i < 60 && window.GetTexture().GetSize() != new Vector2(Width, Height); i++) await NextFrame();
+        Expect(window.GetTexture().GetSize() == new Vector2(Width, Height), $"the picture has {window.GetTexture().GetSize()} pixels");
         Build();
         g.Settings.Grain = false;
         g.Terrain = new Level();

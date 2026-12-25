@@ -89,6 +89,7 @@ public partial class Main : Node
         {
             GD.PushError("quitting: " + e); // the window has to close anyway
         }
+        LastResort.Leave(code);
         GetTree().Quit(code);
     }
 

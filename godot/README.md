@@ -38,7 +38,7 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - Transparent objects behind an atmosphere are drawn after it, so they apply the haze themselves: `c *= texture(airT, SCREEN_UV).rgb`, with `Post.AirTransmission` in a `Texture2Drd` (see `EarthView`).
 - Distant bodies: `Render/FarBodies` draws every body as a ball. A body with a picture of its own gets an `IBodyView` through `SetView` (Earth has one). Rings and aurora belong into its `Node`.
 - Light from the surroundings for models comes from `Render/EnvSky`; the finest shadows from `View.FineShadows` (2.5 m in the cockpit, 12.5 outside, 9 on foot).
-- The program ends only through `Main.Quit`: answers of the GPU and loading threads that are still in the engine while it shuts down would crash it. So work on threads goes through `Assets.Run`, never `Task.Run`. `LastResort` ends the program if the engine itself hangs. `tools/quit.sh` tests it.
+- The program ends only through `Main.Quit`: answers of the GPU and loading threads that are still in the engine while it shuts down would crash it. So work on threads goes through `Assets.Run`, never `Task.Run`. On Linux `LastResort` then ends the process without the engine's own shutdown, which hangs or crashes now and then. `tools/quit.sh` tests it.
 - What all sessions share is loaded with `Shared<T>` (`Render/Assets.cs`), not kept as a static `GameTask`: a task of a session that has ended never finishes.
 - `--shot view out.png` also takes `--times` (GPU time per stage), `--quality niedrig` and `--exposure recorded`; `--shot all folder` takes all views.
 - `Render/Assets` loads files on threads and returns `GameTask`s.
