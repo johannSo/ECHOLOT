@@ -36,7 +36,8 @@ public static class WarmUp
     /// <param name="normals">Points have normals.</param>
     /// <param name="casts">Also into the shadow maps.</param>
     /// <param name="many">Drawn as a MultiMesh, as <see cref="RowInstances"/> do.</param>
-    public static GeometryInstance3D Sample(string shader, int custom = 0, bool colors = false, bool uvs = true, bool normals = true, bool casts = false, bool many = false)
+    /// <param name="points">Single points instead of a triangle, as FarMesh.Points makes them.</param>
+    public static GeometryInstance3D Sample(string shader, int custom = 0, bool colors = false, bool uvs = true, bool normals = true, bool casts = false, bool many = false, bool points = false)
     {
         var triangle = new MeshData();
         for (var i = 0; i < 3; i++) triangle.Add(new DVec3(i & 1, i >> 1, 0), DVec3.UnitZ, i & 1, i >> 1);
@@ -45,7 +46,9 @@ public static class WarmUp
         if (!uvs) triangle.Uvs.Clear();
         if (!normals) triangle.Normals.Clear();
         List<float> four = [.. new float[12]];
-        var mesh = triangle.ToGodot(custom0: custom > 0 ? four : null, custom1: custom > 1 ? four : null);
+        var mesh = points
+            ? FarMesh.Points(new float[9], custom > 0 ? new float[12] : null, uvs ? new float[6] : null)
+            : triangle.ToGodot(custom0: custom > 0 ? four : null, custom1: custom > 1 ? four : null);
         GeometryInstance3D node;
         if (many)
         {

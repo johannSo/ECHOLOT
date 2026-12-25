@@ -19,6 +19,7 @@ namespace Echolot.Game.Entities.Scenery;
 /// - Everything it draws has to be drawn once when the game starts, or the picture stops on the way there: a static Prepare
 ///   with WarmUp.Sample for every shader and make of points, called by Sites.Init.
 /// - Rocks: SitePlan.Rocks and OnRock in the plan, <see cref="RockMaterial"/> and <see cref="AddRocks"/> here.
+/// - Broken ice: IceMesh and IceLook in the plan, <see cref="IceMaterial"/> and <see cref="AddIce"/> here.
 /// - Own(…) frees something when the place is taken down. Models from Model(…) are given back by themselves.
 /// - Call answers the methods of docs/STORY_HOOKS.md; they may be called before the place is built.
 /// </remarks>
@@ -26,7 +27,7 @@ public abstract class SiteBase : ISite
 {
     /// <summary>From this distance on a place is smaller than a few pixels, in m.</summary>
     private const double Unseen = 8000;
-    private static readonly StringName CastWithin = "uCastWithin";
+    private static readonly StringName CastWithin = "uCastWithin", CastBeyond = "uCastBeyond";
 
     protected readonly GameCore g;
     protected RenderHost Host { get; }
@@ -114,6 +115,15 @@ public abstract class SiteBase : ISite
         foreach (var c in plan.Clear) _circles.Add(rocks.Exclude(c.Center, c.Radius));
     }
 
+    /// <summary>Whether one of the obstacles of the plan is there; all are at first.</summary>
+    protected void SetSolid(SolidPart part, bool on)
+    {
+        var i = _plan?.Solids.IndexOf(part) ?? -1;
+        if (i < 0 || g.Get<Eva>("eva") is not { } eva) return;
+        eva.Colliders.Remove(_colliders[i]);
+        if (on) eva.Colliders.Add(_colliders[i]);
+    }
+
     /// <summary>Takes everything down. Fields with nodes and materials have to be forgotten by the derived class.</summary>
     public virtual void Clear()
     {
@@ -174,6 +184,41 @@ public abstract class SiteBase : ISite
             node.MaterialOverride = material;
             node.SetInstanceShaderParameter(CastWithin, (float)tiles[i].CastsWithin);
         }
+    }
+
+    /// <summary>Material for broken ice (iceMaterial in icekit.ts).</summary>
+    protected ShaderMaterial IceMaterial(Terrain terrain, IceLook look)
+    {
+        var made = GrainMaterial(terrain, "site_ice");
+        GroundMaterials.Set(made, look.Uniforms());
+        return made;
+    }
+
+    /// <summary>A material with a shader of its own that uses the grain of the ground and the size of a pixel.</summary>
+    protected ShaderMaterial GrainMaterial(Terrain terrain, string shader)
+    {
+        var made = new ShaderMaterial { Shader = ModelMaterials.Shader(shader) };
+        terrain.Materials.ApplyGrain(made);
+        terrain.Materials.Follow(made);
+        Own(new Undo(() =>
+        {
+            terrain.Materials.Unfollow(made);
+            made.Dispose();
+        }));
+        return made;
+    }
+
+    /// <summary>Blocks of ice (IceMesh.Mesh with its Edges, made on the thread).</summary>
+    /// <param name="name">Of the node.</param>
+    /// <param name="mesh">The blocks.</param>
+    /// <param name="material">From <see cref="IceMaterial"/>.</param>
+    /// <param name="casts">Casts shadows.</param>
+    /// <param name="beyond">Only into shadow maps with at least this half width in m: what is far away is not in the finer ones.</param>
+    protected void AddIce(string name, ArrayMesh mesh, ShaderMaterial material, bool casts = true, double beyond = 0)
+    {
+        var node = Add(name, mesh, casts);
+        node.MaterialOverride = material;
+        if (beyond > 0) node.SetInstanceShaderParameter(CastBeyond, (float)beyond);
     }
 
     /// <summary>Puts a mesh into the place.</summary>

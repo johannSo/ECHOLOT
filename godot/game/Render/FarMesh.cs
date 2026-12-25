@@ -33,6 +33,24 @@ public static class FarMesh
         return made;
     }
 
+    /// <summary>Single points. custom0: four numbers per point, uvs: two.</summary>
+    public static ArrayMesh Points(float[] places, float[]? custom0 = null, float[]? uvs = null)
+    {
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = MemoryMarshal.Cast<float, Vector3>(places).ToArray();
+        Mesh.ArrayFormat flags = 0;
+        if (uvs is not null) arrays[(int)Mesh.ArrayType.TexUV] = MemoryMarshal.Cast<float, Vector2>(uvs).ToArray();
+        if (custom0 is not null)
+        {
+            arrays[(int)Mesh.ArrayType.Custom0] = custom0;
+            flags = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
+        }
+        var made = new ArrayMesh();
+        made.AddSurfaceFromArrays(Mesh.PrimitiveType.Points, arrays, flags: flags);
+        return made;
+    }
+
     public static ShaderMaterial Material(string shader) => new() { Shader = Assets.Keep<Shader>($"res://shaders/{shader}.gdshader") };
 
     /// <summary>Unit ball with the poles on Y.</summary>

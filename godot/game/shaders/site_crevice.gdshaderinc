@@ -161,8 +161,8 @@ void fragment() {
 		col += lum * uPu * vec3(.46, .80, .78) * k * inn * (alb * (.11 - .05 * fro) * (.25 + .75 * max(0., dot(N, normalize(uCol0 - vL)))) + .009 * thin) * ao;
 	}
 	for (int i = 0; i < 2; i++) {
-		vec3 L, E = lampIrradiance(i, vRel, L);
-		if (E.r + E.g + E.b > 0.) col += (surfBRDF(alb, N, V, L, vec4(0., mix(.22, .8, max(fro, 1. - gloss)), .9 * gloss + .1, .45)) + blue * .030 * thin) * E * ao;
+		vec3 L, light = lampIrradiance(i, vRel, L);
+		if (light.r + light.g + light.b > 0.) col += (surfBRDF(alb, N, V, L, vec4(0., mix(.22, .8, max(fro, 1. - gloss)), .9 * gloss + .1, .45)) + blue * .030 * thin) * light * ao;
 	}
 	ALBEDO = col;
 }

@@ -38,9 +38,9 @@ void fragment() {
 	vec3 c = vec3(.62, .82, 1.) * (uLum * (.034 * exp(-max(0., h) * .085) + .004)) + uAmbSky * .25;
 	c += uLum * uPu * vec3(.34, .78, .72) * .09 / (1. + dot(k, k) * .035);
 	for (int i = 0; i < 2; i++) {
-		vec3 L, E = lampIrradiance(i, vR, L);
+		vec3 L, light = lampIrradiance(i, vR, L);
 		float g = dot(L, -V);
-		c += E * .05 * (.5 + .5 * g * g) * smoothstep(.4, 3., length(vR));
+		c += light * .05 * (.5 + .5 * g * g) * smoothstep(.4, 3., length(vR));
 	}
 	ALBEDO = c * d;
 }

@@ -45,9 +45,10 @@ public static class Assets
 
     /// <summary>
     /// WebP, PNG or KTX2. Mipmaps are made if asked for and missing; srgb: colours, averaged as light and not as encoded
-    /// values, or the lights of cities would grow dark in the distance. Works on every thread.
+    /// values, or the lights of cities would grow dark in the distance. flip: the way up the browser version loads pictures
+    /// that it does not take as they are. Works on every thread.
     /// </summary>
-    public static Image ReadImage(string path, bool mipmaps = true, bool srgb = false)
+    public static Image ReadImage(string path, bool mipmaps = true, bool srgb = false, bool flip = false)
     {
         var bytes = Bytes(path);
         var image = new Image();
@@ -59,6 +60,7 @@ public static class Assets
             _ => throw new ArgumentException("unknown kind of picture: " + path),
         };
         if (error != Error.Ok) throw new InvalidDataException($"{path}: {error}");
+        if (flip) image.FlipY();
         if (!mipmaps || image.HasMipmaps() || image.IsCompressed()) return image;
         if (srgb && image.GetFormat() is Image.Format.Rgb8 or Image.Format.Rgba8) return WithLinearMipmaps(image);
         image.GenerateMipmaps();
@@ -152,9 +154,9 @@ public static class Assets
     /// <summary>
     /// The upload happens on the thread, too: the engine allows that for textures, and a large map would stop the picture.
     /// Colour space is decided by the shader (source_color); srgb only makes the mipmaps right.</summary>
-    public static GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false) => Run(() =>
+    public static GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false, bool flip = false) => Run(() =>
     {
-        using var image = ReadImage(path, mipmaps, srgb);
+        using var image = ReadImage(path, mipmaps, srgb, flip);
         return ImageTexture.CreateFromImage(image);
     });
 

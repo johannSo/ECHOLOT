@@ -167,10 +167,10 @@ void fragment() {
 		sun += uSunColor * lit * min(D * .25 / max(cosV, .05) * Fh, 30.) * max(dot(up, uSunDir), 0.) * (1. - .95 * fr);
 	}
 	for (int i = 0; i < 2; i++) {
-		vec3 L, E = lampIrradiance(i, vRel, L);
-		if (E.r + E.g + E.b > 0.) {
+		vec3 L, light = lampIrradiance(i, vRel, L);
+		if (light.r + light.g + light.b > 0.) {
 			vec4 Ml = vec4(M.x, mix(.22, .85, fr), .9 * clr, M.w);
-			col += surfBRDF(alb + clr * (vec3(.006, .013, .017) + .30 * vec3(.6, .72, .78) * (cur + line * .6 + bub * .7)), N, V, L, Ml) * E;
+			col += surfBRDF(alb + clr * (vec3(.006, .013, .017) + .30 * vec3(.6, .72, .78) * (cur + line * .6 + bub * .7)), N, V, L, Ml) * light;
 		}
 	}
 

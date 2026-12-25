@@ -44,19 +44,9 @@ public sealed class FilamentsView : IDisposable
         var (filaments, ribbon, droplets) = await Assets.Run(() =>
         {
             var made = new Filaments(options);
-            return (made, CreatureArt.Mesh(made.Ribbon), Points(made.DropletPlaces));
+            return (made, CreatureArt.Mesh(made.Ribbon), FarMesh.Points(made.DropletPlaces));
         });
         return new FilamentsView(filaments, ribbon, droplets, normal, haze);
-    }
-
-    private static ArrayMesh Points(float[] places)
-    {
-        var arrays = new Godot.Collections.Array();
-        arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = System.Runtime.InteropServices.MemoryMarshal.Cast<float, Vector3>(places).ToArray();
-        var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Points, arrays);
-        return mesh;
     }
 
     /// <summary>Hands the numbers of this frame over.</summary>

@@ -21,7 +21,8 @@ void vertex() {
 	vP = p;
 	vSeed = f.x;
 	vB = uBeat - .03 - f.z;
-	NORMAL = mat3(VIEW_MATRIX) * normalize(mat3(MODEL_MATRIX) * crTurn(turn, NORMAL));
+	// The engine turns normals of back faces around, and takes the front faces of three.js (anticlockwise) for back faces.
+	NORMAL = mat3(VIEW_MATRIX) * -normalize(mat3(MODEL_MATRIX) * crTurn(turn, NORMAL));
 	VERTEX = vView = mat3(VIEW_MATRIX) * ((MODEL_MATRIX * vec4(crTurn(turn, p) * at.w + at.xyz, 1.)).xyz - uScene);
 }
 

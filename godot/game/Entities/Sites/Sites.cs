@@ -42,15 +42,19 @@ public sealed class Sites : ISites, IRenderPart
     public Sites(GameCore game, RenderHost host)
     {
         (g, _host) = (game, host);
-        // Phase D adds the other places here.
-        _slots = [new Slot("daedalus", () => new Daedalus(g, host)), new Slot("candor", () => new Candor(g, host)), new Slot("ligeia", () => new Ligeia(g, host))];
+        _slots =
+        [
+            new Slot("daedalus", () => new Daedalus(g, host)), new Slot("candor", () => new Candor(g, host)), new Slot("ligeia", () => new Ligeia(g, host)),
+            new Slot("conamara", () => new Conamara(g, host)), new Slot("damascus", () => new Damascus(g, host)), new Slot("verona", () => new Verona(g, host)),
+            new Slot("triton_feld", () => new TritonFeld(g, host)),
+        ];
         g.Events.On("surface", _ => DropAll());
     }
 
     /// <summary>Compiling takes too long for a frame in flight, so it is done now. Without it the places work as well.</summary>
     public async GameTask Init()
     {
-        foreach (var prepare in (Func<RenderHost, GameTask>[])[Daedalus.Prepare, Candor.Prepare, Ligeia.Prepare])
+        foreach (var prepare in (Func<RenderHost, GameTask>[])[Daedalus.Prepare, Candor.Prepare, Ligeia.Prepare, Conamara.Prepare, Damascus.Prepare, Verona.Prepare, TritonFeld.Prepare])
         {
             try
             {
