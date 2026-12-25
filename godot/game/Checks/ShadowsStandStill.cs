@@ -10,7 +10,7 @@ namespace Echolot.Game.Checks;
 /// Edges of shadows keep their place on the ground while the camera moves in small steps. The camera looks straight down on
 /// level ground and moves by whole pixels, so the way can be taken out exactly: what then still changes is crawling. Once
 /// per split; for comparison the same without ShadowGrid. Averages over 5 x 5 pixels, because the engine turns the pattern
-/// of its shadow filter from pixel to pixel of the screen. ECHOLOT_OUT=folder saves pictures of the changes.
+/// of its shadow filter from pixel to pixel of the screen. Needs a display larger than the window (tools/checks.sh has one). ECHOLOT_OUT=folder saves pictures of the changes.
 /// </summary>
 public sealed class ShadowsStandStill : GroundCheck
 {
@@ -66,6 +66,7 @@ public sealed class ShadowsStandStill : GroundCheck
                         await NextFrame();
                         if (i < 0) continue;
                         using var picture = Root.GetViewport().GetTexture().GetImage();
+                        if (picture.GetSize() != new Vector2I(Width, Height)) throw new InvalidOperationException($"the picture has {picture.GetSize()} pixels");
                         picture.Convert(Image.Format.L8);
                         views.Add(picture.GetData());
                     }

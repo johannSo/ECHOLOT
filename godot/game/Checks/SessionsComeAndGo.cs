@@ -84,18 +84,30 @@ public sealed class SessionsComeAndGo : Check
         var memory = new List<double>();
         for (var i = 0; i < 3; i++)
         {
-            var session = Open();
-            Root.AddChild(session);
-            Expect(await Play(session, 30, false), $"session {i + 1}: not everything has loaded after 30 s (ground {session.G.SurfaceReady})");
-            if (i == 1) await Play(session, 6, true);
-            foreach (var failure in session.Failures) Fail(failure);
-            await Close(session);
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            await NextFrame(6);
+            // In a method of its own, so that nothing here still holds the session when memory is counted
+            await Whole(i);
+            var after = "";
+            // A material that .NET lets go of releases its pictures only for the next round.
+            for (var round = 0; round < 4; round++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                await NextFrame(3);
+                after += $" {Megabytes():0}";
+            }
+            GD.Print($"info session {i + 1}: MB on the graphics card after each collection:{after}; {Performance.GetMonitor(Performance.Monitor.ObjectCount)} objects");
             memory.Add(Megabytes());
         }
-        GD.Print($"info memory of the graphics card after each full session: {string.Join(", ", memory.Select(m => $"{m:0}"))} MB");
-        Expect(memory[^1] < memory[0] + 40, "sessions leave memory behind");
+        Expect(memory[^1] < memory[0] + 40, $"sessions leave {memory[^1] - memory[0]:0} MB behind");
+    }
+
+    private async Task Whole(int i)
+    {
+        var session = Open();
+        Root.AddChild(session);
+        Expect(await Play(session, 30, false), $"session {i + 1}: not everything has loaded after 30 s (ground {session.G.SurfaceReady})");
+        if (i == 1) await Play(session, 6, true);
+        foreach (var failure in session.Failures) Fail(failure);
+        await Close(session);
     }
 }
