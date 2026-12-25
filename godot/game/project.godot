@@ -119,3 +119,59 @@ uLampCos1={
 "type": "vec2",
 "value": Vector2(0.9, 0.7)
 }
+uShO0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uShO1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uShO2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uShE0={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+uShE1={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+uShE2={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+uShN0={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+uShN1={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+uShN2={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+uShU0={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+uShU1={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+uShU2={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+uSunAng={
+"type": "float",
+"value": 0.00465
+}
+uShTex={
+"type": "sampler2DArray",
+"value": ""
+}
