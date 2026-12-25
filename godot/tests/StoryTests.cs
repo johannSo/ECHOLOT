@@ -24,19 +24,6 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
         return o.S("style") == style && o.S("lang") == lang && o.GetProperty("brave").GetBoolean() == brave;
     });
 
-    /// <summary>Places that the systems of phase C find; taken from the reference run.</summary>
-    private static StoryBench.FakeWorld WorldOf(JsonElement run)
-    {
-        var spot = run.Items("events").First(e => e[1].GetString() == "post")[2].V("pos");
-        var record = JsonObject.Create(run.Items("saves").First(s => s[2].GetProperty("flags").TryGetProperty("machines", out _))[2].GetProperty("flags").GetProperty("machines").GetProperty("moon"))!;
-        var dir = MathX.LatLonToDir((double)record["lat"]!, (double)record["lon"]!);
-        var r = Bodies.Get("moon").R;
-        var height = 40 * Math.Sin(dir.X * r / 9000) * Math.Cos(dir.Z * r / 7000) + 1.2 * Math.Sin(dir.X * r / 60);
-        return new StoryBench.FakeWorld(spot, dir * (r + height), record);
-    }
-
-    private static readonly StoryBench.FakeWorld AnyWorld = WorldOf(RunOf("normal", "de", false));
-
     // ---------- The whole run ----------
 
     [Theory]
@@ -50,7 +37,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     {
         Loc.Lang = Loc.Parse(lang, Lang.De);
         var run = RunOf(style, lang, brave);
-        var bench = new StoryBench(world: WorldOf(run));
+        var bench = new StoryBench();
         bench.Play(new BotOptions { Style = style, Brave = brave, Until = "m2" });
         output.WriteLine(StoryCompare.Lists("events", run, bench.Events));
         output.WriteLine(StoryCompare.Lists("ui", run, bench.UiCalls));
@@ -76,7 +63,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
         var run = Golden.Load($"story-{style}-answer-{lang}").Items("runs").Single();
         var stage = until.Split('/');
         var last = run.Items("events").First(e => e[1].GetString() == "story" && e[2].S("step") == stage[0] && e[2].S("stage") == stage[1])[0].GetInt32();
-        var bench = new StoryBench(world: WorldOf(run));
+        var bench = new StoryBench();
         bench.Play(new BotOptions { Style = style, Brave = true, Until = until });
         output.WriteLine(StoryCompare.Lists("events", run, bench.Events, last));
         output.WriteLine(StoryCompare.Lists("ui", run, bench.UiCalls, last));
@@ -103,7 +90,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     {
         var saves = new Dictionary<string, string>();
         var storage = new MemoryStorage();
-        var bench = new StoryBench(storage, AnyWorld);
+        var bench = new StoryBench(storage);
         bench.G.Events.On<StoryStep>("story", p => saves.TryAdd($"{p.Step}/{p.Stage}", storage.Values[SaveGame.Key]));
         bench.Play(new BotOptions { Style = "auto", Until = "m2" });
         return saves;
@@ -117,7 +104,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     {
         var storage = Disk(SavesAtStages.Value[$"{mission}/{stage}"]);
         var saved = JsonNode.Parse(storage.Values[SaveGame.Key])!;
-        var bench = new StoryBench(storage, AnyWorld);
+        var bench = new StoryBench(storage);
         Assert.Equal((mission, false), (bench.Story.HasSave()!.Step, bench.Story.HasSave()!.Done));
         _ = bench.Story.ContinueGame();
         Assert.True(bench.RunUntil(() => bench.Events.Any(e => e.Name == "story"), 30));
@@ -137,7 +124,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     [MemberData(nameof(Stages))]
     public void Stage_Cancel_StopsAllWaits(string mission, string stage, string line)
     {
-        var bench = new StoryBench(Disk(SavesAtStages.Value[$"{mission}/{stage}"]), AnyWorld);
+        var bench = new StoryBench(Disk(SavesAtStages.Value[$"{mission}/{stage}"]));
         _ = bench.Story.ContinueGame();
         Assert.True(bench.RunUntil(() => bench.Story.Radio.Heard.Contains(line) && bench.Story.Stage?.Id == stage, 300) || mission == "m1");
         // In the middle of the stage, at different moments.
@@ -504,7 +491,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     [Fact]
     public void Update_AllocatesNothing()
     {
-        var bench = new StoryBench(world: AnyWorld);
+        var bench = new StoryBench();
         _ = bench.Story.Go("m0", "schub");
         bench.RunUntil(() => false, 20);
         string[] names = ["interact", "scan", "receiver", "log", "story"];

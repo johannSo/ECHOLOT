@@ -83,11 +83,11 @@ public sealed class StorySystem : IStoryGoal
 
     /// <summary>Everything the save game remembers besides fixed fields. Another save game is another object.</summary>
     public JsonObject Flags { get; internal set; } = [];
-    public Mission? Mission { get; private set; }
+    public Mission? Mission { get; internal set; }
     public Stage? Stage { get; private set; }
     /// <summary>The story is over.</summary>
     public bool Done { get; internal set; }
-    public bool Running { get; private set; }
+    public bool Running { get; internal set; }
     public Goal Goal { get; set; } = new() { Kind = "wait" };
     /// <summary>Course the story asks for.</summary>
     public TravelTarget? Nav { get; set; }

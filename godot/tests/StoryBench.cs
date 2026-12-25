@@ -38,9 +38,8 @@ internal sealed class StoryBench
     public List<string> Warnings { get; } = [];
 
     /// <param name="storage">Holds the save game; null = empty.</param>
-    /// <param name="world">Where antenna and machine stand; null = neither exists.</param>
     /// <param name="without">Names of systems to leave out.</param>
-    public StoryBench(IStorage? storage = null, FakeWorld? world = null, IReadOnlyList<string>? without = null)
+    public StoryBench(IStorage? storage = null, IReadOnlyList<string>? without = null)
     {
         G = new RoundWorlds(storage ?? new MemoryStorage());
         G.Warn = (text, e) => Warnings.Add($"{text}: {e}");
@@ -57,7 +56,7 @@ internal sealed class StoryBench
         G.Add(new Scan(G));
         G.Add(new Receiver(G));
         Add(new Machines(G));
-        if (world is not null) G.Add(new FakePosts(G, world));
+        Add(new Posts(G));
         Add(new IceFight(G));
         Add(new Jolts(G));
         G.Add(new Logbook(G));
@@ -332,182 +331,6 @@ internal sealed class StoryBench
             if (_pos.Y > -1.5) _pos.Y = -1.5;
             g.View.Pos = _pos;
             g.View.Quat = _quat;
-        }
-    }
-
-    /// <summary>
-    /// What the searches for a place in posts.ts and machines.ts find on this ground. Both are ported in phase C; until
-    /// then their results come from the reference run.
-    /// </summary>
-    public sealed record FakeWorld(DVec3 Spot, DVec3 Machine, JsonObject MachineRecord);
-
-    /// <summary>The part of src/game/posts.ts that can be seen when the antenna is set up on open, level ground.</summary>
-    private sealed class FakePosts(GameCore g, FakeWorld world) : IPosts
-    {
-        private const double Foot = 0.4, Reach = 3, ShipDistance = 14;
-        private Session? _session;
-        private double _acc;
-
-        private sealed class Session(PostOrder order) : IPlacing
-        {
-            public readonly PostOrder Order = order;
-            public readonly SoundSource Source = new() { Pos = order.Best, Voices = order.Sound.Voices, Omni = true, Tone = order.Sound.Tone };
-            public DVec3 Goal, Last;
-            public double Heading, Acc = 1;
-            public bool Fresh = true, Live;
-            public Action Off = () => { };
-
-            public string Id => Order.Id;
-            public string Kind => Order.Kind;
-            public bool Done { get; set; }
-            public double Level { get; set; }
-            public string? Word { get; set; } = "Zu leise";
-            public bool Close => false;
-            public DVec3 Pos { get; set; }
-
-            public void Cancel()
-            {
-                if (!Done) Off();
-            }
-        }
-
-        public string Name => "posts";
-        public IPlacing? Placing => _session;
-        public int Count => Records.Count;
-        public int Total => 11;
-        private JsonObject Flags => g.Get<StorySystem>("story")!.Flags;
-
-        private JsonObject Records
-        {
-            get
-            {
-                if (Flags["posts"] is not JsonObject records) Flags["posts"] = records = [];
-                return records;
-            }
-        }
-
-        public GameTask Init()
-        {
-            g.Get<IInteract>("interact")!.Add(new Interactable("post_place", () => _session is { Word: null } s ? s.Pos.AddScaled(g.Get<IEva>("eva")!.Pos.Normalized(), 1) : null,
-                7, () => "Antenne aufstellen", Put)
-            {
-                Anywhere = true, Hold = 1.2, Enabled = () => _session?.Live == true && g.Get<IEva>("eva")?.Locked == false,
-            });
-            return GameTask.Completed;
-        }
-
-        public bool Has(string id) => Records.ContainsKey(id);
-
-        public DVec3? At(string id)
-        {
-            if (Records[id] is not JsonObject r || r["lat"] is null || g.Ground is not { } ground || (string)r["body"]! != g.World.Ref.Id) return null;
-            var dir = MathX.LatLonToDir((double)r["lat"]!, (double)r["lon"]!);
-            return dir * (g.World.Ref.R + ground.HeightAt(dir));
-        }
-
-        public void Grant(string id) => Records[id] = new JsonObject { ["body"] = id, ["k"] = "antenne" };
-        public DVec3? Spot(in DVec3 center, int seed, double near, double far) => world.Spot;
-        public IPlacing? Offer(string body) => null;
-
-        public IPlacing Place(PostOrder order)
-        {
-            var s = _session = new Session(order) { Pos = g.Get<IEva>("eva")!.Pos };
-            s.Off = () => End(s);
-            g.Events.Emit("post", new PostEvent(order.Id, "start", order.Best()));
-            return s;
-        }
-
-        private void End(Session s)
-        {
-            if (_session != s) return;
-            if (g.Get<Receiver>("receiver") is { } r && r.Source == s.Source) r.Source = null;
-            _session = null;
-        }
-
-        private void Put()
-        {
-            var s = _session!;
-            var (lat, lon) = MathX.DirToLatLon(s.Goal);
-            Records[s.Id] = new JsonObject { ["body"] = s.Order.Body, ["lat"] = lat, ["lon"] = lon, ["h"] = s.Heading, ["k"] = s.Kind };
-            s.Done = true;
-            End(s);
-            g.Events.Emit("post", new PostEvent(s.Id, "placed", s.Goal));
-            g.Get<StorySystem>("story")!.Autosave();
-            _ = g.Get<IEva>("eva")!.PlayClip("interact");
-        }
-
-        public void Update(double dt)
-        {
-            // The real one looks after its posts twice a second, which creates their part of the save game.
-            if (dt > 0 && (_acc += dt) > 0.5)
-            {
-                _acc = 0;
-                _ = Records;
-            }
-            if (_session is not { } s) return;
-            var eva = g.Get<IEva>("eva")!;
-            var receiver = g.Get<Receiver>("receiver")!;
-            s.Live = g.Mode == "eva" && eva.Active && g.Ground is not null && g.World.Ref.Id == s.Order.Body;
-            if (!s.Live)
-            {
-                if (receiver.Source == s.Source) receiver.Source = null;
-                return;
-            }
-            receiver.Source = s.Source;
-            // The preview follows the view on the ground, a few metres ahead.
-            var up = eva.Pos.Normalized();
-            var dir = new DVec3(0, 0, -1).Rotate(g.View.Quat);
-            var pitch = Math.Asin(MathX.Clamp(dir.Dot(up), -1, 1));
-            var fwd = dir.AddScaled(up, -dir.Dot(up)).Normalized();
-            var ahead = MathX.Clamp(pitch < -0.05 ? 1.69 / Math.Tan(-pitch) : 9, 2, Reach);
-            s.Acc += dt;
-            var p = eva.Pos.AddScaled(fwd, ahead);
-            if (s.Acc > 0.4 || (s.Acc > 0.08 && Flat(p, s.Last) > 0.06) || s.Fresh)
-            {
-                s.Acc = 0;
-                s.Last = p;
-                var (east, north) = MathX.EastNorth(up);
-                s.Heading = Math.Atan2(fwd.Dot(east), fwd.Dot(north));
-                s.Goal = OnGround(p);
-                s.Word = Flat(s.Goal, g.Ship.Pos) < ShipDistance ? "Zu nah am Schiff" : FromWay(world.Spot, eva.Pos, p, up) <= s.Order.Accept ? null : "Zu leise";
-            }
-            s.Pos = s.Fresh ? s.Goal : s.Pos.Lerp(s.Goal, 1 - Math.Exp(-16 * dt));
-            s.Fresh = false;
-            s.Level = 0.07 + 0.93 * Math.Exp(-Math.Pow(FromWay(world.Spot, eva.Pos, s.Goal, up) / 11, 1.15));
-            s.Source.Strength = s.Level;
-        }
-
-        /// <summary>Foot of the post: mean height of the three-legged circle, a little lower on a hump.</summary>
-        private DVec3 OnGround(in DVec3 at)
-        {
-            var ground = g.Ground!;
-            var r = g.World.Ref.R;
-            var up = at.Normalized();
-            var (east, north) = MathX.EastNorth(up);
-            double middle = ground.HeightAt(at), mean = 0;
-            for (var i = 0; i < 6; i++)
-            {
-                var a = i * Math.PI / 3;
-                mean += ground.HeightAt((up * (r + middle)).AddScaled(east, Math.Cos(a) * Foot).AddScaled(north, Math.Sin(a) * Foot)) / 6;
-            }
-            return up * (r + mean * 0.7 + Math.Min(middle, mean) * 0.3);
-        }
-
-        private static double Flat(in DVec3 a, in DVec3 b)
-        {
-            var d = a - b;
-            var v = d.Dot(b) / Math.Max(1, b.Length);
-            return Math.Sqrt(Math.Max(0, d.LengthSq - v * v));
-        }
-
-        /// <summary>Horizontal distance of b from the line between player and preview.</summary>
-        private static double FromWay(in DVec3 b, in DVec3 player, in DVec3 preview, in DVec3 up)
-        {
-            var s = preview - player;
-            var d = b - player;
-            s = s.AddScaled(up, -s.Dot(up));
-            d = d.AddScaled(up, -d.Dot(up));
-            return d.AddScaled(s, -MathX.Clamp(d.Dot(s) / (s.LengthSq == 0 ? 1 : s.LengthSq), 0, 1)).Length;
         }
     }
 }
