@@ -3,16 +3,17 @@ using Echolot.Core.Maths;
 namespace Echolot.Core.Game;
 
 /// <summary>
-/// Port of the parts of the class MachineFx in src/entities/schuerfer.ts that need no model: lamp, measuring beam, glow in the
-/// horn, sparks, tracks of the wheels. It only reads the machines.
+/// Port of the class MachineFx in src/entities/schuerfer.ts without its model: lamp, measuring beam, glow in the horn, sparks,
+/// tracks of the wheels, ring of dust, and how the parts of every machine stand (<see cref="MachineMotion"/>). It only reads
+/// the machines.
 /// </summary>
-/// <remarks>Phase D8: the model, whose lamp takes <see cref="Brightness"/> and <see cref="LampColour"/>, and the ring of dust.</remarks>
 public sealed class MachineSparks : IGameSystem
 {
     /// <summary>Machines are seen from this distance in m, and leave tracks up to 70 m away.</summary>
-    private const double Far = 350, TrackRange = 70;
-    /// <summary>Half the distance between left and right wheels, and how far behind the middle the mark comes out, in m.</summary>
-    private const double Gauge = 0.505, Behind = 0.62;
+    public const double Far = 350;
+    private const double TrackRange = 70, DustRange = 60;
+    /// <summary>How far behind the middle the mark of a wheel comes out, in m.</summary>
+    private const double Behind = 0.62;
     /// <summary>Place of the lamp on the model.</summary>
     private static readonly DVec3 LampAt = new(-0.315, 1.0, -0.335);
     private static readonly DVec3 Orange = new(1, 0.15, 0), Blue = new(0, 0.14, 1), Beam = new(0.32, 0.86, 1);
@@ -27,6 +28,7 @@ public sealed class MachineSparks : IGameSystem
         public double Bright;
         public DVec3 Colour;
         public bool Seen;
+        public readonly MachineMotion Motion = new(machine);
     }
 
     private readonly GameCore g;
@@ -39,6 +41,13 @@ public sealed class MachineSparks : IGameSystem
         g = game;
         Sparks = new Sparks(game);
         Tracks = new Tracks(game);
+        Dust = new DustRing(game, MachineRules.RingSpeed);
+        g.Events.On("machine", (MachineEvent? e) =>
+        {
+            if (e is null || g.Get<Machines>("machines")?.Get(e.Id) is not { } x) return;
+            if (e is { Kind: "blow", N: { } n }) Blow(x, n);
+            else if (e.Kind == "ring") Dust.Launch(StrikeOf(x));
+        });
         g.Events.On("scan:jam", _ =>
         {
             if (g.Mode == "eva") Sparks.Broke();
@@ -48,12 +57,26 @@ public sealed class MachineSparks : IGameSystem
     public string Name => "machineSparks";
     public Sparks Sparks { get; }
     public Tracks Tracks { get; }
+    /// <summary>Dust under the hammer; it belongs to the machine that strikes.</summary>
+    public DustRing Dust { get; }
     /// <summary>The player has the scanner in the hand: beam and glow begin at its mouth.</summary>
     public bool Holding { get; private set; }
 
     /// <summary>Brightness of the lamp of a machine; light of its glass = Brightness · 0.36 · RefLum.</summary>
     public double Brightness(Prospector machine) => Find(machine)?.Bright ?? 0;
     public DVec3 LampColour(Prospector machine) => Find(machine)?.Colour ?? Orange;
+
+    /// <summary>How the parts of a machine stand, or null while nobody can see it.</summary>
+    public MachineMotion? Motion(Prospector machine) => Find(machine)?.Motion;
+
+    private static DVec3 StrikeOf(Prospector x) => x.Pos.AddScaled(x.Fwd, MachineMotion.StrikeAhead);
+
+    /// <summary>Blow n (1 to 3) of the hammer.</summary>
+    internal void Blow(Prospector x, int n)
+    {
+        Dust.Blow(StrikeOf(x), n);
+        Find(x)?.Motion.Blow(n);
+    }
 
     private View? Find(Prospector machine)
     {
@@ -108,16 +131,19 @@ public sealed class MachineSparks : IGameSystem
             }
             v.Seen = true;
             if (distance < Far) Animate(v, dt, distance);
+            if (x.Phase is MachinePhase.Anchor or MachinePhase.Listen && distance < DustRange) Dust.Prepare(StrikeOf(x));
         }
         for (var i = _views.Count - 1; i >= 0; i--) if (!_views[i].Seen) _views.RemoveAt(i);
+        Dust.Late(dt, gravity);
         Tracks.Late();
         AimBeam(dt, active, up, gravity, foot, on, hit);
     }
 
     private void Animate(View v, double dt, double distance)
     {
-        if (g.Ground is null) return;
+        if (g.Ground is not { } ground) return;
         var x = v.Machine;
+        v.Motion.Step(dt, _time, ground, g.World.Ref.R);
         Roll(x, -1, x.WayLeft, ref v.MarkLeft, distance);
         Roll(x, 1, x.WayRight, ref v.MarkRight, distance);
         Shine(v, dt);
@@ -125,7 +151,11 @@ public sealed class MachineSparks : IGameSystem
         var dead = x.Dead;
         if (dead < 0)
         {
-            if (x.Hits > v.Shots) Sparks.Burst(x.Horn);
+            if (x.Hits > v.Shots)
+            {
+                Sparks.Burst(x.Horn);
+                v.Motion.Hit();
+            }
             v.Shots = x.Hits;
         }
         else if (dead < 4)
@@ -135,6 +165,8 @@ public sealed class MachineSparks : IGameSystem
             if (v.Shots >= 100 + bursts) return;
             v.Shots++;
             Sparks.Burst(x.Horn);
+            // With the last burst the hull sinks into the dust.
+            if (v.Shots == 103) Dust.Blow(StrikeOf(x), 4);
         }
     }
 
@@ -143,7 +175,7 @@ public sealed class MachineSparks : IGameSystem
     {
         var rolled = Math.Abs(way - mark);
         if (rolled < Tracks.Step) return;
-        if (rolled < 1 && distance < TrackRange) Tracks.Add(new DVec3(side * Gauge, 0, Behind).Rotate(x.Quat) + x.Pos, x.Fwd, way, 0.9);
+        if (rolled < 1 && distance < TrackRange) Tracks.Add(new DVec3(side * MachineMotion.Gauge, 0, Behind).Rotate(x.Quat) + x.Pos, x.Fwd, way, 0.9);
         mark = way;
     }
 
