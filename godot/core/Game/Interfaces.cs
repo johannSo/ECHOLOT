@@ -123,11 +123,24 @@ public interface IEva : IGameSystem
     GameTask ToLadder();
 }
 
-/// <summary>What the guide needs of the system "dive" (src/game/dive.ts).</summary>
+/// <summary>What guide, bot and story need of the system "dive" (src/game/dive.ts): the world below the ice of Europa.</summary>
 public interface IDive : IGameSystem
 {
     /// <summary>Position in the axes of the dive.</summary>
     DVec3 Pos { get; }
+    DVec3 Vel => DVec3.Zero;
+    /// <summary>The capsule is on its way or in the water.</summary>
+    bool Active => false;
+    /// <summary>The descent; completes when the capsule can be steered.</summary>
+    GameTask Begin() => GameTask.Completed;
+    /// <summary>The way back up; completes when the player stands on the ice again.</summary>
+    GameTask End() => GameTask.Completed;
+    /// <summary>Places in the axes of the dive: graze, singer, nereus, shaft. Some of them move.</summary>
+    DVec3? Anchor(string name) => null;
+    /// <summary>Sends out a sonar ping.</summary>
+    void Ping() { }
+    /// <summary>Methods of the scene by name: approach, procession, lightNereus (on), reveal. Unknown names do nothing.</summary>
+    object? Call(string api, params object?[] args) => null;
 }
 
 /// <summary>What ship and guide need of the system "story" (src/story/story.ts).</summary>
@@ -146,7 +159,7 @@ public interface IStoryGoal : IGameSystem
     string? Step => null;
 }
 
-/// <summary>What the guide needs of the system "ice" (src/game/ice.ts).</summary>
+/// <summary>What guide, bot and story need of the system "ice" (src/game/ice.ts).</summary>
 public interface IIce : IGameSystem
 {
     /// <summary>"aus", "läuft", "pause" or "fertig".</summary>
@@ -155,6 +168,57 @@ public interface IIce : IGameSystem
     bool Shield { get; }
     /// <summary>Switches the aiming autopilot on or off.</summary>
     void Assist();
+    /// <summary>The most urgent piece (true position), or null.</summary>
+    DVec3? Target => null;
+    /// <summary>The last piece is gone, the collector fills up in peace.</summary>
+    bool Tail => false;
+    /// <summary>Line of keys for the objective.</summary>
+    string Hint => "";
+    /// <summary>How full the collector is, 0…1.</summary>
+    double Sample => 0;
+    /// <summary>The ice comes. center: middle of the plume (true position).</summary>
+    /// <param name="center">Whoever leaves its surroundings gets a break.</param>
+    /// <param name="shield">Only protect the hull for so many seconds, 0 = fill the collector.</param>
+    void Begin(Func<DVec3?> center, double shield = 0) { }
+    void End() { }
+}
+
+/// <summary>What the story needs of the system "jolts" (src/game/jolts.ts): two close strokes of lightning on Jupiter.</summary>
+public interface IJolts : IGameSystem
+{
+    bool Armed { get; }
+    /// <summary>Strokes since <see cref="Arm"/>.</summary>
+    int Count { get; }
+    void Arm();
+    void Disarm();
+}
+
+/// <summary>What the story needs of the system "storm" (src/game/storm.ts): the gust front on Titan and a mast with three anchors.</summary>
+public interface IStorm : IGameSystem
+{
+    /// <summary>"aus", "zieht auf", "da" or "vorbei".</summary>
+    string Phase { get; }
+    /// <summary>Seconds until the front arrives, then 0.</summary>
+    double Left { get; }
+    /// <summary>The mast lies on the ground.</summary>
+    bool Fallen { get; }
+    /// <summary>The storm is over, the mast stands and no anchor is loose.</summary>
+    bool Done { get; }
+    /// <summary>Points on the ground of the three anchors (true positions); empty before the storm.</summary>
+    IReadOnlyList<DVec3> Anchors { get; }
+    /// <summary>Which of the three anchors hold.</summary>
+    IReadOnlyList<bool> Fixed { get; }
+    /// <summary>The mast stands: the clock runs.</summary>
+    /// <param name="mast">Foot of the mast (true position).</param>
+    /// <param name="seconds">Until the front arrives; null = as in the story.</param>
+    /// <param name="post">Name of the post in the save game; null = "titan".</param>
+    void Begin(in DVec3 mast, double? seconds = null, string? post = null);
+    /// <summary>Anchor i is set. False if that is impossible now.</summary>
+    bool Set(int i);
+    /// <summary>Pulls the mast up again. False if it does not lie.</summary>
+    bool Raise();
+    /// <summary>The story is done with it: the storm dies down, everything stays standing.</summary>
+    void End();
 }
 
 /// <summary>What a listening post sounds like while its place is being searched.</summary>
@@ -256,6 +320,30 @@ public interface IMachines : IGameSystem
 public interface IClouds : IGameSystem
 {
     ISite? Scene(string id);
+    /// <summary>The dark streaks in the clouds of Venus, or null.</summary>
+    IVenusStreaks? Streaks => null;
+}
+
+/// <summary>Dark streaks of the absorber at about 53 km (clouds.venusStreaks in src/render/clouds.ts). Positions are true ones at Venus.</summary>
+public interface IVenusStreaks
+{
+    /// <summary>Middle of the nearest streak, or null.</summary>
+    DVec3? Nearest(in DVec3 pos);
+    /// <summary>So many metres further along the streak at pos.</summary>
+    DVec3 Along(in DVec3 pos, double metres);
+    /// <summary>0…1.</summary>
+    double Strength(in DVec3 pos);
+}
+
+/// <summary>What story, sound and ice need of the plumes on Enceladus, Io and Triton (system "plumes", src/render/plumes.ts).</summary>
+public interface IPlumes : IGameSystem
+{
+    /// <summary>Density at a true position, 0…1.</summary>
+    double Density(in DVec3 pos);
+    /// <summary>Density at the camera, 0…1.</summary>
+    double Here { get; }
+    /// <summary>Direction to the nearest strong jet on Enceladus.</summary>
+    DVec3 NearestJet(in DVec3 pos);
 }
 
 /// <summary>What the story needs of the picture of the ship (system "shipView").</summary>
