@@ -4,6 +4,7 @@ using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
 using Echolot.Core.Ui;
+using Echolot.Core.World;
 using Echolot.Game.AudioOut;
 using Echolot.Game.Render;
 using Echolot.Game.Ui;
@@ -61,9 +62,15 @@ public sealed partial class GameSession : Node
         var output = new MixerOutput(Seed, Report) { Name = "Output" };
         G.Add(new PlainSound(G, output.Engine));
         AddChild(output);
+        G.Add(new Dive(G, LoadIce)); // Phase D7: sets Dive.Scene
         var interact = G.Add(new Interact(G));
         G.Add(new Scan(G));
         var receiver = G.Add(new Receiver(G));
+        G.Add(new Machines(G));
+        G.Add(new Posts(G));
+        G.Add(new IceFight(G));
+        G.Add(new Jolts(G));
+        G.Add(new Storm(G));
         G.Add(new Logbook(G));
         Story = G.Add(new StorySystem(G)); // the story comes last …
         Ui = G.Add(new GameUi(G, Sources(interact, receiver), Actions())); // … except for the interface
@@ -76,6 +83,13 @@ public sealed partial class GameSession : Node
         }
         _ = Load();
     }
+
+    /// <summary>Heights of the ice above the lake of Europa, calculated beside the game.</summary>
+    private static GameTask<IceUnderside> LoadIce() => GameTask.From(Task.Run(() =>
+    {
+        using GlbFile a = new(Assets.Bytes("props/ice_ceiling_a.glb")), b = new(Assets.Bytes("props/ice_ceiling_b.glb"));
+        return new IceUnderside(a, b);
+    }));
 
     private async GameTask Load()
     {

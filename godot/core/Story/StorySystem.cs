@@ -758,6 +758,8 @@ public sealed class StorySystem : IStoryGoal
         if (at is not null) _lookFov = fov;
     }
 
+    public DVec3? LookAt => _look?.Invoke();
+
     private void LeadView(double dt)
     {
         var v = G.View;

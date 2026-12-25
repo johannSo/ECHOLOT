@@ -54,3 +54,10 @@ public static class GameJson
     /// <summary>Writes payloads as the browser version would.</summary>
     public static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, IncludeFields = false };
 }
+
+/// <summary>"dive:ping": distance to the nearest singer in m.</summary>
+public sealed record DivePingEvent(double D);
+/// <summary>"dive:answer": where the answer comes from, in the local axes of the dive.</summary>
+public sealed record DiveAnswerEvent(DVec3 Pos);
+/// <summary>"dive:wave": number of the wave from the wreck.</summary>
+public sealed record DiveWaveEvent(int N);

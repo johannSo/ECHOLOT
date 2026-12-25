@@ -181,6 +181,8 @@ public interface IStoryGoal : IGameSystem
     string? Step => null;
     /// <summary>Somebody is talking on the radio, or a line is waiting.</summary>
     bool RadioBusy => false;
+    /// <summary>What the script wants to be looked at now (true position; lookPos in the browser version), or null.</summary>
+    DVec3? LookAt => null;
 }
 
 /// <summary>What guide, bot and story need of the system "ice" (src/game/ice.ts).</summary>
@@ -273,7 +275,7 @@ public interface IPlacing
     void Cancel();
 }
 
-/// <summary>What guide and story need of the system "posts" (src/game/posts.ts, phase C).</summary>
+/// <summary>What guide and story need of the system "posts" (src/game/posts.ts).</summary>
 public interface IPosts : IGameSystem
 {
     IPlacing? Placing { get; }
@@ -329,7 +331,7 @@ public interface IMachine
     string Hint { get; }
 }
 
-/// <summary>What guide and story need of the system "machines" (src/game/machines.ts, phase C).</summary>
+/// <summary>What guide and story need of the system "machines" (src/game/machines.ts).</summary>
 public interface IMachines : IGameSystem
 {
     /// <summary>How close the fight is, 0…1.</summary>
