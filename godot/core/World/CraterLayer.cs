@@ -185,6 +185,7 @@ internal sealed class CraterLayer
             ref readonly var k = ref _near[i];
             double dx = px - k.X, dy = py - k.Y, dz = pz - k.Z;
             var X = dx * k.Ax + dy * k.Ay + dz * k.Az;
+            if (X * X > _q2Max) continue; // most craters are out already here
             var Y = dx * k.Bx + dy * k.By + dz * k.Bz;
             var q0 = X * X + Y * Y;
             if (q0 > _q2Max) continue;

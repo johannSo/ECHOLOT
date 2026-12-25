@@ -25,15 +25,6 @@ public sealed class Lamp
     public double Intensity, Angle = 0.5, Penumbra = 0.6;
 }
 
-/// <summary>Light at the camera as linear RGB, written by the renderer in every frame (uSunColor, uSunRaw, uAmbSky of src/render/shared.ts).</summary>
-public sealed class SceneLight
-{
-    /// <summary>Sunlight at the camera, and the same without air in between.</summary>
-    public DVec3 Sun = new(10, 10, 10), SunRaw = new(10, 10, 10);
-    /// <summary>Diffuse light from the sky.</summary>
-    public DVec3 AmbientSky;
-}
-
 /// <summary>
 /// Port of the part of src/core/game.ts that has nothing to do with graphics: systems, modes, reference body and the
 /// order of a frame. Modes: boot, menu, flight, cruise, eva, dive, cinematic.
