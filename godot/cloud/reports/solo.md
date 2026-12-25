@@ -207,11 +207,29 @@ Logic only; the pictures belong to D3, D7, D8 and E1.
 - E1: draw the gauge, the ice display and hot prompts. The values are there, nothing is drawn yet.
 - Phase G: parts behind `g.crew` are left out and marked.
 
-**Fault found and fixed: ground that stays coarse for good.** `FewLayers_LeaveNoHoles(256)` failed now and then. With very few layers half loaded families of tiles held all of them and waited for each other: 13 of 24 runs with different numbers of workers and frame rates were still stuck after 20 s. Now a tile that only waits makes room for a more urgent one, the ground below the camera comes first, and at the lowest setting nobody waits for neighbours (`TileTree.Displace`). Afterwards 48 of 48 runs were done within 2 s; test `FewLayers_NeverGetStuck`. The browser version can get stuck in the same way. Graphics cards with 1536 layers or more never got there.
+**Fault found and fixed: ground that stays coarse for good.** `FewLayers_LeaveNoHoles(256)` failed now and then. With very few layers half loaded families of tiles held all of them and waited for each other: 13 of 24 runs with different numbers of workers and frame rates were still stuck after 20 s. Now a tile that only waits makes room for a more urgent one, the ground below the camera comes first, and at the lowest setting nobody waits for neighbours (`TileTree.Displace`). Afterwards 48 of 48 runs were done within 2 s; test `FewLayers_NeverGetStuck`. The browser version can get stuck in the same way. With the usual 1536 layers nothing changes; my first version did change something there, which the review below found and corrected.
 
 **To look at with a graphics card**
 - `SessionsComeAndGo`: with software rendering the session ran with all systems and without an engine error, but the ground did not load within the 30 s of the check, so it did not pass; it was stopped after session 2.
 - Posts on the Moon and Mars: place, orientation, beating lamp. Nothing of C1 has been looked at as a picture.
+
+**Review**
+
+Compared statement by statement with `src/`: dive (logic, singers, bubbles, wreck, ice from below), ice fight, lightning and clicks, prospectors, posts, gust front with mast and ropes, `Carry`, the new displays, the order of the systems, and the tests against `tests/action_*.ts`. In addition the TypeScript ran in node and the C# beside it with the same inputs and random numbers (temporary scripts, not in the repository): ice fight in both views (80 s each), a prospector switched off by three hits, two strokes of lightning, three kinds of post placed, a mast that falls, is raised and is fixed. Places, states and events were the same (largest difference 5e-10 m, ropes 9e-7 m because the browser stores them as 32-bit numbers), and where random numbers are used the next one was the same, too.
+
+Three faults found and fixed:
+- `World/TileTree.cs`: the remedy for cards with few layers also acted with the full 1536. Standing still (11 worlds, 4 heights) and in steady flight nothing changed, but after a jump of the camera on the same world with all layers full up to 299 waiting tiles were thrown out, and the wait for the neighbours could be skipped. Proven with a counter; both now apply only below 1536 layers. New test `OnlyFewLayers_DisplaceWaitingTiles` (844 thrown out before, 0 now; with 256 layers it still works).
+- `Game/Machines.cs`: `Update` allocated 32 bytes in every frame of the whole game, even without a machine (a lambda in `Gauge`). Measured, fixed, new test.
+- `Game/Posts.Placing.cs`: the same with 24 bytes per frame while a post is being placed (`Tell`). Fixed, new test.
+
+No fault found in the logic of the dive; its files were not changed. No test was found loosened: the lines taken out of `PostTests` moved to `ActionKit`.
+
+Open or not checked:
+- For D7: in the dive lamp 0 always casts a shadow, at "hoch" both do (`dive.ts`, `enter`). The core has no property for that.
+- Nothing was looked at in the picture (no graphics card), and frame times were not measured. The dive was compared by reading and with its reference data, not with a run of its own.
+- Co-op parts are left out as planned (phase G).
+
+`godot/cloud/check.sh`: "All passed." (846 tests and all engine checks); after that only a comment was changed.
 
 ## E1: Interface
 
