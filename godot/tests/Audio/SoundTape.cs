@@ -41,9 +41,14 @@ internal sealed class SoundTape : IDisposable
     /// <summary>A line begins (id) or is over (null).</summary>
     public Action<string?> Line { get; init; } = _ => { };
 
+    private static JsonElement TapeOf(string scene) => (Story.Contains(scene) ? StoryFile : ActionFile).Value.GetProperty("scenes").GetProperty(scene).GetProperty("tape");
+
+    /// <summary>Number of the last step; the first has the number 0.</summary>
+    public static int Steps(string scene) => (int)Math.Round(TapeOf(scene).EnumerateArray().Last(e => e[0].GetString() == "t")[1].GetInt64() * 128 / 48000.0 / Step);
+
     public SoundTape(string scene, Func<GameCore, IAudioEngine> engine, Rng rng)
     {
-        _tape = (Story.Contains(scene) ? StoryFile : ActionFile).Value.GetProperty("scenes").GetProperty(scene).GetProperty("tape");
+        _tape = TapeOf(scene);
         Ear = new ScriptedEar(G);
         _engine = engine(G);
         _rng = rng;
