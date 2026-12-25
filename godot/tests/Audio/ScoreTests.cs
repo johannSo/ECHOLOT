@@ -67,10 +67,14 @@ public class ScoreTests(ITestOutputHelper output)
     /// The whole story, 44 minutes of game time: every piece of music, every one-shot, medium and sound with all its settings, and
     /// every loop that begins or ends, in the same tick and the same order. Random numbers are shared with the game, as there.
     /// </summary>
-    [Fact]
-    public void Score_MatchesWeb()
+    /// <param name="file">score-fights: the other ending, and with the fight on the Moon.</param>
+    [Theory]
+    [InlineData("score")]
+    [InlineData("score-fights")]
+    public void Score_MatchesWeb(string file)
     {
-        var web = Golden.Load("score");
+        var web = Golden.Load(file);
+        var choice = web.S("choice");
         Listening engine = null!;
         Sound sound = null!;
         var bench = new StoryBench(sound: g =>
@@ -83,8 +87,8 @@ public class ScoreTests(ITestOutputHelper output)
         });
         try
         {
-            bench.Ui.Answer = "answer";
-            var result = new Bot(bench.G, bench.Story).Run(new BotOptions { Choice = "answer", Limit = 240 });
+            bench.Ui.Answer = choice;
+            var result = new Bot(bench.G, bench.Story).Run(new BotOptions { Choice = choice, Brave = web.GetProperty("brave").GetBoolean(), Limit = 240 });
             while (!result.IsDone && bench.Tick < web.GetProperty("ticks").GetInt32() + 100)
             {
                 engine.Frame = bench.Tick;

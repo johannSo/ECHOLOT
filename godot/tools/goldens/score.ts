@@ -1,4 +1,5 @@
-// score.json.gz: what the sound director does over the whole story (after tests/score_story.ts): music, one-shots, sounds, loops, voices
+// score.json.gz: what the sound director does over the whole story (after tests/score_story.ts): music, one-shots, sounds, loops, voices.
+// score-fights.json.gz: the same with the other ending, and the bot also accepts the fight on the Moon that one may walk past
 import { init, makeGame } from '../../../tests/storysim.ts';
 import { trackBars } from '../../../src/audio/AudioEngine';
 import { Sound } from '../../../src/audio/director';
@@ -15,9 +16,10 @@ export default async function (c: Context, me: Instance) {
   g.events.on('story', (e: any) => note('stage', `${e.step}/${e.stage}`));
   g.events.on('cue', (e: any) => note('cue', e.id));
   await init(g);
-  g.ui.pick = 'answer';
+  const brave = c.part === 'fights', choice = brave ? 'listen' : 'answer';
+  g.ui.pick = choice;
   let done: any = null;
-  void g.get('story').debug.autoplay({ choice: 'answer', limit: 240 }).then((r: any) => (done = r));
+  void g.get('story').debug.autoplay({ choice, brave, limit: 240 }).then((r: any) => (done = r));
   while (!done && g.time < 9000) {
     me.run(() => {
       env.tick(DT);
@@ -31,12 +33,12 @@ export default async function (c: Context, me: Instance) {
   const count: Record<string, number> = {};
   for (const e of log) count[e[1]] = (count[e[1]] ?? 0) + 1;
   c.log(`${(tick * DT / 60).toFixed(1)} min: ` + Object.entries(count).map(([k, n]) => `${k} ${n}`).join(', '));
-  c.write('score.json.gz', { about: ABOUT, dt: DT, barSeconds: BAR, seed: 12345, ticks: tick, counts: count, log });
+  c.write(brave ? 'score-fights.json.gz' : 'score.json.gz', { about: ABOUT, choice, brave, dt: DT, barSeconds: BAR, seed: 12345, ticks: tick, counts: count, log });
 }
 
 const ABOUT = {
   log: '[tick, what, …]: stage (step/stage) · cue (id) · music (id or null, options of setMusic) only when it changes · oneShot (id, options), oneShotEnd (id), oneShotsStop · medium (name) · play (id, options) · loop (id, true or false) when a loop gets louder than 0.02 or quieter',
-  engine: 'silent engine: running, now = game time, beat = now % 2.4, nextBar(m) = ceil((now + m) / 2.4) * 2.4, a one-shot lasts bars * 2.4 s, voices have length 0. The sound system runs in front of "interact". Style normal, ending answer, German; machine on the Moon not accepted.',
+  engine: 'silent engine: running, now = game time, beat = now % 2.4, nextBar(m) = ceil((now + m) / 2.4) * 2.4, a one-shot lasts bars * 2.4 s, voices have length 0. The sound system runs in front of "interact". Style normal, German; choice = ending, brave = the machine on the Moon is accepted.',
 };
 
 const options = (o: any) => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && typeof v !== 'function').map(([k, v]: any) => [k, v && typeof v === 'object' ? (typeof v.toArray === 'function' ? v.toArray() : JSON.parse(JSON.stringify(v))) : v])) : o ?? null);
