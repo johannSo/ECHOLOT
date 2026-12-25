@@ -9,6 +9,9 @@
     <!-- The texts of the story: one source for both versions, read where it stands. -->
     <EmbeddedResource Include="../../src/story/lines.json" LogicalName="lines.json" />
     <EmbeddedResource Include="../../src/story/log.json" LogicalName="log.json" />
+    <!-- Sources and licences of all material, for "Sources and thanks". -->
+    <EmbeddedResource Include="../../credits/*.md" LogicalName="credits/de/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../credits/en/*.md" LogicalName="credits/en/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NVorbis" Version="0.10.5" />
