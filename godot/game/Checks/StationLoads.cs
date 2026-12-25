@@ -43,7 +43,8 @@ public sealed class StationLoads : Check
         _up = MathX.LatLonToDir(place.Lat, place.Lon);
         View(90000);
         var init = g.Init();
-        await Until(() => init.IsDone && g.SurfaceReady && _host.AllReady, "ground from 90 km");
+        // On a new computer everything is compiled now, also the ship: that may take a while, but nobody flies yet.
+        await Until(() => init.IsDone && g.SurfaceReady && _host.AllReady, "ground from 90 km", 60);
         // The figure loads at the start as well.
         for (var i = 0; i < 60; i++) await Frame(1e-9);
         Expect(Sites.Site("daedalus") is null, "the station is loaded from 90 km already");

@@ -35,6 +35,8 @@ void vertex() {
 		}
 		vec3 rel = (MODEL_MATRIX * vec4(a.xyz + way, 1.)).xyz;
 		VERTEX = (VIEW_MATRIX * vec4(rel, 1.)).xyz;
+		// Once POSITION is set anywhere, the engine wants it always.
+		POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.);
 		float dist = max(.15, length(rel)), size = c.x + c.w * t, px = size * VIEWPORT_SIZE.y * .5 * abs(PROJECTION_MATRIX[1][1]) / dist, q = t / b.w;
 		float alpha = c.z * mix(1., pow(c.x / size, 2.), .8);
 		alpha *= k > .01 ? smoothstep(0., .08, q) * pow(1. - q, 1.3) : 1. - smoothstep(.9, 1., q);
