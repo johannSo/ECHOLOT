@@ -203,22 +203,24 @@ public class TileTreeTests(ITestOutputHelper output)
             g.Look(TestGround.Lat, TestGround.Lon, 2, heading, pitch);
             g.Settle();
             var rows = g.Tree.CasterRows;
-            var needed = new int[4];
+            var calls = 0;
             var drawn = new int[4];
             for (var group = 0; group < rows.Count.Length; group++)
             {
                 if (rows.Count[group] == 0) continue;
-                var (low, high) = CasterRange.Splits(group / 4);
-                var triangles = rows.Count[group] * TileTree.Triangles(group % 4);
+                var triangles = rows.Count[group] * TileTree.Triangles(group / TileTree.CasterGroups);
+                Assert.True(rows.Count[group] <= TileTree.CastersPerGroup);
                 for (var k = 0; k < 4; k++)
                 {
-                    if (k >= low && k <= high) needed[k] += triangles;
-                    if (g.Splits.Reaches(k, rows.Box[group].ToBox())) drawn[k] += triangles;
+                    if (!g.Splits.ReachesSlice(k, rows.Box[group].ToBox())) continue;
+                    drawn[k] += triangles;
+                    calls++;
                 }
             }
-            output.WriteLine($"heading {heading}, pitch {pitch}: {rows.Total} casters in {rows.Count.Count(c => c > 0)} groups; triangles needed {string.Join(" / ", needed.Select(x => x / 1000))} k, drawn {string.Join(" / ", drawn.Select(x => x / 1000))} k");
-            Assert.True(needed[0] > 0 && needed[1] > 0);
-            Assert.True(drawn.Sum() < 1_000_000, "too many triangles for the smallest computer");
+            output.WriteLine($"heading {heading}, pitch {pitch}: {rows.Total} casters in {rows.Count.Count(c => c > 0)} groups; triangles {string.Join(" / ", drawn.Select(x => x / 1000))} k in {calls} calls");
+            Assert.True(drawn[0] > 0 && drawn[1] > 0);
+            // The browser version draws 240 000 on average, most of them every second frame.
+            Assert.True(drawn.Sum() < 400_000, $"{drawn.Sum()} triangles are too many for the smallest computer");
         }
     }
 

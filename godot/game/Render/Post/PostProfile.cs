@@ -54,6 +54,9 @@ public static class PostProfile
         return sorted.Count == 0 ? 0 : sorted[sorted.Count / 2];
     }
 
+    /// <summary>Sum of the median times of all stages in ms, with those of the engine.</summary>
+    public static double Total() => Order.Sum(name => Median(Samples[name]));
+
     /// <summary>Median time of every stage in ms.</summary>
     public static string Table()
     {

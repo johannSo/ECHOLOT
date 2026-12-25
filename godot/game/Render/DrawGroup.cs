@@ -59,5 +59,10 @@ public sealed class DrawGroup : IDisposable
         RenderingServer.InstanceSetCustomAabb(_instance, new Aabb(box.Min.ToGodot() + offset, (box.Max - box.Min).ToGodot()));
     }
 
-    public void Dispose() => _node.QueueFree();
+    /// <summary>The node goes with its parent; the numbers of the MultiMesh at once.</summary>
+    public void Dispose()
+    {
+        _node.Multimesh = null;
+        _multi.Dispose();
+    }
 }

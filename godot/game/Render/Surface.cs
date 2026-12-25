@@ -18,6 +18,11 @@ public sealed class Surface(GameCore g, RenderHost host, SunShadows shadows) : I
 
     public Terrain? Terrain { get; private set; }
 
+    /// <summary>Loaded and kept up to date, but not drawn (measurements).</summary>
+    public bool Hidden { get; set; }
+    /// <summary>Time the last frame took on the processor.</summary>
+    public double Milliseconds { get; private set; }
+
     private static double Seconds => Time.GetTicksMsec() / 1000.0;
 
     /// <summary>What the terrain is drawn for in this frame.</summary>
@@ -47,7 +52,9 @@ public sealed class Surface(GameCore g, RenderHost host, SunShadows shadows) : I
         if (here)
         {
             SurfaceRules.FocusGround(g, terrain.Tree.R, terrain.Tree.Focus);
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
             terrain.Update(g, View, shadows.Splits, real);
+            Milliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             if (terrain.Tree.WorkerError is { } error && error != _reported) g.Warn("terrain worker", _reported = error);
             if (!g.SurfaceReady && _rules.IsReady(terrain.NearReady, terrain.Pending, terrain.Drawn))
             {
@@ -55,7 +62,7 @@ public sealed class Surface(GameCore g, RenderHost host, SunShadows shadows) : I
                 g.Events.Emit("surfaceReady", body.Id);
             }
         }
-        terrain.Node.Visible = here && g.SurfaceReady;
+        terrain.Node.Visible = here && g.SurfaceReady && !Hidden;
         host.SunLit = here ? terrain.Tree.Far.SunLit(g.View.FocusOn ? g.View.Focus : g.View.Pos) : 1;
     }
 

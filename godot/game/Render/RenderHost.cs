@@ -78,6 +78,9 @@ public sealed partial class RenderHost : Node3D, IFrameHost
         Post.Close();
     }
 
+    /// <summary>The part of this kind.</summary>
+    public T Part<T>() where T : class, IRenderPart => _parts.OfType<T>().First();
+
     /// <summary>All parts have what they need for the present view.</summary>
     public bool AllReady
     {

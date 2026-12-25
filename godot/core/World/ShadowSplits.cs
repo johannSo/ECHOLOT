@@ -174,6 +174,21 @@ public sealed class ShadowSplits
         return true;
     }
 
+    /// <summary>
+    /// Does the engine draw a caster with this box into split k? It knows neither receivers nor an upper end towards the sun.
+    /// </summary>
+    public bool ReachesSlice(int k, in OrientedBox box)
+    {
+        ref readonly var s = ref _splits[k];
+        if (box.Center.Dot(_z) + box.Extent(_z) < s.Low) return false;
+        foreach (ref readonly var e in _edges.AsSpan(k * MaxEdges, s.Edges))
+        {
+            var outward = _x * e.X + _y * e.Y;
+            if (box.Center.Dot(outward) - box.Extent(outward) > e.D) return false;
+        }
+        return true;
+    }
+
     /// <summary>The same for a ball, whether there are receivers or not.</summary>
     public bool Reaches(int k, in DVec3 center, double radius)
     {
