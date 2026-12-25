@@ -156,24 +156,30 @@ public sealed partial class RenderHost : Node3D, IFrameHost
         Camera.Quaternion = g.View.Quat.ToGodot();
         Lighting.Update(g);
         _globals.Update(g);
-        // The light shines along −Z of its node. Its colour is only for foreign materials; ours read uSunColor.
+        // The light shines along −Z of its node. Its colour follows in FrameDone.
         var toSun = g.Light.SunDir;
         SunTurn = MathX.LookQuat(-toSun, Math.Abs(toSun.Y) < 0.9 ? DVec3.UnitY : DVec3.UnitX);
         Sun.Quaternion = SunTurn.ToGodot();
-        var strongest = Math.Max(g.Light.Sun.X, Math.Max(g.Light.Sun.Y, g.Light.Sun.Z));
-        Sun.Visible = strongest > 2e-4 * g.Light.SunRaw.X;
-        if (Sun.Visible)
-        {
-            var c = (g.Light.Sun / strongest).ToGodot();
-            Sun.LightColor = new Color(c.X, c.Y, c.Z).LinearToSrgb();
-            Sun.LightEnergy = (float)(strongest * SunLit / Math.PI);
-        }
+        Sun.Visible = Strongest(g.Light.Sun) > 2e-4 * g.Light.SunRaw.X;
         foreach (var part in _parts) part.CameraFixed(real);
+    }
+
+    private static double Strongest(in DVec3 colour) => Math.Max(colour.X, Math.Max(colour.Y, colour.Z));
+
+    /// <summary>Only now, because clouds and water dim the sun in their Late, and the ground sets SunLit (shadows.light in src/core/game.ts).</summary>
+    private void ColourSun()
+    {
+        var strongest = Strongest(g.Light.Sun);
+        Sun.LightEnergy = (float)(strongest * SunLit / Math.PI);
+        if (strongest <= 0) return;
+        var c = (g.Light.Sun / strongest).ToGodot();
+        Sun.LightColor = new Color(c.X, c.Y, c.Z).LinearToSrgb();
     }
 
     void IFrameHost.FrameDone(double real)
     {
         foreach (var part in _parts) part.FrameDone(real);
+        ColourSun();
         _globals.UpdateLight(g);
         _globals.UpdateLamps(g);
         Post.Seconds = Seconds;

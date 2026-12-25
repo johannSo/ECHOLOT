@@ -192,7 +192,16 @@ public sealed class Shot(Node root, string[] args)
         double Of(string key) => recorded.GetProperty(key).GetDouble();
         GD.Print($"{name}: exposure {g.Pipeline.Exposure:0.0000} (web {Of("value"):0.0000}, {100 * (g.Pipeline.Exposure / Of("value") - 1):+0.0;-0.0} %), " +
             $"unprotected {meter.Unprotected:0.0000} ({Of("unprotected"):0.0000}), highlight {meter.Highlight:0.0000} ({Of("highlight"):0.0000}), {(Time.GetTicksMsec() - start) / 1000.0:0.0} s");
+        if (g.Get<Clouds>("clouds") is { Enabled: true }) Light(name);
         return true;
+    }
+
+    /// <summary>The clouds change the light on everything in them.</summary>
+    private void Light(string name)
+    {
+        var web = _views.GetProperty(name).GetProperty("uniforms");
+        string Both(string what, DVec3 ours) => $"{what} {ours.X:0.00e+0} {ours.Y:0.00e+0} {ours.Z:0.00e+0} (web {Vector(web.GetProperty(what)).X:0.00e+0})";
+        GD.Print($"{name}: {Both("uSunColor", g.Light.Sun)}, {Both("uAmbSky", g.Light.AmbientSky)}, {Both("uAmbGround", g.Light.AmbientGround)}");
     }
 
     private async Task Times(string name)

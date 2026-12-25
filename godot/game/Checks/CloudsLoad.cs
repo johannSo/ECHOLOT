@@ -22,6 +22,7 @@ public sealed class CloudsLoad : Check
     protected override async Task Run()
     {
         await Density();
+        await SunInCloud();
         await Round();
         await Round();
         var before = await Objects();
@@ -206,5 +207,34 @@ public sealed class CloudsLoad : Check
         await Until(g, host, herd.Origin + new DVec3(0, 0, 400).Rotate(herd.Quat), () => Find(host, "floaters_near") is { Visible: true }, "no animal has the fine skin");
         Change(g, "earth");
         await Until(g, host, Above(g, 7, 20, 7e5), () => Find(host, "floaters") is null, "the herd does not go");
+    }
+
+    /// <summary>Clouds dim the sun only in their Late. The light of the engine has to follow in the same picture: animals are lit by it.</summary>
+    private async Task SunInCloud()
+    {
+        var g = new GameCore(new MemoryStorage(), 7);
+        var host = new RenderHost();
+        Root.AddChild(host);
+        host.Setup(g);
+        TaskQueue.Current = g.Tasks;
+        g.Add(new Globes { Id = "jupiter" });
+        var clouds = g.Add(new Clouds(g, Tiles.ForProcessor));
+        g.World.SetRef("jupiter");
+        g.World.Update(0);
+        IFrameHost frame = host;
+        var up = g.World.SunDir;
+        g.View.Pos = g.World.Camera = up * (GameCore.EllipsoidRadius(up, g.World.Ref) - 3e4);
+        clouds.Late(0.02);
+        await Until(g, () => clouds.Field.Tiles is not null, "the pictures of the clouds do not load");
+        frame.CameraFixed(0.02);
+        var clear = g.Light.Sun.X;
+        clouds.Late(0.02);
+        frame.FrameDone(0.02);
+        var left = Math.Max(g.Light.Sun.X, Math.Max(g.Light.Sun.Y, g.Light.Sun.Z));
+        GD.Print($"info sun 30 km below the clouds: {clear:0.000000} without them, {left:0.000000} with them, {host.Sun.LightEnergy * Math.PI:0.000000} in the engine");
+        Expect(clear > 0 && left < 0.9 * clear, "the clouds do not dim the sun");
+        Expect(Math.Abs(host.Sun.LightEnergy * Math.PI - left) <= 1e-3 * left + 1e-9, "the sun of the engine has another strength than that of the game");
+        Root.RemoveChild(host);
+        host.Free();
     }
 }
