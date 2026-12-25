@@ -12,14 +12,11 @@ namespace Echolot.Game;
 /// </summary>
 public partial class Main : Node
 {
-    /// <summary>Longest time a frame may simulate, so that a hitch does not throw the ship through the ground.</summary>
-    private const double LongestStep = 0.1, ShortestStep = 0.0005;
-
     /// <summary>Frames to wait at most for the last answers of the GPU before quitting.</summary>
     private const int LastFrames = 10;
 
     private static RenderHost? _host;
-    private GameCore? g;
+    private GameSession? _session;
 
     public override void _Ready()
     {
@@ -38,7 +35,9 @@ public partial class Main : Node
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest) Quit(0);
+        if (what != NotificationWMCloseRequest) return;
+        _session?.Save();
+        Quit(0);
     }
 
     /// <summary>The only way out: lets the GPU finish first.</summary>
@@ -80,14 +79,33 @@ public partial class Main : Node
         return host;
     }
 
-    private void Start()
+    /// <summary>Systems that belong to the picture (ship, figure, rocks, places), in the order of src/main.ts.</summary>
+    internal static void AddPictureSystems(Node parent, GameCore g, RenderHost host)
     {
-        g = new GameCore(new FileStorage(OS.GetUserDataDir()), (uint)System.Random.Shared.Next())
-        {
-            Warn = (text, error) => GD.PushWarning($"{text}: {error}"),
-        };
-        BuildPicture(this, g);
     }
 
-    public override void _Process(double delta) => g?.Step(Math.Clamp(delta, ShortestStep, LongestStep));
+    private void Start()
+    {
+        _session = new GameSession
+        {
+            Name = "Session",
+            Storage = new FileStorage(OS.GetUserDataDir()),
+            Leave = () => Callable.From(Restart).CallDeferred(),
+            Quit = () =>
+            {
+                _session?.Save();
+                Quit(0);
+            },
+        };
+        AddChild(_session);
+    }
+
+    /// <summary>Back to the main menu: a new session. The old one has saved itself.</summary>
+    private void Restart()
+    {
+        var old = _session!;
+        RemoveChild(old);
+        old.QueueFree();
+        Start();
+    }
 }
