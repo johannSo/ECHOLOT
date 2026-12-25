@@ -23,7 +23,7 @@ public partial class HudLab : Node
     private static readonly string[] All =
     [
         "hud", "white", "aid", "eva", "cruise", "choice", "title", "lone", "markers", "dark",
-        "dive", "fight", "ice", "icein",
+        "dive", "lot", "fight", "ice", "icein",
         "boot", "bootfail", "menu", "menu1", "settings", "controls", "sources", "confirm", "free",
         "pause", "pausesettings", "pausecontrols", "pausequit", "map", "jupiter", "saturn", "mapfree",
         "logempty", "log", "funk", "leben", "technik", "photo", "credits", "credits2", "end",
@@ -268,6 +268,9 @@ public partial class HudLab : Node
                 break;
             case "dive":
                 Diving();
+                break;
+            case "lot":
+                InTheCapsule();
                 break;
             case "fight":
                 Fighting();

@@ -14,18 +14,24 @@ public partial class HudLab
 {
     private void Diving()
     {
-        var dive = g.Add(new Dive(g, () => throw new InvalidOperationException("no ice in the test bench")));
-        // Only the dive itself sets these.
-        Give(nameof(Dive.Depth), 2834.0);
-        Give(nameof(Dive.FloorDepth), 2911.0);
-        Give(nameof(Dive.Quat), DQuat.FromAxisAngle(DVec3.UnitY, -1.1));
+        Capsule(2834, 2911);
         g.SetMode("dive");
         Ui.Objective(Loc.L("Folge dem Puls", "Follow the pulse"));
         Ui.Subtitle("lot", Loc.L("Kurs liegt an. Zeitraffer läuft.", "Course is set. Time-lapse running."), 9);
         Listen("jupiter");
-
-        void Give(string property, object value) => typeof(Dive).GetProperty(property)!.SetValue(dive, value);
     }
+
+    private Dive Capsule(double depth, double floor)
+    {
+        var dive = g.Add(new Dive(g, () => throw new InvalidOperationException("no ice in the test bench")));
+        Give(dive, nameof(Dive.Depth), depth);
+        Give(dive, nameof(Dive.FloorDepth), floor);
+        Give(dive, nameof(Dive.Quat), DQuat.FromAxisAngle(DVec3.UnitY, -1.1));
+        return dive;
+    }
+
+    /// <summary>Only the dive itself sets its properties.</summary>
+    private static void Give(Dive dive, string property, object value) => typeof(Dive).GetProperty(property)!.SetValue(dive, value);
 
     /// <summary>Two prospectors: one in the beam, one that has been hit twice; the key for the jump glows.</summary>
     private void Fighting()

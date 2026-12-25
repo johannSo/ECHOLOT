@@ -76,6 +76,7 @@ public sealed class Shot(Node root, string[] args)
         g.Add(new Flight(g) { Locked = true });
         _host = Main.BuildPicture(root, g);
         Main.AddPictureSystems(root, g, _host);
+        GameSession.AddDive(g, _host);
         g.Add(new RecordedCamera(g, () => _camera));
         _ = g.Init();
         while (g.Get<ShipView>("shipView") is { Loaded: false })
@@ -131,6 +132,11 @@ public sealed class Shot(Node root, string[] args)
     private async Task<bool> Settle(string name)
     {
         var view = _views.GetProperty(name);
+        if (ShotDive.Has(name))
+        {
+            _camera = null;
+            await ShotDive.Go(g, name, view, NextFrame);
+        }
         Apply(view);
         ApplyShip(view.GetProperty("ship"));
         ApplyClouds(view);

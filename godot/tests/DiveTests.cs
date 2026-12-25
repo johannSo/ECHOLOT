@@ -355,6 +355,29 @@ public class DiveTests(ITestOutputHelper output)
         Assert.Equal(DivePhase.Descent, dive.Phase);
     }
 
+    /// <summary>Depth and heading in the interface come from the dive itself (Hud.dive in src/ui/hud.ts).</summary>
+    [Fact]
+    public void Interface_ShowsDepthAndHeadingOfTheDive()
+    {
+        var b = new Bench();
+        b.Down();
+        var hud = new Core.Ui.Readouts(b.G, new Core.Ui.HudSources());
+        foreach (var yaw in (double[])[0.5, 2.5])
+        {
+            b.Dive.Put(new DVec3(20, DiveLayout.RY - 25, -90), yaw);
+            for (var i = 0; i < 10; i++)
+            {
+                b.Step();
+                hud.Update();
+            }
+            Assert.True(hud.Diving);
+            Assert.Equal(Math.Round(b.Dive.Depth).ToString(), string.Concat(hud.Depth.Text.Where(char.IsDigit)));
+            Assert.Equal(Math.Round(DiveLayout.Ice + 25), b.Dive.Depth, 0);
+            // The capsule sways a little around the direction in which it is steered.
+            Assert.InRange(double.Parse(hud.DiveHeading.Text[..3]) - yaw / MathX.Deg, -3, 3);
+        }
+    }
+
     /// <summary>put() of the browser version, with the look the reference views need.</summary>
     [Fact]
     public void Put_StandsStillWhereItIsTold()
