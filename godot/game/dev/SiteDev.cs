@@ -79,7 +79,6 @@ public partial class SiteDev : Node
         _host = Main.BuildPicture(this, g);
         g.Add(new Eva(g));
         Main.AddPictureSystems(this, g, _host);
-        if (_host.Environment.Sky is null) AddSurroundings();
         g.Add(new Scan(g));
         _story = g.Add(new StorySystem(g));
         g.SetRef("moon");
@@ -106,19 +105,6 @@ public partial class SiteDev : Node
         }
         return failed;
     }
-
-    /// <summary>Light from the surroundings for models, until Render/EnvSky is there.</summary>
-    private void AddSurroundings()
-    {
-        var sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://dev/env_sky.gdshader") };
-        var environment = _host.Environment;
-        environment.Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size64, ProcessMode = Sky.ProcessModeEnum.Quality };
-        environment.AmbientLightSource = Godot.Environment.AmbientSource.Sky;
-        environment.ReflectedLightSource = Godot.Environment.ReflectionSource.Sky;
-        _sky = sky;
-    }
-
-    private ShaderMaterial? _sky;
 
     /// <summary>To see what the shadows of station and figure cost.</summary>
     private static void NoShadows(Node node)
@@ -169,7 +155,6 @@ public partial class SiteDev : Node
         for (var i = 0; i < frames; i++)
         {
             g.Step(dt);
-            _sky?.SetShaderParameter("uPlanetCos", (float)g.Light.PlanetCos);
             await NextFrame();
         }
     }
