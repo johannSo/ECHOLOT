@@ -13,6 +13,8 @@ internal sealed class ActionRun
     public required StoryBench B { get; init; }
     /// <summary>"ok", "FAIL …", "halt" (each has stopped it) or "TIME".</summary>
     public string Result { get; private set; } = "TIME";
+    /// <summary>What the bot has noted.</summary>
+    public IReadOnlyList<BotNote> Notes { get; private set; } = [];
     public GameCore G => B.G;
     public StorySystem Story => B.Story;
     public Eva Eva => G.Get<Eva>("eva")!;
@@ -41,7 +43,9 @@ internal sealed class ActionRun
             if (!played.IsDone && each?.Invoke(r) == true) r._bot.End("halt");
             return played.IsDone;
         }, max);
-        if (played.IsDone) r.Result = played.Value.Result;
+        if (!played.IsDone) return r;
+        r.Result = played.Value.Result;
+        r.Notes = played.Value.Log;
         return r;
     }
 

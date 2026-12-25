@@ -47,6 +47,7 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
     private (string? Step, string? Stage, string Kind, string? Id) _last;
     private double _t, _idle, _best = double.PositiveInfinity, _lastKey, _grace;
     private double _stuck, _avoid, _duel;
+    private bool _marked;
     private int _side = 1, _beat, _choices;
     private DVec3 _prev;
 
@@ -156,6 +157,12 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
             _stuck = 0;
             _lastKey = _t;
             Note("goal", $"{key.Step}/{key.Stage}/{key.Kind}/{key.Id}", double.IsFinite(d) ? $"{d:F0}" : null);
+            _marked = false;
+        }
+        if (_t - _lastKey > 1 && !_marked)
+        {
+            _marked = true;
+            Note("marke", MarkerAt(goal, d));
         }
         if (d < _best * 0.985 - 0.02)
         {
@@ -167,6 +174,19 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
         if (_idle > _options.Limit) Fail($"kein Fortschritt seit {_options.Limit} s");
         else if (_t - _lastKey > _options.Limit * 5) Fail($"Ziel dauert über {_options.Limit * 5} s");
         return !Stopped;
+    }
+
+    /// <summary>Does a marker lead a person to the goal? "ja", "NEIN", "ohne Ort" or "nach Gehör".</summary>
+    private string MarkerAt(Goal goal, double d)
+    {
+        if (goal.Pos?.Invoke() is not { } to || g.Mode == "cruise") return "ohne Ort";
+        if (g.Get<IPosts>("posts")?.IsPlacing == true) return "nach Gehör";
+        var near = Math.Max(400, 0.1 * d) * (g.Mode == "flight" ? 1 : 0.05);
+        foreach (var m in g.Get<IUi>("ui")?.Markers ?? [])
+        {
+            if (m.AtEdge && m.Pos() is { } at && at.DistanceTo(to) < near) return "ja";
+        }
+        return "NEIN";
     }
 
     /// <summary>Styles auto and eilig: takes every offer of the autopilot. True = nothing else to do.</summary>

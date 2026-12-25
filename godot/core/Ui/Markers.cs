@@ -82,6 +82,8 @@ public sealed class Markers
     }
 
     public IReadOnlyList<MarkerView> Views => _views;
+    /// <summary>What has been set with Set, in that order.</summary>
+    public IEnumerable<MarkerDef> Defs => _defs.Select(d => d.Def);
     /// <summary>Counts up when a view appears or goes for good.</summary>
     public int ListVersion { get; private set; }
 
@@ -207,7 +209,6 @@ public sealed class Markers
         v.Opacity = MathX.Round(opacity * 20) / 20;
     }
 
-    private static bool EdgeOf(MarkerDef m) => m.Edge ?? m.Kind is not ("poi" or "life");
 
     /// <summary>Once per frame, when the camera is fixed. Sizes in px.</summary>
     public void Update(double width, double height, double rem, bool talking)
@@ -254,7 +255,7 @@ public sealed class Markers
         var s = Project(p);
         var opacity = (m.MinDist > 0 ? MathX.Smoothstep(m.MinDist * 0.7, m.MinDist * 1.25, d) : 1) * (Hidden(p, null) ? 0.45 : 1);
         if (m.Kind == "poi") opacity *= MathX.Smoothstep(2500, 1200, d);
-        Put(v, s.X, s.Y, opacity, EdgeOf(m), s.Z > 0, mute);
+        Put(v, s.X, s.Y, opacity, m.AtEdge, s.Z > 0, mute);
         if (v.Opacity > 0 && v.Edge == MarkerEdge.None && !v.Quiet && m.Gauge is null && s.Z > 0)
         {
             var t = v.Tag;

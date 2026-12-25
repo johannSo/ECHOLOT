@@ -129,6 +129,9 @@ public sealed class GameInput
     /// <summary>The gamepad was used last: hints name its buttons instead of keys.</summary>
     public bool OnPad => _realTime - _padUsed < 8;
 
+    /// <summary>Seconds since the gamepad was used.</summary>
+    public double PadIdle => _realTime - _padUsed;
+
     /// <summary>Pressed in this frame, on the gamepad only.</summary>
     public bool PadTap(string action) => Enabled && PadPressed(action);
 

@@ -48,7 +48,7 @@ public interface IScreen
 /// <remarks>The Godot side reads the properties once per frame and draws them; Versions count up on every change.</remarks>
 public sealed partial class UiState
 {
-    // Phase G: votes for skipping, the end of the shared game, and no pause while the others fly on.
+    // Phase G: prompts that stay in a scene (film), votes for skipping, the end of the shared game, and no pause while the others fly on.
     private const int MaxNotes = 4;
     private const double NoteFade = 0.6;
 
@@ -351,7 +351,7 @@ public sealed partial class UiState
     /// <summary>Without the mouse the ship cannot be steered: ask for a click after a while.</summary>
     private void AskForMouse(double real)
     {
-        var needed = Playing && !MenuOpen && !g.Input.Locked && g.Input.Enabled && !g.Input.OnPad;
+        var needed = Playing && !MenuOpen && !g.Input.Locked && g.Input.Enabled && g.Input.PadIdle > 4 && g.Get<Story.Bot>("bot") is not { Stopped: false };
         _freeTime = needed ? _freeTime + real : 0;
         var ask = _freeTime > 1.6 && WindowFocused && !NeverAskForMouse;
         if (ask == _asking) return;

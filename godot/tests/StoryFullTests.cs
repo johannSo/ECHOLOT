@@ -57,6 +57,28 @@ public sealed class StoryFullTests(ITestOutputHelper output) : IDisposable
         Assert.True(Math.Min(busy, clock.Elapsed.TotalSeconds) < 30, $"Half of the runs took {clock.Elapsed.TotalSeconds:F0} s, {busy:F0} s of computing on every processor");
     }
 
+    /// <summary>What tests/legs.mjs looks for in a log of the browser version: goals one has to walk or fly to without any marker.</summary>
+    [Fact]
+    public void Bot_FindsAMarkerAtEveryGoal()
+    {
+        var bench = new StoryBench();
+        var log = bench.Play(new BotOptions { Style = "normal", Brave = true }).Log;
+        string[] needNone = ["wait", "travel", "still", "choice", "exit", "aim", "quiet", "receiver"];
+        var goal = "";
+        var found = new Dictionary<string, int>();
+        var without = new List<string>();
+        foreach (var note in log)
+        {
+            if (note.Kind == "goal") goal = note.What!;
+            if (note.Kind != "marke") continue;
+            found[note.What!] = found.GetValueOrDefault(note.What!) + 1;
+            if (note.What == "NEIN" && !needNone.Contains(goal.Split('/')[2])) without.Add(goal);
+        }
+        output.WriteLine(string.Join(", ", found.Select(f => $"{f.Value} {f.Key}")));
+        Assert.True(found["ja"] > 40);
+        Assert.Empty(without);
+    }
+
     /// <summary>Quits when each stage has just begun and goes on in a new game: the same stage, the same lines, and on to the next stage.</summary>
     [Fact]
     public void Save_EveryStage_Resumes()

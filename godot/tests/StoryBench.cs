@@ -211,6 +211,7 @@ internal sealed class StoryBench
 
         private void Add(string name, params object?[] args) => Calls.Add(new Entry(bench.Tick, name, Plain(args)));
 
+        IEnumerable<MarkerDef> IUi.Markers => Markers.Values;
         public string Name => "ui";
         public bool MenuOpen { get; set; }
         public void Subtitle(string who, string text, double seconds) => Subtitles.Add((who, text, seconds));

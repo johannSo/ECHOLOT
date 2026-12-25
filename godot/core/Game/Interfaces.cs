@@ -50,6 +50,8 @@ public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, doub
     /// <summary>Kind "gauge": what the ring around the place shows now.</summary>
     public Func<MarkerGauge>? Gauge { get; init; }
     public string Text => Caption?.Invoke() ?? Label;
+    /// <summary>Stays at the edge of the picture when the place is outside.</summary>
+    public bool AtEdge => Edge ?? Kind is not ("poi" or "life");
 }
 
 /// <summary>Ring around a marker of the kind "gauge" (Gauge in src/ui/markers.ts).</summary>
@@ -73,6 +75,8 @@ public interface IUi : IGameSystem
     GameTask<string> Choice(string question, IReadOnlyList<ChoiceOption> options);
     /// <summary>Takes an option of the open choice, as if the player had clicked it (for the bot).</summary>
     void Pick(string id) { }
+    /// <summary>All markers that are set now, also those whose place is not known at the moment (for the bot).</summary>
+    IEnumerable<MarkerDef> Markers => [];
     GameTask Fade(double to, double seconds, DVec3? color = null);
     void Letterbox(bool on);
     void Hud(bool visible);
