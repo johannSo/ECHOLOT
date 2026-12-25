@@ -2,12 +2,18 @@
 // makes the materials. A shader includes this file, writes its vertex() and
 //     void crPaint(inout CrSurface s, vec3 view)       both in the axes of the camera
 // which changes the surface, and then includes flesh_body.gdshaderinc. Defines: CR_F0 = share mirrored at a right angle (in
-// water .004, in air .035), CR_ROUGHNESS, CR_SOLID = not transparent, CR_CLOUDS = stands in clouds (cloud_haze.gdshaderinc).
+// water .004, in air .035), CR_ROUGHNESS, CR_SOLID = not transparent, CR_CLOUDS = stands in clouds (cloud_haze.gdshaderinc),
+// CR_WATER = swims in the lake below the ice (water.gdshaderinc: six lights, extinction), CR_GLOW = has
+//     vec3 crGlow(CrSurface s, vec3 view)          light of its own there, whatever the cover
 // The render mode is blend_premul_alpha: colours are multiplied by the cover, highlights stay as bright as they are.
 #define STD_LIGHT_ONLY
 #include "standard.gdshaderinc"
 #ifdef CR_CLOUDS
 #include "cloud_haze.gdshaderinc"
+#endif
+#ifdef CR_WATER
+#include "noise.gdshaderinc"
+#include "water.gdshaderinc"
 #endif
 
 uniform vec3 uCrExtinction = vec3(0.);   // water or haze per metre, and the light it adds; zero = off

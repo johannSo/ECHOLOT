@@ -12,6 +12,9 @@ void fragment() {
 	keep *= haze.a;
 	added = added * haze.a + haze.rgb;
 #endif
+#ifdef CR_WATER
+	keep *= exp(-W_EXT * far);
+#endif
 	ROUGHNESS = stdRoughness(s.roughness, s.smoothed);
 	NORMAL = s.normal;
 	METALLIC = 0.;
@@ -24,9 +27,17 @@ void fragment() {
 	ALBEDO = vCrColour.rgb * (1. - stdMirrored(vec3(CR_F0), stdDFG(ROUGHNESS, clamp(dot(s.normal, VIEW), 0., 1.)))) * uCrAmbient;
 	SPECULAR = sqrt(CR_F0 / .16 * s.ambSpec * s.spec * keep.g * uCrAmbient);
 	vec3 lit = s.emissive * keep + added, L;
+#ifdef CR_GLOW
+	lit += crGlow(s, VIEW) * keep;
+#endif
 	mat3 toScene = mat3(INV_VIEW_MATRIX);
+#ifdef CR_WATER
+	for (int i = 0; i < W_LIGHTS; i++) {
+		vec3 lamp = wLight(i, toScene * VERTEX, L);
+#else
 	for (int i = 0; i < 2; i++) {
 		vec3 lamp = stdLamp(i, toScene * VERTEX, L);
+#endif
 		if (lamp.x + lamp.y + lamp.z > 0.) lit += crLight(NORMAL, VIEW, L * toScene, ROUGHNESS, lamp, vCrColour, vCrThrough, vCrInner, vCrInnerN, vCrSpec);
 	}
 	EMISSION = lit;
