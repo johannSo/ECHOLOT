@@ -31,7 +31,13 @@ public interface ITerrain
 
 public sealed record PromptOpts(string? Key = null, double? Progress = null);
 
-public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, double MinDist = 0, bool Edge = false, bool Bare = false);
+/// <param name="Pos">True position, or null while there is nothing to mark.</param>
+/// <param name="Label">Text beside the marker.</param>
+/// <param name="Kind">See <see cref="IUi"/>.</param>
+/// <param name="MinDist">Hidden when closer than this, in m.</param>
+/// <param name="Edge">Stays at the edge of the picture when outside; null = all kinds except "poi" and "life".</param>
+/// <param name="Bare">Only a direction, without the distance.</param>
+public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, double MinDist = 0, bool? Edge = null, bool Bare = false);
 
 public sealed record ChoiceOption(string Id, string Label, string? Detail = null);
 
