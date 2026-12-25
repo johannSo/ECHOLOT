@@ -24,7 +24,8 @@ public sealed partial class GameSession : Node
     private const double BotStep = 1 / 30.0;
 
     private InputBridge? _bridge;
-    private bool _loaded;
+    private Sound _sound = null!;
+    private bool _loaded, _hidden;
 
     public GameCore G { get; private set; } = null!;
     public StorySystem Story { get; private set; } = null!;
@@ -60,7 +61,8 @@ public sealed partial class GameSession : Node
         G.Add(new Eva(G));
         Main.AddPictureSystems(this, G, Host);
         var output = new MixerOutput(Seed, Report) { Name = "Output" };
-        G.Add(new PlainSound(G, output.Engine));
+        // Its own row of random numbers: the sound draws in every frame, and the story must not depend on that.
+        _sound = G.Add(new Sound(G, output.Engine, new Rng(Seed ^ 0x5011e)));
         AddChild(output);
         G.Add(new Dive(G, LoadIce)); // Phase D7: sets Dive.Scene
         var interact = G.Add(new Interact(G));
@@ -166,10 +168,33 @@ public sealed partial class GameSession : Node
         if (Story.Running || Story.Done) Story.Autosave();
     }
 
+    /// <summary>Nobody can see the window: it is minimised. Tests ask something else.</summary>
+    public Func<bool> Unseen { get; init; } = static () => DisplayServer.GetName() != "headless" && !DisplayServer.WindowCanDraw();
+
     public override void _Process(double delta)
     {
-        if (!Manual) Step(delta);
+        if (!Manual) Frame(delta);
     }
+
+    /// <summary>
+    /// One frame of a game that runs by itself. While nobody can see the window the game stands still and the sound fades out, as
+    /// a browser does with a hidden page (visibilitychange in src/audio/director.ts).
+    /// </summary>
+    public void Frame(double delta)
+    {
+        // Phase G: with a crew the game goes on behind a closed window, and so does the radio.
+        var hidden = _loaded && !Ui.Booting && Autoplay is null && Unseen();
+        if (hidden != _hidden)
+        {
+            _hidden = hidden;
+            if (hidden) _sound.Engine.Suspend();
+            else _sound.Engine.Resume();
+        }
+        if (!hidden) Step(delta);
+        else _sound.Engine.Tick(delta); // until the fade is over
+    }
+
+    public override void _ExitTree() => _sound.Dispose();
 
     /// <summary>The program ends: nothing moves any more, the last picture stays.</summary>
     public void Stop() => ProcessMode = ProcessModeEnum.Disabled;

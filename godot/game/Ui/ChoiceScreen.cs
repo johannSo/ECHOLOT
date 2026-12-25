@@ -66,11 +66,11 @@ public sealed partial class ChoiceScreen : MenuScreen
         {
             case "ArrowRight" or "ArrowDown": Mark(_marked < 0 ? 0 : (_marked + 1) % _buttons.Count); return true;
             case "ArrowLeft" or "ArrowUp": Mark(_marked < 0 ? 0 : (_marked + _buttons.Count - 1) % _buttons.Count); return true;
-            case "Enter" or "NumpadEnter" or "Space" when _marked >= 0: _buttons[_marked].Go(); return true;
+            case "Enter" or "NumpadEnter" or "Space" when _marked >= 0: _buttons[_marked].Press(); return true;
         }
         var digit = code.StartsWith("Digit", StringComparison.Ordinal) ? code[5..] : code.StartsWith("Numpad", StringComparison.Ordinal) ? code[6..] : "";
         if (!int.TryParse(digit, out var n) || n < 1 || n > _buttons.Count) return false;
-        _buttons[n - 1].Go();
+        _buttons[n - 1].Press();
         return true;
     }
 

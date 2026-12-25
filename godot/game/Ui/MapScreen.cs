@@ -78,7 +78,13 @@ public sealed partial class MapScreen : MenuScreen
         _canvas.QueueRedraw();
     }
 
-    public override bool Key(string code) => _map.Key(code == "Shift+Tab" ? "Tab" : code);
+    public override bool Key(string code)
+    {
+        // The rows of the panel are pressed by the map itself.
+        if (_map.Row >= 0 && code is ("Enter" or "NumpadEnter" or "Space")) GameUi.SoundOf(this)?.UiSelect();
+        return _map.Key(code == "Shift+Tab" ? "Tab" : code);
+    }
+
     public override bool Back() => _map.Back();
 
     public override void _GuiInput(InputEvent e)

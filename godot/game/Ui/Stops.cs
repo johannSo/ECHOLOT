@@ -81,7 +81,7 @@ public sealed partial class SegmentRow : Control, IStop
                 if (next < _buttons.Count) MarkAt(next);
                 return true;
             case "Enter" or "NumpadEnter" or "Space":
-                if (_marked >= 0) Choose(_marked);
+                if (_marked >= 0) _buttons[_marked].Press();
                 return true;
             default:
                 return false;
@@ -125,12 +125,14 @@ public sealed partial class Slider : Control, IStop
 
     private void Hover(bool on)
     {
+        if (on && !_marked) GameUi.SoundOf(this)?.UiMove();
         _hover = on;
         QueueRedraw();
     }
 
     public void Mark(bool on)
     {
+        if (on && !_marked) GameUi.SoundOf(this)?.UiMove();
         _marked = on;
         QueueRedraw();
     }
@@ -155,6 +157,7 @@ public sealed partial class Slider : Control, IStop
         switch (e)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+                if (_held && !button.Pressed) GameUi.SoundOf(this)?.UiSelect();
                 _held = button.Pressed && button.Position.X <= _track;
                 if (_held) Pull(button.Position.X);
                 AcceptEvent();

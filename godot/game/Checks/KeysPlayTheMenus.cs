@@ -54,18 +54,18 @@ public sealed class KeysPlayTheMenus : PlayedSession
         Expect(_mouse, "the mouse is not taken when the journey begins");
         await Until(() => G.Mode == "flight", "the journey");
         Expect(_mouse, "the mouse was given back before the journey began");
-        await Until(() => Sound.IsVoicePlaying, "the first line");
+        await Until(() => Audio.IsVoicePlaying, "the first line");
         var index = Assets.ReadJson(Loc.L("voice/", "voice-en/") + "index.json");
-        Near((double)index["m0_01"]!["duration"]!, Sound.VoiceDuration("m0_01"), 0.001, "length of the first line in the new language");
+        Near((double)index["m0_01"]!["duration"]!, Audio.VoiceDuration("m0_01"), 0.001, "length of the first line in the new language");
 
         await Tap(Key.Escape);
-        Expect(G.Paused && !Sound.IsVoicePlaying, "the pause does not stop the voice");
+        Expect(G.Paused && !Audio.IsVoicePlaying, "the pause does not stop the voice");
         Expect(!_mouse, "the menu lacks the mouse");
         var subtitle = Session.Ui.State.Talking;
         await Steps(60);
         Expect(subtitle && Session.Ui.State.Talking, "the subtitle ran on in the pause");
         await Tap(Key.Escape);
-        Expect(!G.Paused && Sound.IsVoicePlaying, "the voice does not go on after the pause");
+        Expect(!G.Paused && Audio.IsVoicePlaying, "the voice does not go on after the pause");
         Expect(_mouse, "the mouse is not taken after the pause");
 
         // Esc leads back out of a question, and then out of the menu.
@@ -95,7 +95,7 @@ public sealed class KeysPlayTheMenus : PlayedSession
         await NextFrame(2);
     }
 
-    private IAudioEngine Sound => G.Get<PlainSound>("sound")!.Engine;
+    private IAudioEngine Audio => G.Get<Sound>("sound")!.Engine;
 
     private async Task Open()
     {

@@ -1,4 +1,5 @@
 using Echolot.Core;
+using Echolot.Core.Audio;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
@@ -269,6 +270,17 @@ public sealed partial class GameUi : CanvasLayer, IUi
         if (what == NotificationWMWindowFocusOut && _screens.Count > 0) _screens[^1].LetGo();
     }
 
+    /// <summary>
+    /// For the sounds of a button, of whatever lies in the interface (dom() in src/audio/director.ts); null without sound and as
+    /// long as the game loads.
+    /// </summary>
+    public static Sound? SoundOf(Node node)
+    {
+        if (!node.IsInsideTree()) return null;
+        for (var n = node; n is not null; n = n.GetParent()) if (n is GameUi ui) return ui.Booting ? null : ui.g.Get<Sound>("sound");
+        return null;
+    }
+
     private void Send(string code)
     {
         if (Booting)
@@ -278,6 +290,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
         }
         if (_screens.Count == 0 || _flow.Leaving) return;
         var top = _screens[^1];
+        if (code == "Escape") SoundOf(this)?.UiBack();
         if (top.Key(code)) return;
         if (code == "Escape" && !top.Back()) Pop(top);
     }

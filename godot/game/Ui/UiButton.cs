@@ -39,7 +39,16 @@ public sealed partial class UiButton : Control
     public Action? Entered { get; set; }
 
     /// <summary>The keys would press this one now.</summary>
-    public bool Marked { get => _marked; set => Change(ref _marked, value); }
+    public bool Marked
+    {
+        get => _marked;
+        set
+        {
+            if (value && !_marked && !_disabled) GameUi.SoundOf(this)?.UiMove();
+            Change(ref _marked, value);
+        }
+    }
+
     /// <summary>The chosen one of a row of segments, tabs or destinations; a recording that is playing.</summary>
     public bool Checked { get => _checked; set => Change(ref _checked, value); }
 
@@ -63,12 +72,16 @@ public sealed partial class UiButton : Control
     private void Hover(bool on)
     {
         Change(ref _hover, on);
-        if (on && !_disabled) Entered?.Invoke();
+        if (!on || _disabled) return;
+        if (!_marked) GameUi.SoundOf(this)?.UiMove();
+        Entered?.Invoke();
     }
 
     public void Press()
     {
-        if (!_disabled) Go();
+        if (_disabled) return;
+        GameUi.SoundOf(this)?.UiSelect();
+        Go();
     }
 
     public override void _GuiInput(InputEvent e)

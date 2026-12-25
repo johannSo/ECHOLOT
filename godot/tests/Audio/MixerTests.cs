@@ -140,9 +140,9 @@ public class RecordingTests(ITestOutputHelper output)
     }
 }
 
-/// <summary>The story with real recordings and without a sound card, through the small system that stands in for the sound direction.</summary>
+/// <summary>The story with real recordings and without a sound card, through the sound direction.</summary>
 [Collection("Language")]
-public class PlainSoundTests
+public class SpeechTests
 {
     [Fact]
     public void Story_SpeaksThroughTheEngine()
@@ -154,7 +154,7 @@ public class PlainSoundTests
             var bench = new StoryBench();
             var warnings = new List<string>();
             using var engine = new AudioEngine(Recordings.Files(), Recordings.Manifest(), new Rng(1), (text, _) => warnings.Add(text));
-            bench.G.Add(new PlainSound(bench.G, engine));
+            using var sound = bench.G.Add(new Sound(bench.G, engine, new Rng(1)));
             var ended = new List<string>();
             engine.OnVoiceEnd = ended.Add;
             foreach (var lang in (Lang[])[Lang.De, Lang.En])
@@ -167,10 +167,10 @@ public class PlainSoundTests
                 Assert.True(bench.RunUntil(() => engine.IsVoicePlaying, 2));
                 var from = bench.Tick;
                 Assert.Equal(line.Duration, engine.VoiceDuration("m0_05"));
-                bench.G.Paused = true;
+                Pause(true);
                 for (var i = 0; i < 90; i++) bench.Step();
                 Assert.False(engine.IsVoicePlaying);
-                bench.G.Paused = false;
+                Pause(false);
                 bench.Step();
                 Assert.True(engine.IsVoicePlaying);
                 Assert.True(bench.RunUntil(() => done.IsDone, 30));
@@ -179,6 +179,12 @@ public class PlainSoundTests
             }
             Assert.Equal(["m0_05", "m0_05"], ended);
             Assert.Empty(warnings);
+
+            void Pause(bool on)
+            {
+                bench.G.Paused = on;
+                bench.G.Events.Emit("paused", on);
+            }
         }
         finally
         {
