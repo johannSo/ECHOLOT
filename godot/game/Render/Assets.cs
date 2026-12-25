@@ -161,8 +161,13 @@ public static class Assets
     /// <summary>A new copy of a model. The file is loaded once.</summary>
     public static async GameTask<Node3D> Model(string path)
     {
-        if (!Scenes.TryGetValue(path, out var scene)) Scenes[path] = scene = new Shared<PackedScene>(() => Run(() => Open(path)));
-        return (await scene.Get()).Instantiate<Node3D>();
+        while (true)
+        {
+            if (!Scenes.TryGetValue(path, out var scene)) Scenes[path] = scene = new Shared<PackedScene>(() => Run(() => Open(path)));
+            // Someone else who was waiting for the same file may have given it back at once.
+            var loaded = await scene.Get();
+            if (GodotObject.IsInstanceValid(loaded)) return loaded.Instantiate<Node3D>();
+        }
     }
 
     private static readonly ConcurrentDictionary<string, Resource> Kept = new();

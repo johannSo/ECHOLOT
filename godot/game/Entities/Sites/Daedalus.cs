@@ -211,11 +211,6 @@ public sealed class Daedalus(GameCore game, RenderHost host) : SiteBase(game, ho
         Root.AddChild(prints.Node);
     }
 
-    private sealed class Undo(Action action) : IDisposable
-    {
-        public void Dispose() => action();
-    }
-
     public override void Clear()
     {
         _leds.Clear();

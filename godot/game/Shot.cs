@@ -234,6 +234,7 @@ public sealed class Shot(Node root, string[] args)
         _camera = camera;
         g.World.Camera = Vector(camera.GetProperty("pos"));
         _host.Seconds = view.GetProperty("uniforms").GetProperty("uTime").GetDouble();
+        g.Time = view.GetProperty("time").GetDouble();
 
         var p = view.GetProperty("pipeline");
         double Of(string key) => p.GetProperty(key).GetDouble();

@@ -45,7 +45,7 @@ public sealed class RingTexture : IDisposable
         {
             if (!_changed[layer]) continue;
             _changed[layer] = false;
-            GroundTextures.Rd.TextureUpdate(_texture, (uint)layer, MemoryMarshal.AsBytes(_data.AsSpan(layer * PerLayer * Floats, PerLayer * Floats)));
+            GroundTextures.Rd!.TextureUpdate(_texture, (uint)layer, MemoryMarshal.AsBytes(_data.AsSpan(layer * PerLayer * Floats, PerLayer * Floats)));
         }
     }
 

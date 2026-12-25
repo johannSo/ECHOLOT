@@ -12,6 +12,7 @@
 
 uniform vec3 uCrExtinction = vec3(0.);   // water or haze per metre, and the light it adds; zero = off
 uniform vec3 uCrInscatter = vec3(0.);
+uniform float uCrAmbient = 1.;           // light from the surroundings, as a share of what the scene has (dimEnv in sites/common.ts)
 
 float crH1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float crH2(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }

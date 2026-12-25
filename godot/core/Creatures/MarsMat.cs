@@ -48,8 +48,9 @@ public sealed class MarsMat : ICreature
     public float[] KnobNormals { get; }
     public float[] KnobUvs { get; }
 
-    /// <summary>Retreat 0…255 of every cell for the shaders; Changed counts up when it is new.</summary>
+    /// <summary>Retreat 0…255 of every cell for the shaders.</summary>
     public byte[] State { get; } = new byte[CellsX * CellsY];
+    /// <summary>Counts up whenever <see cref="State"/> has other numbers than before.</summary>
     public int Changed { get; private set; }
     /// <summary>uTime.</summary>
     public double Time { get; private set; }
@@ -142,6 +143,7 @@ public sealed class MarsMat : ICreature
         _waiting = 0;
         DVec3 lamp = context.LampPos, direction = context.LampDir;
         double up = h / _retreat, down = h / _regrow, sum = 0;
+        var changed = false;
         for (var i = 0; i < _values.Length; i++)
         {
             double light = 0;
@@ -155,10 +157,12 @@ public sealed class MarsMat : ICreature
             double value = _values[i];
             _values[i] = (float)(light > value ? Math.Min(light, value + up * light) : Math.Max(light, value - down));
             sum += _values[i];
-            State[i] = (byte)MathX.Round(_values[i] * 255.0);
+            var state = (byte)MathX.Round(_values[i] * 255.0);
+            changed |= state != State[i];
+            State[i] = state;
         }
         Exposure = sum / _values.Length;
-        Changed++;
+        if (changed) Changed++;
     }
 
     public void Dispose() => Gone = true;

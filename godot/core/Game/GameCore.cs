@@ -60,8 +60,8 @@ public class GameCore
     public int FrameNo { get; private set; }
     /// <summary>Length of this frame in s without pause and slow motion; the sound goes by it.</summary>
     public double RealDt { get; private set; }
-    /// <summary>Game time in s.</summary>
-    public double Time { get; internal set; }
+    /// <summary>Game time in s. Set only by Step and by whoever draws a recorded moment again.</summary>
+    public double Time { get; set; }
 
     /// <summary>Terrain of SurfaceId; the renderer sets both.</summary>
     public ITerrain? Terrain { get; set; }

@@ -33,26 +33,33 @@ public sealed class Sites : ISites, IRenderPart
     private readonly RenderHost _host;
     private readonly Slot[] _slots;
 
+    /// <summary>The light from the surroundings is weaker than outside.</summary>
+    private bool _dim;
+
     public string Name => "sites";
+    public double OpenSky { get; private set; } = 1;
 
     public Sites(GameCore game, RenderHost host)
     {
         (g, _host) = (game, host);
         // Phase D adds the other places here.
-        _slots = [new Slot("daedalus", () => new Daedalus(g, host))];
+        _slots = [new Slot("daedalus", () => new Daedalus(g, host)), new Slot("candor", () => new Candor(g, host)), new Slot("ligeia", () => new Ligeia(g, host))];
         g.Events.On("surface", _ => DropAll());
     }
 
     /// <summary>Compiling takes too long for a frame in flight, so it is done now. Without it the places work as well.</summary>
     public async GameTask Init()
     {
-        try
+        foreach (var prepare in (Func<RenderHost, GameTask>[])[Daedalus.Prepare, Candor.Prepare, Ligeia.Prepare])
         {
-            await Daedalus.Prepare(_host);
-        }
-        catch (Exception e)
-        {
-            g.Warn("places", e);
+            try
+            {
+                await prepare(_host);
+            }
+            catch (Exception e)
+            {
+                g.Warn("places", e);
+            }
         }
     }
 
@@ -158,11 +165,18 @@ public sealed class Sites : ISites, IRenderPart
 
     public void Late(double dt)
     {
+        OpenSky = 1;
         foreach (var s in _slots)
         {
             if (s.Site is not { Ready: true } site) continue;
             _host.Place(site.Root, site.Origin, site.Quat);
             site.Late(dt);
+            OpenSky = Math.Min(OpenSky, site.Indoor);
         }
+        // Light from the surroundings on figure and ship follows the share of the sky at the player.
+        if (_host.Sky is not { } sky || (OpenSky >= 0.999 && !_dim)) return;
+        sky.Intensity += (OpenSky - sky.Intensity) * Math.Min(1, dt * 5);
+        _dim = OpenSky < 0.999 || sky.Intensity < 0.995;
+        if (!_dim) sky.Intensity = 1;
     }
 }

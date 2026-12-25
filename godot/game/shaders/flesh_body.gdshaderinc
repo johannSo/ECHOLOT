@@ -21,8 +21,8 @@ void fragment() {
 	vCrInnerN = vec4(s.innerN, s.forward);
 	vCrSpec = s.spec * keep;
 	// Godot adds the light from the surroundings: ambient * ALBEDO + radiance * SPECULAR² * .16
-	ALBEDO = vCrColour.rgb * (1. - stdMirrored(vec3(CR_F0), stdDFG(ROUGHNESS, clamp(dot(s.normal, VIEW), 0., 1.))));
-	SPECULAR = sqrt(CR_F0 / .16 * s.ambSpec * s.spec * keep.g);
+	ALBEDO = vCrColour.rgb * (1. - stdMirrored(vec3(CR_F0), stdDFG(ROUGHNESS, clamp(dot(s.normal, VIEW), 0., 1.)))) * uCrAmbient;
+	SPECULAR = sqrt(CR_F0 / .16 * s.ambSpec * s.spec * keep.g * uCrAmbient);
 	vec3 lit = s.emissive * keep + added, L;
 	mat3 toScene = mat3(INV_VIEW_MATRIX);
 	for (int i = 0; i < 2; i++) {

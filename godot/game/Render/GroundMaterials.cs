@@ -162,7 +162,7 @@ public sealed class GroundMaterials : IDisposable
         material.Dispose();
     }
 
-    private static void Set(ShaderMaterial material, GroundUniform[] uniforms)
+    internal static void Set(ShaderMaterial material, GroundUniform[] uniforms)
     {
         foreach (var (name, v) in uniforms)
         {
