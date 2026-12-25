@@ -82,6 +82,9 @@ public sealed class GameInput
         else if (Locked) KeyDown(code);
     }
 
+    /// <summary>The right mouse button is held: the view moves freely, the ship does not turn.</summary>
+    public bool RightMouse => _down.Contains("Mouse2");
+
     /// <summary>The window has lost the focus: nothing stays pressed.</summary>
     public void ReleaseAll() => _down.Clear();
 

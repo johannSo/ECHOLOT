@@ -1,4 +1,5 @@
 using Echolot.Core.Maths;
+using Echolot.Core.Story;
 using Echolot.Core.World;
 
 namespace Echolot.Core.Game;
@@ -70,6 +71,79 @@ public interface ISites : IGameSystem
     /// <summary>Completes once the place is loaded. The same object survives unloading.</summary>
     GameTask<ISite> WhenReady(string placeId);
     ISite? Site(string placeId);
+}
+
+/// <summary>A walk the suit makes by itself (eva.goal). Whoever ends it resolves Done: true = arrived, false = given up.</summary>
+public sealed class WalkGoal
+{
+    public DVec3 Pos;
+    public bool Run;
+    /// <summary>Distance in m at which the goal counts as reached.</summary>
+    public double Stop = 1.2;
+    /// <summary>Seconds since the start.</summary>
+    public double T;
+    public GameTask<bool> Done { get; } = new();
+}
+
+/// <summary>What the guide needs of the system "eva" (src/game/eva.ts).</summary>
+public interface IEva : IGameSystem
+{
+    DVec3 Pos { get; }
+    /// <summary>The controls are blocked by a sequence.</summary>
+    bool Locked { get; }
+    WalkGoal? Goal { get; set; }
+    /// <summary>Point in front of the ladder at chest height.</summary>
+    DVec3 HatchPos();
+    /// <summary>Walks to a true position; the result is false if the walk was given up.</summary>
+    GameTask<bool> GoTo(in DVec3 pos, bool run = false, double stop = 1.2);
+    /// <summary>Cut to the foot of the ladder.</summary>
+    GameTask ToLadder();
+}
+
+/// <summary>What the guide needs of the system "dive" (src/game/dive.ts).</summary>
+public interface IDive : IGameSystem
+{
+    /// <summary>Position in the axes of the dive.</summary>
+    DVec3 Pos { get; }
+}
+
+/// <summary>What ship and guide need of the system "story" (src/story/story.ts).</summary>
+public interface IStoryGoal : IGameSystem
+{
+    /// <summary>Goal of the running stage.</summary>
+    Goal Goal { get; }
+    /// <summary>The same, or the way back if the player has left the place. Has to stay the same object while nothing changes.</summary>
+    Goal ActiveGoal { get; }
+    /// <summary>The sequence after a crash is running.</summary>
+    bool Recovering { get; }
+    bool Done { get; }
+    bool Cine { get; }
+    bool Choosing { get; }
+}
+
+/// <summary>What the guide needs of the system "ice" (src/game/ice.ts).</summary>
+public interface IIce : IGameSystem
+{
+    /// <summary>"aus", "läuft", "pause" or "fertig".</summary>
+    string State { get; }
+    /// <summary>Only the hull is protected, nothing is collected.</summary>
+    bool Shield { get; }
+    /// <summary>Switches the aiming autopilot on or off.</summary>
+    void Assist();
+}
+
+/// <summary>What the guide needs of the system "posts" (src/game/posts.ts).</summary>
+public interface IPosts : IGameSystem
+{
+    /// <summary>A post is being placed right now (placing is set).</summary>
+    bool IsPlacing { get; }
+}
+
+/// <summary>What the guide needs of the system "machines" (src/game/machines.ts).</summary>
+public interface IMachines : IGameSystem
+{
+    /// <summary>How close the fight is, 0…1.</summary>
+    double Heat { get; }
 }
 
 /// <summary>The renderer's part of a frame; null in tests without graphics.</summary>
