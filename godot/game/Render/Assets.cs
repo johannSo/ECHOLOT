@@ -30,8 +30,11 @@ public static class Assets
     /// <summary>Parsed once and kept; do not change the result.</summary>
     public static JsonNode ReadJson(string path) => Json.GetOrAdd(path, p => JsonNode.Parse(Bytes(p))!);
 
-    /// <summary>WebP, PNG or KTX2. Mipmaps are made if asked for and missing. Works on every thread.</summary>
-    public static Image ReadImage(string path, bool mipmaps = true)
+    /// <summary>
+    /// WebP, PNG or KTX2. Mipmaps are made if asked for and missing; srgb: colours, averaged as light and not as encoded
+    /// values, or the lights of cities would grow dark in the distance. Works on every thread.
+    /// </summary>
+    public static Image ReadImage(string path, bool mipmaps = true, bool srgb = false)
     {
         var bytes = Bytes(path);
         var image = new Image();
@@ -43,9 +46,56 @@ public static class Assets
             _ => throw new ArgumentException("unknown kind of picture: " + path),
         };
         if (error != Error.Ok) throw new InvalidDataException($"{path}: {error}");
-        if (mipmaps && !image.HasMipmaps() && !image.IsCompressed()) image.GenerateMipmaps();
+        if (!mipmaps || image.HasMipmaps() || image.IsCompressed()) return image;
+        if (srgb && image.GetFormat() is Image.Format.Rgb8 or Image.Format.Rgba8) return WithLinearMipmaps(image);
+        image.GenerateMipmaps();
         return image;
     }
+
+    private static readonly ushort[] Linear = [.. Enumerable.Range(0, 256).Select(i => (ushort)Math.Round(65535 * ToLinear(i / 255.0)))];
+    private static readonly byte[] Encoded = [.. Enumerable.Range(0, 4096).Select(i => (byte)Math.Round(255 * ToSrgb(i / 4095.0)))];
+
+    private static double ToLinear(double x) => x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4);
+    private static double ToSrgb(double x) => x <= 0.0031308 ? x * 12.92 : 1.055 * Math.Pow(x, 1 / 2.4) - 0.055;
+
+    private static Image WithLinearMipmaps(Image image)
+    {
+        int w = image.GetWidth(), h = image.GetHeight(), channels = image.GetFormat() == Image.Format.Rgba8 ? 4 : 3;
+        var first = image.GetData();
+        var total = 0;
+        for (int x = w, y = h; ; x = Math.Max(1, x / 2), y = Math.Max(1, y / 2))
+        {
+            total += x * y * channels;
+            if (x == 1 && y == 1) break;
+        }
+        var all = new byte[total];
+        first.CopyTo(all, 0);
+        var level = new ushort[first.Length];
+        for (var i = 0; i < level.Length; i++) level[i] = channels == 4 && i % 4 == 3 ? (ushort)(first[i] * 257) : Linear[first[i]];
+        for (var at = first.Length; at < total;)
+        {
+            int nw = Math.Max(1, w / 2), nh = Math.Max(1, h / 2), right = w > 1 ? channels : 0, below = h > 1 ? w * channels : 0;
+            var next = new ushort[nw * nh * channels];
+            for (var y = 0; y < nh; y++)
+            {
+                for (var x = 0; x < nw; x++)
+                {
+                    for (var c = 0; c < channels; c++)
+                    {
+                        var i = (y * 2 * w + x * 2) * channels + c;
+                        var mean = (level[i] + level[i + right] + level[i + below] + level[i + right + below] + 2) / 4;
+                        next[(y * nw + x) * channels + c] = (ushort)mean;
+                        all[at++] = c == 3 ? (byte)(mean / 257) : Encode(mean);
+                    }
+                }
+            }
+            (level, w, h) = (next, nw, nh);
+        }
+        return Image.CreateFromData(image.GetWidth(), image.GetHeight(), true, image.GetFormat(), all);
+    }
+
+    /// <summary>The table is too coarse for the darkest tones, where the curve is a straight line.</summary>
+    private static byte Encode(int linear) => linear < 205 ? (byte)((linear * 12.92 * 255 + 32767) / 65535) : Encoded[(linear + 8) >> 4 < 4096 ? (linear + 8) >> 4 : 4095];
 
     /// <summary>Runs work on a thread; its result arrives on the main thread with a later frame.</summary>
     public static GameTask<T> Run<T>(Func<T> work) => GameTask.From(Task.Run(work));
@@ -53,8 +103,9 @@ public static class Assets
     /// <summary>Goes on in a later frame, to spread work that has to be done on the main thread.</summary>
     public static async GameTask NextFrame() => await Run(() => 0);
 
-    /// <summary>Colour space is decided by the shader (source_color) and not here.</summary>
-    public static async GameTask<ImageTexture> Texture(string path, bool mipmaps = true) => ImageTexture.CreateFromImage(await Run(() => ReadImage(path, mipmaps)));
+    /// <summary>Colour space is decided by the shader (source_color); srgb only makes the mipmaps right.</summary>
+    public static async GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false) =>
+        ImageTexture.CreateFromImage(await Run(() => ReadImage(path, mipmaps, srgb)));
 
     /// <summary>A new copy of a model. The file is loaded once.</summary>
     public static async GameTask<Node3D> Model(string path)

@@ -1,5 +1,6 @@
 using Echolot.Core;
 using Echolot.Core.Game;
+using Echolot.Core.Story;
 using Echolot.Game.Checks;
 using Echolot.Game.Entities;
 using Echolot.Game.Entities.Scenery;
@@ -12,7 +13,9 @@ namespace Echolot.Game;
 
 /// <summary>
 /// The only node with logic of its own: builds the game and calls its step once per frame.
-/// Arguments after "--": --check Name (test, exit code 0 or 1), --shot view out.png (see Shot).
+/// Arguments after "--": --check Name (test, exit code 0 or 1), --shot view out.png (see Shot),
+/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] (the bot plays, exit code 0 = without errors),
+/// --perf (frame times, see Perf).
 /// </summary>
 public partial class Main : Node
 {
@@ -28,6 +31,8 @@ public partial class Main : Node
         var args = OS.GetCmdlineUserArgs();
         if (Option(args, "--check") is { } check) RunCheck(check);
         else if (Option(args, "--shot") is not null) TakeShots(args);
+        else if (Option(args, "--autoplay") is { } style) RunBot(style, args);
+        else if (Array.IndexOf(args, "--perf") >= 0) RunPerf(args);
         else Start();
     }
 
@@ -53,6 +58,7 @@ public partial class Main : Node
             for (var i = 0; i < LastFrames && !host.Post.Measured.Idle; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             host.Close();
         }
+        Gpu.Shutdown();
         GetTree().Quit(code);
     }
 
@@ -79,11 +85,20 @@ public partial class Main : Node
         parent.AddChild(host);
         host.Setup(g);
         host.Add(new AirChoice(g));
+        g.Add(new CloudTone(g));
         var shadows = new SunShadows(g, host);
         host.Add(shadows);
         var surface = new Surface(g, host, shadows);
         host.Add(surface);
         host.Add(g.Add(new Rocks(g, host, surface, shadows)));
+        var stars = new StarSky(g);
+        host.Add(stars);
+        host.Post.AddStage(-10, stars);
+        host.Add(new SunView(g, host));
+        var bodies = new FarBodies(g, host);
+        bodies.SetView("earth", new EarthView(g, host));
+        host.Add(bodies);
+        host.Add(host.Sky = new EnvSky(g, host.Environment));
         _host = host;
         return host;
     }
@@ -112,6 +127,60 @@ public partial class Main : Node
             {
                 _session?.Save();
                 Quit(0);
+            },
+        };
+        AddChild(_session);
+    }
+
+    private async void RunPerf(string[] args)
+    {
+        _session = new GameSession { Name = "Session", Storage = new MemoryStorage(), Seed = 12345, Leave = () => { }, Quit = () => { }, Manual = true, Autoplay = new BotOptions { Fresh = false } };
+        AddChild(_session);
+        var code = 1;
+        try
+        {
+            while (!_session.Loaded)
+            {
+                _session.G.Step(1e-9);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            await new Perf(_session, args).Run();
+            code = 0;
+        }
+        catch (Exception e)
+        {
+            GD.Print("FAILED ", e);
+        }
+        Quit(code);
+    }
+
+    private void RunBot(string style, string[] args)
+    {
+        var from = (Option(args, "--from") ?? "").Split('/');
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        var errors = new ErrorCounter();
+        OS.AddLogger(errors);
+        _session = new GameSession
+        {
+            Name = "Session",
+            Storage = new MemoryStorage(),
+            Seed = 12345,
+            Leave = () => { },
+            Quit = () => { },
+            Autoplay = new BotOptions
+            {
+                Style = style,
+                From = from[0].Length > 0 ? from[0] : null,
+                Stage = from.Length > 1 ? from[1] : null,
+                Until = Option(args, "--until") ?? "m2",
+            },
+            BotSpeed = int.Parse(Option(args, "--speed") ?? "1"),
+            BotDone = result =>
+            {
+                foreach (var note in result.Log) GD.Print($"{note.T,8:0.0}  {note.Kind} {note.What} {note.More}");
+                foreach (var error in result.Errors) GD.Print("ERROR IN STORY ", error);
+                GD.Print($"{result.Result} after {result.T / 60:0.0} min of play, {errors.Count} errors of the engine {errors.First}");
+                Quit(result.Result == "ok" && result.Errors.Count == 0 && errors.Count == 0 ? 0 : 1);
             },
         };
         AddChild(_session);

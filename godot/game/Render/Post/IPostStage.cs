@@ -63,19 +63,25 @@ public sealed class PostFrame
 
     public Rid Framebuffer(Rid texture) => _framebuffers.Get(texture);
 
+    /// <summary>The scene was drawn with several samples per pixel; so is <see cref="RawDepth"/>, also after the transparent pass.</summary>
+    public bool DepthMultisampled => _buffers.GetMsaa3D() != RenderingServer.ViewportMsaa.Disabled;
+    /// <summary>Depth as it was drawn, for shaders with depth.glslinc. Costs nothing.</summary>
+    public Rid RawDepth => _buffers.GetDepthTexture(DepthMultisampled);
+
     /// <summary>
-    /// Depth with one sample per pixel: near/z, 0 = infinity. With multisampling this is the first sample, and g holds the
-    /// share of samples that hit anything.
+    /// Depth with one sample per pixel: near/z, 0 = infinity. With multisampling this is the first sample, and the first stage
+    /// of a picture that asks for it pays for a full-screen pass.
     /// </summary>
     public Rid Depth
     {
         get
         {
-            if (_buffers.GetMsaa3D() == RenderingServer.ViewportMsaa.Disabled) return _buffers.GetDepthTexture(false);
-            var depth = Texture("depth", RenderingDevice.DataFormat.R32G32Sfloat, Size);
+            if (!DepthMultisampled) return RawDepth;
+            var depth = Texture("depth", RenderingDevice.DataFormat.R32Sfloat, Size);
             if (_depthDone) return depth;
             _depthDone = true;
-            _resolveDepth.Texture(0, Gpu.Nearest, _buffers.GetDepthTexture(true)).Image(1, depth).Dispatch(Size);
+            PostProfile.Mark("resolve depth");
+            _resolveDepth.Texture(0, Gpu.Nearest, RawDepth).Image(1, depth).Dispatch(Size);
             return depth;
         }
     }

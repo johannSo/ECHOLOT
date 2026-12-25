@@ -11,7 +11,7 @@ public sealed class PostUniforms
 {
     private enum Row
     {
-        RayX, RayY, RayZ, CamRg, SunRt, SunE, RayHr, MieHm, MieAbsG, AbsC, GroundW, PoleFlat, Sizes, Air, SunS, SunC, FadeCol, Lift, Gain, Look, Tone, Meter, Meter2,
+        RayX, RayY, RayZ, CamRg, SunRt, SunE, RayHr, MieHm, MieAbsG, AbsC, GroundW, PoleFlat, Sizes, Air, SunS, SunC, FadeCol, Lift, Gain, Look, Tone, Meter, Region, Meter2,
         Count,
     }
 
@@ -25,7 +25,7 @@ public sealed class PostUniforms
     private void Set(Row row, double[] v, double w) => Set(row, v[0], v[1], v[2], w);
 
     /// <summary>dt: time since the last picture; fixedExposure: 0 = measure.</summary>
-    public void Update(GameCore g, double aspect, Vector2I full, Vector2I low, double airStrength, bool softRim, double seconds, double dt, double fixedExposure)
+    public void Update(GameCore g, double aspect, Vector2I full, Vector2I low, Vector2I region, double airStrength, bool softRim, double seconds, double dt, double fixedExposure)
     {
         Rays(g, aspect);
         var air = g.Atmos;
@@ -33,6 +33,7 @@ public sealed class PostUniforms
         var tier = QualityTier.Of(g.Settings);
         Set(Row.Air, tier.Sky, air?.Body.Id == "titan" ? 1 : 0, softRim ? 1 : 0, 0);
         Set(Row.Sizes, full.X, full.Y, low.X, low.Y);
+        Set(Row.Region, region.X, region.Y, 0, 0);
         Look(g, tier, aspect, seconds);
         Meter(g, dt, fixedExposure);
         var bytes = MemoryMarshal.AsBytes<Vector4>(_rows);
