@@ -51,6 +51,8 @@ public interface IUi : IGameSystem
     void Notify(string text, string kind = "info");
     GameTask Title(string big, string? small = null, double seconds = 5);
     GameTask<string> Choice(string question, IReadOnlyList<ChoiceOption> options);
+    /// <summary>Takes an option of the open choice, as if the player had clicked it (for the bot).</summary>
+    void Pick(string id) { }
     GameTask Fade(double to, double seconds, DVec3? color = null);
     void Letterbox(bool on);
     void Hud(bool visible);

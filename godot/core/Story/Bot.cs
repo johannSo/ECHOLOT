@@ -47,7 +47,7 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
     private (string? Step, string? Stage, string Kind, string? Id) _last;
     private double _t, _idle, _best = double.PositiveInfinity, _lastKey, _grace;
     private double _stuck, _avoid, _duel;
-    private int _side = 1, _beat;
+    private int _side = 1, _beat, _choices;
     private DVec3 _prev;
 
     public string Name => "bot";
@@ -119,7 +119,8 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
 
     public void Update(double dt)
     {
-        // Phase C: choosing at the end also while the menu stops the game (choose).
+        // The choice at the end stops the game.
+        if (!Stopped && dt <= 0 && story.Goal.Kind == "choice") Choose();
         if (Stopped || dt <= 0) return;
         var goal = story.ActiveGoal;
         Keys.Clear();
@@ -133,8 +134,13 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
         if (g.Mode == "cruise") return;
         var p = goal.Pos?.Invoke();
         var beat = (_beat = (_beat + 1) % 20) == 0;
-        // Phase C: ice (aiming at the most urgent piece).
-        if (!(g.Mode == "eva" && Duel(goal, dt)) && !Autopilot(d, beat)) Act(goal, p, d, beat, dt);
+        var fights = g.Mode == "eva" && Duel(goal, dt);
+        if (!fights && goal.Kind == "scan" && g.Get<IIce>("ice") is { State: "läuft" } ice)
+        {
+            Defend(ice, dt);
+            return;
+        }
+        if (!fights && !Autopilot(d, beat)) Act(goal, p, d, beat, dt);
         _prev = Eva is { Active: true } eva ? eva.Pos : g.Ship.Pos;
     }
 
@@ -255,19 +261,23 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
             case "receiver":
                 if (beat && g.Get<Receiver>("receiver")?.On != true) i.Press("receiver");
                 break;
-            // Phase C: choice. Phase G: key, tap. wait and still: nothing to do.
+            case "choice":
+                Choose();
+                break;
+            // Phase G: key, tap. wait and still: nothing to do.
         }
     }
 
     // ---------- Aiming ----------
 
     /// <summary>Leads view or nose to a point with the mouse; returns the angle that is left.</summary>
-    private double Aim(in DVec3 p, double dt, double gain = 6) => AimDir(p - g.View.Pos, dt, gain);
+    private double Aim(in DVec3 p, double dt, double gain = 6) => AimDir(p - g.View.Pos, g.View.Quat, dt, gain);
 
-    private double AimDir(in DVec3 dir, double dt, double gain = 6)
+    private double AimDir(in DVec3 dir, double dt) => AimDir(dir, g.View.Quat, dt, 6);
+
+    private double AimDir(in DVec3 dir, in DQuat q, double dt, double gain)
     {
         const double perPixel = 0.0021;
-        var q = g.View.Quat;
         var d = dir.Normalized();
         var angle = Math.Acos(MathX.Clamp(new DVec3(0, 0, -1).Rotate(q).Dot(d), -1, 1));
         d = d.Rotate(q.Inverse());
@@ -301,6 +311,23 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
         // Stands right on it: the view does not go straight down.
         else if (onFoot && d < 2.2) Keys["back"] = 1;
         if (g.Mode == "flight") Keys["brake"] = 1;
+    }
+
+    /// <summary>Fight with the ice: aims at the most urgent piece and keeps the beam on it.</summary>
+    private void Defend(IIce ice, double dt)
+    {
+        Keys["brake"] = 1;
+        if (ice.Target is not { } target) return;
+        // From outside the nose aims, not the view.
+        var outside = g.Get<Flight>("flight")?.Cam == "chase";
+        var from = outside ? g.Ship.Pos : g.View.Pos;
+        if (AimDir(target - from, outside ? g.Ship.Quat : g.View.Quat, dt, 9) < 0.12) Keys["scan"] = 1;
+    }
+
+    /// <summary>Takes the choice at the end, also while the menu stops the game; not in every frame, like a person clicking.</summary>
+    private void Choose()
+    {
+        if (++_choices % 60 == 0) g.Ui?.Pick(_options.Choice);
     }
 
     // ---------- Flying ----------

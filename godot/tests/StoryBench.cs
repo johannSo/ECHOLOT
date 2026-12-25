@@ -29,6 +29,7 @@ internal sealed class StoryBench
     public GameCore G { get; }
     public StorySystem Story { get; }
     public FakeUi Ui { get; }
+    public FakeDive Dive { get; }
     public int Tick { get; private set; }
     /// <summary>Every event except "step", the calls to the display and the save game at every "save".</summary>
     public List<Entry> Events { get; } = [];
@@ -49,6 +50,7 @@ internal sealed class StoryBench
         G.Add(new Flight(G));
         var sun = G.Add(new LampSun(G, null));
         G.Add(new Eva(G));
+        Dive = G.Add(new FakeDive(G));
         G.Add(new LampSun(G, sun));
         G.Add(new Interact(G));
         G.Add(new Scan(G));
@@ -110,6 +112,7 @@ internal sealed class StoryBench
     /// <summary>Lets the bot play; fails the test if it gets stuck.</summary>
     public BotResult Play(BotOptions options)
     {
+        Ui.Answer = options.Choice;
         var result = new Bot(G, Story).Run(options with { Limit = 240 });
         RunUntil(() => result.IsDone, 9000);
         Assert.True(result.IsDone, "The bot has not finished");
@@ -222,7 +225,14 @@ internal sealed class StoryBench
             return GameTask.Completed;
         }
 
-        public GameTask<string> Choice(string question, IReadOnlyList<ChoiceOption> options) => throw new NotSupportedException("Phase C");
+        /// <summary>What is chosen at the end, at once as in the browser bench.</summary>
+        public string Answer { get; set; } = "answer";
+
+        public GameTask<string> Choice(string question, IReadOnlyList<ChoiceOption> options)
+        {
+            Add("choice", question, options);
+            return GameTask.FromResult(Answer);
+        }
 
         public GameTask Fade(double to, double seconds, DVec3? color)
         {
@@ -231,7 +241,83 @@ internal sealed class StoryBench
             return GameTask.Completed;
         }
 
-        public GameTask Credits() => throw new NotSupportedException("Phase C");
+        public GameTask Credits()
+        {
+            Add("credits");
+            return GameTask.Completed;
+        }
+    }
+
+    /// <summary>
+    /// The world below the ice as in tests/storysim.ts: axes of its own, y = 0 is the lower side of the ice. With the
+    /// autopilot that godot/tools/goldens/story.ts adds (about.diveAutopilot).
+    /// </summary>
+    public sealed class FakeDive(GameCore g) : IDive
+    {
+        private readonly Dictionary<string, DVec3> _anchors = new()
+        {
+            ["graze"] = new(120, -2, -160), ["singer"] = new(260, -40, -330), ["nereus"] = new(420, -120, -760),
+        };
+        private GameTask? _descent;
+        private double _left;
+        private DVec3 _pos, _vel;
+        private DQuat _quat = DQuat.Identity;
+
+        public List<string> Calls { get; } = [];
+        public string Name => "dive";
+        public bool Active { get; private set; }
+        public DVec3 Pos => _pos;
+        public DVec3 Vel => _vel;
+        public DVec3? Anchor(string name) => _anchors[name];
+
+        public object? Call(string api, params object?[] args)
+        {
+            Calls.Add(api);
+            return null;
+        }
+
+        public GameTask Begin()
+        {
+            _left = 20;
+            return _descent = new GameTask();
+        }
+
+        public GameTask End()
+        {
+            Active = false;
+            g.SetMode("eva");
+            return GameTask.Completed;
+        }
+
+        public void Update(double dt)
+        {
+            if (_left > 0 && (_left -= dt) <= 0)
+            {
+                Active = true;
+                _pos = new DVec3(0, -6, 0);
+                _vel = DVec3.Zero;
+                _quat = DQuat.Identity;
+                g.SetMode("dive");
+                _descent!.Resolve();
+            }
+            if (g.Mode != "dive") return;
+            var i = g.Input;
+            var forward = i.Axis("back", "forward");
+            if (g.Get<Guide>("guide") is { Auto: true } guide)
+            {
+                _quat = MathX.LookQuat(guide.Pos - _pos, DVec3.UnitY);
+                forward = MathX.Clamp(guide.Dist / 22, 0.35, 1) - i.Held("back");
+            }
+            var look = i.Look();
+            _quat = (DQuat.FromAxisAngle(DVec3.UnitY, -look.X) * _quat * DQuat.FromAxisAngle(DVec3.UnitX, -look.Y)).Normalized();
+            var way = new DVec3(i.Axis("left", "right"), 0, -forward).Rotate(_quat);
+            way.Y += i.Axis("down", "up");
+            _vel = _vel.Lerp(way * 3.2, 1 - Math.Exp(-dt));
+            _pos += _vel * dt;
+            if (_pos.Y > -1.5) _pos.Y = -1.5;
+            g.View.Pos = _pos;
+            g.View.Quat = _quat;
+        }
     }
 
     /// <summary>
