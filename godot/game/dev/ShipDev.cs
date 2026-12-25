@@ -60,7 +60,7 @@ public partial class ShipDev : Node
             s.HullHeat = Num(ship, "hullHeat");
             s.Lights = ship.GetProperty("lights").GetBoolean();
             s.Landed = ship.GetProperty("landed").GetBoolean();
-            s.OutsideTemp = g.World.Ref.TempK;
+            s.OutsideTemp = g.World.Ref.Id == "earth" ? 236 : g.World.Ref.TempK;
         }
     }
 
@@ -114,32 +114,33 @@ public partial class ShipDev : Node
             if (args[i] == "--frames") _frames = args[i + 1].ToInt();
         }
         System.IO.Directory.CreateDirectory(_out);
-        g = new GameCore(new FileStorage(_out), 1) { Warn = (text, e) => GD.PushError($"{text}: {e}") };
+        g = new GameCore(new MemoryStorage(), 1) { Warn = (text, e) => GD.PushError($"{text}: {e}") };
+        g.Settings.DynamicRes = false;
         _host = new RenderHost { Name = "World" };
         AddChild(_host);
         _host.Setup(g);
+        _host.Add(new AirChoice(g));
         _sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://dev/env_sky.gdshader") };
-        AddChild(new WorldEnvironment
+        // Without the picture chain: the scene itself in linear light.
+        foreach (var child in _host.GetChildren()) if (child is WorldEnvironment world) world.Compositor = null;
+        var environment = _host.Environment;
+        if (environment.Sky is null)
         {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = Colors.Black,
-                Sky = new Sky { SkyMaterial = _sky, RadianceSize = Sky.RadianceSizeEnum.Size64, ProcessMode = Sky.ProcessModeEnum.Quality },
-                AmbientLightSource = Godot.Environment.AmbientSource.Sky,
-                ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
-                TonemapMode = Godot.Environment.ToneMapper.Linear,
-            },
-        });
+            environment.Sky = new Sky { SkyMaterial = _sky, RadianceSize = Sky.RadianceSizeEnum.Size64, ProcessMode = Sky.ProcessModeEnum.Quality };
+            environment.AmbientLightSource = Godot.Environment.AmbientSource.Sky;
+            environment.ReflectedLightSource = Godot.Environment.ReflectionSource.Sky;
+        }
+        GetWindow().Borderless = true;
+        GetWindow().Size = new Vector2I(1280, 720);
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         GetViewport().UseHdr2D = true;
-        GetViewport().Msaa3D = Viewport.Msaa.Msaa2X;
-        if (_time > 0) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         _ground = new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(400, 400) }, MaterialOverride = ModelMaterials.Plain(0x6a6660, 0, 1), Visible = false };
         _host.AddChild(_ground);
         g.Add(new Flight(g) { Locked = true });
         g.Add(new Holder(g, () => _scene));
         _ship = g.Add(new ShipView(g, _host));
         g.Add(new Camera(g, () => _scene));
+        g.Add(new Receiver(g));
         Start();
     }
 
@@ -154,6 +155,9 @@ public partial class ShipDev : Node
     {
         if (++_index >= _views.Count)
         {
+            _ready = false;
+            _host.Visible = false;
+            _host.Post.Close();
             GetTree().Quit();
             return;
         }
@@ -172,6 +176,14 @@ public partial class ShipDev : Node
         g.SurfaceId = landable ? g.World.Ref.Id : null;
         g.Terrain = landable ? new Ball(g.Ship.Pos.Length - 3 - g.Ship.RadarAlt) : null;
         _ship.Power(Num(e.GetProperty("sv"), "power"));
+        g.Step(1 / 30.0);
+        _ship.Settle(4);
+        // Without the picture chain nobody measures: the exposure is the recorded one.
+        var picture = e.GetProperty("pipeline");
+        g.Pipeline.Exposure = Num(e.GetProperty("exposure"), "value");
+        g.Pipeline.ExposureBias = Num(picture, "exposureBias");
+        g.Pipeline.SceneGain = Num(picture, "sceneGain");
+        g.Pipeline.ResetExposure = false;
     }
 
     public override void _Process(double delta)
@@ -183,13 +195,55 @@ public partial class ShipDev : Node
             return;
         }
         g.Step(1 / 30.0);
-        _sky.SetShaderParameter("uPlanetCos", (float)g.Light.PlanetCos);
+        var light = g.Light;
+        _sky.SetShaderParameter("uPlanetCos", (float)light.PlanetCos);
+        _sky.SetShaderParameter("uSky", light.AmbientSky.ToGodot());
+        _sky.SetShaderParameter("uGround", light.AmbientGround.ToGodot());
+        _sky.SetShaderParameter("uOverhead", light.Up.ToGodot());
+        _sky.SetShaderParameter("uToSun", light.SunDir.ToGodot());
+        _sky.SetShaderParameter("uSunlight", light.Sun.ToGodot());
         if (_ground.Visible)
         {
             var up = g.Ship.Pos.Normalized();
             _host.Place(_ground, up * (g.Ship.Pos.Length - 3 - g.Ship.RadarAlt), DQuat.FromUnitVectors(DVec3.UnitY, up));
         }
         if (++_frame == _frames) Save();
+    }
+
+    /// <summary>GPU time of the scene with and without the ship (median), and time of the ship's own code.</summary>
+    private async Task Times()
+    {
+        var viewport = GetViewport().GetViewportRid();
+        RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
+        var clock = new System.Diagnostics.Stopwatch();
+        var with = await Measure(true);
+        var code = clock.Elapsed.TotalMicroseconds / _time;
+        var without = await Measure(false);
+        GD.Print($"{_views[_index]}: GPU {with:0.000} ms with the ship, {without:0.000} ms without, ship {with - without:0.000} ms; processor {code:0} µs per frame");
+
+        async Task<double> Measure(bool shown)
+        {
+            var all = new List<double>();
+            // A desktop card saves power with small frames; the first ones only wake it up.
+            for (var i = -60; i < _time; i++)
+            {
+                g.Step(1 / 60.0);
+                if (shown && i == 0) clock.Reset();
+                if (shown && i >= 0)
+                {
+                    clock.Start();
+                    _ship.Update(1 / 60.0);
+                    _ship.Late(1 / 60.0);
+                    clock.Stop();
+                }
+                _ship.Ext.Root.Visible &= shown;
+                _ship.Cockpit.Root.Visible &= shown;
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                if (i >= 0) all.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport));
+            }
+            all.Sort();
+            return all[all.Count / 2];
+        }
     }
 
     private async void Save()
@@ -202,6 +256,7 @@ public partial class ShipDev : Node
         var info = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame);
         var triangles = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame);
         GD.Print($"{_views[_index]}: {picture.GetWidth()} x {picture.GetHeight()}, {info} draw calls, {triangles} triangles");
+        if (_time > 0) await Times();
         _ready = true;
         Next();
     }

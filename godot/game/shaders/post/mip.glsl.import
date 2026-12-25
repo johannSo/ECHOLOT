@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://jkat3ypprv0s"
+path="res://.godot/imported/mip.glsl-8f23ed165750758b0ab5b6e665530990.res"
+
+[deps]
+
+source_file="res://shaders/post/mip.glsl"
+dest_files=["res://.godot/imported/mip.glsl-8f23ed165750758b0ab5b6e665530990.res"]
+
+[params]
+

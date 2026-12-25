@@ -37,6 +37,9 @@ def main():
         k = state["exposure"]["value"] * state["pipeline"]["exposureBias"] * state["pipeline"]["sceneGain"]
         la, lb = a @ LUMA, b @ LUMA
         mask = lb > 1e-9
+        if name.startswith("cockpit"):
+            # Behind the windows only the browser version shows something: judge the desk
+            mask[:440] = False
         ratio = lb[mask].mean() / max(la[mask].mean(), 1e-12)
         both = np.median(np.clip(lb[mask], 1e-9, None) / np.clip(la[mask], 1e-9, None))
         lit = la * k

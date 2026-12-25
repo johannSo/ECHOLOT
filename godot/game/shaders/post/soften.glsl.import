@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bmhec28yp8q1q"
+path="res://.godot/imported/soften.glsl-af07e9e1b06ab6caba38d23207bfbeee.res"
+
+[deps]
+
+source_file="res://shaders/post/soften.glsl"
+dest_files=["res://.godot/imported/soften.glsl-af07e9e1b06ab6caba38d23207bfbeee.res"]
+
+[params]
+

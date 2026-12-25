@@ -1,0 +1,27 @@
+// Entities/Ship/LandingDust.cs writes this buffer in the same order.
+const float HM_SIZE = 128.;
+layout(set = 0, binding = 5, std140) uniform Dust {
+	vec4 uOrigin;      // impact point relative to the camera; w = strength of the source's history head
+	vec4 uEast;        // axes of the ground; w = impact in the height map, x
+	vec4 uUp;          // w = amount of dust
+	vec4 uSouth;       // w = impact in the height map, z
+	vec4 uShipPos;     // relative to the camera; w = highest dust
+	vec4 uShipX;       // w = reach
+	vec4 uShipY;       // w = speed
+	vec4 uShipZ;       // w = glow of the flames
+	vec4 uColour;      // w = steps
+	vec4 uSunColor;
+	vec4 uAmbSky;
+	vec4 uAmbGround;
+	vec4 uLampPos[2];  // w = cosine of the inner cone
+	vec4 uLampDir[2];  // w = cosine of the outer cone
+	vec4 uLampCol[2];
+};
+#define uHead uOrigin.w
+#define uImpact vec2(uEast.w, uSouth.w)
+#define uAmount uUp.w
+#define uTop uShipPos.w
+#define uReach uShipX.w
+#define uSpeed uShipY.w
+#define uGlow uShipZ.w
+#define uSteps uColour.w

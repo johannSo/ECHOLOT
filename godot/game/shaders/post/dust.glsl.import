@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://chfbggk60yxlk"
+path="res://.godot/imported/dust.glsl-4772cb903bc3ab2318d099ea62de50f2.res"
+
+[deps]
+
+source_file="res://shaders/post/dust.glsl"
+dest_files=["res://.godot/imported/dust.glsl-4772cb903bc3ab2318d099ea62de50f2.res"]
+
+[params]
+

@@ -1,6 +1,7 @@
 using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Game.Checks;
+using Echolot.Game.Entities;
 using Echolot.Game.Render;
 using Godot;
 
@@ -48,6 +49,8 @@ public partial class Main : Node
         {
             host.Post.Measured.Stopped = true;
             for (var i = 0; i < LastFrames && !host.Post.Measured.Idle; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            // Nothing may be drawn with the textures that go now.
+            host.Visible = false;
             host.Post.Close();
         }
         GetTree().Quit(code);
@@ -69,13 +72,17 @@ public partial class Main : Node
         Quit(code);
     }
 
-    /// <summary>The whole picture of a game. New parts are added here; they run in this order.</summary>
+    /// <summary>
+    /// The whole picture of a game. New parts are added here; they run in this order. Some are systems of the game as well:
+    /// add the simulation (flight, eva …) before calling this, and call GameCore.Init afterwards.
+    /// </summary>
     internal static RenderHost BuildPicture(Node parent, GameCore g)
     {
         var host = new RenderHost { Name = "World" };
         parent.AddChild(host);
         host.Setup(g);
         host.Add(new AirChoice(g));
+        host.Add(g.Add(new ShipView(g, host)));
         _host = host;
         return host;
     }
@@ -86,7 +93,9 @@ public partial class Main : Node
         {
             Warn = (text, error) => GD.PushWarning($"{text}: {error}"),
         };
+        g.Add(new Flight(g));
         BuildPicture(this, g);
+        _ = g.Init();
     }
 
     public override void _Process(double delta) => g?.Step(Math.Clamp(delta, ShortestStep, LongestStep));

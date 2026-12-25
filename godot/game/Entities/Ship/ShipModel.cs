@@ -159,7 +159,8 @@ public sealed partial class ShipModel
         {
             var bone = skin.GetBindBone(b);
             if (bone < 0) bone = Rig.FindBone(skin.GetBindName(b));
-            matrices[b] = rig * Rig.GetBoneGlobalPose(bone) * skin.GetBindPose(b);
+            // No bone has a parent. GetBoneGlobalPose would be out of date as long as the skeleton is not in the scene.
+            matrices[b] = rig * Rig.GetBonePose(bone) * skin.GetBindPose(b);
         }
         for (var i = 0; i < corners.Length; i++)
         {

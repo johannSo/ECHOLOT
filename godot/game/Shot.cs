@@ -4,6 +4,7 @@ using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Game.Checks;
+using Echolot.Game.Entities;
 using Echolot.Game.Render;
 using Echolot.Game.Render.Post;
 using Godot;
@@ -26,6 +27,7 @@ public sealed class Shot(Node root, string[] args)
     private readonly ErrorCounter _errors = new();
     private GameCore g = null!;
     private RenderHost _host = null!;
+    private JsonElement? _camera;
 
     private bool Has(string option) => Array.IndexOf(args, option) >= 0;
 
@@ -49,8 +51,15 @@ public sealed class Shot(Node root, string[] args)
         window.Size = new Vector2I(Width, Height);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => GD.PushWarning($"{text}: {error}"), Paused = true };
+        g.Add(new Flight(g) { Locked = true });
         _host = Main.BuildPicture(root, g);
-        await NextFrame();
+        g.Add(new RecordedCamera(g, () => _camera));
+        _ = g.Init();
+        while (g.Get<ShipView>("shipView") is { Ready: false })
+        {
+            g.Tasks.Run();
+            await NextFrame();
+        }
 
         OS.AddLogger(_errors);
         var failures = 0;
@@ -63,12 +72,31 @@ public sealed class Shot(Node root, string[] args)
         return failures == 0 ? 0 : 1;
     }
 
+    /// <summary>The camera of the recording has the last word, after flight and ship.</summary>
+    private sealed class RecordedCamera(GameCore g, Func<JsonElement?> camera) : IGameSystem
+    {
+        public string Name => "recorded camera";
+
+        public void Update(double dt)
+        {
+            if (camera() is not { } c) return;
+            g.View.Pos = Vector(c.GetProperty("pos"));
+            g.View.Quat = Quat(c.GetProperty("quat"));
+            g.View.Fov = c.GetProperty("fov").GetDouble();
+            g.View.Near = c.GetProperty("near").GetDouble();
+            var focus = c.GetProperty("focus");
+            g.View.FocusOn = focus.ValueKind != JsonValueKind.Null;
+            if (g.View.FocusOn) g.View.Focus = Vector(focus);
+        }
+    }
+
     private async Task NextFrame() => await root.ToSignal(root.GetTree(), SceneTree.SignalName.ProcessFrame);
 
     private async Task<bool> Take(string name, string file)
     {
         var view = _views.GetProperty(name);
         Apply(view);
+        ApplyShip(view.GetProperty("ship"));
         var recorded = view.GetProperty("exposure");
         _host.Post.FixedExposure = Value("--exposure") == "recorded" ? recorded.GetProperty("value").GetDouble() : 0;
         var start = Time.GetTicksMsec();
@@ -140,13 +168,8 @@ public sealed class Shot(Node root, string[] args)
         g.World.Jd = view.GetProperty("jd").GetDouble();
         g.World.Update(0);
         var camera = view.GetProperty("camera");
-        g.View.Pos = g.World.Camera = Vector(camera.GetProperty("pos"));
-        g.View.Quat = Quat(camera.GetProperty("quat"));
-        g.View.Fov = camera.GetProperty("fov").GetDouble();
-        g.View.Near = camera.GetProperty("near").GetDouble();
-        var focus = camera.GetProperty("focus");
-        g.View.FocusOn = focus.ValueKind != JsonValueKind.Null;
-        if (g.View.FocusOn) g.View.Focus = Vector(focus);
+        _camera = camera;
+        g.World.Camera = Vector(camera.GetProperty("pos"));
         _host.Seconds = view.GetProperty("uniforms").GetProperty("uTime").GetDouble();
 
         var p = view.GetProperty("pipeline");
@@ -167,6 +190,26 @@ public sealed class Shot(Node root, string[] args)
             (lamp.Position, lamp.Target, lamp.Color) = (Vector(from.GetProperty("position")), Vector(from.GetProperty("target")), Vector(from.GetProperty("color")));
             (lamp.Intensity, lamp.Angle, lamp.Penumbra) = (from.GetProperty("intensity").GetDouble(), from.GetProperty("angle").GetDouble(), from.GetProperty("penumbra").GetDouble());
         }
+    }
+
+    private void ApplyShip(JsonElement from)
+    {
+        var s = g.Ship;
+        double Of(string key) => from.GetProperty(key).GetDouble();
+        (s.Pos, s.Quat, s.Vel, s.Rate) = (Vector(from.GetProperty("pos")), Quat(from.GetProperty("quat")), Vector(from.GetProperty("vel")), Vector(from.GetProperty("rate")));
+        (s.Gear, s.GearTarget, s.Hatch, s.HatchTarget) = (Of("gear"), Of("gearTarget"), Of("hatch"), Of("hatchTarget"));
+        (s.ThrMain, s.ThrLift, s.Throttle, s.Fuel) = (Of("thrMain"), Of("thrLift"), Of("throttle"), Of("fuel"));
+        (s.Rcs, s.RcsRot) = (Vector(from.GetProperty("rcs")), Vector(from.GetProperty("rcsRot")));
+        (s.Alt, s.RadarAlt, s.Speed, s.VSpeed, s.HSpeed) = (Of("alt"), Of("radarAlt"), Of("speed"), Of("vSpeed"), Of("hSpeed"));
+        (s.Warp, s.Pressure, s.HullHeat, s.HeatFlux) = (Of("warp"), Of("pressure"), Of("hullHeat"), Of("heatFlux"));
+        (s.Lights, s.Landed, s.Decoupled) = (from.GetProperty("lights").GetBoolean(), from.GetProperty("landed").GetBoolean(), from.GetProperty("decoupled").GetBoolean());
+        s.OutsideTemp = g.Atmos is { } air && air.Body.Id == g.World.Ref.Id
+            ? air.Params.T0 * Math.Pow(Math.Clamp(s.Pressure / air.Params.P0, 0.35, 1.6), 0.19)
+            : g.World.Ref.TempK;
+        g.Get<Flight>("flight")!.Cam = from.GetProperty("cam").GetString()!;
+        // One frame with this state, then everything slow on board catches up.
+        g.Step(Dt);
+        g.Get<ShipView>("shipView")!.Settle();
     }
 
     private static DVec3 Vector(JsonElement e) => new(e[0].GetDouble(), e[1].GetDouble(), e[2].GetDouble());

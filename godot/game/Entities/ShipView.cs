@@ -2,6 +2,7 @@ using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Game.Entities.Ship;
 using Echolot.Game.Render;
+using Echolot.Game.Render.Post;
 using Godot;
 
 namespace Echolot.Game.Entities;
@@ -17,16 +18,22 @@ public sealed class ShipAnchors
 /// Port of src/entities/shipView.ts: everything one sees of the Kormoran. Hull, cabin, engines, dust, lamps, camera from
 /// behind, systems on board. Runs after flight and eva. Rules in docs/ENGINE.md, "Kormoran".
 /// </summary>
-public sealed class ShipView : IShipView
+public sealed class ShipView : IShipView, IRenderPart
 {
     private readonly GameCore g;
     private readonly RenderHost _host;
     private readonly ChaseCam _chase;
     private double _power = 1, _boot = 1;
+    private bool _loaded;
+    private EnginePlumes _plumes = null!;
+    private ShipLights _lights = null!;
+    private GroundMark _mark = null!;
+    private LandingDust _dust = null!;
 
     public string Name => "shipView";
     public ShipSystems Systems { get; }
     public Exterior Ext { get; }
+    public Cockpit Cockpit { get; }
     public ShipLamps Lamps { get; }
     public Suspension Stance { get; }
     public ShipAnchors Anchors { get; } = new();
@@ -34,9 +41,6 @@ public sealed class ShipView : IShipView
     public DVec3 Pos { get; private set; }
     /// <summary>The camera sits in the cockpit.</summary>
     public bool Inside { get; private set; }
-    /// <summary>Half the edge of the finest shadow cascade this view needs, in m; null = whatever the host uses.</summary>
-    public double? ShadowExtent { get; private set; }
-
     public ShipView(GameCore game, RenderHost host)
     {
         g = game;
@@ -44,6 +48,7 @@ public sealed class ShipView : IShipView
         _chase = new ChaseCam(g);
         Systems = new ShipSystems(g);
         Ext = new Exterior(g);
+        Cockpit = new Cockpit(g, host, Systems);
         Lamps = new ShipLamps(g);
         Stance = new Suspension(g);
     }
@@ -61,11 +66,43 @@ public sealed class ShipView : IShipView
     /// <summary>Point in ship axes to true position, as drawn.</summary>
     public DVec3 ToWorld(in DVec3 p) => p.Rotate(g.Ship.Quat) + Pos;
 
+    /// <summary>Loaded, and the displays show something current.</summary>
+    public bool Ready => _loaded && (!Inside || Cockpit.Settled);
+
+    /// <summary>
+    /// After a cut to another scene (reference pictures, tests): lets everything slow on board catch up at once, such as lamps,
+    /// legs and engines.
+    /// </summary>
+    public void Settle(double seconds = 3)
+    {
+        const double step = 1 / 30.0;
+        for (var t = 0.0; t < seconds; t += step)
+        {
+            Systems.Update(step, _power, g.Get<Receiver>("receiver")?.On == true);
+            if (Stance.Update(step, GroundResponse.Of(g.World.Ref).Give)) _dust.StartMark(true);
+            Pos = g.Ship.Pos.AddScaled(DVec3.UnitY.Rotate(g.Ship.Quat), -Stance.Sink);
+            Cockpit.Settle(step);
+            Lamps.Update(step, Pos, _power, Inside);
+        }
+        Cockpit.Screens.Refresh();
+    }
+
     public async GameTask Init()
     {
         await Ext.Load();
         _host.AddChild(Ext.Root);
+        await Cockpit.Load();
+        _host.AddChild(Cockpit.Root);
         TakeAnchors();
+        _plumes = new EnginePlumes(g, Systems, Ext.Ports.Values);
+        Ext.Root.AddChild(_plumes.Node);
+        _lights = new ShipLights(g, Ext.Ports);
+        _host.AddChild(_lights.Node);
+        _mark = new GroundMark(g, _host);
+        _host.AddChild(_mark.Node);
+        _dust = new LandingDust(g, Systems, _mark);
+        _host.AddChild(_dust.Grit);
+        _host.Post.AddStage(EcholotPost.AfterTransparent, _dust);
         g.Get<Eva>("eva")?.SetShipBody(Ext.Collider());
         g.Events.On("touchdown", (Touchdown? e) => Stance.Hit(e?.V ?? 1));
         g.Events.On("liftoff", _ => Stance.LiftOff());
@@ -81,6 +118,7 @@ public sealed class ShipView : IShipView
             if (cue?.Id == "cockpit_off") _power = 0;
             else if (cue?.Id == "cockpit_boot" && _power >= 0.99) _boot = 0;
         });
+        _loaded = true;
     }
 
     private void TakeAnchors()
@@ -100,6 +138,7 @@ public sealed class ShipView : IShipView
 
     public void Update(double dt)
     {
+        if (!_loaded) return;
         var s = g.Ship;
         var flight = g.Get<Flight>("flight");
         if (_boot < 1) _power = _boot = Math.Min(1, _boot + dt / 3.2);
@@ -107,7 +146,7 @@ public sealed class ShipView : IShipView
         var d = s.HatchTarget - s.Hatch;
         if (d != 0) s.Hatch += MathX.Sign(d) * Math.Min(Math.Abs(d), dt / 5);
         Systems.Update(dt, _power, g.Get<Receiver>("receiver")?.On == true);
-        Stance.Update(dt, 1);
+        if (Stance.Update(dt, GroundResponse.Of(g.World.Ref).Give)) _dust.StartMark(true);
 
         var flying = g.Mode is "flight" or "cruise";
         Inside = flying && flight?.Cam == "cockpit";
@@ -122,17 +161,27 @@ public sealed class ShipView : IShipView
         {
             _chase.Update(dt, flight, Stance.Sink);
         }
+        Cockpit.Power = _power;
+        Cockpit.Update(dt, Inside, flight?.Accel ?? DVec3.Zero);
         Pos = s.Pos + down;
-        if (flying || g.Mode == "menu") ShadowExtent = Inside ? 2.5 : 12.5;
-        else ShadowExtent = g.Mode == "eva" ? 9 : null;
+        // The browser version centres 12.5 m on the ship seen from outside. Godot's cascades begin at the camera, so that has to
+        // come from the host's own splits.
+        _host.FineShadow = Inside ? 2.5 : null;
+        if (dt > 0 || g.Mode == "menu") _plumes.Update(dt);
     }
 
     public void Late(double dt)
     {
-        if (!Ext.Ready) return;
+        if (!_loaded) return;
         var s = g.Ship;
         if (g.Mode == "menu") Pos = s.Pos;
+        var day = ShipLamps.Day(g);
+        var submerged = g.Mode == "dive";
+        var distance = (Pos - g.World.Camera).Length;
         _host.Place(Ext.Root, Pos, s.Quat);
+        _host.Place(_lights.Node, Pos, s.Quat);
+        // Phase D8: glow of the entry, on the hull and in the air around it (heat, 0…1).
+        Cockpit.Late(dt, ToWorld(Anchors.Eye), 0);
         Lamps.Update(dt, Pos, _power, Inside);
         var look = new ExteriorLook
         {
@@ -142,9 +191,15 @@ public sealed class ShipView : IShipView
             Lights = s.Lights ? _power : 0,
             HatchLight = s.Hatch > 0.02 ? _power : 0,
             Power = _power,
-            Day = ShipLamps.Day(g),
+            Day = day,
         };
-        Ext.Update(dt, Inside, (Pos - g.World.Camera).Length, look, Stance, Lamps);
-        if (g.Mode == "dive") Ext.Root.Visible = false;
+        Ext.Update(dt, Inside, distance, look, Stance, Lamps);
+        if (submerged) Ext.Root.Visible = false;
+        _lights.Late(!submerged && !Inside, _power, day, distance, Lamps);
+        // From the cockpit the flames only light up the dust; their boxes would end in front of the camera.
+        _plumes.Late(day);
+        if (Inside) _plumes.Node.Visible = false;
+        _mark.Update(dt, s.Landed || s.RadarAlt < 1.5);
+        _dust.Late(dt, Pos, !submerged);
     }
 }
