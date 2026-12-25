@@ -12,7 +12,7 @@ namespace Echolot.Game.Checks;
 /// <summary>
 /// Draws the clouds of Jupiter, Neptune and Venus from inside and from above, the herd of floaters, a flash of lightning and
 /// the threads of Venus, each once with and once without: nothing may cause an error of the engine, and each has to change
-/// the picture. Between the decks the globe is hidden, and it must not matter whether it is. Small pictures, since only
+/// the picture. Between the decks the globe is hidden; shown all the same, it cuts through the clouds. Small pictures, since only
 /// presence is tested. ECHOLOT_OUT=folder saves them, ECHOLOT_ONLY=clouds,herd,flash,threads draws a part. Needs a graphics card.
 /// </summary>
 public sealed class CloudsShow : Check
@@ -125,8 +125,9 @@ public sealed class CloudsShow : Check
         {
             var globe = (Node3D)_host.FindChild("globe_" + id, true, false);
             Expect(!globe.Visible, "the globe is not hidden inside the clouds of " + id);
+            // Its surface would cut through the towers: that it is hidden has to matter.
             (_overrule.Node, _overrule.Visible) = (globe, true);
-            Expect(Changed(with, await Picture(name + " with globe")) < 0.01, $"inside the clouds of {id} the globe shines through");
+            Expect(Changed(with, await Picture(name + " with globe")) > 0.01, $"the clouds of {id} look the same with the globe in them");
             _overrule.Node = null;
         }
         _host.Post.Without = CloudStage.Order;

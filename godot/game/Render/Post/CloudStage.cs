@@ -57,7 +57,7 @@ public sealed class CloudStage : IPostStage, IRenderPart, IDisposable
 
     /// <summary>Clouds that should be there are there, and the picture does not change any more.</summary>
     public bool Ready => CloudLooks.Find(g.World.Ref.Id) is not { } look || g.World.Camera.Length - g.EllipsoidRadius(g.World.Camera) > look.In1
-        || (_expected && _numbers.Warmth >= Steady);
+        || _host.Post.Without == Order || (_expected && _numbers.Warmth >= Steady);
 
     /// <summary>Pictures until the sum stands still, more or less: each new one counts for 8.5 %.</summary>
     private const int Steady = 48;
