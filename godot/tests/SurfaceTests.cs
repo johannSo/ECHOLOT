@@ -594,9 +594,22 @@ public class SurfaceRulesTests
         var g = Game();
         var tier = QualityTier.Of(g.Settings);
         g.View.Pos = new DVec3(0, g.World.Ref.R + 100, 0);
-        Assert.Equal(2, SurfaceRules.SplitEnds(g, tier).Length);
+        var ends = new double[ShadowSplits.Max];
+        Assert.Equal(2, SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends)); // no ground, only the ship
+        // The balls around the slices have the half extents of the browser version's cascades.
+        var splits = new ShadowSplits();
+        splits.Update(ends.AsSpan(0, 2), 1536, DVec3.UnitY, DQuat.Identity, g.View.Fov, 16 / 9.0, g.View.Near);
+        Assert.Equal(9, splits.Radius(0), 0.02);
+        Assert.Equal(70, splits.Radius(1), 0.2);
+        g.View.FineShadows = 2.5; // cockpit
+        SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends);
+        Assert.InRange(ends[0], 1.7, 2.1);
+        // Seen from outside, the ship lies inside the finest split.
+        (g.View.FineShadows, g.View.FocusOn, g.View.Focus) = (12.5, true, g.View.Pos + DVec3.UnitX * 34);
+        SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends);
+        Assert.True(ends[0] >= 40 && ends[1] > ends[0]);
         g.Light.Sun = DVec3.Zero;
-        Assert.Equal(0, SurfaceRules.SplitEnds(g, tier).Length);
+        Assert.Equal(0, SurfaceRules.SplitEnds(g, tier, 16 / 9.0, ends));
     }
 }
 

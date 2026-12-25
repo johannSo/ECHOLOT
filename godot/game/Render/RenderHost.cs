@@ -28,6 +28,7 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     private double _fov, _near;
     private Vector2 _size;
     private PictureSize _picture = null!;
+    private bool _closed;
 
     /// <summary>Everything between the scene and the screen; stages are added there.</summary>
     public EcholotPost Post { get; private set; } = null!;
@@ -76,10 +77,15 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     /// <summary>Ends drawing for good: parts stop their threads and free what they hold on the GPU, the last one first.</summary>
     public void Close()
     {
+        if (_closed) return;
+        _closed = true;
         for (var i = _parts.Count - 1; i >= 0; i--) (_parts[i] as IDisposable)?.Dispose();
         _parts.Clear();
         Post.Close();
     }
+
+    /// <summary>The session ends (back to the main menu): the next one builds a picture of its own.</summary>
+    public override void _ExitTree() => Close();
 
     /// <summary>All parts have what they need for the present view.</summary>
     public bool AllReady

@@ -11,7 +11,7 @@ multisampled = "#define MULTISAMPLED";
 #VERSION_DEFINES
 // COMPOSE of src/render/pipeline.ts: brings the half-size picture of the air to full size along the edges of the scene.
 // Drawn over the scene with blending: colour = colour * oT + oL. So no copy of the scene is needed, also with multisampling.
-// The original read the share of sky at outlines from the colour of the scene; here it comes from the depth samples (uDepth.g),
+// The original read the share of sky at outlines from the colour of the scene; here it comes from the depth samples,
 // and for a globe with a soft rim from its shape.
 #include "common.glslinc"
 layout(location = 0) in vec2 vUv;
@@ -19,10 +19,11 @@ layout(location = 0, index = 0) out vec4 oL;
 layout(location = 0, index = 1) out vec4 oT;
 layout(set = 0, binding = 1) uniform sampler2D uL;
 layout(set = 0, binding = 2) uniform sampler2D uT;
-layout(set = 0, binding = 3) uniform sampler2D uDepth;
+#define DEPTH_BINDING 3
+#include "depth.glslinc"
 #define uLo uSizes.zw
 #define T0(s, q) textureLod(s, q, 0.)
-#define SKY_DEPTH(q) T0(uDepth, (q) + vec2(.25, -.25) / uSizes.xy).r
+#define SKY_DEPTH(q) depthAt((q) + vec2(.25, -.25) / uSizes.xy)
 
 // Share of light that is left, and light added, on a way r times as long
 void stretch(inout vec3 l, inout vec3 t, float r) {
@@ -38,20 +39,25 @@ float rim() {
 }
 void main() {
 	ivec2 px = ivec2(gl_FragCoord.xy);
-	vec2 here = texelFetch(uDepth, px, 0).rg;
-	float d0 = here.r;
+	float d0 = depthAt(px), a = d0 > 0. ? 1. : 0.;   // a: share of the pixel that anything covers
 #ifdef MULTISAMPLED
-	float a = here.g;
-#else
-	float a = d0 > 0. ? 1. : 0.;
+	int samples = textureSamples(uDepth);
+	for (int k = 1; k < samples; k++) a += texelFetch(uDepth, px, k).r > 0. ? 1. : 0.;
+	a /= float(samples);
 #endif
 	float soft = uAir.z > .5 ? rim() : 1.;   // derivatives: outside of every branch
 	vec2 p = vUv * uLo - .5, i = floor(p), f = p - i;
+	vec4 around = vec4(SKY_DEPTH((i + .5) / uLo), SKY_DEPTH((i + vec2(1.5, .5)) / uLo), SKY_DEPTH((i + vec2(.5, 1.5)) / uLo), SKY_DEPTH((i + 1.5) / uLo));
+	if (a <= 0. && max(max(around.x, around.y), max(around.z, around.w)) <= 0.) {   // nothing but sky
+		oL = T0(uL, vUv);
+		oT = vec4(T0(uT, vUv).rgb, 0.);
+		return;
+	}
 	vec3 L = vec3(0.), T = vec3(0.);
 	float W = 0.;
 	for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
 		vec2 q = (i + vec2(x, y) + .5) / uLo;
-		float d = SKY_DEPTH(q), w = (x == 0 ? 1. - f.x : f.x) * (y == 0 ? 1. - f.y : f.y);
+		float d = around[y * 2 + x], w = (x == 0 ? 1. - f.x : f.x) * (y == 0 ? 1. - f.y : f.y);
 		// Distance as a logarithm, saturated from 300 km on: distant ridges resemble the sky more than the ground nearby
 		float dd = log((d + uNear * 3.3e-6) / (d0 + uNear * 3.3e-6));
 		w *= 1. / (1e-3 + dd * dd * 40.) + 1e-4;
@@ -76,7 +82,7 @@ void main() {
 		if (d0 > 0. ? a < .996 : a > .004) {
 			float m = 0., hi = 1.;
 			for (int k = 0; k < 9; k++) {
-				float z = T0(uDepth, vUv + (vec2(k % 3, k / 3) - 1.) * e).r;
+				float z = depthAt(px + ivec2(k % 3, k / 3) - 1);
 				m = max(m, z);
 				hi = min(hi, z);
 			}
@@ -98,8 +104,8 @@ void main() {
 	} else {
 		vec2 g = vec2(0.);
 		for (int k = 0; k < 4; k++) {
-			vec2 q = k < 2 ? vec2(float(k) * 2. - 1., 0.) : vec2(0., float(k) * 2. - 5.);
-			if (T0(uDepth, vUv + q * e).r <= 0.) g += q;
+			ivec2 q = k < 2 ? ivec2(k * 2 - 1, 0) : ivec2(0, k * 2 - 5);
+			if (depthAt(px + q) <= 0.) g += vec2(q);
 		}
 		if (dot(g, g) > 0.) {
 			g = normalize(g) * e;

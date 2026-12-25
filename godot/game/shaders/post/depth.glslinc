@@ -1,0 +1,10 @@
+// Depth of the scene without a resolving pass: with multisampling the first sample counts (an average of near/z across an
+// outline would be a distance at which there is nothing). The including file sets DEPTH_BINDING and may have a version
+// with MULTISAMPLED.
+#ifdef MULTISAMPLED
+layout(set = 0, binding = DEPTH_BINDING) uniform sampler2DMS uDepth;
+#else
+layout(set = 0, binding = DEPTH_BINDING) uniform sampler2D uDepth;
+#endif
+float depthAt(ivec2 p) { return texelFetch(uDepth, clamp(p, ivec2(0), ivec2(uSizes.xy) - 1), 0).r; }
+float depthAt(vec2 uv) { return depthAt(ivec2(floor(uv * uSizes.xy))); }

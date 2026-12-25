@@ -23,7 +23,7 @@ public interface IBodyView
 /// Port of src/render/bodies.ts: distant bodies as balls. The reference body disappears once its terrain is there.
 /// Bodies with a view of their own are added with <see cref="SetView"/>.
 /// </summary>
-public sealed class FarBodies : IRenderPart
+public sealed class FarBodies : IRenderPart, IDisposable
 {
     private sealed class Ball(BodyDef body, MeshInstance3D node, ShaderMaterial material)
     {
@@ -63,6 +63,11 @@ public sealed class FarBodies : IRenderPart
         _host.AddChild(view.Node);
     }
 
+    public void Dispose()
+    {
+        foreach (var b in _balls) (b.View as IDisposable)?.Dispose();
+    }
+
     public bool Ready
     {
         get
@@ -81,7 +86,8 @@ public sealed class FarBodies : IRenderPart
         double r0 = w.Camera.Length, R0 = w.Ref.R;
         // Angle of the horizon below the horizontal, lowered for valleys
         var dip = terrain is null ? 9 : Math.Acos(Math.Min(1, R0 * (R0 < 4e5 ? 0.95 : 0.985) / r0));
-        _host.Post.Air.SoftRim = false;
+        var air = _host.Post.Air;
+        air.SoftRim = air.BelowHorizon = false;
         foreach (var b in _balls)
         {
             var body = b.Body;
@@ -90,6 +96,7 @@ public sealed class FarBodies : IRenderPart
             var px = body.R / d * fovPx;
             var below = dip < 1.5 && Math.Asin(MathX.Clamp(rel.Dot(w.Camera) / (d * r0), -1, 1))
                 + Math.Asin(Math.Min(1, body.R * (body.Kind == "gas" ? 2.6 : 1.05) / d)) < -dip;
+            if (below && g.Atmos?.Body.Id == body.Id) air.BelowHorizon = true;
             b.Shown = px > 0.8 && terrain != body.Id && !below;
             var own = false;
             if (b.View is { } view)
@@ -100,7 +107,7 @@ public sealed class FarBodies : IRenderPart
                 if (own)
                 {
                     view.Update(px < 900 && d > body.R * 3);
-                    if (view.SoftRim && g.Atmos?.Body.Id == body.Id) _host.Post.Air.SoftRim = true;
+                    if (view.SoftRim && g.Atmos?.Body.Id == body.Id) air.SoftRim = true;
                 }
             }
             var plain = b.Shown && !own;

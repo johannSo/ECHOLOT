@@ -20,5 +20,6 @@ void fragment() {
 	float len = (a - b) * (imp < ground ? 1. : 2.);
 	vec3 mid = imp < ground ? d : normalize(d + d + rd * (2. * a / uRad));
 	float night = smoothstep(-.02, -.22, dot(mid, uSunB));
+	if (night <= 0.) discard;
 	ALBEDO = vec3(.30, 1., .38) * len * (.85 + .3 * vn3(mid * 9.)) * night * uK * uE * textureLod(uAirT, SCREEN_UV, 0.).rgb;
 }

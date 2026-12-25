@@ -6,7 +6,7 @@ using Godot;
 namespace Echolot.Game.Render;
 
 /// <summary>Port of src/render/earth.ts: the Earth from outside, with airglow. Phase D: the aurora belongs into Node, too.</summary>
-public sealed class EarthView : IBodyView
+public sealed class EarthView : IBodyView, IDisposable
 {
     private static readonly StringName MoonB = "uMoonB", MoonE = "uMoonE", Drift = "uDrift", AirT = "uAirT";
 
@@ -29,6 +29,13 @@ public sealed class EarthView : IBodyView
         _glow.Material.SetShaderParameter(AirT, _air);
         Node.AddChild(_globe.Node);
         Node.AddChild(_glow.Node);
+    }
+
+    /// <summary>The picture of the air is about to be freed.</summary>
+    public void Dispose()
+    {
+        Node.Visible = false;
+        _air.TextureRdRid = default;
     }
 
     public void Want(double px)

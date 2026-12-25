@@ -1,15 +1,11 @@
 #[compute]
 #version 450
-// Depth without multisampling: r = first sample (never an average, near/z has no meaning between two surfaces),
-// g = share of the samples that hit anything. The rest is sky, which compose.glsl needs to know at outlines.
+// Depth without multisampling for stages that want an ordinary texture: the first sample, never an average, because near/z
+// has no meaning between two surfaces. The stages of the chain itself read the samples directly (depth.glslinc).
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(set = 0, binding = 0) uniform sampler2DMS uDepthMs;
-layout(set = 0, binding = 1, rg32f) writeonly uniform image2D oDepth;
+layout(set = 0, binding = 1, r32f) writeonly uniform image2D oDepth;
 void main() {
 	ivec2 p = ivec2(gl_GlobalInvocationID.xy);
-	if (any(greaterThanEqual(p, imageSize(oDepth)))) return;
-	int n = textureSamples(uDepthMs);
-	float first = texelFetch(uDepthMs, p, 0).r, hits = step(1e-30, first);
-	for (int i = 1; i < n; i++) hits += step(1e-30, texelFetch(uDepthMs, p, i).r);
-	imageStore(oDepth, p, vec4(first, hits / float(n), 0., 0.));
+	if (all(lessThan(p, imageSize(oDepth)))) imageStore(oDepth, p, vec4(texelFetch(uDepthMs, p, 0).r));
 }

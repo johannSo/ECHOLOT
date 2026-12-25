@@ -26,7 +26,10 @@ public sealed class EcholotPost
     private readonly Vector2I[] _bloomSize = new Vector2I[BloomSteps];
     private readonly string[] _bloomNames = ["bloom0", "bloom1", "bloom2", "bloom3", "bloom4", "bloom5"];
     private bool _closed;
-    private readonly GpuPass _final = new("final"), _fxaa = new("fxaa");
+    private readonly GpuPass[] _final = Both("final"), _fxaa = Both("fxaa");
+
+    /// <summary>A shader for scenes with one and with several samples per pixel.</summary>
+    internal static GpuPass[] Both(string shader, PassBlend blend = PassBlend.Replace) => [new(shader, blend, "single"), new(shader, blend, "multisampled")];
 
     public Compositor Compositor { get; }
     public AirStage Air { get; } = new();
@@ -90,12 +93,15 @@ public sealed class EcholotPost
     {
         if (_closed) return;
         PostProfile.Collect();
+        PostProfile.Burn();
         _frame.Begin(buffers, true);
         var tier = QualityTier.Of(g.Settings);
         _frame.LowSize = new Vector2I(Math.Max(1, _frame.Size.X / tier.SkyDiv), Math.Max(1, _frame.Size.Y / tier.SkyDiv));
-        _uniforms.Update(g, Aspect, _frame.Size, _frame.LowSize, Air.Strength, Air.SoftRim, Seconds, Delta, FixedExposure);
+        Air.Locate(g, _frame.LowSize, Aspect);
+        _uniforms.Update(g, Aspect, _frame.Size, _frame.LowSize, Air.Region.Position, Air.Strength, Air.SoftRim, Seconds, Delta, FixedExposure);
         g.Pipeline.ResetExposure = false;
         _frame.Uniforms = _uniforms.Buffer;
+        _frame.AirLight = _frame.AirTransmission = default;
         RunStages(true);
         PostProfile.Mark("(godot, transparent)");
     }
@@ -117,10 +123,11 @@ public sealed class EcholotPost
         }
         PostProfile.Mark("final");
         var encoded = _frame.Texture("ldr", RenderingDevice.DataFormat.R8G8B8A8Unorm, _frame.Size);
-        _final.Uniforms(0, _frame.Uniforms).Storage(1, _meter.Buffer).Texture(2, Gpu.Nearest, _frame.Depth)
+        var version = _frame.DepthMultisampled ? 1 : 0;
+        _final[version].Uniforms(0, _frame.Uniforms).Storage(1, _meter.Buffer).Texture(2, Gpu.Nearest, _frame.RawDepth)
             .Texture(3, Gpu.Linear, _frame.Colour).Texture(4, Gpu.Linear, _bloom[0]).Draw(_frame.Framebuffer(encoded));
         PostProfile.Mark("fxaa");
-        _fxaa.Uniforms(0, _frame.Uniforms).Texture(1, Gpu.Linear, encoded).Texture(2, Gpu.Nearest, _frame.Depth).Draw(_frame.Target);
+        _fxaa[version].Uniforms(0, _frame.Uniforms).Texture(1, Gpu.Linear, encoded).Texture(2, Gpu.Nearest, _frame.RawDepth).Draw(_frame.Target);
         PostProfile.Mark("(godot, screen)");
     }
 
