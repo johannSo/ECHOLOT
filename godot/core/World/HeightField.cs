@@ -97,6 +97,9 @@ public sealed partial class HeightField
     private readonly int _seed;
     private double _siteW, _siteRes;
 
+    /// <summary>The same heights for another thread.</summary>
+    public HeightField Fork() => new(_init);
+
     public HeightField(HeightInit init)
     {
         _init = init;

@@ -1,7 +1,10 @@
 // VERT and FRAG of src/render/terrain.ts. The fields of the look are described at SurfaceLook there.
 #include "surf.gdshaderinc"
 #include "noise.gdshaderinc"
+#ifndef PATCH
 #include "tile.gdshaderinc"
+#endif
+// PATCH: a piece of ground of a place. Normal, cavity and brightness come from its points instead of a tile.
 
 uniform sampler2DArray uNrm : filter_linear, repeat_disable;   // per layer 65 x 65: normal along T and B, cavity, brightness
 uniform sampler2DArray uDetA : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // grain: colour, height
@@ -46,6 +49,22 @@ varying vec3 vSun;    // from fragment() to light(): what the sun gives if nothi
 const vec3 FACE_U[6] = {vec3(0., 0., -1.), vec3(0., 0., 1.), vec3(1., 0., 0.), vec3(1., 0., 0.), vec3(1., 0., 0.), vec3(-1., 0., 0.)};
 const vec3 LUMA = vec3(.2126, .7152, .0722);
 
+#ifdef PATCH
+uniform vec3 uFaceU;   // axis u of the side of the cube
+varying vec3 vNormal;
+varying vec3 vPoint;   // brightness, share of the sky, cavity
+
+void vertex() {
+	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	vDir = (vRel - uPlanet.xyz) / uPlanet.w;
+	vNormal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	vDet = CUSTOM0.xyz;
+	vDet2 = vec2(CUSTOM0.w, CUSTOM1.x);
+	vPoint = CUSTOM1.yzw;
+	vH = CUSTOM0.z;
+	vAx = uFaceU;
+}
+#else
 void vertex() {
 	vec4 off = tileRow(INSTANCE_ID, 0), det = tileRow(INSTANCE_ID, 1), wide = tileRow(INSTANCE_ID, 2), par = tileRow(INSTANCE_ID, 3);
 	ivec2 g = ivec2(VERTEX.xy + .5);
@@ -69,6 +88,7 @@ void vertex() {
 	NORMAL = mat3(VIEW_MATRIX) * normalize(T * nt.x + cross(up, T) * nt.y + up * sqrt(max(.02, 1. - dot(nt, nt))));
 	VERTEX = (VIEW_MATRIX * vec4(rel, 1.)).xyz;
 }
+#endif
 
 // Periodic noise with P cells: ground coordinates wrap at 1024 m, a straight seam would cut the ground there otherwise.
 float vnp(vec2 p, float P) {
@@ -164,12 +184,17 @@ void fragment() {
 	LIGHT_VERTEX = (VIEW_MATRIX * vec4(vRel, 1.)).xyz;
 	vec3 V = normalize(-vRel), up = normalize(vDir), Tu = normalize(vAx - up * dot(vAx, up)), Bu = cross(up, Tu);
 	float dist = length(vRel);
+#ifdef PATCH
+	float cav = vPoint.z, ch = vPoint.x;
+	vec3 Ng = normalize(vNormal);
+#else
 	vec4 nt = texture(uNrm, vec3((vGrid * 64. + .5) / 65., float(vLay.x)));
 	float mo = morphOf(dist, vMs);
 	if (mo > 0.) nt = mix(nt, texture(uNrm, vec3(((vQuad + vGrid) * 32. + .5) / 65., float(vLay.y))), mo);
 	float cav = nt.z, ch = nt.w, nq = dot(nt.xy, nt.xy);
 	// From a height gentle slopes are exaggerated, steep ones are not.
 	vec3 Ng = normalize((Tu * nt.x + Bu * nt.y) * (1. + uFern.x / (1. + 4. * nq)) + up * sqrt(max(.02, 1. - nq)));
+#endif
 	// Interpolated normals at the outline would point away from the viewer (dark seams).
 	float facing = dot(Ng, V);
 	if (facing < .06) Ng = normalize(Ng + V * (.06 - facing));
@@ -328,9 +353,15 @@ void fragment() {
 
 	// Surroundings: sky, light from ground or planet, cavities; in ice shadows stay bluish and bright.
 	float ao = clamp(1. + cav * (.5 - .6 * uL2.z), .45, 1.) * mix(1., .55 + .9 * dh, .5 * near), ha = .5 + .5 * dot(normalize(N + Ng), up);
+#ifdef PATCH
+	ao *= vPoint.y;
+#endif
 	vec3 am = (uAmbSky * skyVis(N, up) + uAmbGround * (.09 + .71 * (1. - ha))) * ao;
 	vec3 col = alb / ECHO_PI * am * (1. + M.w * vec3(-.05, -.02, .17));
 	float fr = (.04 + .96 * pow(1. - max(dot(N, V), 0.), 5.)) * M.z * (1. - M.y * .8);
+#ifdef PATCH
+	fr *= vPoint.y;
+#endif
 	col += uAmbSky * uSkyTint * fr * smoothstep(-.1, .3, dot(reflect(-V, N), up)) / ECHO_PI;
 	for (int i = 0; i < 2; i++) {
 		vec3 L, light = lampIrradiance(i, vRel, L);

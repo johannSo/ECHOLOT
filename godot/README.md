@@ -25,6 +25,9 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - Shaders include `shaders/globals.gdshaderinc` (light, lamps) and work in scene axes with the camera at 0. Own lighting: everything but the sun goes to `EMISSION`; the sun goes to `SPECULAR_LIGHT` in `light()`, times `ATTENUATION`. Values from `fragment()` reach `light()` through varyings. Avoid names Godot already uses (`E`, `PI`, `TAU`).
 - Models use `shaders/standard.gdshader`.
 - `Render/Assets` loads files on threads and returns `GameTask`s.
+- Places of the story: `Entities/Sites`. What is calculated from the ground (`core/World/Sites`, on a thread) is separate from what is drawn; how to add one is described at `SiteBase`.
+- Systems that belong to the picture are added in `Main.AddPictureSystems`. `dev/site.tscn` rebuilds the scenes of `tools/site_scenes.json` that `tools/siteweb.mjs` has taken in the browser version.
+- `godot --headless` compiles shaders far enough to find mistakes, without the graphics lock.
 - Measured patterns and traps: `game/spikes/RESULTS.md`.
 
 ## Rules for code

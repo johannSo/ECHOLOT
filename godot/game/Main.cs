@@ -2,6 +2,7 @@ using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Story;
 using Echolot.Game.Checks;
+using Echolot.Game.Entities.Scenery;
 using Echolot.Game.Render;
 using Godot;
 using Surface = Echolot.Game.Render.Surface;
@@ -93,6 +94,7 @@ public partial class Main : Node
     /// <summary>Systems that belong to the picture (ship, figure, rocks, places), in the order of src/main.ts.</summary>
     internal static void AddPictureSystems(Node parent, GameCore g, RenderHost host)
     {
+        host.Add(g.Add(new Sites(g, host)));
     }
 
     private void Start()

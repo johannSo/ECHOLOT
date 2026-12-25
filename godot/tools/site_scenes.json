@@ -1,0 +1,32 @@
+{
+ "about": "Scenes at the Daedalus station, built the same way by tools/siteweb.mjs (browser version) and game/dev/SiteDev (Godot). at/look: metres east, north, height above the ground. head and pitch in degrees, 0 = north. frames of 1/30 s run before the picture is taken, with hold as pressed keys. sun: height in degrees, without it as on arrival.",
+ "scenes": {
+  "site_front": { "at": [19.6, 6.4, 1.7], "look": [21.9, 14.5, 1.3], "fov": 60 },
+  "site_side": { "at": [32, 21, 2.2], "look": [22, 16, 1.6], "fov": 55 },
+  "site_field": { "at": [38, 49, 1.8], "look": [63, 74, 3.2], "fov": 62 },
+  "site_mast": { "at": [47, 58, 1.7], "look": [57.7, 67, 6], "fov": 50 },
+  "site_wall": { "at": [12, -4, 5], "look": [8, 24, 0], "fov": 62 },
+  "site_tracks": { "at": [4, -34, 1.9], "look": [12, -8, 0], "fov": 62 },
+  "site_prints": { "at": [18.2, 5.6, 1.6], "look": [20.4, 9.6, 0], "fov": 55 },
+  "site_far": { "at": [-150, -190, 45], "look": [30, 30, 0], "fov": 40 },
+  "rack_closed": { "at": [21.6, 12.1, 1.65], "look": [21.85, 14.2, 1.35], "fov": 55, "state": 0 },
+  "rack_open": { "at": [21.6, 12.1, 1.65], "look": [21.85, 14.2, 1.35], "fov": 55, "state": 1 },
+  "rack_empty": { "at": [21.6, 12.1, 1.65], "look": [21.85, 14.2, 1.35], "fov": 55, "state": 2 },
+  "rack_night": { "at": [21.6, 12.1, 1.65], "look": [21.85, 14.2, 1.35], "fov": 55, "state": 1, "sun": -25 },
+  "eva_first": { "walker": [15, 4], "head": 25, "pitch": -4, "view": "first", "frames": 60 },
+  "eva_first_down": { "walker": [15, 4], "head": 25, "pitch": -62, "view": "first", "frames": 60 },
+  "eva_first_walk": { "walker": [10, -6], "head": 25, "pitch": -18, "view": "first", "frames": 75, "hold": { "forward": 1 } },
+  "eva_third": { "walker": [16, 6], "head": 40, "pitch": -6, "view": "third", "frames": 60 },
+  "eva_third_walk": { "walker": [8, -8], "head": 30, "pitch": -8, "view": "third", "frames": 80, "hold": { "forward": 1 } },
+  "eva_third_run": { "walker": [2, -20], "head": 30, "pitch": -8, "view": "third", "frames": 96, "hold": { "forward": 1, "boost": 1 } },
+  "eva_rack": { "walker": [21.9, 12.55], "head": 0, "pitch": -14, "view": "first", "frames": 60, "state": 1 },
+  "eva_gold": { "walker": [15, 4], "head": 85, "pitch": 8, "view": "first", "frames": 90, "visor": true },
+  "eva_gold_third": { "walker": [16, 6], "head": 200, "pitch": -4, "view": "third", "frames": 60, "visor": true },
+  "eva_lamp": { "walker": [17.5, 5], "head": 25, "pitch": -10, "view": "first", "frames": 60, "lamp": true, "sun": -25 },
+  "eva_lamp_third": { "walker": [17.5, 5], "head": 25, "pitch": -8, "view": "third", "frames": 60, "lamp": true, "sun": -25 },
+  "eva_scan": { "walker": [15, 4], "head": 25, "pitch": -6, "view": "first", "frames": 75, "hold": { "scan": 1 } },
+  "eva_carry": { "walker": [14, 2], "head": 25, "pitch": -40, "view": "first", "frames": 75, "carry": "antenne" },
+  "eva_carry_third": { "walker": [14, 2], "head": 25, "pitch": -6, "view": "third", "frames": 75, "carry": "antenne" },
+  "prop_antenna": { "at": [14.5, -1.5, 1.5], "look": [16, 2, 0.6], "fov": 55, "frames": 40, "stand": { "kind": "antenne", "at": [16, 2], "face": [16, -5] } }
+ }
+}
