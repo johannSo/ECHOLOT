@@ -63,3 +63,5 @@ public sealed record DivePingEvent(double D);
 public sealed record DiveAnswerEvent(DVec3 Pos);
 /// <summary>"dive:wave": number of the wave from the wreck.</summary>
 public sealed record DiveWaveEvent(int N);
+/// <summary>"knock": the hammer of the knocker on Triton hits the ice at this place.</summary>
+public sealed record KnockEvent(DVec3 Pos);
