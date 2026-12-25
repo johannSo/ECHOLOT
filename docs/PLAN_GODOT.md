@@ -106,13 +106,13 @@ public sealed class PipelineState { /* fade, hurt, exposureBias, sceneGain, cont
 | Planet positions | 32 bodies at 5 dates | relative error ≤ 1e-9 |
 | Terrain height | 11 bodies, 500 points, spacing 0.3 / 5 / 100 m | ≤ 1e-6 m |
 | Terrain tiles | 2 tiles per body | ≤ 1e-3 m, normals ≤ 0.002 |
-| Whole story | `tests/baseline/solo.json` (976 events for "answer" alone) | same events in the same order; each stage's duration within 0.5 s |
+| Whole story | `godot/goldens/story-*.json.gz` (16 runs: both endings, four styles, two languages) | same events in the same order; each stage's duration within 0.5 s |
 | Co-op | the suites of `tests/crewunit` and `tests/crewsim` | same assertions as today |
 | Audio | offline render of the real score | loudness within 1 LU per scene, no clicks, no peaks over −1 dBTP |
 | Picture | 40 fixed views from the browser version, 1280×720 | mean luminance within 10 %, then judged side by side by eye |
 | Speed | frame times of the browser version on the same computer | see gates |
 
-The checksums in `solo.json` cannot be compared directly, because `Math.sin` may differ in the last digit between JavaScript and .NET. A3 therefore records the values themselves.
+The checksums in `solo.json` cannot be compared directly, because `Math.sin` may differ in the last digit between JavaScript and .NET. A3 therefore records the values themselves. three.js also draws from `Math.random` for its object ids; in the reference data those calls have a generator of their own, so C# only has to repeat the calls of the game code.
 
 ## 5. Phases, time and gates
 
@@ -391,6 +391,7 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **A3, A4, Gate 1:** Frame times measured on "pc" only show regressions. S6 and the 1.15× / 1.5× limits need the laptop, so they are measured there at Gate 1, for both versions.
 - **B1:** Bodies, places and looks are exported from the TypeScript as JSON (`tools/worlddata.mjs`) and embedded in Core, so no number is retyped. The class is `WorldModel`, because the namespace is already `World`.
 - **B1:** JavaScript's `toFixed` rounds exact ties up, .NET to the even digit. `Loc.Dec` follows JavaScript.
+- **A3:** The old test bench gets stuck in the Europa dive with the styles `auto` and `eilig`. The exporter adds a small autopilot, described in each story file; C2 needs the same one.
 - **B2:** The browser version keeps crater-wall roughness between calls of the height function, so a height there can depend on the call before. The port starts every call clean. That makes it thread-safe and keeps collision and picture equal. Heights still agree within 1e-9 m.
 - **B2:** Far shadows have a thread of their own with low priority.
 - **B5–B7:** The shared frame loop, input and interfaces are in `core/Game/`. `GameTask` is an awaitable type of its own instead of .NET's `Task`, because every `await` must take exactly one turn, as in JavaScript.
