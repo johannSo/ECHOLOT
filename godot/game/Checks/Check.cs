@@ -44,7 +44,13 @@ public abstract class Check
 
     protected async Task NextFrame(int count = 1)
     {
-        for (var i = 0; i < count; i++) await Root.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        // Without a display (--headless) nothing is drawn, and the engine never reports a finished frame.
+        var headless = DisplayServer.GetName() == "headless";
+        for (var i = 0; i < count; i++)
+        {
+            if (headless) await Root.ToSignal(Root.GetTree(), SceneTree.SignalName.ProcessFrame);
+            else await Root.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        }
     }
 
     /// <summary>Runs one check by name, or all with "all"; the result is the exit code.</summary>
