@@ -32,6 +32,7 @@ public sealed partial class AudioEngine
     private readonly Dictionary<string, Layer> _layers = [];
     private readonly List<Scene> _shots = [];
 
+    public int TrackBars(string id) => _manifest.TrackBars(id);
     public string? MusicId => _wanted;
     public IReadOnlyList<string> Scenes => [.. _shots.Select(s => s.Id)];
     public double MusicBar => _track is { } t ? Math.Max(0, (Now - t.At) / Bar) : 0;

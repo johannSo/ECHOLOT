@@ -68,6 +68,7 @@ public class EngineStateTests(ITestOutputHelper output)
         using var e = Engine(ClockSource.Game);
         var ended = new List<string>();
         e.OnVoiceEnd = ended.Add;
+        Assert.Equal((2, 0), (e.TrackBars("piece"), e.TrackBars("")));
         e.SetMusic("piece");
         var line = e.Voice("one");
         var shot = e.PlayOneShotMusic("found");

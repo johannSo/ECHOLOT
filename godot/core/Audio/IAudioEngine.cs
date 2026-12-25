@@ -121,6 +121,8 @@ public interface IAudioEngine : IDisposable
     /// <summary>A calculated sound, afterwards played by its id like a file. make returns one channel at the given rate.</summary>
     void Define(string id, Category bus, Func<int, float[]> make);
 
+    /// <summary>Length of a piece in bars, 0 if there is none of this name.</summary>
+    int TrackBars(string id);
     string? MusicId { get; }
     /// <summary>Scenes and one-shots that are playing.</summary>
     IReadOnlyList<string> Scenes { get; }
