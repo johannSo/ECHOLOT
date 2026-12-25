@@ -139,7 +139,7 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
         float[][][] soups = [[.. fine.Select(m => m.Loose())], [.. coarse.Select(m => m.Loose())], [.. coarse.Select(m => m.Icosahedron())]];
         var meshes = new Mesh[RockField.Meshes];
         var mean = from.HasMeta("mean") ? from.GetMeta("mean").AsSingle() : 0.15f;
-        Shader picture = GD.Load<Shader>("res://shaders/rocks.gdshader"), shadow = GD.Load<Shader>("res://shaders/rocks_shadow.gdshader");
+        Shader picture = Assets.Keep<Shader>("res://shaders/rocks.gdshader"), shadow = Assets.Keep<Shader>("res://shaders/rocks_shadow.gdshader");
         var shadows = new ShaderMaterial[RockField.Meshes];
         for (var i = 0; i < RockField.Meshes; i++)
         {

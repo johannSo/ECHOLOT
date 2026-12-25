@@ -83,7 +83,7 @@ public sealed class Canvas2D
         _root = RenderingServer.CanvasItemCreate();
         RenderingServer.CanvasItemSetParent(_root, _viewport.World2D.Canvas);
         _viewport.TreeExiting += Free;
-        _letters = new GlyphAtlas(GD.Load<FontFile>("res://assets/fonts/" + font), 0.55f);
+        _letters = new GlyphAtlas(Assets.Keep<FontFile>("res://assets/fonts/" + font), 0.55f);
     }
 
     private void Free()

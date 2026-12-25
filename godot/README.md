@@ -41,6 +41,7 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - The program ends only through `Main.Quit`: answers of the GPU and loading threads that are still in the engine while it shuts down would crash it. So work on threads goes through `Assets.Run`, never `Task.Run`. On Linux `LastResort` then ends the process without the engine's own shutdown, which hangs or crashes now and then. `tools/quit.sh` tests it.
 - A C# class derived from an engine resource (such as `PostEffect`) must let go of whatever leads back to it when the session closes. No garbage collector sees such a circle, and the whole session stays in memory (check `SessionsComeAndGo`).
 - What is first drawn during play is drawn once behind the loading screen, or the picture stops while the driver compiles: `WarmUp`, for the ground `GroundWarmUp`.
+- Shaders and fonts of the project come from `Assets.Keep`, never from `GD.Load` (the reason is written there).
 - What all sessions share is loaded with `Shared<T>` (`Render/Assets.cs`), not kept as a static `GameTask`: a task of a session that has ended never finishes.
 - `--shot view out.png` also takes `--times` (GPU time per stage), `--quality niedrig` and `--exposure recorded`; `--shot all folder` takes all views.
 - `Render/Assets` loads files on threads and returns `GameTask`s.

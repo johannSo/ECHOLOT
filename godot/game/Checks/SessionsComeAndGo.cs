@@ -16,6 +16,13 @@ namespace Echolot.Game.Checks;
 /// </summary>
 public sealed class SessionsComeAndGo : Check
 {
+    /// <summary>
+    /// A race inside Godot 4.8: now and then the main thread meets something that a loading thread is just creating. Seen in
+    /// about every seventh run, always without a crash and without lasting effect, and never in a whole game. Loading models on the
+    /// main thread makes it rarer but not impossible, and stops the picture at every new place. See section 10 of the plan.
+    /// </summary>
+    protected override string KnownError => "Attempting to use an uninitialized RID";
+
     private readonly List<WeakReference<GameCore>> _games = [];
 
     private GameSession Open() => new()

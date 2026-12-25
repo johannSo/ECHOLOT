@@ -14,9 +14,9 @@ public sealed class Terrain : ITerrain, IDisposable
 {
     private static readonly StringName Pix = "uPix", Fern = "uFern", Fern2 = "uFern2", FernC = "uFernC", ShTex = "uShTex", SunAng = "uSunAng";
     private static readonly StringName[] ShO = ["uShO0", "uShO1", "uShO2"], ShE = ["uShE0", "uShE1", "uShE2"], ShN = ["uShN0", "uShN1", "uShN2"], ShU = ["uShU0", "uShU1", "uShU2"];
-    private static readonly Shader Full = GD.Load<Shader>("res://shaders/terrain.gdshader"), Low = GD.Load<Shader>("res://shaders/terrain_low.gdshader"),
-        Shadow = GD.Load<Shader>("res://shaders/terrain_shadow.gdshader"),
-        PatchFull = GD.Load<Shader>("res://shaders/site_ground.gdshader"), PatchLow = GD.Load<Shader>("res://shaders/site_ground_low.gdshader");
+    private static readonly Shader Full = Assets.Keep<Shader>("res://shaders/terrain.gdshader"), Low = Assets.Keep<Shader>("res://shaders/terrain_low.gdshader"),
+        Shadow = Assets.Keep<Shader>("res://shaders/terrain_shadow.gdshader"),
+        PatchFull = Assets.Keep<Shader>("res://shaders/site_ground.gdshader"), PatchLow = Assets.Keep<Shader>("res://shaders/site_ground_low.gdshader");
 
     private readonly GroundTextures _textures;
     private readonly RowTexture _rows, _casterRows;

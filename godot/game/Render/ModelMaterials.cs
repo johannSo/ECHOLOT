@@ -28,7 +28,7 @@ public static class ModelMaterials
 
     public static Shader Shader(string file)
     {
-        if (!Shaders.TryGetValue(file, out var shader)) Shaders[file] = shader = GD.Load<Shader>($"res://shaders/{file}.gdshader");
+        if (!Shaders.TryGetValue(file, out var shader)) Shaders[file] = shader = Assets.Keep<Shader>($"res://shaders/{file}.gdshader");
         return shader;
     }
 

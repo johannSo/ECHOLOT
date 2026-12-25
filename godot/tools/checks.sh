@@ -6,7 +6,7 @@ bad=0
 for name in "${names[@]}"; do
   start=$SECONDS
   out=$(SIZE=1400x900 tools/gpu-lock.sh timeout "${LIMIT:-90}" tools/offscreen.sh godot --display-driver wayland --path game -- --check "$name" 2>&1); code=$?
-  if [ $code -eq 0 ]; then echo "ok    $name ($((SECONDS - start)) s)"; else
+  if [ $code -eq 0 ]; then echo "ok    $name ($((SECONDS - start)) s)"; grep "^KNOWN" <<< "$out" | sed 's/^/      /'; else
     bad=$((bad + 1)); [ $code -eq 124 ] && echo "TIME  $name: not finished after ${LIMIT:-90} s" || echo "BAD   $name (exit code $code)"
     grep -E "^FAIL|^ERROR|SHADER ERROR" <<< "$out" | head -5 | cut -c1-300
   fi

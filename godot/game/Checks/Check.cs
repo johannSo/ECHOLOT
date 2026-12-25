@@ -8,12 +8,27 @@ internal sealed partial class ErrorCounter : Logger
 {
     private int _count;
     public int Count => Volatile.Read(ref _count);
+    /// <summary>An error of the engine that is known and does no harm; it is counted apart (<see cref="Check.KnownError"/>).</summary>
+    public string? Known { get; set; }
+    private int _knownCount;
+    public int KnownCount => Volatile.Read(ref _knownCount);
     public string First { get; private set; } = "";
+    /// <summary>Which code of ours was running at the first error.</summary>
+    public string Trace { get; private set; } = "";
 
     public override void _LogError(string function, string file, int line, string code, string rationale, bool editorNotify, int errorType, Godot.Collections.Array<ScriptBacktrace> scriptBacktraces)
     {
         if (errorType == (int)ErrorType.Warning) return;
-        if (Interlocked.Increment(ref _count) == 1) First = $"{(rationale.Length > 0 ? rationale : code)} ({file}:{line})";
+        if (Known is not null && rationale == Known)
+        {
+            Interlocked.Increment(ref _knownCount);
+            return;
+        }
+        if (Interlocked.Increment(ref _count) != 1) return;
+        First = $"{(rationale.Length > 0 ? rationale : code)} ({file}:{line})";
+        Trace = string.Join("\n", scriptBacktraces.Select(t => t.Format()));
+        // The engine's own list is empty on threads that were not started by it
+        if (Trace.Trim().Length == 0) Trace = $"thread {System.Environment.CurrentManagedThreadId}{System.Environment.NewLine}{System.Environment.StackTrace}";
     }
 }
 
@@ -27,6 +42,9 @@ public abstract class Check
     public int Failures { get; private set; }
 
     protected abstract Task Run();
+
+    /// <summary>The exact text of an engine error that this check reports without failing. Say why where it is set.</summary>
+    protected virtual string? KnownError => null;
 
     protected void Fail(string text)
     {
@@ -67,8 +85,9 @@ public abstract class Check
         OS.AddLogger(errors);
         foreach (var type in types)
         {
-            var before = errors.Count;
+            int before = errors.Count, knownBefore = errors.KnownCount;
             var check = (Check)Activator.CreateInstance(type)!;
+            errors.Known = check.KnownError;
             check.Root = root;
             try
             {
@@ -78,7 +97,8 @@ public abstract class Check
             {
                 check.Fail(e.ToString());
             }
-            if (errors.Count > before) check.Fail($"{errors.Count - before} errors of the engine, the first since the start: {errors.First}");
+            if (errors.Count > before) check.Fail($"{errors.Count - before} errors of the engine, the first since the start: {errors.First}\n{errors.Trace}");
+            if (errors.KnownCount > knownBefore) GD.Print($"KNOWN {errors.KnownCount - knownBefore} times: {check.KnownError}");
             failures += check.Failures;
             GD.Print(check.Failures == 0 ? "ok   " : "BAD  ", type.Name);
         }

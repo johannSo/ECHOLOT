@@ -20,7 +20,7 @@ public static class FarMesh
         return node;
     }
 
-    public static ShaderMaterial Material(string shader) => new() { Shader = GD.Load<Shader>($"res://shaders/{shader}.gdshader") };
+    public static ShaderMaterial Material(string shader) => new() { Shader = Assets.Keep<Shader>($"res://shaders/{shader}.gdshader") };
 
     /// <summary>Unit ball with the poles on Y.</summary>
     public static SphereMesh Ball(int segments, int rings) => new() { Radius = 1, Height = 2, RadialSegments = segments, Rings = rings - 1 };

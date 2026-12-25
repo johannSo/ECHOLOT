@@ -17,6 +17,7 @@ public enum PassBlend
 public static class Gpu
 {
     private static readonly Dictionary<(string, string), Rid> Shaders = [];
+    private static readonly Dictionary<(string, string), RDShaderSpirV> Code = [];
     private static readonly List<Rid> Kept = [];
     private static Rid _nearest, _linear, _repeat, _white;
 
@@ -79,8 +80,9 @@ public static class Gpu
     public static Rid Shader(string name, string version)
     {
         if (Shaders.TryGetValue((name, version), out var shader)) return shader;
-        var file = GD.Load<RDShaderFile>($"res://shaders/post/{name}.glsl") ?? throw new FileNotFoundException(name + ".glsl");
-        var code = file.GetSpirV(version);
+        var file = Assets.Keep<RDShaderFile>($"res://shaders/post/{name}.glsl");
+        // Kept as well, for the same reason as the file (see Assets.Keep)
+        if (!Code.TryGetValue((name, version), out var code)) Code[(name, version)] = code = file.GetSpirV(version);
         var error = file.BaseError + code.CompileErrorCompute + code.CompileErrorVertex + code.CompileErrorFragment;
         if (error.Length > 0) throw new InvalidOperationException($"{name}.glsl: {error}");
         return Shaders[(name, version)] = Keep(Rd.ShaderCreateFromSpirV(code, name));

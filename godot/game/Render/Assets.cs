@@ -144,6 +144,16 @@ public static class Assets
         return (await scene.Get()).Instantiate<Node3D>();
     }
 
+    private static readonly ConcurrentDictionary<string, Resource> Kept = new();
+
+    /// <summary>
+    /// A shader or font of the project, kept for as long as the program runs. Never use GD.Load for these: once nobody holds
+    /// the object, .NET lets go of it on a thread of its own, and a new session that asks the engine for the same file at that
+    /// moment gets an object that is half gone ("Handle is not initialized").
+    /// </summary>
+    public static T Keep<T>(string path) where T : Resource =>
+        (T)Kept.GetOrAdd(path, p => ResourceLoader.Load<T>(p) ?? throw new System.IO.FileNotFoundException(p));
+
     /// <summary>
     /// Never from the engine's cache: it could hand out a scene that .NET is just letting go of on another thread, and that
     /// crashes. Scenes is our cache.

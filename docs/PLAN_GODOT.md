@@ -436,6 +436,9 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **From phase C on:** The code is written in cloud sessions, one branch `cloud/<task>` per task, at most four at once. Order, rules and environment are in `godot/cloud/README.md`. Cloud machines have no graphics card, so engine checks, pictures, speed (F1 to F3), both gates and the release are done on pc and the laptop, with `godot/tools/review.sh` before every merge.
 - Shaders are checked without a display by `ShadersCompile` and `PostShadersCompile`; the import itself is silent about mistakes in `.glsl` files.
 
+- **Threads:** Shaders and fonts of the project are loaded with `Assets.Keep` and never let go. Loaded again just while .NET released them, they made every seventh run of `SessionsComeAndGo` fail ("Handle is not initialized").
+- **Threads, open:** When sessions end while loading, Godot now and then reports "Attempting to use an uninitialized RID" on the main thread. The cause lies in the engine's handling of things created on several threads. About 2,900 such sessions ended without a crash. Ruled out: Godot's own materials inside the models. Its own background loader makes it worse, and loading models on the main thread only makes it rarer but costs 129 ms at the station. The check reports the error as known.
+
 ### Gate 1: frame times on pc
 
 1280×720, 20 s per scene, quiet machine, exported build against the browser version. Median / 95th percentile in ms.
