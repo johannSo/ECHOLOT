@@ -39,6 +39,26 @@ public static class IceSites
         }
     }
 
+    /// <summary>A piece of ground of a wall, with the dust on it.</summary>
+    public static void SameGround(JsonElement web, GroundPatch patch, string what)
+    {
+        RockSites.Same(web, patch.Mesh.Positions, patch.Mesh.Indices, what);
+        RockSites.SameValues(web, "normal", patch.Mesh.Normals, 3, 0, what, 1e-3);
+        RockSites.SameValues(web, "aDet", patch.Grain, 4, 0, what, 1e-3);
+        float[] wide = [.. Enumerable.Range(0, patch.Mesh.Points).SelectMany(i => new[] { patch.Grain[i * 4 + 3], patch.Look[i * 4] })];
+        RockSites.SameValues(web, "aDet2", wide, 2, 0, what, 1e-3);
+        RockSites.SameValues(web, "aG", patch.Look, 4, 1, what, 1e-3);
+        RockSites.SameValues(web, "aK", patch.Mesh.Uvs, 2, 0, what, 1e-3);
+    }
+
+    /// <summary>Start and random numbers of cards or points.</summary>
+    public static void SameParticles(JsonElement web, string start, Particles ours, int numbers, string what)
+    {
+        Assert.Equal(web.GetProperty("sums").GetProperty("aS").GetArrayLength(), numbers);
+        RockSites.SameValues(web, start, ours.Start, 3, 0, what);
+        RockSites.SameValues(web, "aS", ours.Random, 4, 0, what, 1e-6);
+    }
+
     /// <summary>Place and turn of something against a matrix of the web.</summary>
     public static void SameStand(JsonElement matrix, in DVec3 pos, in DQuat turn, string what)
     {
