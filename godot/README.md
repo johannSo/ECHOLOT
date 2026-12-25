@@ -46,7 +46,7 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - `Render/Assets` loads files on threads and returns `GameTask`s.
 - Places of the story: `Entities/Sites`. What is calculated from the ground (`core/World/Sites`, on a thread) is separate from what is drawn; how to add one is described at `SiteBase`.
 - Systems that belong to the picture are added in `Main.AddPictureSystems`. `dev/site.tscn` rebuilds the scenes of `tools/site_scenes.json` that `tools/siteweb.mjs` has taken in the browser version.
-- `godot --headless` compiles shaders far enough to find mistakes, without the graphics lock.
+- `godot/cloud/check.sh` runs everything that needs no graphics card, among it the checks that work with `godot --headless` (shaders, models, ship geometry). How cloud sessions work: `godot/cloud/README.md`.
 - Measured patterns and traps: `game/spikes/RESULTS.md`.
 
 ## Rules for code

@@ -433,6 +433,9 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **Export:** The very first start compiles shaders and pauses once for 1.6 s on pc when the picture first appears. The second start has no frame over 100 ms up to the first task. F3 deals with the rest.
 - Agents work in checkouts of their own; every branch is merged after a review.
 
+- **From phase C on:** The code is written in cloud sessions, one branch `cloud/<task>` per task, at most four at once. Order, rules and environment are in `godot/cloud/README.md`. Cloud machines have no graphics card, so engine checks, pictures, speed (F1 to F3), both gates and the release are done on pc and the laptop, with `godot/tools/review.sh` before every merge.
+- Shaders are checked without a display by `ShadersCompile` and `PostShadersCompile`; the import itself is silent about mistakes in `.glsl` files.
+
 ### Gate 1: frame times on pc
 
 1280×720, 20 s per scene, quiet machine, exported build against the browser version. Median / 95th percentile in ms.
