@@ -60,7 +60,7 @@ public sealed class LandingDust : IPostStage
 
     private readonly Rid _mapTexture, _historyTexture, _streakTexture, _repeat;
     private readonly ShaderMaterial _grit = new() { Shader = ModelMaterials.Shader("ship_grains") };
-    private readonly Vector4[] _rows = new Vector4[18];
+    private readonly Vector4[] _rows = new Vector4[19];
     private Rid _buffer;
     private readonly GpuPass _dust = new("dust"), _soften = new("soften", PassBlend.Veil);
 
@@ -314,6 +314,7 @@ public sealed class LandingDust : IPostStage
         Row(9, l.Sun, 0);
         Row(10, l.AmbientSky, 0);
         Row(11, l.AmbientGround, 0);
+        Row(18, l.SunDir, 0);
         for (var i = 0; i < 2; i++)
         {
             var lamp = g.Lamps[i];

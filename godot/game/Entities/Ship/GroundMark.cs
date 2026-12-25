@@ -61,6 +61,8 @@ public sealed class GroundMark
                 indices.AddRange((i & 1) != 0 ? [a, b, d, a, d, c] : [a, b, c, b, d, c]);
             }
         }
+        // Godot's front faces turn clockwise. From the back it would flip the normals, and the ground would shadow itself.
+        for (var i = 0; i < indices.Count; i += 3) (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
         _indices = [.. indices];
         Node = new MeshInstance3D
         {

@@ -57,7 +57,7 @@ void main() {
 	t0 = max(t0, min(a, b));
 	t1 = min(t1, max(a, b));
 	if (t1 <= t0 || t1 < tS - .01) return;   // only where the ray ends on the ground
-	float j = ign(gl_FragCoord.xy + fract(uTime * 3.) * 47.), c = dot(ray, uSunDir), phase = .55 + 1.9 * pow(max(c, 0.), 6.) + .35 * pow(max(-c, 0.), 4.);
+	float j = ign(gl_FragCoord.xy + fract(uTime * 3.) * 47.), c = dot(ray, uToSun.xyz), phase = .55 + 1.9 * pow(max(c, 0.), 6.) + .35 * pow(max(-c, 0.), 4.);
 	bool lit = uLampCol[0].r + uLampCol[1].r > 1e-7;
 	vec3 around = uAmbSky.rgb * .75 + uAmbGround.rgb * .5, col = vec3(0.);
 	float left = 1.;
@@ -68,7 +68,7 @@ void main() {
 		vec3 p = ro + rd * t;
 		float h = max(p.y - ground(p.xz), 0.), r = length(p.xz), d = sheet(p.xz, r, h) * uAmount * .34;
 		if (d < .0004) continue;
-		vec3 w = ray * t, E = uSunColor.rgb * (phase * .80 * mix(.06, 1., hull(w, uSunDir))) + around;
+		vec3 w = ray * t, E = uSunColor.rgb * (phase * .80 * mix(.06, 1., hull(w, uToSun.xyz))) + around;
 		if (lit) E += (lamp(0, w) + lamp(1, w)) * .42;
 		E += vec3(1., .82, .74) * uGlow * 2.6 / (r * r + h * h + 4.);
 		float hidden = 1. - exp(-d * dt);

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mul, cull_disabled, depth_draw_never, fog_disabled, ambient_light_disabled;
+render_mode blend_mul, depth_draw_never, fog_disabled, ambient_light_disabled;
 // Where the ship stood: shade below the hull, plates sunk into the ground, trace of the blast. Port of src/entities/ship/ground.ts.
 // A net that follows the ground and multiplies it. The factor is the ratio between the light with and without the ship, so it
 // needs the shadow of the sun: fragment() gives the ratio in the shade, light() adds what the sun changes.

@@ -12,7 +12,8 @@ namespace Echolot.Game.Dev;
 /// <summary>
 /// Test bench for the ship without terrain, sky and post effects. Repeats a scene recorded by tools/shipweb.mjs and saves
 /// it in linear light, so that it can be compared with the browser version number by number (dev/compare_hdr.py).
-/// godot … res://dev/ship.tscn -- --view landed_sun [--view …] [--web folder] [--out folder] [--quality mittel] [--time 300]
+/// godot … res://dev/ship.tscn -- --view landed_sun [--view …] [--web folder] [--out folder] [--quality mittel] [--time 60]
+/// With --png 1 the whole picture chain and the real ground are used and the result is a PNG.
 /// </summary>
 public partial class ShipDev : Node
 {
@@ -25,7 +26,7 @@ public partial class ShipDev : Node
     private string _web = "/tmp/echolot-b5/web", _out = "/tmp/echolot-b5/godot";
     private Scene? _scene;
     private int _frame, _index = -1, _frames = 40, _time;
-    private bool _ready;
+    private bool _ready, _png;
 
     /// <summary>Holds ship and camera where the recording had them.</summary>
     private sealed class Scene(JsonElement e) : IGameSystem
@@ -110,20 +111,29 @@ public partial class ShipDev : Node
             if (args[i] == "--view") _views.AddRange(args[i + 1].Split(','));
             if (args[i] == "--web") _web = args[i + 1];
             if (args[i] == "--out") _out = args[i + 1];
+            if (args[i] == "--lang") Loc.Lang = Loc.Parse(args[i + 1], Lang.De);
+            if (args[i] == "--png") _png = args[i + 1] == "1";
             if (args[i] == "--time") _time = args[i + 1].ToInt();
             if (args[i] == "--frames") _frames = args[i + 1].ToInt();
         }
         System.IO.Directory.CreateDirectory(_out);
         g = new GameCore(new MemoryStorage(), 1) { Warn = (text, e) => GD.PushError($"{text}: {e}") };
         g.Settings.DynamicRes = false;
-        _host = new RenderHost { Name = "World" };
-        AddChild(_host);
-        _host.Setup(g);
-        _host.Add(new AirChoice(g));
-        _host.Add(new SunShadows(g, _host));
+        if (_png)
+        {
+            _host = Main.BuildPicture(this, g);
+        }
+        else
+        {
+            _host = new RenderHost { Name = "World" };
+            AddChild(_host);
+            _host.Setup(g);
+            _host.Add(new AirChoice(g));
+            _host.Add(new SunShadows(g, _host));
+        }
         _sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://dev/env_sky.gdshader") };
         // Without the picture chain: the scene itself in linear light.
-        foreach (var child in _host.GetChildren()) if (child is WorldEnvironment world) world.Compositor = null;
+        if (!_png) foreach (var child in _host.GetChildren()) if (child is WorldEnvironment world) world.Compositor = null;
         var environment = _host.Environment;
         if (environment.Sky is null)
         {
@@ -134,7 +144,7 @@ public partial class ShipDev : Node
         GetWindow().Borderless = true;
         GetWindow().Size = new Vector2I(1280, 720);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
-        GetViewport().UseHdr2D = true;
+        GetViewport().UseHdr2D = !_png;
         _ground = new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(400, 400) }, MaterialOverride = ModelMaterials.Plain(0x6a6660, 0, 1), Visible = false };
         _host.AddChild(_ground);
         g.Add(new Flight(g) { Locked = true });
@@ -173,8 +183,15 @@ public partial class ShipDev : Node
         _scene.Apply(g);
         var landable = g.World.Ref.Landable && g.Ship.RadarAlt < 100;
         _ground.Visible = landable;
-        g.SurfaceId = landable ? g.World.Ref.Id : null;
-        g.Terrain = landable ? new Ball(g.Ship.Pos.Length - 3 - g.Ship.RadarAlt) : null;
+        if (_png)
+        {
+            _ground.Visible = false;
+        }
+        else
+        {
+            g.SurfaceId = landable ? g.World.Ref.Id : null;
+            g.Terrain = landable ? new Ball(g.Ship.Pos.Length - 3 - g.Ship.RadarAlt) : null;
+        }
         _ship.Power(Num(e.GetProperty("sv"), "power"));
         g.Step(1 / 30.0);
         _ship.Settle(4);
@@ -207,6 +224,9 @@ public partial class ShipDev : Node
             var up = g.Ship.Pos.Normalized();
             _host.Place(_ground, up * (g.Ship.Pos.Length - 3 - g.Ship.RadarAlt), DQuat.FromUnitVectors(DVec3.UnitY, up));
         }
+        // Ground, rocks and shadows first; then time runs.
+        if (_png && _frame == 0 && !(_host.AllReady && (!g.World.Ref.Landable || g.SurfaceReady))) return;
+        if (_png && _frame == 0) _ship.Settle();
         if (++_frame == _frames) Save();
     }
 
@@ -255,6 +275,14 @@ public partial class ShipDev : Node
         _ready = false;
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var picture = GetViewport().GetTexture().GetImage();
+        if (_png)
+        {
+            picture.SavePng($"{_out}/{_views[_index]}.png");
+            GD.Print($"{_views[_index]}: saved, exposure {g.Pipeline.Exposure:0.000}");
+            _ready = true;
+            Next();
+            return;
+        }
         picture.Convert(Image.Format.Rgbah);
         System.IO.File.WriteAllBytes($"{_out}/{_views[_index]}.rgba16f", picture.GetData());
         var info = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame);
