@@ -161,6 +161,7 @@ public sealed class Radio(GameCore g)
         {
             voice.Finally(() =>
             {
+                if (voice.Error is { } e) g.Warn($"voice {line.Id}", e);
                 if (voice.IsFailed || voice.Value <= 0.3 || _token != token || _current != item) return;
                 _left = voice.Value + 0.35;
                 g.Ui?.Subtitle(line.Who, text, _left);

@@ -48,6 +48,7 @@ public sealed class StorySystem : IStoryGoal
     private List<Waiter> _waiters = [];
     private Ctx? _ctx;
     private string? _saveStage;
+    private bool _toldNotSaved;
     private SavedShip? _lastShip;
     private Txt _text, _hint;
     private Display _shown;
@@ -273,8 +274,17 @@ public sealed class StorySystem : IStoryGoal
             Log = G.Get<Logbook>("log")?.List ?? [], Scanned = G.Get<Scan>("scan")?.Done ?? (IReadOnlyCollection<string>)[], Heard = Radio.Heard,
             Jd = G.World.Jd, PlayTime = PlayTime, Receiver = G.Get<Receiver>("receiver")?.On == true, Ship = ship,
         };
-        if (!file.Store(G.Storage)) G.Warn("Speichern", null);
+        if (!file.Store(G.Storage)) NotSaved();
         G.Events.Emit("save", new SaveEvent(file.Step, stage));
+    }
+
+    /// <summary>Disk full or read-only. The player has to know, but only once.</summary>
+    private void NotSaved()
+    {
+        G.Warn("Speichern", null);
+        if (_toldNotSaved) return;
+        _toldNotSaved = true;
+        Note(Loc.L("Der Spielstand lässt sich nicht speichern. Ist der Datenträger voll oder schreibgeschützt?", "Your progress can't be saved. Is the disk full or write-protected?"));
     }
 
     /// <summary>An impossible date must not prevent saving.</summary>
