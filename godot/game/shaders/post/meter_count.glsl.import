@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cc8x555xscowt"
+path="res://.godot/imported/meter_count.glsl-7e4d8c78ba0717ba6067a1434410974a.res"
+
+[deps]
+
+source_file="res://shaders/post/meter_count.glsl"
+dest_files=["res://.godot/imported/meter_count.glsl-7e4d8c78ba0717ba6067a1434410974a.res"]
+
+[params]
+

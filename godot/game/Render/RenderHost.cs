@@ -1,5 +1,6 @@
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
+using Echolot.Game.Render.Post;
 using Godot;
 
 namespace Echolot.Game.Render;
@@ -11,6 +12,8 @@ public interface IRenderPart
     void CameraFixed(double real) { }
     /// <summary>After all systems' Late: terrain, sky, last values for the picture.</summary>
     void FrameDone(double real) { }
+    /// <summary>Everything the present view needs is loaded and built. Reference pictures wait for it.</summary>
+    bool Ready => true;
 }
 
 /// <summary>
@@ -24,7 +27,12 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     private GameCore g = null!;
     private double _fov, _near;
     private Vector2 _size;
+    private PictureSize _picture = null!;
 
+    /// <summary>Everything between the scene and the screen; stages are added there.</summary>
+    public EcholotPost Post { get; private set; } = null!;
+    /// <summary>Godot's environment: background black (the sky is a stage of its own), light from <see cref="EnvSky"/>.</summary>
+    public Godot.Environment Environment { get; private set; } = null!;
     public Camera3D Camera { get; private set; } = null!;
     public DirectionalLight3D Sun { get; private set; } = null!;
     /// <summary>Projection in use, without rotation. Depth in the picture is near/z.</summary>
@@ -40,6 +48,15 @@ public sealed partial class RenderHost : Node3D, IFrameHost
         g.Host = this;
         Camera = new Camera3D { Current = true };
         AddChild(Camera);
+        Post = new EcholotPost(game);
+        _picture = new PictureSize(game, GetViewport());
+        Environment = new Godot.Environment
+        {
+            BackgroundMode = Godot.Environment.BGMode.Color,
+            BackgroundColor = Colors.Black,
+            TonemapMode = Godot.Environment.ToneMapper.Linear,
+        };
+        AddChild(new WorldEnvironment { Environment = Environment, Compositor = Post.Compositor });
         Sun = new DirectionalLight3D
         {
             ShadowEnabled = true,
@@ -53,6 +70,16 @@ public sealed partial class RenderHost : Node3D, IFrameHost
 
     public void Add(IRenderPart part) => _parts.Add(part);
 
+    /// <summary>All parts have what they need for the present view.</summary>
+    public bool AllReady
+    {
+        get
+        {
+            foreach (var part in _parts) if (!part.Ready) return false;
+            return true;
+        }
+    }
+
     /// <summary>Moves a node to a true position. The only way from doubles into the scene.</summary>
     public void Place(Node3D node, in DVec3 truePos) => node.Position = (truePos - g.World.Camera).ToGodot();
 
@@ -62,7 +89,8 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     void IFrameHost.CameraFixed(double real)
     {
         if (!g.Paused || g.Mode == "menu") Seconds += real;
-        var size = GetViewport().GetVisibleRect().Size;
+        _picture.Update(real);
+        var size = _picture.Window;
         if (g.View.Fov != _fov || g.View.Near != _near || size != _size)
         {
             (_fov, _near, _size) = (g.View.Fov, g.View.Near, size);
@@ -89,5 +117,8 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     {
         foreach (var part in _parts) part.FrameDone(real);
         _globals.UpdateLamps(g);
+        Post.Seconds = Seconds;
+        Post.Delta = real;
+        Post.Aspect = _size.X / _size.Y;
     }
 }

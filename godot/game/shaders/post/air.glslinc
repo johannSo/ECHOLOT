@@ -1,0 +1,22 @@
+// ATMO_COMMON of src/render/atmosphere.ts: physical atmosphere after Hillaire 2020. Needs common.glslinc.
+void medium(float h, out vec3 sr, out vec3 sm, out vec3 ext) {
+	float dr = exp(-h / uRayHr.w), dm = exp(-h / uMieHm.w), da = max(0., 1. - abs(h - uAbsC.w) / uGroundW.w);
+	sr = uRayHr.rgb * dr;
+	sm = uMieHm.rgb * dm;
+	ext = sr + sm + uMieAbsG.rgb * dm + uAbsC.rgb * da;
+}
+// Stable in single precision: (r - R) * (r + R) instead of r^2 - R^2
+vec2 raySph2(vec3 ro, vec3 rd, float R) {
+	float b = dot(ro, rd), r = length(ro), c = (r - R) * (r + R), d = b * b - c;
+	if (d < 0.) return vec2(-1.);
+	d = sqrt(d);
+	return vec2(-b - d, -b + d);
+}
+float raySph(vec3 ro, vec3 rd, float R) { vec2 t = raySph2(ro, rd, R); return t.x > 0. ? t.x : t.y > 0. ? t.y : -1.; }
+float phR(float c) { return 3. / (16. * PI) * (1. + c * c); }
+float phM(float c, float g) { float g2 = g * g; return 3. / (8. * PI) * ((1. - g2) * (1. + c * c)) / ((2. + g2) * pow(max(1e-4, 1. + g2 - 2. * g * c), 1.5)); }
+vec2 tUv(float r, float mu) {
+	float H = sqrt(max(0., uRt * uRt - uRg * uRg)), rho = sqrt(max(0., r * r - uRg * uRg)), disc = r * r * (mu * mu - 1.) + uRt * uRt;
+	float d = max(0., -r * mu + sqrt(max(0., disc))), dmin = uRt - r, dmax = rho + H;
+	return vec2((d - dmin) / max(1., dmax - dmin), rho / H);
+}
