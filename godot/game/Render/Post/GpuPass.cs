@@ -19,7 +19,7 @@ public static class Gpu
     private static readonly Dictionary<(string, string), Rid> Shaders = [];
     private static readonly Dictionary<(string, string), RDShaderSpirV> Code = [];
     private static readonly List<Rid> Kept = [];
-    private static Rid _nearest, _linear, _repeat, _white;
+    private static Rid _nearest, _linear, _repeat, _white, _black;
 
     public static RenderingDevice Rd => RenderingServer.GetRenderingDevice();
 
@@ -61,7 +61,7 @@ public static class Gpu
         Kept.Clear();
         Shaders.Clear();
         GpuPass.ForgetPipelines();
-        _nearest = _linear = _repeat = _white = default;
+        _nearest = _linear = _repeat = _white = _black = default;
     }
 
     /// <summary>For pictures with mipmaps that repeat sideways, such as maps of the sky.</summary>
@@ -89,16 +89,18 @@ public static class Gpu
     }
 
     /// <summary>A single white pixel, for materials whose picture does not exist at the moment.</summary>
-    public static Rid White
+    public static Rid White => Pixel(ref _white, Colors.White);
+    /// <summary>The same in black, alpha 1: no light, and nothing covered.</summary>
+    public static Rid Black => Pixel(ref _black, Colors.Black);
+
+    private static Rid Pixel(ref Rid pixel, Color colour)
     {
-        get
-        {
-            if (_white.IsValid) return _white;
-            _white = Texture(1, 1, RenderingDevice.DataFormat.R8G8B8A8Unorm, RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanCopyToBit);
-            Rd.TextureClear(_white, Colors.White, 0, 1, 0, 1);
-            return _white;
-        }
+        if (pixel.IsValid) return pixel;
+        pixel = Texture(1, 1, RenderingDevice.DataFormat.R8G8B8A8Unorm, RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanCopyToBit);
+        Rd.TextureClear(pixel, colour, 0, 1, 0, 1);
+        return pixel;
     }
+
 
     /// <summary>One of our textures for use in Godot's materials.</summary>
     public static Texture2Drd ForMaterials(Rid texture)

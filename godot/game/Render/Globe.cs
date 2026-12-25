@@ -11,7 +11,6 @@ namespace Echolot.Game.Render;
 /// </summary>
 public sealed class Globe
 {
-    private const int Rings = 96, Segments = 256;
     private static readonly StringName Nad = "uNad", Tan = "uTan", Bit = "uBit", Height = "uH", Radius = "uRad", Theta = "uThM", Flat = "uFl", Rot = "uRot", SunB = "uSunB", E = "uE";
     private static ArrayMesh? _fine, _coarse;
 
@@ -30,6 +29,8 @@ public sealed class Globe
     /// <summary>Direction to the sun in body axes, and its light there.</summary>
     public DVec3 Sun { get; private set; }
     public double SunE { get; private set; }
+    /// <summary>The same as a colour, uE of the shaders.</summary>
+    public Vector3 Light { get; private set; }
 
     public Globe(BodyDef body, double radius, string shader)
     {
@@ -38,13 +39,13 @@ public sealed class Globe
         Material = FarMesh.Material(shader);
         Material.SetShaderParameter(Radius, (float)radius);
         Material.SetShaderParameter(Flat, (float)(1 - body.Flat));
-        Node = FarMesh.Create("globe_" + body.Id, _fine ??= Cap(1), Material);
+        Node = FarMesh.Create("globe_" + body.Id, _fine ??= FarMesh.Build(BodyMeshes.Globe()), Material);
     }
 
     /// <summary>In the distance 24 x 128 parts are enough: the outline moves by less than 0.15 pixels.</summary>
     public void Coarse(bool on)
     {
-        var mesh = on ? _coarse ??= Cap(4) : _fine;
+        var mesh = on ? _coarse ??= FarMesh.Build(BodyMeshes.Globe(4)) : _fine;
         if (Node.Mesh != mesh) Node.Mesh = mesh;
     }
 
@@ -62,6 +63,7 @@ public sealed class Globe
         H = r - R;
         Sun = (w.BodyPos("sun") - centre).Normalized().Rotate(Back);
         SunE = w.SunE(centre);
+        Light = new Vector3((float)SunE, (float)(SunE * 0.985), (float)(SunE * 0.955));
         if (H < 1) return false;
         var t = (Math.Abs(n.Y) < 0.9 ? DVec3.UnitY : DVec3.UnitX).Cross(n).Normalized();
         Material.SetShaderParameter(Nad, n.ToGodot());
@@ -71,39 +73,7 @@ public sealed class Globe
         Material.SetShaderParameter(Theta, (float)Math.Atan2(Math.Sqrt(H * (2 * R + H)), R));
         Material.SetShaderParameter(Rot, Turn.ToGodotBasis());
         Material.SetShaderParameter(SunB, Sun.ToGodot());
-        Material.SetShaderParameter(E, new Vector3((float)SunE, (float)(SunE * 0.985), (float)(SunE * 0.955)));
+        Material.SetShaderParameter(E, Light);
         return true;
-    }
-
-    /// <summary>Ring 0…1, cosine and sine; the vertex shader makes positions of them.</summary>
-    private static ArrayMesh Cap(int step)
-    {
-        int rings = Rings / step, segments = Segments / (step > 1 ? 2 : 1), row = segments + 1;
-        var points = new Vector3[(rings + 1) * row];
-        for (var i = 0; i <= rings; i++)
-        {
-            for (var j = 0; j <= segments; j++)
-            {
-                var a = (double)(j % segments) / segments * Math.PI * 2;
-                points[i * row + j] = new Vector3((float)i / rings, (float)Math.Cos(a), (float)Math.Sin(a));
-            }
-        }
-        var index = new int[rings * segments * 6];
-        var o = 0;
-        for (var i = 0; i < rings; i++)
-        {
-            for (var j = 0; j < segments; j++)
-            {
-                int a = i * row + j, b = a + row;
-                foreach (var k in (ReadOnlySpan<int>)[a, b, a + 1, a + 1, b, b + 1]) index[o++] = k;
-            }
-        }
-        var arrays = new Godot.Collections.Array();
-        arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = points;
-        arrays[(int)Mesh.ArrayType.Index] = index;
-        var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return mesh;
     }
 }

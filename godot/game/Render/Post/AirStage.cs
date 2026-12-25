@@ -24,7 +24,7 @@ public sealed class AirStage : IPostStage
     private Rect2I _cleared;
     private int _frameNo;
 
-    public bool Enabled => Region.HasArea();
+    public bool Enabled => Strength > 0 && Region.HasArea();
 
     /// <summary>Part of the small picture that holds the body and its air. Empty if they are not in view.</summary>
     public Rect2I Region { get; private set; }

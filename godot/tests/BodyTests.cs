@@ -234,6 +234,25 @@ public class BodyTests
     // ---- Distant globe and terrain ----
 
     /// <summary>
+    /// Where the terrain takes over from the distant ball, the tone near the ground has not begun yet (the look from a height
+    /// ends at 1.4 radii, TileTree.Aerial); the engine check GlobeMeetsTerrain compares the colours themselves.
+    /// </summary>
+    [Fact]
+    public void TerrainTakesOver_BeforeAnyTone()
+    {
+        foreach (var body in Bodies.All.Where(b => b.Landable && b.Style is not null))
+        {
+            var g = new GameCore(new MemoryStorage(), 1);
+            g.World.SetRef(body.Id);
+            g.SurfaceId = body.Id;
+            g.World.Camera = DVec3.UnitX * (body.R * SurfaceRules.Reach * 0.999);
+            Assert.True(SurfaceRules.IsNear(g));
+            SurfaceRules.ApplyTone(g, Looks.Get(body.Style));
+            Assert.Equal((1.0, 1.09, 0.0), (g.Pipeline.SceneGain, g.Pipeline.Contrast, g.Pipeline.KeepGrain));
+        }
+    }
+
+    /// <summary>
     /// Both parts of the change from thin air in the shader of the globe to the stage of the air add up to one at every height,
     /// and nothing moves faster than a tenth per 30 scale heights.
     /// </summary>

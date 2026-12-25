@@ -46,6 +46,11 @@ public sealed class EcholotPost
     /// </summary>
     public Rid AirTransmission => _frame.AirTransmission;
     public Rid AirLight => _frame.AirLight;
+    /// <summary>
+    /// Clouds in front of everything distant: their light, alpha = share they let through. Whoever draws clouds as a volume sets
+    /// it for the same objects (AirVeil), and takes it back when there are none. Rows run downwards.
+    /// </summary>
+    public Rid CloudVeil { get; set; }
     /// <summary>What the meter found last: exposure without protection of the highlights, and their luminance.</summary>
     public ExposureMeter Measured => _meter;
 

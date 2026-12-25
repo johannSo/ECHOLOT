@@ -3,8 +3,8 @@ render_mode unshaded, fog_disabled, shadows_disabled, blend_add, depth_draw_neve
 // Airglow of src/render/earth.ts: thin shell of glowing oxygen (558 nm, about 95 km up), length of the way computed exactly.
 #include "globe.gdshaderinc"
 #include "noise.gdshaderinc"
+#include "behind_air.gdshaderinc"
 uniform float uK = 2.6e-10;
-uniform sampler2D uAirT : hint_default_white, filter_linear, repeat_disable;   // the haze is drawn before this shell, so apply it here
 
 void vertex() {
 	vec3 dir, rel;
@@ -21,5 +21,5 @@ void fragment() {
 	vec3 mid = imp < ground ? d : normalize(d + d + rd * (2. * a / uRad));
 	float night = smoothstep(-.02, -.22, dot(mid, uSunB));
 	if (night <= 0.) discard;
-	ALBEDO = vec3(.30, 1., .38) * len * (.85 + .3 * vn3(mid * 9.)) * night * uK * uE * textureLod(uAirT, SCREEN_UV, 0.).rgb;
+	ALBEDO = behindAir(vec3(.30, 1., .38) * len * (.85 + .3 * vn3(mid * 9.)) * night * uK * uE, SCREEN_UV);
 }

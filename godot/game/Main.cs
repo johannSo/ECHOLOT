@@ -126,8 +126,10 @@ public partial class Main : Node
         host.Add(stars);
         host.Post.AddStage(-10, stars);
         host.Add(new SunView(g, host));
+        host.Add(new AirVeil(host));
         var bodies = new FarBodies(g, host);
         bodies.SetView("earth", new EarthView(g, host));
+        g.Add(new GasSystem(g, host, bodies));
         host.Add(bodies);
         host.Add(host.Sky = new EnvSky(g, host.Environment));
         _host = host;
@@ -138,6 +140,7 @@ public partial class Main : Node
     internal static void AddPictureSystems(Node parent, GameCore g, RenderHost host)
     {
         g.Add(new GroundWarmUp(g, host));
+        g.Add(new BodyWarmUp(host));
         var pose = g.Add(new AstronautPose(g));
         var prints = g.Add(new Footprints(g));
         host.Add(g.Add(new Sites(g, host)));

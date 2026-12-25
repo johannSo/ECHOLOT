@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Godot;
 
 namespace Echolot.Game.Render;
@@ -18,6 +19,18 @@ public static class FarMesh
         };
         RenderingServer.InstanceSetIgnoreCulling(node.GetInstance(), true);
         return node;
+    }
+
+    /// <summary>A mesh of core/World/BodyMeshes: three numbers per point, from which the vertex shader makes a place.</summary>
+    public static ArrayMesh Build((float[] Points, int[] Indices) mesh)
+    {
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = MemoryMarshal.Cast<float, Vector3>(mesh.Points).ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = mesh.Indices;
+        var made = new ArrayMesh();
+        made.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return made;
     }
 
     public static ShaderMaterial Material(string shader) => new() { Shader = Assets.Keep<Shader>($"res://shaders/{shader}.gdshader") };

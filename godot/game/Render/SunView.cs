@@ -23,6 +23,7 @@ public sealed class SunView : IRenderPart
         _host = host;
         _disc = FarMesh.Create("sun", FarMesh.Ball(48, 32), _material);
         _halo = FarMesh.Create("sun_halo", new QuadMesh { Size = new Vector2(7, 7) }, _haloMaterial);
+        _haloMaterial.RenderPriority = -79;   // before rings and auroras, which stand in front of it
         host.AddChild(_disc);
         host.AddChild(_halo);
     }

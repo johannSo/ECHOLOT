@@ -322,9 +322,32 @@ public interface IMachines : IGameSystem
     void Wake(string id);
 }
 
+/// <summary>The globe of a world of clouds, as others see it.</summary>
+public interface IGasView
+{
+    string Id { get; }
+    GasLook Look { get; }
+    /// <summary>Height of the camera above the visible clouds in m, up to date while the globe is drawn.</summary>
+    double Height { get; }
+    /// <summary>The clouds draw what is below them themselves: no globe while they work on this body.</summary>
+    bool HideGlobe { get; set; }
+    /// <summary>Optical depth of the rings at a distance from the axis in m; 0 beside them and as long as they are not loaded.</summary>
+    double RingDepth(double r);
+}
+
+/// <summary>Worlds of clouds from outside: Jupiter, Saturn, Uranus, Neptune, Venus (system "gas", src/render/gas.ts).</summary>
+public interface IGas : IGameSystem
+{
+    IGasView? View(string id);
+}
+
 /// <summary>Cloud worlds: their scenes serve as places (system "clouds", phase D).</summary>
 public interface IClouds : IGameSystem
 {
+    /// <summary>The body whose clouds are drawn as a volume, or null.</summary>
+    string? Id => null;
+    /// <summary>How much of the volume is there, 0…1; the rest is the globe.</summary>
+    double Fade => 0;
     ISite? Scene(string id);
     /// <summary>The dark streaks in the clouds of Venus, or null.</summary>
     IVenusStreaks? Streaks => null;
