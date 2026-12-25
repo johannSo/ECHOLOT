@@ -24,7 +24,7 @@ public sealed partial class MarkersPart(Markers markers) : Part
         _ring.Tick(real);
     }
 
-    public void Refresh()
+    public void Refresh(float real)
     {
         On = true;
         if (markers.ListVersion != _version)
@@ -45,7 +45,7 @@ public sealed partial class MarkersPart(Markers markers) : Part
                 _nodes.Add(node);
             }
         }
-        foreach (var node in _nodes) node.Follow();
+        foreach (var node in _nodes) node.Follow(real);
         _ring.Follow(markers);
     }
 }
@@ -54,6 +54,7 @@ public sealed partial class MarkersPart(Markers markers) : Part
 public sealed partial class MarkerNode(MarkerView view) : Control
 {
     private readonly Arrow _arrow = new();
+    private GaugeRing? _gauge;
     private Metrics _m;
     private Letters _name = null!, _distance = null!;
     private string _nameText = "", _distanceText = "";
@@ -68,6 +69,7 @@ public sealed partial class MarkerNode(MarkerView view) : Control
         MouseFilter = MouseFilterEnum.Ignore;
         _arrow.Color = View.Kind is "goal" or "target" or "gauge" ? Style.Sig : Style.Ink;
         AddChild(_arrow);
+        if (View.Kind == "gauge") AddChild(_gauge = new GaugeRing());
     }
 
     public void Fit(in Metrics m)
@@ -77,10 +79,11 @@ public sealed partial class MarkerNode(MarkerView view) : Control
         _distance = new Letters(Style.Mono, m.Font(0.82f));
         _arrow.Radius = m.Rem / 2;
         _arrow.QueueRedraw();
+        _gauge?.Fit(m);
         QueueRedraw();
     }
 
-    public void Follow()
+    public void Follow(float real)
     {
         var v = View;
         if (v.Opacity != _opacity)
@@ -90,6 +93,11 @@ public sealed partial class MarkerNode(MarkerView view) : Control
             Modulate = new Color(1, 1, 1, (float)_opacity);
         }
         if (!Visible) return;
+        if (_gauge is not null)
+        {
+            _gauge.Visible = v.Edge == MarkerEdge.None;
+            if (_gauge.Visible) _gauge.Follow(v, real);
+        }
         var at = new Vector2(MathF.Round((float)v.X, 1), MathF.Round((float)v.Y, 1));
         if (at != Position) Position = at;
         if (v.Edge != MarkerEdge.None && Mathf.Abs(_arrow.Rotation - (float)v.Turn) > 0.004f) _arrow.Rotation = (float)v.Turn;
@@ -107,7 +115,7 @@ public sealed partial class MarkerNode(MarkerView view) : Control
     {
         var r = _m.Rem;
         var body = View.Kind == "body";
-        // Phase E1: ring (Radius, Fill, Open) and pips above it (Pips, PipsOn), .mk .gr and .pp in src/ui/style.css.
+        // In the picture a gauge has only its ring, see GaugeRing.
         if (View.Kind == "gauge" && _edge == MarkerEdge.None) return;
         if (_edge == MarkerEdge.None)
         {

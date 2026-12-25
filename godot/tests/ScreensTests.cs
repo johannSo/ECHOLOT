@@ -505,4 +505,55 @@ public class ScreensTests : IDisposable
             if (mode == "eva") Assert.Equal(Text(after, "view"), eva.View);
         }
     }
+
+    // ---------- Loading screen ----------
+
+    [Fact]
+    public void LoadingScreen_WaitsForThePicture()
+    {
+        var b = new BootProgress();
+        Assert.Equal("0 %", b.Percent);
+        b.Stage(3, 6, "shipView");
+        Assert.Equal("Kormoran", b.What);
+        Assert.Equal(0.55 * 3 / 6 * 0.9, b.Shown, 1e-12);
+        b.Stage(5, 6, "guide");
+        Assert.Equal("Bordsysteme", b.What);
+
+        // Every system is ready, the picture is not: it never gets beyond its share, however long that takes.
+        for (var i = 0; i < 600; i++)
+        {
+            var before = b.Shown;
+            b.Tick(1 / 60.0, true, 0.5);
+            Assert.True(b.Shown >= before);
+        }
+        Assert.False(b.Done);
+        Assert.Equal("Erde und Kormoran", b.What);
+        Assert.Equal(0.55 + 0.44 * 0.5, b.Shown, 0.005);
+        Loc.Lang = Lang.En;
+        Assert.Equal("Earth and Kormoran", b.What);
+        Assert.Equal("77%", b.Percent);
+        Loc.Lang = Lang.De;
+
+        // Once everything is there it runs to the end, but not before the picture has stood for a moment.
+        var time = 0.0;
+        while (!b.Done && time < 10)
+        {
+            b.Tick(1 / 60.0, true, 1);
+            time += 1 / 60.0;
+        }
+        Assert.InRange(time, 0.45, 2);
+    }
+
+    [Fact]
+    public void LoadingScreen_DoesNotWaitForever()
+    {
+        var b = new BootProgress();
+        var time = 0.0;
+        while (!b.Done && time < 100)
+        {
+            b.Tick(1 / 60.0, true, 0.2);
+            time += 1 / 60.0;
+        }
+        Assert.InRange(time, 45, 47);
+    }
 }

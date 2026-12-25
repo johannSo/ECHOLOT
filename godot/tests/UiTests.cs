@@ -570,6 +570,32 @@ public class UiTests : IDisposable
         KeyNames.Layout = null;
     }
 
+    [Fact]
+    public void Dive_MatchesWeb()
+    {
+        var n = 0;
+        foreach (var language in (Lang[])[Lang.De, Lang.En])
+        {
+            Loc.Lang = language;
+            foreach (var s in Data.GetProperty("dive").Items(Loc.L("de", "en")))
+            {
+                var i = s.GetProperty("in");
+                var e = s.GetProperty("out");
+                var r = new Readouts(new GameCore(new MemoryStorage(), 1), new HudSources());
+                r.UpdateDive(i.D("depth"), i.Q("quat"), i.D("speed"), i.GetProperty("lamp").GetBoolean(), i.D("iceDepth"), i.D("floorDepth"));
+                Assert.Equal(1, r.DiveVersion);
+                string[] expected = [e.S("depth") + " " + e.S("unit"), e.S("pressure"), e.S("water"), e.S("heading"), e.S("speed"), e.S("lamp")];
+                Assert.Equal<string[]>(expected, [r.Depth.Text + " m", r.WaterPressure.Text, r.Water.Text, r.DiveHeading.Text, r.DiveSpeed.Text, r.DiveLampText]);
+                Assert.Equal(e.D("lead"), r.DepthLead.Value, 0.0011);
+                // Nothing has changed, so nothing is drawn again.
+                r.UpdateDive(i.D("depth"), i.Q("quat"), i.D("speed"), i.GetProperty("lamp").GetBoolean(), i.D("iceDepth"), i.D("floorDepth"));
+                Assert.Equal(1, r.DiveVersion);
+                n++;
+            }
+        }
+        Assert.Equal(48, n);
+    }
+
     private sealed class RecordedIce(JsonElement e) : IIceDisplay
     {
         public string? Label => e.GetProperty("label").GetString();

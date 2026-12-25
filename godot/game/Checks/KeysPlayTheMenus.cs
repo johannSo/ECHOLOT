@@ -12,7 +12,7 @@ namespace Echolot.Game.Checks;
 /// the new language, stops the game in the middle of a line, goes on, leaves to the main menu and continues there. The disk
 /// refuses to save the settings meanwhile, which must not matter.
 /// </summary>
-public sealed class KeysPlayTheMenus : Check
+public sealed class KeysPlayTheMenus : PlayedSession
 {
     private const double Dt = 1 / 30.0;
 
@@ -32,27 +32,13 @@ public sealed class KeysPlayTheMenus : Check
     }
 
     private readonly StubbornStorage _storage = new();
-    private GameSession _session = null!;
     private bool _left;
     /// <summary>What the interface wants of the mouse; the window of a check has no focus and could not take it.</summary>
     private bool _mouse;
 
-    private GameCore G => _session.G;
+    private GameCore G => Session.G;
 
-    protected override async Task Run()
-    {
-        var before = Loc.Lang;
-        try
-        {
-            await Play();
-        }
-        finally
-        {
-            Loc.Lang = before;
-        }
-    }
-
-    private async Task Play()
+    protected override async Task Play()
     {
         await Open();
         var other = Loc.En ? Lang.De : Lang.En;
@@ -75,9 +61,9 @@ public sealed class KeysPlayTheMenus : Check
         await Tap(Key.Escape);
         Expect(G.Paused && !Sound.IsVoicePlaying, "the pause does not stop the voice");
         Expect(!_mouse, "the menu lacks the mouse");
-        var subtitle = _session.Ui.State.Talking;
+        var subtitle = Session.Ui.State.Talking;
         await Steps(60);
-        Expect(subtitle && _session.Ui.State.Talking, "the subtitle ran on in the pause");
+        Expect(subtitle && Session.Ui.State.Talking, "the subtitle ran on in the pause");
         await Tap(Key.Escape);
         Expect(!G.Paused && Sound.IsVoicePlaying, "the voice does not go on after the pause");
         Expect(_mouse, "the mouse is not taken after the pause");
@@ -88,9 +74,9 @@ public sealed class KeysPlayTheMenus : Check
         await Tap(Key.Up);
         await Tap(Key.Enter);
         await Tap(Key.Escape);
-        Expect(_session.Ui.MenuOpen, "Esc in a question closes the whole menu");
+        Expect(Session.Ui.MenuOpen, "Esc in a question closes the whole menu");
         await Tap(Key.Escape);
-        Expect(!_session.Ui.MenuOpen && !G.Paused, "Esc does not lead out of the pause");
+        Expect(!Session.Ui.MenuOpen && !G.Paused, "Esc does not lead out of the pause");
 
         await Tap(Key.Escape);
         await Tap(Key.Up);
@@ -99,13 +85,13 @@ public sealed class KeysPlayTheMenus : Check
         await Tap(Key.Enter); // yes
         await Steps(3);
         Expect(_left, "the way to the main menu");
-        _session.QueueFree();
+        Session.QueueFree();
         await Open();
         await Tap(Key.Enter);
-        await Until(() => _session.Story.Running && G.Mode == "flight", "the continued journey");
-        Expect(_session.Story is { Step: "m0", Stage.Id: "boot" }, $"continued at {_session.Story.Step}/{_session.Story.Stage?.Id}");
-        foreach (var failure in _session.Failures) Fail(failure);
-        _session.QueueFree();
+        await Until(() => Session.Story.Running && G.Mode == "flight", "the continued journey");
+        Expect(Session.Story is { Step: "m0", Stage.Id: "boot" }, $"continued at {Session.Story.Step}/{Session.Story.Stage?.Id}");
+        foreach (var failure in Session.Failures) Fail(failure);
+        Session.QueueFree();
         await NextFrame(2);
     }
 
@@ -114,39 +100,20 @@ public sealed class KeysPlayTheMenus : Check
     private async Task Open()
     {
         _left = false;
-        _session = new GameSession { Name = "Session", Storage = _storage, Seed = 1, Manual = true, Leave = () => _left = true, Quit = () => Fail("the program was to end") };
-        Root.AddChild(_session);
-        await Until(() => _session.Loaded, "loading", 60);
-        _session.Ui.CaptureMouse = on => _mouse = on;
-        _session.Ui.OpenMainMenu();
+        Session = new GameSession { Name = "Session", Storage = _storage, Seed = 1, Manual = true, Leave = () => _left = true, Quit = () => Fail("the program was to end") };
+        Root.AddChild(Session);
+        await Until(() => Session.Loaded, "loading", 60);
+        Session.Ui.CaptureMouse = on => _mouse = on;
+        Session.Ui.OpenMainMenu();
         await Steps(3);
     }
 
-    private async Task Steps(int count)
+    protected override async Task Steps(int count)
     {
         for (var i = 0; i < count; i++)
         {
             await Root.ToSignal(Root.GetTree(), SceneTree.SignalName.ProcessFrame);
-            _session.Step(Dt);
-        }
-    }
-
-    private async Task Until(Func<bool> done, string what, double seconds = 20)
-    {
-        var end = Time.GetTicksMsec() + seconds * 1000;
-        while (!done())
-        {
-            if (Time.GetTicksMsec() > end) throw new TimeoutException(what);
-            await Steps(1);
-        }
-    }
-
-    private async Task Tap(Key key)
-    {
-        foreach (var down in (bool[])[true, false])
-        {
-            Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = down });
-            await Steps(1);
+            Session.Step(Dt);
         }
     }
 }

@@ -26,6 +26,7 @@ export default async function (c: Context) {
     stack: de.run(() => de.module.stacks(c.rng(7))),
     markers: SCREENS.flatMap(([w, h], i) => de.run(() => de.module.scenes(w, h, c.rng(100 + i)))),
     gauges: SCREENS.flatMap(([w, h], i) => de.run(() => de.module.gauges(w, h, c.rng(200 + i)))),
+    dive: { de: de.run(() => de.module.dives(c.rng(400))), en: en.run(() => en.module.dives(c.rng(400))) },
     ice: SCREENS.flatMap(([w, h], i) => de.run(() => de.module.ice(w, h, c.rng(300 + i)))),
   };
   de.free();
@@ -175,6 +176,31 @@ export function gauges(W: number, H: number, next: () => number) {
     return {
       w: W, h: H, rem, view: { pos: v3(view.pos), quat: q4(view.quat), fov: view.fov }, at: v3(at), near: v3(near), gauge, out: read(m).nodes,
       ring: { g: parseFloat(n.el.style['--g']), p: Number(n.el.style['--p']), open: n.el.classList.contains('open'), pips: n.pips.children.map((x: any) => x.classList.contains('on')) },
+    };
+  });
+}
+
+/** Instruments of the capsule. The plumb line is drawn on a canvas; its place on the scale is taken from the call. */
+export function dives(next: () => number) {
+  screen(1280, 720);
+  const between = (a: number, b: number) => a + (b - a) * next();
+  return Array.from({ length: 24 }, (_, k) => {
+    const g: any = { mode: 'dive', view: { quat: new Quaternion() }, events: new Events() };
+    const hud: any = new Hud({ g, hudEl: document.createElement('div') } as any);
+    let lead = -1;
+    hud.drawLead = (_c: unknown, v: number, deep: boolean, max: number) => {
+      if (!deep) throw new Error('scale of heights');
+      lead = Math.min(1, Math.max(0, v / max));
+    };
+    const quat = new Quaternion(between(-1, 1), between(-1, 1), between(-1, 1), between(-1, 1)).normalize();
+    // The first ones on the way down through the ice.
+    const depth = k < 6 ? [2, 16, 100, 500, 2000, 2768][k] : between(2780, 2960), iceDepth = 2790, floorDepth = 2790 + between(60, 160);
+    const vel = new Vector3(between(-1, 1), between(-1, 1), between(-1, 1)).multiplyScalar(k % 5 === 0 ? 0 : 4), lamp = k % 3 !== 1;
+    hud.diveTick({ depth, quat, vel, lamp, iceDepth, floorDepth });
+    const text = (e: any) => e._t ?? e.textContent;
+    return {
+      in: { depth, quat: q4(quat), speed: vel.length(), lamp, iceDepth, floorDepth },
+      out: { depth: text(hud.dN), unit: text(hud.dU), pressure: text(hud.dp), water: text(hud.dt), heading: text(hud.dh), speed: text(hud.dv), lamp: text(hud.dl), lead },
     };
   });
 }

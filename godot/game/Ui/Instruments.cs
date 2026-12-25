@@ -55,19 +55,7 @@ public abstract partial class ReadingsPart : Part
         x = Mathf.Round(x);
         var y = bottom - Rows.Count * RowHeight;
         var top = y - 0.55f * r;
-        foreach (var row in Rows)
-        {
-            Pen.Text(this, Label, x, Label.Baseline(y, RowHeight), row.Label, row.Hot ? Style.Sig : Style.DimHud);
-            if (row.Bar is { } bar)
-            {
-                var line = Mathf.Round(0.1875f * r);
-                var place = new Rect2(x + width - BarWidth, Mathf.Round(y + (RowHeight - line) / 2), BarWidth, line);
-                Bar(place, 1, Style.Faint);
-                Bar(place, (float)bar, row.Hot ? Style.Sig : Style.Ink);
-            }
-            else Pen.Number(this, Value, x + width - Pen.NumberWidth(Value, row.Value), Value.Baseline(y, 0.86f * 1.5f * r) + 0.02f * r, row.Value, row.Hot ? Style.Sig : Style.Ink);
-            y += RowHeight;
-        }
+        DrawRows(x, width, y);
         if (caption is not null)
         {
             var height = 0.9f * 1.3f * r;
@@ -85,6 +73,25 @@ public abstract partial class ReadingsPart : Part
         if (oxygen) unit = unit[..^1];
         Pen.Text(this, Unit, x2, baseline, unit, Style.DimHud);
         if (oxygen) Pen.Text(this, new Letters(Style.Text, M.Font(0.62f)), x2 + Unit.Width(unit), baseline + 0.12f * r, "2", Style.DimHud);
+    }
+
+    /// <summary>The small readings alone, from y downwards.</summary>
+    protected void DrawRows(float x, float width, float y)
+    {
+        var r = M.Rem;
+        foreach (var row in Rows)
+        {
+            Pen.Text(this, Label, x, Label.Baseline(y, RowHeight), row.Label, row.Hot ? Style.Sig : Style.DimHud);
+            if (row.Bar is { } bar)
+            {
+                var line = Mathf.Round(0.1875f * r);
+                var place = new Rect2(x + width - BarWidth, Mathf.Round(y + (RowHeight - line) / 2), BarWidth, line);
+                Bar(place, 1, Style.Faint);
+                Bar(place, (float)bar, row.Hot ? Style.Sig : Style.Ink);
+            }
+            else Pen.Number(this, Value, x + width - Pen.NumberWidth(Value, row.Value), Value.Baseline(y, 0.86f * 1.5f * r) + 0.02f * r, row.Value, row.Hot ? Style.Sig : Style.Ink);
+            y += RowHeight;
+        }
     }
 
     private void Bar(Rect2 r, float part, Color color)
@@ -196,57 +203,6 @@ public sealed partial class HorizonPart(Readouts r) : Part
     }
 }
 
-/// <summary>Altitude and rate of climb, with the plumb line on the right: its bob shows the height on a logarithmic scale.</summary>
-public sealed partial class AltitudePart(Readouts r) : ReadingsPart
-{
-    private static readonly Color Dim = new(Style.Ink, 0.66f);
-    private readonly Vector2[] _bob = new Vector2[5];
-
-    protected override void Arrange()
-    {
-        base.Arrange();
-        MoveTo(M.Width - M.Edge, M.Height - M.Edge);
-    }
-
-    public override void _Draw()
-    {
-        Rows.Clear();
-        Rows.Add(new Row(r.Sinking ? Loc.L("Sinken", "Sink") : Loc.L("Steigen", "Climb"), r.Climb.Text));
-        if (r.Radar.Text.Length > 0) Rows.Add(new Row(Loc.L("Über Grund", "Above ground"), r.Radar.Text));
-        if (r.Pressure.Text.Length > 0) Rows.Add(new Row(Loc.L("Außendruck", "Pressure"), r.Pressure.Text));
-        Rows.Add(new Row(Loc.L("Fahrwerk", "Gear"), r.Gear.Text));
-        var lead = 4.4f * M.Rem;
-        var width = Mathf.Max(RowsWidth(), BigWidth(r.Altitude.Text, r.AltitudeUnit.Text));
-        var left = -lead - 0.6f * M.Rem - width;
-        DrawShadow(true, -left, Mathf.Max(8.6f * M.Rem, 2.85f * M.Rem + Rows.Count * RowHeight), M.Edge);
-        DrawColumn(left, width, 0, r.Altitude.Text, r.AltitudeUnit.Text, true);
-        DrawLead(lead);
-    }
-
-    private void DrawLead(float width)
-    {
-        float u = M.Rem / 16, height = 8.6f * M.Rem, x = -7.5f * u, top = -height + 8 * u, bottom = -8 * u;
-        var small = new Letters(Style.Text, Mathf.RoundToInt(height * 0.078f));
-        DrawLine(new Vector2(x, top), new Vector2(x, bottom), Dim, u);
-        float Y(double metres) => bottom - (float)Math.Log10(metres) / 8 * (bottom - top);
-        for (var e = 0; e <= 8; e++) DrawLine(new Vector2(x, Y(Math.Pow(10, e))), new Vector2(x - (e % 2 == 1 ? 4 : 7) * u, Y(Math.Pow(10, e))), Dim, u);
-        var y = bottom - (float)r.Lead.Value * (bottom - top);
-        LeadLabel(10, "10 m");
-        LeadLabel(1e3, "1 km");
-        LeadLabel(1e5, "100 km");
-        LeadLabel(1e7, Loc.L("10 000 km", "10,000 km"));
-        (_bob[0], _bob[1], _bob[2], _bob[3], _bob[4]) = (new Vector2(x - 4.5f * u, y - 6 * u), new Vector2(x + 4.5f * u, y - 6 * u), new Vector2(x + 4.5f * u, y - u), new Vector2(x, y + 8 * u), new Vector2(x - 4.5f * u, y - u));
-        Pen.Shape(this, _bob, Style.Sig);
-
-        void LeadLabel(double metres, string text)
-        {
-            var at = Y(metres);
-            if (Mathf.Abs(at - y) <= height * 0.075f) return;
-            Pen.Text(this, small, Mathf.Round(x - 11 * u - small.Width(text)), Mathf.Round(at + (small.Ascent - small.Descent) / 2), text, Dim);
-        }
-    }
-}
-
 /// <summary>Landing aid: drift as a cross, sink rate with its limit, slope of the ground.</summary>
 public sealed partial class LandingPart(Readouts r) : Part
 {
@@ -345,7 +301,7 @@ public sealed partial class SuitPart(Readouts r) : ReadingsPart
         Rows.Add(new Row(Loc.L("Anzugdruck", "Suit pressure"), r.SuitPressure.Text));
         Rows.Add(new Row(Loc.L("Außen", "Outside"), r.Outdoors.Text));
         var width = Mathf.Max(Mathf.Max(RowsWidth(), 11 * M.Rem), BigWidth(r.Oxygen.Text, "% O₂"));
-        DrawShadow(false, width, 2.85f * M.Rem + Rows.Count * RowHeight, M.Edge);
+        DrawShadow(false, width, 2.85f * M.Rem + Rows.Count * RowHeight, 1.6f * M.Edge);
         DrawColumn(0, width, 0, r.Oxygen.Text, "% O₂", false);
     }
 }
@@ -368,7 +324,7 @@ public sealed partial class SuitRightPart(Readouts r) : ReadingsPart
         Rows.Add(new Row(Loc.L("Helmlampe", "Helmet lamp"), r.Lamp ? Loc.L("an", "on") : Loc.L("aus", "off")));
         Rows.Add(new Row(Loc.L("Sonnenvisier", "Sun visor"), r.Visor ? Loc.L("unten", "down") : Loc.L("oben", "up")));
         var width = Mathf.Max(Mathf.Max(RowsWidth(), 11 * M.Rem), BigWidth(r.ShipDistance.Text, r.ShipDistanceUnit.Text));
-        DrawShadow(true, width, 4.02f * M.Rem + Rows.Count * RowHeight, M.Edge);
+        DrawShadow(true, width, 4.02f * M.Rem + Rows.Count * RowHeight, 1.6f * M.Edge);
         DrawColumn(-width, width, 0, r.ShipDistance.Text, r.ShipDistanceUnit.Text, true, Loc.L("bis zur Kormoran", "to the Kormoran"));
     }
 }

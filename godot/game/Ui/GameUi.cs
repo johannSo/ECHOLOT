@@ -45,6 +45,11 @@ public sealed partial class GameUi : CanvasLayer, IUi
     private readonly SpeedPart _speed;
     private readonly HorizonPart _horizon;
     private readonly AltitudePart _altitude;
+    private readonly DivePart _dive;
+    private readonly DiveRightPart _diveRight;
+    private readonly SamplePart _sample;
+    private readonly SightPart _sight;
+    private readonly LockPart _lock;
     private readonly LandingPart _landing;
     private readonly SuitPart _suit;
     private readonly SuitRightPart _suitRight;
@@ -71,6 +76,11 @@ public sealed partial class GameUi : CanvasLayer, IUi
         _speed = new SpeedPart(_readouts);
         _horizon = new HorizonPart(_readouts);
         _altitude = new AltitudePart(_readouts);
+        _dive = new DivePart(_readouts);
+        _diveRight = new DiveRightPart(_readouts);
+        _sample = new SamplePart(_ice);
+        _sight = new SightPart(_ice);
+        _lock = new LockPart(_ice);
         _landing = new LandingPart(_readouts);
         _suit = new SuitPart(_readouts);
         _suitRight = new SuitRightPart(_readouts);
@@ -99,7 +109,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
         AddChild(_hud);
         AddChild(_film);
         AddChild(_top);
-        foreach (var p in (Part[])[_visor, _markersPart, _warnings, _landing, _speed, _horizon, _altitude, _suit, _suitRight, _trip, _listener, _goal, _prompts]) AddPart(_hud, p);
+        foreach (var p in (Part[])[_visor, _markersPart, _sight, _lock, _sample, _warnings, _landing, _speed, _horizon, _altitude, _suit, _suitRight, _dive, _diveRight, _trip, _listener, _goal, _prompts]) AddPart(_hud, p);
         foreach (var p in (Part[])[_bars, _title, _notes, _subtitle]) AddPart(_film, p);
         _hud.Visible = false;
         GetViewport().SizeChanged += Resize;
@@ -463,7 +473,10 @@ public sealed partial class GameUi : CanvasLayer, IUi
         _markers.Update(_m.Width, _m.Height, _m.Rem, State.Talking);
         _readouts.Update();
         _ice.Update(g.Get<IIce>("ice") as IIceDisplay, _readouts.Outside, _m.Width, _m.Height, _m.Rem);
-        _markersPart.Refresh();
+        _markersPart.Refresh(real);
+        _sight.Refresh();
+        _lock.Refresh();
+        _sample.Refresh(State.Talking);
         _goal.Refresh(State.ObjectiveText, State.ObjectiveHint, State.ObjectiveFresh);
         _prompts.Refresh(State, (float)HudLayout.PromptBottom(_m.Height, _m.Rem, State.Boxed, LandingAid, State.Talking, Duel), real);
         _warnings.Refresh(_readouts, real);
@@ -474,6 +487,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
         _visor.On = _readouts.Helmet;
         _suit.Refresh(_readouts.OnFoot, _readouts.SuitVersion);
         _suitRight.Refresh(_readouts.OnFoot, _readouts.SuitVersion);
+        _dive.Refresh(_readouts.Diving, _readouts.DiveVersion);
+        _diveRight.Refresh(_readouts.Diving, _readouts.DiveVersion);
         _trip.Refresh();
         _listener.Refresh(_sources.Listener);
     }

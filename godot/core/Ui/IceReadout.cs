@@ -7,11 +7,7 @@ namespace Echolot.Core.Ui;
 /// Port of ice() in src/ui/hud.ts: level of the sample, ring to aim with, and a ring around the piece in the beam. Places in
 /// px from the upper left corner of the picture.
 /// </summary>
-/// <remarks>
-/// Phase E1 draws it (.probe, .sight and .lock in src/ui/style.css): a line of text with a bar and the note below; four arcs
-/// with <see cref="SightRadius"/>, brighter while <see cref="LockOn"/>; a faint circle with <see cref="LockRadius"/> that
-/// fills up with the cracks.
-/// </remarks>
+/// <remarks>Drawn by SamplePart, SightPart and LockPart.</remarks>
 public sealed class IceReadout(GameCore g)
 {
     /// <summary>Tangent of the angle below the line of sight at which the cockpit has room between window and displays.</summary>
