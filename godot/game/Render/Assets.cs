@@ -16,9 +16,14 @@ public static class Assets
     private static readonly ConcurrentDictionary<string, JsonNode> Json = new();
     private static readonly Dictionary<string, GameTask<PackedScene>> Scenes = [];
 
-    /// <summary>Whole file; height files that are packed inside are unpacked. Works on every thread.</summary>
+    /// <summary>
+    /// Whole file; height files that are packed inside are unpacked. Of a model it is the copy without pictures, since an
+    /// exported game does not hold the model itself; such models are listed under GEOMETRY in tools/assets/plan.mjs.
+    /// Works on every thread.
+    /// </summary>
     public static byte[] Bytes(string path)
     {
+        if (path.EndsWith(".glb", StringComparison.Ordinal)) path = path[..^4] + ".geometry";
         var bytes = Godot.FileAccess.GetFileAsBytes(Root + path);
         if (bytes.Length == 0) throw new System.IO.FileNotFoundException($"{path}: {Godot.FileAccess.GetOpenError()}");
         if (bytes is not [0x1f, 0x8b, ..]) return bytes;
