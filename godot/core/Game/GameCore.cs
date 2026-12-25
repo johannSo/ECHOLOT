@@ -25,6 +25,15 @@ public sealed class Lamp
     public double Intensity, Angle = 0.5, Penumbra = 0.6;
 }
 
+/// <summary>Light at the camera as linear RGB, written by the renderer in every frame (uSunColor, uSunRaw, uAmbSky of src/render/shared.ts).</summary>
+public sealed class SceneLight
+{
+    /// <summary>Sunlight at the camera, and the same without air in between.</summary>
+    public DVec3 Sun = new(10, 10, 10), SunRaw = new(10, 10, 10);
+    /// <summary>Diffuse light from the sky.</summary>
+    public DVec3 AmbientSky;
+}
+
 /// <summary>
 /// Port of the part of src/core/game.ts that has nothing to do with graphics: systems, modes, reference body and the
 /// order of a frame. Modes: boot, menu, flight, cruise, eva, dive, cinematic.
@@ -40,6 +49,7 @@ public class GameCore
     public ViewState View { get; } = new();
     public PipelineState Pipeline { get; } = new();
     public Lamp[] Lamps { get; } = [new(), new()];
+    public SceneLight Light { get; } = new();
     public IStorage Storage { get; }
     public Settings Settings { get; }
     /// <summary>Replaces Math.random of the browser version, in the same order of calls.</summary>
