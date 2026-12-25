@@ -50,6 +50,7 @@ public sealed class Shot(Node root, string[] args)
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => GD.PushWarning($"{text}: {error}"), Paused = true };
         _host = Main.BuildPicture(root, g);
+        Main.AddPictureSystems(root, g, _host);
         await NextFrame();
 
         OS.AddLogger(_errors);

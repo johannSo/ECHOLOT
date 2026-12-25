@@ -50,6 +50,9 @@ public static class Assets
     /// <summary>Runs work on a thread; its result arrives on the main thread with a later frame.</summary>
     public static GameTask<T> Run<T>(Func<T> work) => GameTask.From(Task.Run(work));
 
+    /// <summary>Goes on in a later frame, to spread work that has to be done on the main thread.</summary>
+    public static async GameTask NextFrame() => await Run(() => 0);
+
     /// <summary>Colour space is decided by the shader (source_color) and not here.</summary>
     public static async GameTask<ImageTexture> Texture(string path, bool mipmaps = true) => ImageTexture.CreateFromImage(await Run(() => ReadImage(path, mipmaps)));
 

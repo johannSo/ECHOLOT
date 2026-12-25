@@ -28,6 +28,7 @@ Written by `node godot/tools/goldens/run.mjs [name…]` (all exporters without a
 | `wire-<scene>.json.gz` | packets three simulated players sent (`data`) and what the check of the receiver makes of them (`decoded`). One packet in `wire-dive` is refused (`null`): the stand-in for the dive reports a wrong place for one frame |
 | `score.json.gz` | what the sound director asks of the audio engine during the story; `about` explains the entries |
 | `ui.json.gz` | from the classes of `src/ui`: `de`/`en` hold formatted numbers, subtitles split into pages at four lengths and keys in hints; `stack` = labels that make room for each other; `markers` = 72 scenes in three window sizes with camera, ship and markers, then place, opacity, edge and texts of every marker after 1 and 8 frames (px, rounded to 0.1 as in the browser) |
+| `site-daedalus.json.gz` | the Daedalus station from the real game (`tools/siteweb.mjs`, needs the browser): place, `anchors`, `meshes` (points, triangles, sum of all positions, box; `matrices` of the dipoles), `colliders`, `rocks` = circles without rocks, old `prints`. `walks`: twelve times twelve seconds with fixed keys against and around the station, four samples per second, `goTo` = from the landing place to the rack. Everything in the axes of the place except `anchors` and `rocks` |
 
 ## For the comparison
 

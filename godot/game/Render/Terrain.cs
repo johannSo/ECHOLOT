@@ -15,12 +15,15 @@ public sealed class Terrain : ITerrain, IDisposable
     private static readonly StringName Pix = "uPix", Fern = "uFern", Fern2 = "uFern2", FernC = "uFernC", ShTex = "uShTex", SunAng = "uSunAng";
     private static readonly StringName[] ShO = ["uShO0", "uShO1", "uShO2"], ShE = ["uShE0", "uShE1", "uShE2"], ShN = ["uShN0", "uShN1", "uShN2"], ShU = ["uShU0", "uShU1", "uShU2"];
     private static readonly Shader Full = GD.Load<Shader>("res://shaders/terrain.gdshader"), Low = GD.Load<Shader>("res://shaders/terrain_low.gdshader"),
-        Shadow = GD.Load<Shader>("res://shaders/terrain_shadow.gdshader");
+        Shadow = GD.Load<Shader>("res://shaders/terrain_shadow.gdshader"),
+        PatchFull = GD.Load<Shader>("res://shaders/site_ground.gdshader"), PatchLow = GD.Load<Shader>("res://shaders/site_ground_low.gdshader");
 
     private readonly GroundTextures _textures;
     private readonly RowTexture _rows, _casterRows;
     private readonly List<DrawGroup> _picture = [], _casters = [];
-    private readonly Rid _materialRid;
+    /// <summary>The material of the tiles, then those of the patches: all get the values that change with the view.</summary>
+    private readonly List<Rid> _materialRids = [];
+    private readonly List<ShaderMaterial> _patches = [];
     private bool _aerial = true;
 
     public TileTree Tree { get; }
@@ -42,7 +45,7 @@ public sealed class Terrain : ITerrain, IDisposable
         _rows = new RowTexture(Tree.Rows);
         _casterRows = new RowTexture(Tree.CasterRows);
         Material = new ShaderMaterial { Shader = Full };
-        _materialRid = Material.GetRid();
+        _materialRids.Add(Material.GetRid());
         Material.SetShaderParameter("uPos", _textures.Positions);
         Material.SetShaderParameter("uNrm", _textures.Normals);
         Material.SetShaderParameter("uRows", _rows.Texture);
@@ -92,6 +95,36 @@ public sealed class Terrain : ITerrain, IDisposable
         material.SetShaderParameter("uCast", l.Cast.ToGodot());
     }
 
+    /// <summary>
+    /// Material for a piece of ground of a place, with exactly the look of the tiles. Give it back with DropPatch.
+    /// </summary>
+    /// <param name="face">Side of the cube its ground coordinates belong to.</param>
+    public ShaderMaterial MakePatch(int face)
+    {
+        var made = new ShaderMaterial { Shader = Material.Shader == Full ? PatchFull : PatchLow };
+        foreach (var name in SharedByPatches) made.SetShaderParameter(name, Material.GetShaderParameter(name));
+        ApplyLook(made);
+        made.SetShaderParameter("uFaceU", CubeSphere.FaceU[face].ToGodot());
+        _patches.Add(made);
+        _materialRids.Add(made.GetRid());
+        _aerial = true;
+        return made;
+    }
+
+    public void DropPatch(ShaderMaterial patch)
+    {
+        _materialRids.Remove(patch.GetRid());
+        _patches.Remove(patch);
+        patch.Dispose();
+    }
+
+    private static readonly StringName[] SharedByPatches = ["uDetA", "uDetN", "uRelief", "uSizes", "uMeans", "uRange", "uSea", "uL3", "uTintA", "uTintB", "uSkyTint", "uStrata", "uSalt", "uWet"];
+
+    private void SetAll(StringName name, Variant value)
+    {
+        foreach (var rid in _materialRids) RenderingServer.MaterialSetParam(rid, name, value);
+    }
+
     /// <summary>Grid of point numbers 0…34 with the outermost ring as skirt; coarser meshes leave out lines but keep the skirt.</summary>
     private static ArrayMesh Grid(int step)
     {
@@ -127,7 +160,11 @@ public sealed class Terrain : ITerrain, IDisposable
         var tier = QualityTier.Of(g.Settings);
         (Tree.Lod, Tree.Tol, Tree.CastTol) = (tier.Lod, tier.Tol, tier.CastTol);
         var shader = tier.Micro ? Full : Low;
-        if (Material.Shader != shader) Material.Shader = shader;
+        if (Material.Shader != shader)
+        {
+            Material.Shader = shader;
+            foreach (var patch in _patches) patch.Shader = tier.Micro ? PatchFull : PatchLow;
+        }
 
         Tree.Update(g.World, view, splits, _textures);
         _rows.Upload();
@@ -135,7 +172,7 @@ public sealed class Terrain : ITerrain, IDisposable
         foreach (var group in _picture) group.Update();
         foreach (var group in _casters) group.Update();
 
-        RenderingServer.MaterialSetParam(_materialRid, Pix, (float)view.PixelSize);
+        SetAll(Pix, (float)view.PixelSize);
         ApplyHeight();
         ApplyFarShadows(view.Position);
     }
@@ -149,13 +186,13 @@ public sealed class Terrain : ITerrain, IDisposable
         _aerial = k > 0;
         if (a is null || k == 0)
         {
-            RenderingServer.MaterialSetParam(_materialRid, Fern, new Vector4(0, 1, 0, 0));
-            RenderingServer.MaterialSetParam(_materialRid, Fern2, Vector3.Zero);
+            SetAll(Fern, new Vector4(0, 1, 0, 0));
+            SetAll(Fern2, Vector3.Zero);
             return;
         }
-        RenderingServer.MaterialSetParam(_materialRid, Fern, new Vector4(k * (float)a.N, 1 + k * (float)(a.Grain - 1), k * (float)(a.Map - 1), k * (float)a.Cav));
-        RenderingServer.MaterialSetParam(_materialRid, Fern2, new Vector3(k * (float)a.Dark, k, (float)(a.Sat - 1)));
-        RenderingServer.MaterialSetParam(_materialRid, FernC, a.Hue.ToGodot());
+        SetAll(Fern, new Vector4(k * (float)a.N, 1 + k * (float)(a.Grain - 1), k * (float)(a.Map - 1), k * (float)a.Cav));
+        SetAll(Fern2, new Vector3(k * (float)a.Dark, k, (float)(a.Sat - 1)));
+        SetAll(FernC, a.Hue.ToGodot());
     }
 
     private void ApplyFarShadows(in DVec3 camera)

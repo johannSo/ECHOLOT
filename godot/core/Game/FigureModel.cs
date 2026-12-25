@@ -1,6 +1,6 @@
-using System.Buffers.Binary;
 using System.Text.Json;
 using Echolot.Core.Maths;
+using Echolot.Core.World;
 
 namespace Echolot.Core.Game;
 
@@ -45,16 +45,8 @@ public sealed class FigureModel
 
     public FigureModel(ReadOnlyMemory<byte> glb, ReadOnlyMemory<byte> clipsJson)
     {
-        var file = glb.Span;
-        if (file.Length < 20 || BinaryPrimitives.ReadUInt32LittleEndian(file) != 0x46546c67) throw new InvalidDataException("Not a GLB file");
-        var jsonLength = BinaryPrimitives.ReadInt32LittleEndian(file[12..]);
-        using var document = JsonDocument.Parse(glb.Slice(20, jsonLength));
-        var gltf = document.RootElement;
-        if (gltf.TryGetProperty("extensionsRequired", out var required))
-            foreach (var e in required.EnumerateArray())
-                if (e.GetString() is "EXT_meshopt_compression" or "KHR_draco_mesh_compression") throw new InvalidDataException($"The model is still packed ({e})");
-        var binary = glb[(20 + jsonLength + 8)..];
-
+        using var file = new GlbFile(glb);
+        var gltf = file.Root;
         var nodes = gltf.GetProperty("nodes");
         List<int> order = [], parents = [], last = [];
         var place = new int[nodes.GetArrayLength()];
@@ -108,20 +100,8 @@ public sealed class FigureModel
             };
         }
 
-        float[] Floats(JsonElement sampler, string key, int size)
-        {
-            var accessor = gltf.GetProperty("accessors")[sampler.GetProperty(key).GetInt32()];
-            if (accessor.GetProperty("componentType").GetInt32() != 5126) throw new InvalidDataException("Animation keys have to be floats");
-            var view = gltf.GetProperty("bufferViews")[accessor.GetProperty("bufferView").GetInt32()];
-            var start = Number(view, "byteOffset", 0) + Number(accessor, "byteOffset", 0);
-            var stride = Number(view, "byteStride", size * 4);
-            var values = new float[accessor.GetProperty("count").GetInt32() * size];
-            for (var i = 0; i < values.Length; i++) values[i] = BinaryPrimitives.ReadSingleLittleEndian(binary.Span[(start + i / size * stride + i % size * 4)..]);
-            return values;
-        }
+        float[] Floats(JsonElement sampler, string key, int size) => file.Floats(sampler.GetProperty(key).GetInt32(), size);
     }
-
-    private static int Number(JsonElement e, string key, int fallback) => e.TryGetProperty(key, out var v) ? v.GetInt32() : fallback;
 
     private static DVec3 Vector(JsonElement node, string key, double fallback) =>
         node.TryGetProperty(key, out var v) ? new DVec3(v[0].GetDouble(), v[1].GetDouble(), v[2].GetDouble()) : new DVec3(fallback, fallback, fallback);
