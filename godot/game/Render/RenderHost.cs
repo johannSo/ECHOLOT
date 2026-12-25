@@ -163,6 +163,7 @@ public sealed partial class RenderHost : Node3D, IFrameHost
     void IFrameHost.FrameDone(double real)
     {
         foreach (var part in _parts) part.FrameDone(real);
+        _globals.UpdateLight(g);
         _globals.UpdateLamps(g);
         Post.Seconds = Seconds;
         Post.Delta = real;

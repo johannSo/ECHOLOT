@@ -35,7 +35,8 @@ public sealed class DustRingView
         host.AddChild(_grainNode);
     }
 
-    private static ArrayMesh Build(Mesh.PrimitiveType kind, Vector3[] points, float[] custom, Vector2[]? uv, int[]? indices)
+    /// <summary>A mesh with four numbers per point in CUSTOM0.</summary>
+    internal static ArrayMesh Build(Mesh.PrimitiveType kind, Vector3[] points, float[] custom, Vector2[]? uv, int[]? indices)
     {
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);

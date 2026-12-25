@@ -28,7 +28,7 @@ public sealed class Astronaut : IRenderPart
     /// <summary>Face, eyes and pane: not drawn in first person.</summary>
     private readonly List<Node3D> _head = [];
     private readonly List<ShaderMaterial> _suit = [];
-    private Node3D? _model, _gold, _scanner, _cargo;
+    private Node3D? _model, _gold, _scanner, _emitter, _cargo;
     private Skeleton3D _rig = null!;
     /// <summary>Bone of every node of the pose, −1 for the others.</summary>
     private int[] _bones = [];
@@ -156,6 +156,7 @@ public sealed class Astronaut : IRenderPart
         scanner.Visible = false;
         ((Node3D)_model!.FindChild("tool_R", true, false)).AddChild(scanner);
         _scanner = scanner;
+        _emitter = scanner.FindChild("scanner_emitter", true, false) as Node3D;
         _pose.HasScanner = true;
     }
 
@@ -178,6 +179,17 @@ public sealed class Astronaut : IRenderPart
     }
 
     // ---------- Frame ----------
+
+    /// <summary>Mouth of the scanner relative to the camera, or null without a visible one. Right after this part has had its FrameDone.</summary>
+    public DVec3? Muzzle
+    {
+        get
+        {
+            if (_emitter is null || !_scanner!.Visible || !_root.Visible) return null;
+            var at = _emitter.GlobalPosition;
+            return new DVec3(at.X, at.Y, at.Z) - _host.Shift;
+        }
+    }
 
     /// <summary>After all Late: the pose of this frame is final.</summary>
     void IRenderPart.FrameDone(double real)
