@@ -9,8 +9,8 @@ namespace Echolot.Game.Checks;
 
 /// <summary>
 /// A person at the keyboard, with real key events: changes the language in the main menu, begins a journey, hears the voice in
-/// the new language, stops the game in the middle of a line, goes on, leaves to the main menu and continues there. The disk
-/// refuses to save the settings meanwhile, which must not matter.
+/// the new language, minimises the window, stops the game in the middle of a line, goes on, leaves to the main menu and continues
+/// there. The disk refuses to save the settings meanwhile, which must not matter.
 /// </summary>
 public sealed class KeysPlayTheMenus : PlayedSession
 {
@@ -58,6 +58,8 @@ public sealed class KeysPlayTheMenus : PlayedSession
         var index = Assets.ReadJson(Loc.L("voice/", "voice-en/") + "index.json");
         Near((double)index["m0_01"]!["duration"]!, Audio.VoiceDuration("m0_01"), 0.001, "length of the first line in the new language");
 
+        await Minimise();
+
         await Tap(Key.Escape);
         Expect(G.Paused && !Audio.IsVoicePlaying, "the pause does not stop the voice");
         Expect(!_mouse, "the menu lacks the mouse");
@@ -95,12 +97,38 @@ public sealed class KeysPlayTheMenus : PlayedSession
         await NextFrame(2);
     }
 
+    /// <summary>Behind a closed window game and sound stand still, and both go on in the middle of the line.</summary>
+    private async Task Minimise()
+    {
+        _unseen = true;
+        await Frames(15);
+        var (time, sound) = (G.Time, Audio.Now);
+        await Frames(15);
+        Expect(!Audio.Running && Audio.Now == sound, "the sound goes on behind a closed window");
+        Expect(G.Time == time, "the game goes on behind a closed window");
+        _unseen = false;
+        await Frames(15);
+        Expect(Audio.Running && Audio.Now > sound && G.Time > time, "game and sound do not come back with the window");
+        Expect(Audio.IsVoicePlaying, "the line does not go on when the window is back");
+
+        async Task Frames(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                await NextFrame();
+                Session.Frame(Dt);
+            }
+        }
+    }
+
+    private bool _unseen;
+
     private IAudioEngine Audio => G.Get<Sound>("sound")!.Engine;
 
     private async Task Open()
     {
         _left = false;
-        Session = new GameSession { Name = "Session", Storage = _storage, Seed = 1, Manual = true, Leave = () => _left = true, Quit = () => Fail("the program was to end") };
+        Session = new GameSession { Name = "Session", Storage = _storage, Seed = 1, Manual = true, Unseen = () => _unseen, Leave = () => _left = true, Quit = () => Fail("the program was to end") };
         Root.AddChild(Session);
         await Until(() => Session.Loaded, "loading", 60);
         Session.Ui.CaptureMouse = on => _mouse = on;
