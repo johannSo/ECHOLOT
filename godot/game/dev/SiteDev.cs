@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
@@ -185,6 +186,16 @@ public partial class SiteDev : Node
             _story.Carry.Stand("scene", stand.GetProperty("kind").GetString()!, Point(at[0].GetDouble(), at[1].GetDouble(), 0), Point(face[0].GetDouble(), face[1].GetDouble(), 0));
         }
         else _story.Carry.Remove("scene");
+        _story.Flags.Remove("posts");
+        if (scene.TryGetProperty("post", out var post))
+        {
+            var at = post.GetProperty("at");
+            var (lat, lon) = MathX.DirToLatLon(Point(at[0].GetDouble(), at[1].GetDouble(), 0));
+            _story.Flags["posts"] = new JsonObject
+            {
+                ["moon"] = new JsonObject { ["body"] = "moon", ["lat"] = lat, ["lon"] = lon, ["h"] = post.GetProperty("heading").GetDouble(), ["k"] = post.GetProperty("kind").GetString() },
+            };
+        }
 
         var eva = g.Get<Eva>("eva")!;
         if (walks)
@@ -205,7 +216,12 @@ public partial class SiteDev : Node
         if (scene.TryGetProperty("hold", out var hold)) foreach (var key in hold.EnumerateObject()) g.Input.Virtual[key.Name] = key.Value.GetDouble();
         var recorded = web.GetProperty("exposure").GetProperty("value").GetDouble();
         _host.Post.FixedExposure = Value("--exposure") == "recorded" ? recorded : 0;
-        await Play((int)Number(scene, "frames", Frames) - 14, Dt);
+        var press = scene.TryGetProperty("press", out var pressed) ? pressed.EnumerateObject().ToDictionary(k => k.Value.GetInt32(), k => k.Name) : [];
+        for (var i = 0; i < (int)Number(scene, "frames", Frames) - 14; i++)
+        {
+            if (press.TryGetValue(i, out var action)) g.Input.Press(action);
+            await Play(1, Dt);
+        }
         g.Pipeline.ResetExposure = true;
         await Play(4, Dt);
         g.Pipeline.ResetExposure = true;

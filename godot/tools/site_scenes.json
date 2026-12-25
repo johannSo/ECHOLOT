@@ -27,6 +27,9 @@
   "eva_scan": { "walker": [15, 4], "head": 25, "pitch": -6, "view": "first", "frames": 75, "hold": { "scan": 1 } },
   "eva_carry": { "walker": [14, 2], "head": 25, "pitch": -40, "view": "first", "frames": 75, "carry": "antenne" },
   "eva_carry_third": { "walker": [14, 2], "head": 25, "pitch": -6, "view": "third", "frames": 75, "carry": "antenne" },
-  "prop_antenna": { "at": [14.5, -1.5, 1.5], "look": [16, 2, 0.6], "fov": 55, "frames": 40, "stand": { "kind": "antenne", "at": [16, 2], "face": [16, -5] } }
+  "prop_antenna": { "at": [14.5, -1.5, 1.5], "look": [16, 2, 0.6], "fov": 55, "frames": 40, "stand": { "kind": "antenne", "at": [16, 2], "face": [16, -5] } },
+  "post_antenna": { "at": [14.5, -1.5, 1.5], "look": [16, 2, 0.6], "fov": 55, "frames": 40, "post": { "kind": "antenne", "at": [16, 2], "heading": 3.1416 } },
+  "eva_dust": { "walker": [2, -20], "head": 120, "pitch": -28, "view": "third", "frames": 70, "hold": { "forward": 1, "boost": 1 } },
+  "eva_jump": { "walker": [2, -20], "head": 290, "pitch": -20, "view": "third", "frames": 26, "press": { "up": 4 } }
  }
 }
