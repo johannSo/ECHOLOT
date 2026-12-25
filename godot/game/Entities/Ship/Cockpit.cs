@@ -167,6 +167,7 @@ public sealed class Cockpit
         if (_dark)
         {
             p.ResetExposure = true;
+            _wasReset = true; // our own wish is not another cut, also if the game steps several times before the next picture
             if (results >= _seen + 2 || ++_waited > 12) _dark = false;
         }
         return new EyeMatch(p.Exposure * p.ExposureBias * p.SceneGain * (_dark ? 1e3 : 1), p.RefLum);
