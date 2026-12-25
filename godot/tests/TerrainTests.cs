@@ -190,6 +190,17 @@ public class TerrainTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Height_DoesNotAllocate()
+    {
+        var field = new HeightField(Init("moon"));
+        var dirs = Body("height", "moon").Items("rows").Select(r => r.V()).ToArray();
+        field.Height(dirs[0]);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        foreach (var d in dirs) field.Height(d);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    [Fact]
     public void Workers_DeliverEverythingAndStop()
     {
         var init = Init("moon");

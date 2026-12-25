@@ -44,7 +44,7 @@ internal sealed record LayerOptions
 /// </summary>
 internal sealed class CraterLayer
 {
-    private sealed class Crater
+    private struct Crater
     {
         public double X, Y, Z, Ax, Ay, Az, Bx, By, Bz;
         public double R, Depth, Rim, K, Fresh, Ray;
@@ -58,11 +58,14 @@ internal sealed class CraterLayer
     /// <summary>First octave below the size of the craters.</summary>
     public int Octave = 23;
 
-    private readonly Crater?[] _near = new Crater?[8];
+    /// <summary>Copies of the craters in the eight cells around the last point: two of these cells may share a cache slot.</summary>
+    private readonly Crater[] _near = new Crater[8];
     private int _nearCount;
     private int _kx = int.MinValue, _ky, _kz;
     private readonly int[] _cacheKeys = new int[CacheSize * 3];
-    private readonly Crater?[] _cache = new Crater?[CacheSize];
+    // Values instead of objects: nothing is allocated while terrain is evaluated.
+    private readonly Crater[] _cache = new Crater[CacheSize];
+    private readonly bool[] _exists = new bool[CacheSize];
     private readonly Noise? _mask;
     private readonly double _q2Max;
     private readonly HeightChannels _out;
@@ -87,20 +90,22 @@ internal sealed class CraterLayer
     /// <summary>Ten bits of a hash as 0…1.</summary>
     private static double Bits(uint h, int shift) => ((h >> shift) & 1023) / 1023.0;
 
-    private Crater? Make(int ix, int iy, int iz)
+    /// <summary>The crater of a cell; false if it has none.</summary>
+    private bool Make(int ix, int iy, int iz, out Crater crater)
     {
+        crater = default;
         var o = O;
         var c = o.Cell;
         var h = Hash3(ix, iy, iz, o.Seed);
-        if (Bits(h, 0) > o.Prob) return null;
+        if (Bits(h, 0) > o.Prob) return false;
         var h2 = Hash3(iz, ix, iy, o.Seed ^ 0x55aa);
         var h3 = Hash3(iy, iz, ix, o.Seed ^ 0x1234);
         var x = (ix + 0.3 + 0.4 * Bits(h2, 0)) * c;
         var y = (iy + 0.3 + 0.4 * Bits(h2, 10)) * c;
         var z = (iz + 0.3 + 0.4 * Bits(h2, 20)) * c;
         var l = Math.Sqrt(x * x + y * y + z * z);
-        if (Math.Abs(l - o.R) > c * 0.3) return null;
-        if (o.Mask is { } m && (h3 & 255) / 255.0 > Smooth(m.Lo, m.Hi, _mask!.At(x / m.L, y / m.L, z / m.L))) return null;
+        if (Math.Abs(l - o.R) > c * 0.3) return false;
+        if (o.Mask is { } m && (h3 & 255) / 255.0 > Smooth(m.Lo, m.Hi, _mask!.At(x / m.L, y / m.L, z / m.L))) return false;
 
         // Local axes (a, b), turned at random.
         double ux = x / l, uy = y / l, uz = z / l, ex = -uz, ez = ux;
@@ -129,18 +134,20 @@ internal sealed class CraterLayer
         var ratio = o.DepthRatio * (0.16 + 0.84 * fresh) * (D < 60 ? 0.6 + 0.4 * D / 60 : 1);
         if (complex) ratio *= Math.Pow(o.ComplexFrom / D, 0.62) * 0.8;
         double depth = D * ratio, rim = depth * (0.1 + 0.14 * fresh), soft = 1 - fresh;
-        double Shape(int k) => ((Hash3(ix + k, iy, iz, o.Seed ^ 77) & 1023) / 511.5 - 1) * big;
         var ray = ((h3 >> 18) & 255) / 255.0;
-        return new Crater
+        crater = new Crater
         {
             X = ux * o.R, Y = uy * o.R, Z = uz * o.R,
             Ax = (ex * ca + fx * sa) / (r * elongation), Ay = fy * sa / (r * elongation), Az = (ez * ca + fz * sa) / (r * elongation),
             Bx = (fx * ca - ex * sa) / r * elongation, By = fy * ca / r * elongation, Bz = (fz * ca - ez * sa) / r * elongation,
             R = r, Depth = depth, Rim = rim, K = (depth + rim) * (0.05 + 0.85 * soft * soft), Fresh = fresh, Complex = complex,
             Ray = 0.15 + 0.85 * (ray * ray), N1 = 2 + h2 % 5, N2 = 6 + (h2 >> 4) % 7,
-            A2 = Shape(1) * 0.05, B2 = Shape(2) * 0.05, A3 = Shape(3) * 0.045, B3 = Shape(4) * 0.045,
-            A5 = Shape(5) * 0.028, B5 = Shape(6) * 0.028, Phase = angle * 7,
+            A2 = Random(1) * 0.05, B2 = Random(2) * 0.05, A3 = Random(3) * 0.045, B3 = Random(4) * 0.045,
+            A5 = Random(5) * 0.028, B5 = Random(6) * 0.028, Phase = angle * 7,
         };
+        return true;
+
+        double Random(int k) => ((Hash3(ix + k, iy, iz, o.Seed ^ 77) & 1023) / 511.5 - 1) * big;
     }
 
     private void EnterCell(int qx, int qy, int qz)
@@ -154,19 +161,14 @@ internal sealed class CraterLayer
             int ix = qx + (i & 1), iy = qy + ((i >> 1) & 1), iz = qz + (i >> 2);
             var slot = unchecked((ix * 73) ^ (iy * 149) ^ (iz * 37)) & (CacheSize - 1);
             var key = slot * 3;
-            Crater? k;
-            if (_cacheKeys[key] == ix && _cacheKeys[key + 1] == iy && _cacheKeys[key + 2] == iz)
+            if (_cacheKeys[key] != ix || _cacheKeys[key + 1] != iy || _cacheKeys[key + 2] != iz)
             {
-                k = _cache[slot];
-            }
-            else
-            {
-                k = _cache[slot] = Make(ix, iy, iz);
+                _exists[slot] = Make(ix, iy, iz, out _cache[slot]);
                 _cacheKeys[key] = ix;
                 _cacheKeys[key + 1] = iy;
                 _cacheKeys[key + 2] = iz;
             }
-            if (k is not null) _near[_nearCount++] = k;
+            if (_exists[slot]) _near[_nearCount++] = _cache[slot];
         }
     }
 
@@ -180,7 +182,7 @@ internal sealed class CraterLayer
         double sum = 0;
         for (var i = 0; i < _nearCount; i++)
         {
-            var k = _near[i]!;
+            ref readonly var k = ref _near[i];
             double dx = px - k.X, dy = py - k.Y, dz = pz - k.Z;
             var X = dx * k.Ax + dy * k.Ay + dz * k.Az;
             var Y = dx * k.Bx + dy * k.By + dz * k.Bz;
@@ -188,16 +190,16 @@ internal sealed class CraterLayer
             if (q0 > _q2Max) continue;
             if (o.Mode == CraterMode.Fahne)
             {
-                Plume(k, X, Y, px, py, pz, amp);
+                Plume(in k, X, Y, px, py, pz, amp);
                 continue;
             }
-            sum += Shape(k, X, Y, q0, amp);
+            sum += Shape(in k, X, Y, q0, amp);
         }
         return sum * amp;
     }
 
     /// <summary>Geyser soot: narrow and dark at the foot (X = −0.9), wider and paler downwind.</summary>
-    private void Plume(Crater k, double X, double Y, double px, double py, double pz, double amp)
+    private void Plume(in Crater k, double X, double Y, double px, double py, double pz, double amp)
     {
         var u = (X + 0.9) / 1.8;
         if (u < -0.06 || u > 1) return;
@@ -212,7 +214,7 @@ internal sealed class CraterLayer
         }
     }
 
-    private double Shape(Crater k, double X, double Y, double q0, double amp)
+    private double Shape(in Crater k, double X, double Y, double q0, double amp)
     {
         var o = O;
         var q = Math.Sqrt(q0);

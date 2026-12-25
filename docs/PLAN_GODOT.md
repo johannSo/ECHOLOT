@@ -395,6 +395,8 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 - **B2:** The browser version keeps crater-wall roughness between calls of the height function, so a height there can depend on the call before. The port starts every call clean. That makes it thread-safe and keeps collision and picture equal. Heights still agree within 1e-9 m.
 - **B2:** Far shadows have a thread of their own with low priority.
 - **B5–B7:** The shared frame loop, input and interfaces are in `core/Game/`. `GameTask` is an awaitable type of its own instead of .NET's `Task`, because every `await` must take exactly one turn, as in JavaScript.
+- **B5:** After a crash the ship stands on the ground at once; the browser version leaves it 2.5 m deep for one frame.
+- **B5:** Free look is on the right mouse button, as the in-game help says. The browser version tests for the middle button by mistake.
 - Agents don't commit. Each task is committed after its review.
 
 ## 11. Open points for you
