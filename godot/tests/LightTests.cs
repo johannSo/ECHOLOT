@@ -100,7 +100,7 @@ public class LightTests
             var g = new GameCore(new MemoryStorage(), 1);
             g.SetRef(view.S("body"));
             g.World.Camera = view.GetProperty("camera").V("pos");
-            var tone = new CloudTone(g);
+            var tone = new Clouds(g);
             for (var i = 0; i < 600; i++) tone.Late(1 / 30.0);
             Near(view.GetProperty("pipeline").D("exposureBias"), g.Pipeline.ExposureBias, 0.001, what: name);
             // Far away the picture returns to normal.

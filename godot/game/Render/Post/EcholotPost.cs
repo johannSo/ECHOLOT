@@ -51,6 +51,8 @@ public sealed class EcholotPost
     /// it for the same objects (AirVeil), and takes it back when there are none. Rows run downwards.
     /// </summary>
     public Rid CloudVeil { get; set; }
+    /// <summary>How far away they are in m, at a smaller size. For what stands inside them (cloud_haze.gdshaderinc).</summary>
+    public Rid CloudDistance { get; set; }
     /// <summary>Leaves out the stages of this order (a check compares the picture with and without).</summary>
     internal int? Without { get; set; }
     /// <summary>What the meter found last: exposure without protection of the highlights, and their luminance.</summary>

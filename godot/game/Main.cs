@@ -7,6 +7,7 @@ using Echolot.Game.Entities;
 using Echolot.Game.Entities.Gear;
 using Echolot.Game.Entities.Scenery;
 using Echolot.Game.Render;
+using Echolot.Game.Render.Creatures;
 using Echolot.Game.Render.Post;
 using Godot;
 using Surface = Echolot.Game.Render.Surface;
@@ -117,7 +118,6 @@ public partial class Main : Node
         parent.AddChild(host);
         host.Setup(g);
         host.Add(new AirChoice(g));
-        g.Add(new CloudTone(g));
         var shadows = new SunShadows(g, host);
         host.Add(shadows);
         var surface = new Surface(g, host, shadows);
@@ -127,6 +127,10 @@ public partial class Main : Node
         host.Add(stars);
         host.Post.AddStage(-10, stars);
         host.Add(new SunView(g, host));
+        var clouds = g.Add(new Clouds(g, Tiles.ForProcessor, () => host.Seconds));
+        var cloudStage = new CloudStage(g, host, clouds);
+        host.Add(cloudStage);
+        host.Post.AddStage(CloudStage.Order, cloudStage);
         host.Add(new AirVeil(host));
         var bodies = new FarBodies(g, host);
         bodies.SetView("earth", new EarthView(g, host));
@@ -138,7 +142,7 @@ public partial class Main : Node
         return host;
     }
 
-    /// <summary>Plumes and the gust front of Titan.</summary>
+    /// <summary>Plumes, the gust front of Titan, particles, lightning and ice.</summary>
     private static void AddWeather(GameCore g, RenderHost host)
     {
         var plumes = g.Add(new Plumes(g));
@@ -148,6 +152,7 @@ public partial class Main : Node
         host.Post.AddStage(SquallStage.Order, squall);
         var flurry = new FlurryView(host, plumes.Flurry, Plumes.FlurryCount);
         host.Add(flurry);
+        host.Add(new FlurryView(host, g.Get<Clouds>("clouds")!.Flurry, Clouds.FlurryCount));
         var bolt = new BoltView(g, host);
         host.Add(bolt);
         var ice = new IceView(g, host);
@@ -163,6 +168,10 @@ public partial class Main : Node
         var pose = g.Add(new AstronautPose(g));
         var prints = g.Add(new Footprints(g));
         host.Add(g.Add(new Sites(g, host)));
+        var cloudLife = new CloudLifeView(g, host);
+        g.Add(cloudLife.Life);
+        host.Add(cloudLife);
+        g.Add(new CreatureWarmUp(cloudLife));
         host.Add(g.Add(new ShipView(g, host)));
         var astronaut = new Astronaut(g, host, pose);
         host.Add(astronaut);

@@ -1,4 +1,5 @@
 using Echolot.Core.Game;
+using Echolot.Core.World;
 using Godot;
 
 namespace Echolot.Game.Render;
@@ -18,6 +19,18 @@ public static class Tiles
     public static GameTask<ImageTexture> Turbulence() => TurbulenceTile.Get();
     /// <summary>Noise in three dimensions, for the volume of the clouds.</summary>
     public static GameTask<ImageTexture3D> Noise() => NoiseTile.Get();
+
+    /// <summary>The same three for the processor, which has to know where the clouds are dense (core/World/CloudField.cs).</summary>
+    public static GameTask<CloudTiles> ForProcessor() => Assets.Run(ReadAll);
+
+    internal static CloudTiles ReadAll()
+    {
+        using Image threads = ReadTurbulence(), heaps = Unstack();
+        threads.ClearMipmaps();
+        threads.Convert(Image.Format.Rgb8);
+        heaps.ClearMipmaps();
+        return new CloudTiles(threads.GetData(), threads.GetWidth(), 3, heaps.GetData(), heaps.GetWidth(), 3, Assets.Bytes("gas/noise128.bin"));
+    }
 
     private static async GameTask<ImageTexture> LoadClouds() => ImageTexture.CreateFromImage(await Assets.Run(Unstack));
     private static async GameTask<ImageTexture> LoadTurbulence() => ImageTexture.CreateFromImage(await Assets.Run(ReadTurbulence));

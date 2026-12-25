@@ -24,6 +24,9 @@ public sealed class Shot(Node root, string[] args)
     private const int Width = 1280, Height = 720;
     private const double Dt = 1 / 60.0, SecondsToWait = 90;
 
+    /// <summary>How much the exposure may change from picture to picture. Clouds are shaken samples that never stand still.</summary>
+    private double Tolerance => g.Get<Clouds>("clouds") is { Enabled: true } ? 2e-3 : 1e-4;
+
     private readonly JsonElement _views = JsonDocument.Parse(File.ReadAllBytes(ProjectSettings.GlobalizePath("res://") + "../goldens/views.json")).RootElement.GetProperty("views");
     private readonly ErrorCounter _errors = new();
     private GameCore g = null!;
@@ -130,11 +133,12 @@ public sealed class Shot(Node root, string[] args)
         var view = _views.GetProperty(name);
         Apply(view);
         ApplyShip(view.GetProperty("ship"));
+        ApplyClouds(view);
         var recorded = view.GetProperty("exposure");
         _host.Post.FixedExposure = Value("--exposure") == "recorded" ? recorded.GetProperty("value").GetDouble() : 0;
         var start = Time.GetTicksMsec();
         // The meter answers a frame or two later. Measured afresh in every frame, its value stands still once everything is there.
-        int steady = 0, seen = _host.Post.Measured.Results;
+        int steady = 0, frames = 0, seen = _host.Post.Measured.Results;
         double last = 0;
         var settled = false;
         while (steady < 8)
@@ -146,12 +150,14 @@ public sealed class Shot(Node root, string[] args)
             }
             if (Time.GetTicksMsec() - start > SecondsToWait * 1000)
             {
-                GD.Print($"{name}: FAILED, not ready after {SecondsToWait} s");
+                GD.Print($"{name}: FAILED, not ready after {SecondsToWait} s and {frames} pictures, parts ready: {_host.AllReady}, exposure {last:0.00000}, then {g.Pipeline.Exposure:0.00000}");
                 return false;
             }
             g.Pipeline.ResetExposure = true;
             await Step();
-            if (!settled && _host.AllReady)
+            frames++;
+            var ready = MeetFloaters(view) && _host.AllReady;
+            if (!settled && ready)
             {
                 // Now that ground and air are there: legs on the ground, displays with height and slope.
                 settled = true;
@@ -161,7 +167,7 @@ public sealed class Shot(Node root, string[] args)
             }
             if (_host.Post.Measured.Results == seen) continue;
             seen = _host.Post.Measured.Results;
-            steady = _host.AllReady && Math.Abs(g.Pipeline.Exposure - last) <= 1e-4 * last ? steady + 1 : 0;
+            steady = ready && Math.Abs(g.Pipeline.Exposure - last) <= Tolerance * last ? steady + 1 : 0;
             last = g.Pipeline.Exposure;
         }
         return true;
@@ -253,6 +259,40 @@ public sealed class Shot(Node root, string[] args)
         (s.Lights, s.Landed, s.Decoupled) = (from.GetProperty("lights").GetBoolean(), from.GetProperty("landed").GetBoolean(), from.GetProperty("decoupled").GetBoolean());
         g.Get<Flight>("flight")!.Cam = from.GetProperty("cam").GetString()!;
         g.Step(Dt);
+    }
+
+    /// <summary>The game stands still, so nothing of this changes again.</summary>
+    private void ApplyClouds(JsonElement view)
+    {
+        if (!view.TryGetProperty("clouds", out var from) || from.ValueKind != JsonValueKind.Object) return;
+        var clouds = g.Get<Clouds>("clouds")!;
+        clouds.Fresh = true;
+        clouds.Storm = from.GetProperty("storm").GetDouble();
+        clouds.Field.Wind = from.GetProperty("wind").GetDouble();
+        clouds.Field.ClearingPos = Vector(from.GetProperty("clearing").GetProperty("pos"));
+        clouds.Field.ClearingR = from.GetProperty("clearing").GetProperty("r").GetDouble();
+    }
+
+    /// <summary>
+    /// The herd stands in the middle of the recorded clearing, turned towards the place from which E.floaters() of
+    /// tools/webscene.mjs looked for it. False until it is there.
+    /// </summary>
+    private bool MeetFloaters(JsonElement view)
+    {
+        if (view.GetProperty("body").GetString() != "jupiter" || g.Get<Clouds>("clouds") is not { Enabled: true, Field.ClearingR: > 0 } clouds) return true;
+        var herd = g.Get<CloudLife>("cloudlife")!.Jupiter;
+        if (herd.Placed) return true;
+        if (!herd.Ready)
+        {
+            var (middle, r) = (clouds.Field.ClearingPos, clouds.Field.ClearingR);
+            herd.Update(1e-9);
+            (clouds.Field.ClearingPos, clouds.Field.ClearingR) = (middle, r);
+            return false;
+        }
+        var from = MathX.LatLonToDir(7, 20);
+        from *= g.EllipsoidRadius(from) + 7500;
+        herd.Put(clouds.Field.ClearingPos, from);
+        return false;
     }
 
     private void SetOutside()

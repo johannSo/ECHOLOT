@@ -1,0 +1,93 @@
+// Fields of structure of the clouds (first half of MARCH in src/render/clouds.ts). core/World/CloudField.cs has the density
+// once more for the processor. The including file has set DL, the lowest level of the cells.
+layout(set = 0, binding = 2) uniform sampler2D uTurb;   // threads of the flow
+layout(set = 0, binding = 3) uniform sampler2D uTile;   // cells
+layout(set = 0, binding = 4) uniform sampler3D uN3;
+layout(set = 0, binding = 5) uniform sampler2D uMap;    // colours of the body
+
+float altAt(float t, float mu) { return uH0 + t * (mu + t * (1. - mu * mu) / (2. * uRl)); }
+float n3(vec3 p, float k, vec3 c, float l) { return textureLod(uN3, p * k + c, l).r; }
+
+// gasQ of gas_field.gdshaderinc: the same structure at the same place as on the globe
+vec2 gasQ(int i, vec2 uv, vec2 sh) {
+	float n = cTN[i], a = cTA[i], follow = i == 0 ? .35 : i == 1 ? 1. : 2.4;
+	float jt = sh.x * follow, drift = sh.x * uT * (i == 0 ? .2 : i == 1 ? 1. : 4.9);
+	return vec2(uv.x * n + jt + drift, uv.y * n * .5 * a + sh.y * follow);
+}
+
+// B, C = tiles of threads as on the globe, D = cells. cq = place in the fine tile of threads (for the sharp relief)
+void fields(vec2 off, float t, out vec4 B, out vec4 C, out vec4 D, out vec2 cq) {
+	vec2 uv = uUv0 + off * uJ.xy, q1 = gasQ(1, uv, uSh), q2 = gasQ(2, uv, uSh);
+	float l = log2(max(1e-6, t * uLodK.x));
+	B = textureLod(uTurb, q1, max(1., l - 2.));
+	cq = q2 + (B.rg - .5) * .35;
+	C = textureLod(uTurb, cq, max(4.2, l + .3));
+	D = textureLod(uTile, uJ.zw + (off + (C.rg - .5) * 12000.) * uK3.z, max(DL, log2(max(1e-6, t * uLodK.y)) + .5));
+}
+
+#ifdef VENUS
+// Between the decks around 53 km lies a clearer layer: there the dark streaks drift
+float gap(float h) { return 1. - .82 * smoothstep(51000., 51900., h) * (1. - smoothstep(54600., 55500., h)); }
+float prof(float h) {
+	float p = h < 47500. ? .07 * exp(-(47500. - h) / 3000.) + .93 * smoothstep(46800., 47900., h)
+		: h < 50500. ? 1.
+		: h < 56500. ? mix(1., .55, smoothstep(50500., 52500., h))
+		: mix(.55, .40, smoothstep(56500., 60000., h));
+	return gap(h) * p;
+}
+// Mean optical depth above, layer by layer
+float above(float h) {
+	float a = .34 * 2300. * exp(-max(0., h - 68000.) / 2300.);
+	a += .38 * clamp(68000. - h, 0., 11500.) + .6 * clamp(56500. - h, 0., 6000.) + 1. * clamp(50500. - h, 0., 3000.) + .07 * clamp(47500. - h, 0., 17000.);
+	return a * uD.z * .85;
+}
+// Banks, swellings and thin covers of layers; above them a wavy upper edge (gravity waves, Akatsuki)
+float venDens(float h, float n1, float n2, vec4 C, vec4 D) {
+	float nn = n1 * .52 + n2 * .24 + D.r * .24, bank = smoothstep(.45, .63, nn);
+	float z = h + (C.r - .5) * 3400. + (n1 - .5) * 1500. + (n2 - .5) * 380.;
+	float lay = .5 + .5 * cos(z * (6.2831853 / 2900.));
+	lay *= lay;
+	lay *= lay;
+	float br = smoothstep(.30, .62, D.r * .6 + n1 * .4);
+	float ct = 66600. + (C.r - .5) * 3000. + (n1 - .5) * 2600. + (n2 - .5) * 700.;
+	float cap = h > 60000. ? 1. / (1. + exp((h - ct) / 330.)) : 1.;
+	return prof(h) * (.036 + 2.1 * bank * (.55 + .45 * n2) + 1.5 * lay * br) * cap + .030 * exp(-max(h - 66000., 0.) / 5200.) * step(60000., h);
+}
+// Streaks of the unknown absorber, 0…1. e, n = metres to the east and north. The mission flies through them: core/World/VenusStreaks.cs
+float streak(float e, float n, float a) {
+	float k = floor(n / 7000. + .5), g = 0.;
+	for (int j = -1; j <= 1; j += 2) {
+		float q = k + (j < 0 ? 0. : (n > k * 7000. ? 1. : -1.));
+		float nc = q * 7000. + 1500. * sin(e / 9000. + q * 2.1) + 500. * sin(e / 3300. + q * 4.7);
+		float ac = 53200. + 900. * sin(e / 8000. + q * 1.3) + (mod(q, 3.) - 1.) * 600.;
+		float m = smoothstep(-.3, .45, sin(e / 13000. + q * 5.)), dn = (n - nc) / 950., da = (a - ac) / 430.;
+		g = max(g, m * exp(-(dn * dn + da * da)));
+	}
+	return g;
+}
+#else
+float cellOf(float sp, vec4 B, vec4 C, vec4 D) { return sp * smoothstep(.50, .90, D.r) * smoothstep(.42, .74, C.g * .6 + B.g * .4); }
+vec2 gW = vec2(0.);   // eddies in space at the present step
+// Shift sideways: otherwise the towers would stand like curtains. Most of it from the noise in space (domes, not folds)
+vec2 wob(float h, vec2 o) {
+	float a = h / 5200.;
+	vec2 q = (uJ.zw + o * uK3.z) * 6.2831853;
+	return vec2(sin(a + 3. * sin(q.y * 2.)), cos(a * .83 + 3. * sin(q.x * 2.))) * 600. + gW;
+}
+float shapeOf(vec4 B, vec4 C, vec4 D) { return smoothstep(uH.w - .16, uH.w + .30, .30 * B.r + .38 * C.r + .32 * D.r); }
+// Height of the upper edge without the noise in space
+float topOf(float sp, float cell) { return mix(uH2.x, uH2.y, sp) + uH2.z * cell * (1.4 - .4 * cell); }
+const float ANV = 23500.;
+// Distance to the skin of the cloud in m, + inside. cv = tendency to swell, 0 (smooth cover) … 1
+float body(float h, float tH, float cell, float cv, float n1, float e, vec4 B, vec4 D) {
+	// Steep flanks: from the distance in height to the true distance to the wall, so that domes swell sideways, too
+	float tw = uH2.z * cell / 9500., f = (tH - h) / sqrt(1. + tw * tw) + (n1 - .52) * uD.x * (.20 + .60 * cv) + e;
+	float lo = (h - uH.y) + (n1 - .35) * uD.x * .5 + (B.g - .5) * 13000. + (D.r - .5) * 5000. + e * .6;
+	f = min(f, lo * 1.4);
+	if (uAnv > 0.) {
+		float a = smoothstep(.10, .55, cell + (D.r - .6) * .25);
+		f = max(f, 2300. * a * uAnv - abs(h - ANV - 1500. * a) * .9 + (n1 - .62) * 3600. + e * .5 - 500.);
+	}
+	return f;
+}
+#endif

@@ -23,13 +23,14 @@ public sealed class AirVeil(RenderHost host) : IRenderPart, IDisposable
         }
     }
 
-    private readonly Picture _transmission = new(), _light = new(), _clouds = new();
+    private readonly Picture _transmission = new(), _light = new(), _clouds = new(), _distance = new();
 
     public void Attach(ShaderMaterial material)
     {
         material.SetShaderParameter("uAirT", _transmission.Texture);
         material.SetShaderParameter("uAirL", _light.Texture);
         material.SetShaderParameter("uCloudL", _clouds.Texture);
+        material.SetShaderParameter("uCloudD", _distance.Texture);
     }
 
     /// <summary>
@@ -42,6 +43,7 @@ public sealed class AirVeil(RenderHost host) : IRenderPart, IDisposable
         _transmission.Show(post.AirTransmission.IsValid ? post.AirTransmission : Gpu.White);
         _light.Show(post.AirLight.IsValid ? post.AirLight : Gpu.Black);
         _clouds.Show(post.CloudVeil.IsValid ? post.CloudVeil : Gpu.Black);
+        _distance.Show(post.CloudDistance.IsValid ? post.CloudDistance : Gpu.White);
     }
 
     /// <summary>The pictures are about to be freed. Whoever shows them is hidden by now.</summary>
@@ -50,5 +52,6 @@ public sealed class AirVeil(RenderHost host) : IRenderPart, IDisposable
         _transmission.Show(default);
         _light.Show(default);
         _clouds.Show(default);
+        _distance.Show(default);
     }
 }

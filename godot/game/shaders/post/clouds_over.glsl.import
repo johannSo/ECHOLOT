@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ck1p4rdgkcrot"
+path="res://.godot/imported/clouds_over.glsl-5c3e9b8cb8f33f2a36ce8dc3c0ea123c.res"
+
+[deps]
+
+source_file="res://shaders/post/clouds_over.glsl"
+dest_files=["res://.godot/imported/clouds_over.glsl-5c3e9b8cb8f33f2a36ce8dc3c0ea123c.res"]
+
+[params]
+

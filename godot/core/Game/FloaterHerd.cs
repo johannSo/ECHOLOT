@@ -262,13 +262,14 @@ public sealed class FloaterHerd : ISite
             DVec3 At(double d, double height) => p.AddScaled(way, d).WithLength(R + height);
             double Cloud(double d, double height) => clouds.Density(At(d, height));
         }
-        // The herd stands across the line of sight.
-        var towards = (p - _pos).Rotate(CloudFrame.At(_pos).Inverse());
-        Stand(clouds, Math.Atan2(towards.X, towards.Z));
+        Stand(clouds, p);
     }
 
-    private void Stand(Clouds clouds, double yaw)
+    /// <summary>The herd stands across the line of sight of whoever is at this true position.</summary>
+    private void Stand(Clouds clouds, in DVec3 viewer)
     {
+        var towards = (viewer - _pos).Rotate(CloudFrame.At(_pos).Inverse());
+        var yaw = Math.Atan2(towards.X, towards.Z);
         _quat = CloudFrame.At(_pos) * DQuat.FromAxisAngle(DVec3.UnitY, yaw);
         _inverse = _quat.Inverse();
         var herd = Animal!.Herd;
@@ -282,12 +283,12 @@ public sealed class FloaterHerd : ISite
         Nearest();
     }
 
-    /// <summary>For checks and recorded views: puts the herd at a true position, turned by yaw against the axes there.</summary>
-    public void Put(in DVec3 pos, double yaw)
+    /// <summary>For checks and recorded views: puts the herd at a true position, turned towards a viewer.</summary>
+    public void Put(in DVec3 pos, in DVec3 viewer)
     {
         if (!Ready || Clouds is not { } clouds) return;
         _pos = pos;
-        Stand(clouds, yaw);
+        Stand(clouds, viewer);
     }
 
     public void Late(double dt)

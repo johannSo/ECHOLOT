@@ -141,4 +141,53 @@ public class CreatureTests
         }
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
+
+    private static string GameFile(string path) => Golden.PathOf("game", path);
+
+    /// <summary>The numbers in shaders/pulse.gdshaderinc (pulseGLSL writes them with five decimals) are those of Rhythm.</summary>
+    [Fact]
+    public void PulseShader_HasTheVoicesOfRhythm()
+    {
+        var found = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(GameFile("shaders/pulse.gdshaderinc")), @"crVoice\(s, vec4\(([^)]*)\)\)");
+        Assert.Equal(Rhythm.Voices.Length, found.Count);
+        for (var i = 0; i < found.Count; i++)
+        {
+            var v = Rhythm.Voices[i];
+            var numbers = found[i].Groups[1].Value.Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            double[] expected = [v.At, v.Gain * v.Norm, 1 / v.Attack, 1 / v.Release];
+            for (var k = 0; k < 4; k++) Assert.Equal(expected[k], numbers[k], 0.5001e-5);
+        }
+    }
+
+    /// <summary>What loadGeometries hands to the fans and the grazers: all meshes, in the axes of the model, normals of length 1.</summary>
+    [Theory]
+    [InlineData("enc_fan", "fan0 net0 fan1 net1")]
+    [InlineData("eur_grazer_hi", "body gut")]
+    [InlineData("eur_grazer_lo", "body gut")]
+    public void CreatureModels_KeepPlaceAndRig(string name, string nodes)
+    {
+        var bytes = File.ReadAllBytes(GameFile($"assets/creatures/{name}.glb"));
+        var model = CreatureModel.Read(bytes);
+        Assert.Equal(nodes.Split(' ').Order(), model.Keys.Order());
+        using var file = new Core.World.GlbFile(bytes);
+        foreach (var node in file.Root.GetProperty("nodes").EnumerateArray())
+        {
+            var what = node.GetProperty("name").GetString()!;
+            var mesh = model[what];
+            var points = mesh["position"].Length / 3;
+            Assert.Equal(points * 3, mesh["normal"].Length);
+            Assert.Equal(points, mesh.Indices.Max() + 1);
+            Assert.True(mesh.Attributes.ContainsKey(what.StartsWith("net") ? "uv" : "rig"), what);
+            foreach (var (_, (size, values)) in mesh.Attributes) Assert.Equal(points * size, values.Length);
+            var surface = file.Root.GetProperty("meshes")[node.GetProperty("mesh").GetInt32()].GetProperty("primitives")[0];
+            var accessor = file.Root.GetProperty("accessors")[surface.GetProperty("attributes").GetProperty("POSITION").GetInt32()];
+            for (var axis = 0; axis < 3; axis++)
+            {
+                double at = node.GetProperty("translation")[axis].GetDouble(), scale = node.GetProperty("scale")[axis].GetDouble();
+                var values = mesh["position"].Where((_, i) => i % 3 == axis).ToArray();
+                Assert.Equal(accessor.GetProperty("min")[axis].GetDouble() * scale + at, values.Min(), 1e-5);
+                Assert.Equal(accessor.GetProperty("max")[axis].GetDouble() * scale + at, values.Max(), 1e-5);
+            }
+        }
+    }
 }

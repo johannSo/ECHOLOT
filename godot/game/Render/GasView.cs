@@ -32,6 +32,8 @@ public sealed class GasView : IBodyView, IGasView
     /// <summary>Colours of the world, the sharpest that is loaded: north at v = 0. The clouds read it, too.</summary>
     public ImageTexture? Map => _fine ?? _coarse;
 
+    public bool HasMap => Map is not null;
+
     public string Id => _body.Id;
     public double Height => _globe.H;
     public bool HideGlobe { get; set; }
