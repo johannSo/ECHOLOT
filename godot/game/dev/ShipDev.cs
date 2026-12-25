@@ -216,25 +216,29 @@ public partial class ShipDev : Node
         var viewport = GetViewport().GetViewportRid();
         RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
         var clock = new System.Diagnostics.Stopwatch();
-        var with = await Measure(true);
-        var code = clock.Elapsed.TotalMicroseconds / _time;
-        var without = await Measure(false);
-        GD.Print($"{_views[_index]}: GPU {with:0.000} ms with the ship, {without:0.000} ms without, ship {with - without:0.000} ms; processor {code:0} µs per frame");
+        var frames = 0;
+        // The card changes its clock with the load. Short blocks in turn see the same clocks; the fastest block of each kind counts.
+        double with = double.MaxValue, without = double.MaxValue;
+        for (var round = 0; round < 6; round++)
+        {
+            with = Math.Min(with, await Block(true));
+            without = Math.Min(without, await Block(false));
+        }
+        GD.Print($"{_views[_index]}: GPU {with:0.000} ms with the ship, {without:0.000} ms without, ship {with - without:0.000} ms; processor {clock.Elapsed.TotalMicroseconds / frames:0} µs per frame");
 
-        async Task<double> Measure(bool shown)
+        async Task<double> Block(bool shown)
         {
             var all = new List<double>();
-            // A desktop card saves power with small frames; the first ones only wake it up.
-            for (var i = -60; i < _time; i++)
+            for (var i = -15; i < _time; i++)
             {
                 g.Step(1 / 60.0);
-                if (shown && i == 0) clock.Reset();
-                if (shown && i >= 0)
+                if (shown)
                 {
                     clock.Start();
                     _ship.Update(1 / 60.0);
                     _ship.Late(1 / 60.0);
                     clock.Stop();
+                    frames++;
                 }
                 _ship.Ext.Root.Visible &= shown;
                 _ship.Cockpit.Root.Visible &= shown;

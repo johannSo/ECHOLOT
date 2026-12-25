@@ -23,7 +23,10 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - `Main` builds the `GameCore` and calls `Step`. `Render/RenderHost` is its `IFrameHost`: camera, sun, global uniforms, then every `IRenderPart` in the order it was added. New parts get their own class and are added in `Main`; they do not change `RenderHost`.
 - The camera stands at (0, 0, 0). Nodes are moved only with `RenderHost.Place(node, truePos)`.
 - Shaders include `shaders/globals.gdshaderinc` (light, lamps) and work in scene axes with the camera at 0. Own lighting: everything but the sun goes to `EMISSION`; the sun goes to `SPECULAR_LIGHT` in `light()`, times `ATTENUATION`. Values from `fragment()` reach `light()` through varyings. Avoid names Godot already uses (`E`, `PI`, `TAU`).
-- Models use `shaders/standard.gdshader`.
+- Models: `await ModelMaterials.Load("props/x.glb")` gives a copy with our materials (variants of `shaders/standard.gdshader`, the look of three.js). A material with effects of its own names a shader for its material name; that shader includes `standard.gdshaderinc` and gets the same maps.
+- three.js casts shadows with the back of things. Models with open walls need `CastShadow = DoubleSided`, or the sun shines through.
+- Pictures drawn at run time (cockpit displays): `Render/Canvas2D` has the methods of the browser's canvas, `Render/MipPicture` keeps the result with mip levels.
+- `dev/ship.tscn` repeats scenes recorded by `tools/shipweb.mjs` in linear light, `dev/compare_hdr.py` compares them number by number.
 - `Render/Assets` loads files on threads and returns `GameTask`s.
 - Measured patterns and traps: `game/spikes/RESULTS.md`.
 

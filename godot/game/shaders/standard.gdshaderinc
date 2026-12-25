@@ -1,7 +1,7 @@
 // Body of the shaders for models: what three.js (r188) does with a MeshStandardMaterial, with our sun and our two lamps.
 // Light from the surroundings comes from Godot (radiance of the sky in Render/EnvSky, scaled like env.ts).
 // Render/ModelMaterials chooses between the variants standard*.gdshader, which only differ in render modes and STD_ defines.
-// Materials with effects of their own copy standard.gdshader and change the surface there.
+// Materials with effects of their own include this file, copy the body of standard_body.gdshaderinc and change the surface there.
 #include "globals.gdshaderinc"
 
 uniform vec4 uColor = vec4(1.);

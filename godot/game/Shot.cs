@@ -104,6 +104,7 @@ public sealed class Shot(Node root, string[] args)
         // The meter answers a frame or two later. Measured afresh in every frame, its value stands still once everything is there.
         int steady = 0, seen = _host.Post.Measured.Results;
         double last = 0;
+        var settled = false;
         while (steady < 8)
         {
             if (_errors.Count > 0)
@@ -119,6 +120,14 @@ public sealed class Shot(Node root, string[] args)
             g.Pipeline.ResetExposure = true;
             g.Step(Dt);
             await NextFrame();
+            if (!settled && _host.AllReady)
+            {
+                // Now that ground and air are there: legs on the ground, displays with height and slope.
+                settled = true;
+                steady = 0;
+                SetOutside();
+                g.Get<ShipView>("shipView")!.Settle();
+            }
             if (_host.Post.Measured.Results == seen) continue;
             seen = _host.Post.Measured.Results;
             steady = _host.AllReady && Math.Abs(g.Pipeline.Exposure - last) <= 1e-4 * last ? steady + 1 : 0;
@@ -204,13 +213,16 @@ public sealed class Shot(Node root, string[] args)
         (s.Alt, s.RadarAlt, s.Speed, s.VSpeed, s.HSpeed) = (Of("alt"), Of("radarAlt"), Of("speed"), Of("vSpeed"), Of("hSpeed"));
         (s.Warp, s.Pressure, s.HullHeat, s.HeatFlux) = (Of("warp"), Of("pressure"), Of("hullHeat"), Of("heatFlux"));
         (s.Lights, s.Landed, s.Decoupled) = (from.GetProperty("lights").GetBoolean(), from.GetProperty("landed").GetBoolean(), from.GetProperty("decoupled").GetBoolean());
+        g.Get<Flight>("flight")!.Cam = from.GetProperty("cam").GetString()!;
+        g.Step(Dt);
+    }
+
+    private void SetOutside()
+    {
+        var s = g.Ship;
         s.OutsideTemp = g.Atmos is { } air && air.Body.Id == g.World.Ref.Id
             ? air.Params.T0 * Math.Pow(Math.Clamp(s.Pressure / air.Params.P0, 0.35, 1.6), 0.19)
             : g.World.Ref.TempK;
-        g.Get<Flight>("flight")!.Cam = from.GetProperty("cam").GetString()!;
-        // One frame with this state, then everything slow on board catches up.
-        g.Step(Dt);
-        g.Get<ShipView>("shipView")!.Settle();
     }
 
     private static DVec3 Vector(JsonElement e) => new(e[0].GetDouble(), e[1].GetDouble(), e[2].GetDouble());

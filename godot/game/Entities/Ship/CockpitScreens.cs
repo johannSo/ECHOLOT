@@ -93,9 +93,6 @@ public sealed partial class CockpitScreens
     /// <summary>Once per frame while somebody can see them.</summary>
     public void Update(double dt, ShipTelemetry t)
     {
-        if (_drawn >= 0) _pages[_drawn].Picture.TakeFrom(c.Picture);
-        _drawn = -1;
-
         _time += dt;
         if (_altitudeRef != t.AltitudeRef || _bodyId != t.Body.Id) _historyCount = 0;
         (_altitudeRef, _bodyId) = (t.AltitudeRef, t.Body.Id);
@@ -110,6 +107,13 @@ public sealed partial class CockpitScreens
         }
 
         foreach (var page in _pages) page.Age += dt;
+        if (_drawn >= 0)
+        {
+            // All displays share one canvas: the next one waits until this one has been drawn and copied.
+            if (!c.Drawn) return;
+            _pages[_drawn].Picture.TakeFrom(c.Picture);
+            _drawn = -1;
+        }
         var best = -1;
         double over = 1;
         for (var k = 0; k < _pages.Length; k++)

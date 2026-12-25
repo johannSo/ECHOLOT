@@ -129,6 +129,7 @@ public sealed class Canvas2D
         }
         for (; used < _items.Count; used++) RenderingServer.CanvasItemClear(_items[used]);
         _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+        _handedOver = Engine.GetFramesDrawn();
         return true;
     }
 
@@ -463,6 +464,10 @@ public sealed class Canvas2D
         }
     }
 
+    /// <summary>What End handed over has been drawn, so Picture shows it. The game may step several times between two frames.</summary>
+    public bool Drawn => Engine.GetFramesDrawn() > _handedOver;
+    private int _handedOver;
+
     private Color Faded(Color c) => c with { A = c.A * _s.Alpha };
 
     private void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
@@ -499,7 +504,7 @@ public sealed class Canvas2D
 
     private float Advance(char c) => c switch
     {
-        '₂' => SubscriptWidth, '∞' => InfinityWidth, '\u2009' => ThinSpace,
+        '₂' or '₄' => SubscriptWidth, '∞' => InfinityWidth, '\u2009' => ThinSpace,
         _ => _letters.Find(c, false, out var glyph) ? glyph.Advance : Space,
     };
 
@@ -519,7 +524,7 @@ public sealed class Canvas2D
         var color = Faded(_s.Fill);
         foreach (var c in text)
         {
-            if (c == '₂') Letter('2', x, y + FontSize * 0.16, FontSize * Subscript, false, color);
+            if (c is '₂' or '₄') Letter((char)(c - '₀' + '0'), x, y + FontSize * 0.16, FontSize * Subscript, false, color);
             else if (c == '∞') Letter('8', x + FontSize * 0.04, y - FontSize * 0.66, FontSize, true, color);
             else Letter(c, x, y, FontSize, false, color);
             x += Advance(c) * FontSize;
