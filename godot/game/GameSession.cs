@@ -38,6 +38,10 @@ public sealed partial class GameSession : Node
     /// <summary>The bot plays instead of a person; the result goes to BotDone.</summary>
     public BotOptions? Autoplay { get; init; }
     public Action<BotResult>? BotDone { get; init; }
+    /// <summary>Folder for a picture of the bot's play every PictureEvery seconds of game time.</summary>
+    public string? Pictures { get; init; }
+    public double PictureEvery { get; init; } = 6;
+    private double _nextPicture;
     /// <summary>Steps per frame while the bot plays.</summary>
     public int BotSpeed { get; init; } = 1;
 
@@ -139,5 +143,9 @@ public sealed partial class GameSession : Node
         _bridge?.Poll();
         if (Autoplay is null || !_loaded) G.Step(Math.Clamp(delta, ShortestStep, LongestStep));
         else for (var i = 0; i < BotSpeed; i++) G.Step(BotStep);
+        if (Pictures is null || !_loaded || G.Time < _nextPicture) return;
+        _nextPicture = G.Time + PictureEvery;
+        // The picture of the frame before: names carry the time and the stage.
+        GetViewport().GetTexture().GetImage().SaveWebp($"{Pictures}/{(int)G.Time:0000}_{Story.Step}_{Story.Stage?.Id}_{G.Mode}.webp", true, 0.85f);
     }
 }

@@ -14,7 +14,7 @@ namespace Echolot.Game;
 /// <summary>
 /// The only node with logic of its own: builds the game and calls its step once per frame.
 /// Arguments after "--": --check Name (test, exit code 0 or 1), --shot view out.png (see Shot),
-/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] (the bot plays, exit code 0 = without errors),
+/// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] [--pictures folder] (the bot plays, exit code 0 = without errors),
 /// --perf (frame times, see Perf).
 /// </summary>
 public partial class Main : Node
@@ -180,6 +180,7 @@ public partial class Main : Node
                 Until = Option(args, "--until") ?? "m2",
             },
             BotSpeed = int.Parse(Option(args, "--speed") ?? "1"),
+            Pictures = Option(args, "--pictures"),
             BotDone = result =>
             {
                 foreach (var note in result.Log) GD.Print($"{note.T,8:0.0}  {note.Kind} {note.What} {note.More}");
