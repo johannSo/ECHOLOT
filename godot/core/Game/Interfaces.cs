@@ -356,6 +356,8 @@ public interface IGasView
     double Height { get; }
     /// <summary>The clouds draw what is below them themselves: no globe while they work on this body.</summary>
     bool HideGlobe { get; set; }
+    /// <summary>The map is loaded; the clouds take their colours from it.</summary>
+    bool HasMap => true;
     /// <summary>Optical depth of the rings at a distance from the axis in m; 0 beside them and as long as they are not loaded.</summary>
     double RingDepth(double r);
 }
@@ -379,13 +381,15 @@ public sealed class CloudFlash
     public double Amp, Seed;
 }
 
-/// <summary>Cloud worlds: their scenes serve as places (system "clouds", phase D).</summary>
+/// <summary>Cloud worlds: their scenes serve as places (system "clouds").</summary>
 public interface IClouds : IGameSystem
 {
     /// <summary>The body whose clouds are drawn as a volume, or null.</summary>
     string? Id => null;
     /// <summary>How much of the volume is there, 0…1; the rest is the globe.</summary>
     double Fade => 0;
+    /// <summary>Range of sight at the camera in m.</summary>
+    double Visibility => 1e6;
     ISite? Scene(string id);
     /// <summary>The two flashes of lightning of the clouds, always the same objects; null = none here.</summary>
     IReadOnlyList<CloudFlash>? Flashes => null;

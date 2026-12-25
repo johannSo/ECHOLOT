@@ -290,14 +290,14 @@ public sealed class Markers
     /// <summary>Clear view of the sky: no names on bodies below dense haze.</summary>
     private double Clear()
     {
-        // Phase D: in the clouds of the gas planets also smoothstep(3e4, 4e5, visibility).
         var alt = g.Ship.Alt;
-        return g.World.Ref.Id switch
+        var haze = g.World.Ref.Id switch
         {
             "titan" => MathX.Smoothstep(1.2e5, 3.5e5, alt),
             "venus" => MathX.Smoothstep(6.6e4, 9e4, alt),
             _ => 1,
         };
+        return MathX.Smoothstep(3e4, 4e5, g.Get<IClouds>("clouds")?.Visibility ?? 1e6) * haze;
     }
 
     private TravelTarget? Nav => _sources.Nav?.Invoke() ?? _destination;

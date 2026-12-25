@@ -75,6 +75,7 @@ public sealed class Scan(GameCore g) : IScan
     }
 
     public void Add(ScanPoint point) => _points[point.Id] = point;
+    internal ScanPoint? Find(string id) => _points.GetValueOrDefault(id);
 
     public void Remove(string id)
     {

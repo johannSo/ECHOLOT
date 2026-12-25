@@ -61,7 +61,7 @@ public class GameCore
     /// <summary>Length of this frame in s without pause and slow motion; the sound goes by it.</summary>
     public double RealDt { get; private set; }
     /// <summary>Game time in s.</summary>
-    public double Time { get; private set; }
+    public double Time { get; internal set; }
 
     /// <summary>Terrain of SurfaceId; the renderer sets both.</summary>
     public ITerrain? Terrain { get; set; }
