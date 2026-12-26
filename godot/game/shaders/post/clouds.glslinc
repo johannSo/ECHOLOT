@@ -1,0 +1,75 @@
+// Numbers of the clouds. core/Game/CloudNumbers.cs writes the rows in the same order; the names after them are those of
+// src/render/clouds.ts, apart from uAir and uSunC, which common.glslinc has taken.
+layout(set = 0, binding = 1, std140) uniform Clouds {
+	vec4 uH;       // floor, base, top, cover
+	vec4 uH2;      // h0, h1, tower, softness
+	vec4 uD;       // d1, d2, extinction, haze
+	vec4 uK3;      // 1/p1, 1/p2, 1/pc, relief of the threads in m
+	vec4 cC1;      // camera in the noise, coarse; w = height of the camera
+	vec4 cC2;      // the same, fine; w = radius of the body
+	vec4 cUv;      // camera in the map, shift of the threads there
+	vec4 uJ;       // change of uv per metre to the east and north, camera in the tile of cells
+	vec4 uLodK;    // one pixel in texels per metre of distance: threads, cells, noise coarse, noise fine
+	vec4 cUp;      // w = how far the ray goes
+	vec4 cEast;    // w = share of the volume 0…1
+	vec4 cNorth;   // w = number of the picture 0…63
+	vec4 cSun;     // light on the clouds; w = cover of the cirrus
+	vec4 cSky;     // w = height of the cirrus
+	vec4 cHi;      // w = anvils 0…1
+	vec4 cLo;      // w = saturation of the map
+	vec4 cDeep;    // w = level of the map that is blurred enough
+	vec4 cAir;     // colour of the high haze; w = one pixel in radians
+	vec4 cRay;     // w = shear
+	vec4 cMie;     // w = jets
+	vec4 cMieA;    // w = slow drift
+	vec4 uHaze;    // height of the scales, asymmetry, brightness
+	vec4 cTN;      // tiles around the equator; w = steps of the ray
+	vec4 cTA;      // width of a tile by its height; w = steps to the sun
+	vec4 uAmp;
+	vec4 cGLo;
+	vec4 cGHi;
+	vec4 cGT;
+	vec4 uEN;      // camera to the east and north in m, 1/cos(latitude)
+	vec4 cJit;     // shake of the ray, size of the picture of the march
+	vec4 uFl[2];   // lightning: place seen from the camera, strength
+	vec4 uClr;     // clearing: middle seen from the camera, radius
+	vec4 cPrevX;   // rows of the last picture's projection for x, y and w; w = share of the new picture
+	vec4 cPrevY;
+	vec4 cPrevW;
+	vec4 cDelta;   // way of the camera since then
+	vec4 cHaze2;   // haze in front of things, distance behind all clouds, haze in front of what is drawn later, its distance
+};
+#define uC1 cC1.xyz
+#define uH0 cC1.w
+#define uC2 cC2.xyz
+#define uRl cC2.w
+#define uUv0 cUv.xy
+#define uSh cUv.zw
+#define uUp cUp.xyz
+#define uFar cUp.w
+#define uE1 cEast.xyz
+#define uFade cEast.w
+#define uN1 cNorth.xyz
+#define uFrame cNorth.w
+#define sunC cSun.rgb
+#define uCir cSun.w
+#define uSky cSky.rgb
+#define uCirH cSky.w
+#define uHi cHi.rgb
+#define uAnv cHi.w
+#define uLo cLo.rgb
+#define uGS cLo.w
+#define uDeep cDeep.rgb
+#define uMapL cDeep.w
+#define airC cAir.rgb
+#define uPix cAir.w
+#define uRay cRay.rgb
+#define uShear cRay.w
+#define uMie cMie.rgb
+#define uJets cMie.w
+#define uMieA cMieA.rgb
+#define uT cMieA.w
+#define uRes cJit.zw
+// Rows of the picture run downwards here
+#define uJit vec2(cJit.x, -cJit.y)
+#define uBlend cPrevX.w

@@ -23,8 +23,9 @@ public static class HudLayout
     /// The same for the column of prompts. While landing the subtitle stands higher, and the prompts go above it; in the browser
     /// version they lie on top of each other.
     /// </summary>
-    public static double PromptBottom(double height, double rem, bool boxed, bool landing, bool talking) =>
-        boxed ? 0.3 * height : landing ? Math.Max(0.38 * height, talking ? 22.4 * rem : 0) : talking ? Math.Max(0.31 * height, 10.8 * rem) : 0.24 * height;
+    /// <param name="duel">Fight with a prospector: the prompts stand lower, so that the ground in front of the feet stays free.</param>
+    public static double PromptBottom(double height, double rem, bool boxed, bool landing, bool talking, bool duel = false) =>
+        duel && talking ? 0.21 * height : boxed ? 0.3 * height : landing ? Math.Max(0.38 * height, talking ? 22.4 * rem : 0) : duel ? 0.09 * height : talking ? Math.Max(0.31 * height, 10.8 * rem) : 0.24 * height;
 
     public static double TitleBottom(double height, bool talking) => (talking ? 0.38 : 0.32) * height;
 }

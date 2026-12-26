@@ -3,6 +3,7 @@ render_mode ambient_light_disabled, specular_disabled, fog_disabled, skip_vertex
 // Scattered rocks (src/render/rocks.ts). The look of the ground comes from Render/Terrain under the same names.
 #include "surf.gdshaderinc"
 #include "noise.gdshaderinc"
+#include "world_map.gdshaderinc"
 #include "rock_point.gdshaderinc"
 
 uniform sampler2D uCol : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -66,7 +67,7 @@ void fragment() {
 		t = vec3(uMean) * (.75 + .5 * h12(vI.xz * 91.7));
 	}
 	vec2 uv = vec2(atan(-up.z, up.x) / 6.28318530718 + .5, .5 - asin(clamp(up.y, -1., 1.)) / ECHO_PI);
-	vec3 g = textureLod(uMap, uv, 0.).rgb * uMapGain;
+	vec3 g = worldMapLod(uMap, uv, 0.).rgb * uMapGain;
 	g = mix(g, uTint.rgb, uTint.a * sstep(6000., 60., dist)) * brightness(clamp(vI.y, -1., 1.), uBright, uDark);
 	const vec3 third = vec3(.3333);
 	vec3 alb = mix(t * uR.z, g * dot(t, third) / uMean * uR.z, uR.x) * (.82 + .36 * vI.z);

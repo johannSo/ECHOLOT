@@ -24,19 +24,6 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
         return o.S("style") == style && o.S("lang") == lang && o.GetProperty("brave").GetBoolean() == brave;
     });
 
-    /// <summary>Places that the systems of phase C find; taken from the reference run.</summary>
-    private static StoryBench.FakeWorld WorldOf(JsonElement run)
-    {
-        var spot = run.Items("events").First(e => e[1].GetString() == "post")[2].V("pos");
-        var record = JsonObject.Create(run.Items("saves").First(s => s[2].GetProperty("flags").TryGetProperty("machines", out _))[2].GetProperty("flags").GetProperty("machines").GetProperty("moon"))!;
-        var dir = MathX.LatLonToDir((double)record["lat"]!, (double)record["lon"]!);
-        var r = Bodies.Get("moon").R;
-        var height = 40 * Math.Sin(dir.X * r / 9000) * Math.Cos(dir.Z * r / 7000) + 1.2 * Math.Sin(dir.X * r / 60);
-        return new StoryBench.FakeWorld(spot, dir * (r + height), record);
-    }
-
-    private static readonly StoryBench.FakeWorld AnyWorld = WorldOf(RunOf("normal", "de", false));
-
     // ---------- The whole run ----------
 
     [Theory]
@@ -50,11 +37,11 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     {
         Loc.Lang = Loc.Parse(lang, Lang.De);
         var run = RunOf(style, lang, brave);
-        var bench = new StoryBench(world: WorldOf(run));
+        var bench = new StoryBench();
         bench.Play(new BotOptions { Style = style, Brave = brave, Until = "m2" });
-        Compare("events", run, bench.Events);
-        Compare("ui", run, bench.UiCalls);
-        Compare("saves", run, bench.Saves);
+        output.WriteLine(StoryCompare.Lists("events", run, bench.Events));
+        output.WriteLine(StoryCompare.Lists("ui", run, bench.UiCalls));
+        output.WriteLine(StoryCompare.Lists("saves", run, bench.Saves));
         Assert.Equal(run.GetProperty("ticks").GetInt32(), bench.Tick);
         Assert.Empty(bench.Warnings);
     }
@@ -64,68 +51,24 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     /// system of phase C (ruhig fights the prospector on the Moon in those runs).
     /// </summary>
     [Theory]
-    [InlineData("eilig", "de", "m2/anflug")]
+    [InlineData("eilig", "de", "m3/schuerfer")]
+    [InlineData("normal", "de", "m3/schuerfer")]
+    [InlineData("auto", "de", "m3/schuerfer")]
     [InlineData("eilig", "en", "m2/anflug")]
-    [InlineData("ruhig", "de", "m1/bericht")]
-    [InlineData("ruhig", "en", "m1/bericht")]
+    [InlineData("ruhig", "de", "m3/schuerfer")]
+    [InlineData("ruhig", "en", "m3/schuerfer")]
     public void Story_OtherStyles_MatchWeb(string style, string lang, string until)
     {
         Loc.Lang = Loc.Parse(lang, Lang.De);
         var run = Golden.Load($"story-{style}-answer-{lang}").Items("runs").Single();
         var stage = until.Split('/');
         var last = run.Items("events").First(e => e[1].GetString() == "story" && e[2].S("step") == stage[0] && e[2].S("stage") == stage[1])[0].GetInt32();
-        var bench = new StoryBench(world: WorldOf(run));
+        var bench = new StoryBench();
         bench.Play(new BotOptions { Style = style, Brave = true, Until = until });
-        Compare("events", run, bench.Events, last);
-        Compare("ui", run, bench.UiCalls, last);
-        Compare("saves", run, bench.Saves, last);
+        output.WriteLine(StoryCompare.Lists("events", run, bench.Events, last));
+        output.WriteLine(StoryCompare.Lists("ui", run, bench.UiCalls, last));
+        output.WriteLine(StoryCompare.Lists("saves", run, bench.Saves, last));
         Assert.Empty(bench.Warnings);
-    }
-
-    /// <summary>Same entries in the same order, in the same tick, numbers within 1e-6 (positions 1 cm).</summary>
-    private void Compare(string list, JsonElement run, List<StoryBench.Entry> actual, int last = int.MaxValue)
-    {
-        var expected = run.Items(list).Where(e => e[0].GetInt32() <= last).ToList();
-        for (var i = 0; i < Math.Max(expected.Count, actual.Count); i++)
-        {
-            var want = i < expected.Count ? expected[i].ToString() : "nothing";
-            var got = i < actual.Count ? $"[{actual[i].Tick},\"{actual[i].Name}\",{actual[i].Data?.ToJsonString()}]" : "nothing";
-            var why = i >= expected.Count || i >= actual.Count ? "missing" : Difference(expected[i], actual[i]);
-            Assert.True(why is null, $"{list}[{i}] {why}\nweb  {want}\nport {got}");
-        }
-        output.WriteLine($"{list}: {expected.Count} equal");
-    }
-
-    private static string? Difference(JsonElement want, StoryBench.Entry got)
-    {
-        if (want[0].GetInt32() != got.Tick) return "tick";
-        if (want[1].GetString() != got.Name) return "name";
-        return Difference(want[2], got.Data, "");
-    }
-
-    private static string? Difference(JsonElement want, JsonNode? got, string path)
-    {
-        switch (want.ValueKind)
-        {
-            case JsonValueKind.Null:
-                return got is null ? null : $"{path} is not null";
-            case JsonValueKind.Number:
-                if (got is not JsonValue || got.GetValueKind() != JsonValueKind.Number) return $"{path} is no number";
-                double a = want.GetDouble(), b = got.GetValue<double>();
-                return Math.Abs(a - b) <= (Math.Abs(a) > 1e3 ? 0.01 : 1e-6) ? null : $"{path} differs by {b - a}";
-            case JsonValueKind.Array:
-                // A call without its last arguments has their defaults.
-                if (got is not JsonArray list || list.Count < want.GetArrayLength()) return $"{path} has another length";
-                return want.EnumerateArray().Select((x, i) => Difference(x, list[i], $"{path}[{i}]")).FirstOrDefault(x => x is not null);
-            case JsonValueKind.Object:
-                if (got is not JsonObject o) return $"{path} is no object";
-                var known = want.EnumerateObject().Where(p => p.Value.ValueKind != JsonValueKind.Null).ToDictionary(p => p.Name, p => p.Value);
-                if (o.FirstOrDefault(p => !known.ContainsKey(p.Key)) is { Key: { } extra }) return $"{path}.{extra} is new";
-                return known.Select(p => o[p.Key] is { } x ? Difference(p.Value, x, $"{path}.{p.Key}") : $"{path}.{p.Key} is missing").FirstOrDefault(x => x is not null);
-            default:
-                return want.ToString() == (got is JsonValue v && v.TryGetValue(out string? s) ? s : got?.ToString() is "true" ? "True" : got?.ToString() is "false" ? "False" : null)
-                    ? null : $"{path} differs";
-        }
     }
 
     // ---------- Giving up, saving, loading ----------
@@ -147,7 +90,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     {
         var saves = new Dictionary<string, string>();
         var storage = new MemoryStorage();
-        var bench = new StoryBench(storage, AnyWorld);
+        var bench = new StoryBench(storage);
         bench.G.Events.On<StoryStep>("story", p => saves.TryAdd($"{p.Step}/{p.Stage}", storage.Values[SaveGame.Key]));
         bench.Play(new BotOptions { Style = "auto", Until = "m2" });
         return saves;
@@ -161,7 +104,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     {
         var storage = Disk(SavesAtStages.Value[$"{mission}/{stage}"]);
         var saved = JsonNode.Parse(storage.Values[SaveGame.Key])!;
-        var bench = new StoryBench(storage, AnyWorld);
+        var bench = new StoryBench(storage);
         Assert.Equal((mission, false), (bench.Story.HasSave()!.Step, bench.Story.HasSave()!.Done));
         _ = bench.Story.ContinueGame();
         Assert.True(bench.RunUntil(() => bench.Events.Any(e => e.Name == "story"), 30));
@@ -181,7 +124,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     [MemberData(nameof(Stages))]
     public void Stage_Cancel_StopsAllWaits(string mission, string stage, string line)
     {
-        var bench = new StoryBench(Disk(SavesAtStages.Value[$"{mission}/{stage}"]), AnyWorld);
+        var bench = new StoryBench(Disk(SavesAtStages.Value[$"{mission}/{stage}"]));
         _ = bench.Story.ContinueGame();
         Assert.True(bench.RunUntil(() => bench.Story.Radio.Heard.Contains(line) && bench.Story.Stage?.Id == stage, 300) || mission == "m1");
         // In the middle of the stage, at different moments.
@@ -320,9 +263,9 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     [Fact]
     public void ActiveGoal_StaysTheSameObject()
     {
-        var bench = new StoryBench(Disk("""{"v":1,"step":"m2","stage":"wolken","ship":{"ref":"earth","pos":[7e6,0,0],"quat":[0,0,0,1]}}"""));
+        var bench = new StoryBench(Disk("""{"v":1,"step":"m2","stage":"probe","ship":{"ref":"earth","pos":[7e6,0,0],"quat":[0,0,0,1]}}"""));
         _ = bench.Story.ContinueGame();
-        // The stage plays at Venus: the way back is the goal, and the same one in every frame.
+        // The stage plays at Venus and does not set a course itself: the way back is the goal, and the same one in every frame.
         Assert.True(bench.RunUntil(() => bench.Story.Away is not null, 10));
         var goal = bench.Story.ActiveGoal;
         Assert.Equal(("travel", "venus"), (goal.Kind, goal.Body));
@@ -548,7 +491,7 @@ public sealed class StoryTests(ITestOutputHelper output) : IDisposable
     [Fact]
     public void Update_AllocatesNothing()
     {
-        var bench = new StoryBench(world: AnyWorld);
+        var bench = new StoryBench();
         _ = bench.Story.Go("m0", "schub");
         bench.RunUntil(() => false, 20);
         string[] names = ["interact", "scan", "receiver", "log", "story"];

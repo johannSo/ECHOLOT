@@ -47,7 +47,7 @@ public static class Chunks
             for (var i = 0; i < (int)Mesh.ArrayType.Index; i++) part[i] = Take(arrays[i], used, vertices.Length);
             part[(int)Mesh.ArrayType.Index] = own;
             var result = new ArrayMesh();
-            result.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, part, flags: format & ~(Mesh.ArrayFormat)0xfff);
+            result.AddArrays(Mesh.PrimitiveType.Triangles, part, flags: format & ~(Mesh.ArrayFormat)0xfff);
             result.SurfaceSetMaterial(0, mesh.SurfaceGetMaterial(0));
             node.AddChild(new MeshInstance3D { Mesh = result, MaterialOverride = node.MaterialOverride, CastShadow = node.CastShadow, Layers = node.Layers });
         }

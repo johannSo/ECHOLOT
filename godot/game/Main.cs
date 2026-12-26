@@ -4,8 +4,10 @@ using Echolot.Core.Game;
 using Echolot.Core.Story;
 using Echolot.Game.Checks;
 using Echolot.Game.Entities;
+using Echolot.Game.Entities.Gear;
 using Echolot.Game.Entities.Scenery;
 using Echolot.Game.Render;
+using Echolot.Game.Render.Creatures;
 using Echolot.Game.Render.Post;
 using Godot;
 using Surface = Echolot.Game.Render.Surface;
@@ -80,7 +82,7 @@ public partial class Main : Node
             if (_host is { } host)
             {
                 host.Post.Measured.Stopped = true;
-                while (!(host.Post.Measured.Idle && Assets.Idle) && Time.GetTicksMsec() - start < LongestWait) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                while (!(host.Post.Measured.Idle && Assets.AllEnded) && Time.GetTicksMsec() - start < LongestWait) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 host.Close();
             }
             Gpu.Shutdown();
@@ -116,7 +118,6 @@ public partial class Main : Node
         parent.AddChild(host);
         host.Setup(g);
         host.Add(new AirChoice(g));
-        g.Add(new CloudTone(g));
         var shadows = new SunShadows(g, host);
         host.Add(shadows);
         var surface = new Surface(g, host, shadows);
@@ -125,28 +126,67 @@ public partial class Main : Node
         var stars = new StarSky(g);
         host.Add(stars);
         host.Post.AddStage(-10, stars);
+        var clouds = g.Add(new Clouds(g, Tiles.ForProcessor, () => host.Seconds));
+        var cloudStage = new CloudStage(g, host, clouds);
+        host.Add(cloudStage);
+        host.Post.AddStage(CloudStage.Order, cloudStage);
+        host.Add(new AirVeil(host));
         host.Add(new SunView(g, host));
         var bodies = new FarBodies(g, host);
         bodies.SetView("earth", new EarthView(g, host));
+        g.Add(new GasSystem(g, host, bodies));
+        AddWeather(g, host);
         host.Add(bodies);
         host.Add(host.Sky = new EnvSky(g, host.Environment));
         _host = host;
         return host;
     }
 
+    /// <summary>Plumes, the gust front of Titan, particles, lightning and ice.</summary>
+    private static void AddWeather(GameCore g, RenderHost host)
+    {
+        var plumes = g.Add(new Plumes(g));
+        host.Post.AddStage(PlumeStage.Order, new PlumeStage(g, plumes));
+        var squall = new SquallStage(g);
+        host.Add(squall);
+        host.Post.AddStage(SquallStage.Order, squall);
+        var flurry = new FlurryView(host, plumes.Flurry, Plumes.FlurryCount);
+        host.Add(flurry);
+        host.Add(new FlurryView(host, g.Get<Clouds>("clouds")!.Flurry, Clouds.FlurryCount));
+        var bolt = new BoltView(g, host);
+        host.Add(bolt);
+        var ice = new IceView(g, host);
+        host.Add(ice);
+        g.Add(new WeatherWarmUp(host, "weatherWarmUp", () => [flurry.Sample(), bolt.Sample(), .. ice.Samples()]));
+    }
+
     /// <summary>Systems that belong to the picture (ship, figure, rocks, places), in the order of src/main.ts.</summary>
     internal static void AddPictureSystems(Node parent, GameCore g, RenderHost host)
     {
         g.Add(new GroundWarmUp(g, host));
+        g.Add(new BodyWarmUp(host));
         var pose = g.Add(new AstronautPose(g));
         var prints = g.Add(new Footprints(g));
         host.Add(g.Add(new Sites(g, host)));
+        var cloudLife = new CloudLifeView(g, host);
+        g.Add(cloudLife.Life);
+        host.Add(cloudLife);
+        g.Add(new CreatureWarmUp(cloudLife));
         host.Add(g.Add(new ShipView(g, host)));
         var astronaut = new Astronaut(g, host, pose);
         host.Add(astronaut);
         host.Add(new FootprintsView(g, host, prints));
-        host.Add(new Things(g, host, astronaut, pose));
+        var things = new Things(g, host, astronaut, pose);
+        host.Add(things);
+        var sparks = g.Add(new MachineSparks(g));
+        var machines = new MachineSparksView(host, sparks, astronaut);
+        host.Add(machines);
+        var prospectors = new ProspectorsView(g, host, sparks);
+        host.Add(prospectors);
+        g.Add(new GearWarmUp(host, things, prospectors));
+        g.Add(new WeatherWarmUp(host, "machineWarmUp", machines.Samples));
         host.Post.AddStage(VisorStage.Order, new VisorStage(g));
+        host.Add(new LabelsView(g));
     }
 
     private async void QuitAfter(double seconds)

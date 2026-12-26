@@ -141,7 +141,7 @@ public sealed class GroundMark
         _arrays[(int)Mesh.ArrayType.Vertex] = _points;
         _arrays[(int)Mesh.ArrayType.Normal] = _normals;
         _mesh.ClearSurfaces();
-        _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, _arrays);
+        _mesh.AddArrays(Mesh.PrimitiveType.Triangles, _arrays);
     }
 
     /// <param name="dt">Seconds.</param>

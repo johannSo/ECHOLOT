@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c33ulkeyivhfa"
+path="res://.godot/imported/ship_heat.glsl-a104c4c11c090fe2b4039efaa936889a.res"
+
+[deps]
+
+source_file="res://shaders/post/ship_heat.glsl"
+dest_files=["res://.godot/imported/ship_heat.glsl-a104c4c11c090fe2b4039efaa936889a.res"]
+
+[params]
+

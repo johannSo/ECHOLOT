@@ -1,23 +1,16 @@
-using System.Text.Json.Nodes;
 using Echolot.Core.World;
 using Godot;
 
 namespace Echolot.Game.Render;
 
 /// <summary>
-/// Pictures and numbers a ground needs beside its heights: map of the world, grain in three layers, relief
-/// (loadExtras in src/render/terrain.ts, Game.detail and Assets.array). Load reads, decodes and uploads on a worker thread.
+/// Pictures a ground needs beside its heights: map of the world, grain in three layers, relief (loadExtras in
+/// src/render/terrain.ts, Game.detail and Assets.array). <see cref="GroundPictures"/> knows their names. Load reads, decodes and uploads on a worker thread.
 /// </summary>
 public sealed class SurfaceMaps
 {
-    /// <summary>Mean linear brightness of the neutral grain, if the pictures are missing.</summary>
-    private const double Neutral = 0.2122;
-
-    public double Gain { get; private set; } = 1;
-    /// <summary>Mean brightness, edge in m and height in m of the three layers.</summary>
-    public double[] Means { get; } = [Neutral, Neutral, Neutral];
-    public double[] Sizes { get; private init; } = [];
-    public double[] Ranges { get; } = [0.03, 0.03, 0.1];
+    /// <summary>File names, and the numbers that belong to them.</summary>
+    public GroundPictures Pictures { get; private set; } = null!;
 
     public Texture2D Map { get; private set; } = null!;
     public Texture2D Relief { get; private set; } = null!;
@@ -30,19 +23,28 @@ public sealed class SurfaceMaps
     /// <summary>Works on every thread. warn hears of pictures that are missing and can be done without.</summary>
     public static SurfaceMaps Load(string id, SurfaceLook look, int size, Action<string, Exception?> warn)
     {
-        var maps = new SurfaceMaps
-        {
-            Sizes = [look.BaseSize > 0 ? look.BaseSize : 2, look.SecondSize > 0 ? look.SecondSize : 2, look.RockSize > 0 ? look.RockSize : 4],
-        };
+        var maps = new SurfaceMaps();
         var bodies = Assets.ReadJson("bodies/manifest.json");
-        var colour = (bodies[id] ?? bodies["bodies"]?[id])?["color"] ?? throw new InvalidDataException("no map of " + id);
-        maps.Gain = colour["albedoScale"]?.GetValue<double>() ?? 1;
-        var file = colour["file"]!.GetValue<string>();
-        maps._map = Assets.ReadImage("bodies/" + (file.Contains('/') ? file : id + "/" + file));
-
         try
         {
-            maps._relief = Assets.ReadImage($"terrain/relief_{look.Relief}.webp", mipmaps: false);
+            maps.Pictures = GroundPictures.Of(id, look, bodies, Assets.ReadJson("surface/manifest.json"));
+            maps.ReadGrain(size);
+        }
+        catch (Exception e)
+        {
+            warn("grain of the ground", e);
+            maps.Pictures = GroundPictures.Of(id, look, bodies, null);
+            (maps._albedo, maps._normal) = ([], []);
+            for (var i = 0; i < 3; i++)
+            {
+                maps._albedo.Add(Flat(127, 127, 127, 128));
+                maps._normal.Add(Flat(128, 128, 255, 255));
+            }
+        }
+        maps._map = Assets.ReadImage(maps.Pictures.Map);
+        try
+        {
+            maps._relief = Assets.ReadImage(maps.Pictures.Relief, mipmaps: false);
             maps._relief.FlipY();   // the browser version loads this one upside down
             maps._relief.GenerateMipmaps();
         }
@@ -51,49 +53,19 @@ public sealed class SurfaceMaps
             warn("relief " + look.Relief, e);
             maps._relief = Flat(128, 128, 128, 255);
         }
-        maps.ReadGrain(look, size, warn);
         maps.Upload();
         return maps;
     }
 
-    private void ReadGrain(SurfaceLook look, int size, Action<string, Exception?> warn)
+    private void ReadGrain(int size)
     {
-        try
+        for (var i = 0; i < Pictures.Albedo.Length; i++)
         {
-            var manifest = Assets.ReadJson("surface/manifest.json");
-            var sets = manifest["sets"] ?? manifest;
-            string[] names = [look.Base, look.Second, look.Rock];
-            double[] wanted = [look.BaseSize, look.SecondSize, look.RockSize];
-            for (var i = 0; i < 3; i++)
-            {
-                var set = sets[names[i]] ?? throw new InvalidDataException("no surface " + names[i]);
-                double Of(string key, double other) => set[key]?.GetValue<double>() ?? other;
-                Means[i] = Of("albedoMeanLinear", 0.214);
-                if (wanted[i] == 0) Sizes[i] = Of("tileMeters", Sizes[i]);
-                Ranges[i] = Of("heightRangeMeters", Ranges[i]);
-                byte[] albedo = Pixels(PathOf(set, names[i], "albedo"), size), orm = Pixels(PathOf(set, names[i], "orm"), size);
-                for (var p = 0; p < albedo.Length; p += 4) albedo[p + 3] = orm[p + 2];   // height into alpha
-                _albedo.Add(MipChain.Build(albedo, size, srgb: true));
-                _normal.Add(MipChain.Build(Pixels(PathOf(set, names[i], "normal"), size), size, srgb: false));
-            }
+            byte[] albedo = Pixels(Pictures.Albedo[i], size), orm = Pixels(Pictures.Orm[i], size);
+            for (var p = 0; p < albedo.Length; p += 4) albedo[p + 3] = orm[p + 2];   // height into alpha
+            _albedo.Add(MipChain.Build(albedo, size, srgb: true));
+            _normal.Add(MipChain.Build(Pixels(Pictures.Normal[i], size), size, srgb: false));
         }
-        catch (Exception e)
-        {
-            warn("grain of the ground", e);
-            Array.Fill(Means, Neutral);
-            (_albedo, _normal) = ([], []);
-            for (var i = 0; i < 3; i++)
-            {
-                _albedo.Add(Flat(127, 127, 127, 128));
-                _normal.Add(Flat(128, 128, 255, 255));
-            }
-        }
-    }
-
-    private static string PathOf(JsonNode set, string name, string kind)
-    {
-        var file = set[kind]?.GetValue<string>() ?? $"{name}_{kind}.webp";
-        return file.Contains('/') ? file : "surface/" + file;
     }
 
     private static byte[] Pixels(string path, int size)

@@ -158,13 +158,14 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
             }
             shadows[i] = Make(shadow, _casterRows);
             var own = Make(picture, _rows);
-            terrain.ApplyLook(own);
+            terrain.Materials.ApplyLook(own);
             own.SetShaderParameter("uCol", from.AlbedoTexture);
             own.SetShaderParameter("uOrm", from.GetTexture(BaseMaterial3D.TextureParam.Roughness) ?? from.GetTexture(BaseMaterial3D.TextureParam.AmbientOcclusion));
             own.SetShaderParameter("uNor", from.NormalTexture);
             own.SetShaderParameter("uMean", mean);
             own.SetShaderParameter("uFlat", i == RockField.Meshes - 1 ? 0.55f : 0);
-            own.SetShaderParameter("uR", new Vector4((float)look.Tint, (float)look.Dust, (float)look.Gain, 0));
+            var r = GroundLook.Rocks(look).Value;
+            own.SetShaderParameter("uR", new Vector4((float)r[0], (float)r[1], (float)r[2], (float)r[3]));
             _picture.Add(new DrawGroup(_node, "Rocks" + i, field.Rows, i, meshes[i], own, field.Most(i), caster: false));
         }
         for (var group = 0; group < field.CasterRows.Count.Length; group++)
@@ -185,7 +186,7 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[triangles * 3];
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
     }
 

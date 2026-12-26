@@ -5,14 +5,16 @@ using Godot;
 
 namespace Echolot.Game.Render;
 
-/// <summary>A picture of its own for one body (Earth, in phase D the gas giants with their rings and Venus).</summary>
+/// <summary>A picture of its own for one body (Earth, worlds of clouds with their rings).</summary>
 public interface IBodyView
 {
     Node3D Node { get; }
     /// <summary>May be drawn; until then the plain ball stands in.</summary>
     bool Ready { get; }
-    /// <summary>Its shader darkens the outline with rimOf (globe.gdshaderinc); the atmosphere has to know.</summary>
-    bool SoftRim => true;
+    /// <summary>Nothing the present size asks for is still on its way (sharp map, rings). Reference pictures wait for it.</summary>
+    bool Complete => Ready;
+    /// <summary>Radius of its globe, whose shader darkens the outline with rimOf (globe.gdshaderinc); the atmosphere has to know. 0 = no such globe.</summary>
+    double SoftRim { get; }
     /// <summary>In every frame, drawn or not: px = radius of the disc in pixels. Loads what will be needed.</summary>
     void Want(double px);
     /// <summary>Only while drawn. coarse: small enough for a simple mesh.</summary>
@@ -73,7 +75,7 @@ public sealed class FarBodies : IRenderPart, IDisposable
         get
         {
             foreach (var b in _balls)
-                if (b.Shown && !(b.View?.Ready ?? (b.Loaded || !b.Loading))) return false;
+                if (b.Shown && !(b.View?.Complete ?? (b.Loaded || !b.Loading))) return false;
             return true;
         }
     }
@@ -87,7 +89,9 @@ public sealed class FarBodies : IRenderPart, IDisposable
         // Angle of the horizon below the horizontal, lowered for valleys
         var dip = terrain is null ? 9 : Math.Acos(Math.Min(1, R0 * (R0 < 4e5 ? 0.95 : 0.985) / r0));
         var air = _host.Post.Air;
-        air.SoftRim = air.BelowHorizon = false;
+        air.SoftRim = 0;
+        air.BelowHorizon = false;
+        air.Strength = 1;
         foreach (var b in _balls)
         {
             var body = b.Body;
@@ -107,7 +111,7 @@ public sealed class FarBodies : IRenderPart, IDisposable
                 if (own)
                 {
                     view.Update(px < 900 && d > body.R * 3);
-                    if (view.SoftRim && g.Atmos?.Body.Id == body.Id) air.SoftRim = true;
+                    if (g.Atmos?.Body.Id == body.Id) air.SoftRim = view.SoftRim;
                 }
             }
             var plain = b.Shown && !own;
@@ -154,6 +158,12 @@ public sealed class FarBodies : IRenderPart, IDisposable
         }
     }
 
+    /// <summary>
+    /// Factor on the small map. The one of Europa was made before the colours of its terrain were changed: in the browser
+    /// version its hue jumps when the terrain takes over. These are the means of both, see the check GlobeMeetsTerrain.
+    /// </summary>
+    internal static Vector3 MapTint(string id) => id == "europa" ? new Vector3(0.906f, 1.002f, 1.098f) : Vector3.One;
+
     /// <summary>Bodies without terrain have no small copy of their map.</summary>
     private static string MapOf(BodyDef body) => body.Kind == "rocky" ? "color_lo.webp" : body.Id == "jupiter" ? "color_2k.webp" : "color.webp";
 
@@ -163,7 +173,7 @@ public sealed class FarBodies : IRenderPart, IDisposable
         {
             var map = await Assets.Texture($"bodies/{b.Body.Id}/{MapOf(b.Body)}", srgb: true);
             b.Material.SetShaderParameter(Map, map);
-            b.Material.SetShaderParameter(Tint, Vector3.One);
+            b.Material.SetShaderParameter(Tint, MapTint(b.Body.Id));
         }
         catch (Exception e)
         {

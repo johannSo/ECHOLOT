@@ -19,6 +19,7 @@ public static class MeshConvert
         arrays[(int)Mesh.ArrayType.Vertex] = MemoryMarshal.Cast<float, Vector3>(CollectionsMarshal.AsSpan(data.Positions)).ToArray();
         if (data.Normals.Count > 0) arrays[(int)Mesh.ArrayType.Normal] = MemoryMarshal.Cast<float, Vector3>(CollectionsMarshal.AsSpan(data.Normals)).ToArray();
         if (data.Uvs.Count > 0) arrays[(int)Mesh.ArrayType.TexUV] = MemoryMarshal.Cast<float, Vector2>(CollectionsMarshal.AsSpan(data.Uvs)).ToArray();
+        if (data.Colors.Count > 0) arrays[(int)Mesh.ArrayType.Color] = MemoryMarshal.Cast<float, Color>(CollectionsMarshal.AsSpan(data.Colors)).ToArray();
         if (data.Joints.Count > 0)
         {
             arrays[(int)Mesh.ArrayType.Bones] = data.Joints.ToArray();
@@ -44,10 +45,11 @@ public static class MeshConvert
         {
             using var tool = new SurfaceTool();
             tool.CreateFromArrays(arrays);
+            GC.KeepAlive(arrays);   // see MeshArrays
             tool.GenerateTangents();
             tool.Commit(mesh);
         }
-        else mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, flags: flags);
+        else mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays, flags: flags);
         if (material is not null) mesh.SurfaceSetMaterial(0, material);
         return mesh;
     }

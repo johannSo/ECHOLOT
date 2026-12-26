@@ -25,8 +25,10 @@ public sealed record Mission(string Id, LText Title, params Stage[] Stages)
 /// <summary>Port of src/story/missions/index.ts: the order of the story (PLAN §2).</summary>
 public static class MissionList
 {
-    // Phase C: m3 to m10 and the rest of m2.
-    public static readonly IReadOnlyList<Mission> All = [Moon.M0, Moon.M1, InnerSystem.M2];
+    public static readonly IReadOnlyList<Mission> All =
+    [
+        Moon.M0, Moon.M1, InnerSystem.M2, InnerSystem.M3, Jupiter.M4, Jupiter.M5, Saturn.M6, Saturn.M7, Outer.M8, Outer.M9, Outer.M10,
+    ];
 
     /// <summary>−1 if there is no such mission.</summary>
     public static int IndexOf(string? id)

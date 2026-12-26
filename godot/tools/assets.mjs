@@ -314,6 +314,7 @@ function countErrors(expected) {
     if (!e.isFile() || e.name.startsWith('.')) continue;
     const rel = join(e.parentPath, e.name).slice(OUT.length + 1);
     if (rel.endsWith('.import') || rel.endsWith('.uid')) continue;
+    if (rel.startsWith('labels_en/') && rel.endsWith('.res')) continue; // written while importing, by game/import/pack_pictures.gd
     if (expected.has(rel)) count[typeOf(rel)][1]++;
     else errors.push(`${rel}: unknown file`);
   }

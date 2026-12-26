@@ -62,7 +62,7 @@ public sealed class TextCell
 }
 
 /// <summary>Port of src/ui/fmt.ts: numbers, units and dates of the displays.</summary>
-public static class Fmt
+public static partial class Fmt
 {
     /// <summary>Protected space: no line break here.</summary>
     public const char Nbsp = '\u00a0';

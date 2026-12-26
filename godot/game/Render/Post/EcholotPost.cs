@@ -46,6 +46,20 @@ public sealed class EcholotPost
     /// </summary>
     public Rid AirTransmission => _frame.AirTransmission;
     public Rid AirLight => _frame.AirLight;
+    /// <summary>
+    /// Clouds in front of everything distant: their light, alpha = share they let through. Whoever draws clouds as a volume sets
+    /// it for the same objects (AirVeil), and takes it back when there are none. Rows run downwards.
+    /// </summary>
+    public Rid CloudVeil { get; set; }
+    /// <summary>How far away they are in m, at a smaller size. For what stands inside them (cloud_haze.gdshaderinc).</summary>
+    public Rid CloudDistance { get; set; }
+    /// <summary>Leaves out the stages of this order (a check compares the picture with and without).</summary>
+    internal int? Without { get; set; }
+    /// <summary>
+    /// If set, only this stage runs before bloom and exposure: under the ice there is neither sky nor air (Dive.late() of the
+    /// browser version turns the other passes off in every frame).
+    /// </summary>
+    public IPostStage? Only { get; set; }
     /// <summary>What the meter found last: exposure without protection of the highlights, and their luminance.</summary>
     public ExposureMeter Measured => _meter;
 
@@ -89,7 +103,7 @@ public sealed class EcholotPost
     private void RunStages(bool before)
     {
         foreach (var (order, stage) in _stages)
-            if (order < AfterTransparent == before && stage.Enabled) stage.Render(_frame);
+            if (order < AfterTransparent == before && order != Without && (Only is null || Only == stage) && stage.Enabled) stage.Render(_frame);
     }
 
     private void BeforeTransparent(RenderSceneBuffersRD buffers)

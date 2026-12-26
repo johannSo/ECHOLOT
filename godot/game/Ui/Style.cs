@@ -26,7 +26,13 @@ public static class Style
     private static Font Load(string name)
     {
         var path = $"res://assets/fonts/{name}.woff2";
-        if (ResourceLoader.Exists(path)) return Render.Assets.Keep<FontFile>(path);
+        if (ResourceLoader.Exists(path))
+        {
+            var font = Render.Assets.Keep<FontFile>(path);
+            // By itself Godot moves letters above 20 px by whole pixels only: lines would become longer than in the browser.
+            font.SubpixelPositioning = TextServer.SubpixelPositioning.OneQuarter;
+            return font;
+        }
         GD.PushError($"Font missing: {path}. Run godot/tools/assets.mjs and import the project.");
         return ThemeDB.FallbackFont;
     }

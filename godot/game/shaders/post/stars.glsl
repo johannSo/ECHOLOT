@@ -10,6 +10,8 @@ void main() {
 	Star s = stars[gl_VertexIndex];
 	vec3 p = s.dir.xyz, d = p + 2. * cross(uTurn.xyz, cross(uTurn.xyz, p) + uTurn.w * p);
 	gl_Position = vec4(dot(d, uRayX.xyz) / dot(uRayX.xyz, uRayX.xyz), dot(d, uRayY.xyz) / dot(uRayY.xyz, uRayY.xyz), 0., dot(d, uRayZ.xyz));
+	// A row without a direction (a planet that is not drawn) would be the point 0 / 0, which some drivers draw in the corner
+	if (dot(p, p) < .5) gl_Position = vec4(2., 2., 2., 1.);
 	float bright = pow(10., -.4 * s.colour.a);
 	// Bright stars grow a little, their energy stays the same
 	gl_PointSize = max(clamp(1.15 + 1.1 * pow(bright, .32), 1.2, 4.6) * uPx, 1.6);

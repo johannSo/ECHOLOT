@@ -13,6 +13,8 @@ public sealed class MeshData
 {
     public readonly List<float> Positions = [], Normals = [], Uvs = [];
     public readonly List<int> Indices = [];
+    /// <summary>Four numbers 0…1 per point; empty for most meshes.</summary>
+    public readonly List<float> Colors = [];
     /// <summary>Four joints and weights per point, for bodies with a skeleton; Rest = height of the point in the rest pose.</summary>
     public readonly List<int> Joints = [];
     public readonly List<float> Weights = [], Rest = [];
@@ -30,6 +32,10 @@ public sealed class MeshData
     public void AddPoint(in DVec3 p) => Positions.AddRange([(float)p.X, (float)p.Y, (float)p.Z]);
 
     public DVec3 Position(int i) => new(Positions[i * 3], Positions[i * 3 + 1], Positions[i * 3 + 2]);
+
+    public DVec3 Normal(int i) => new(Normals[i * 3], Normals[i * 3 + 1], Normals[i * 3 + 2]);
+
+    public void SetNormal(int i, in DVec3 n) => (Normals[i * 3], Normals[i * 3 + 1], Normals[i * 3 + 2]) = ((float)n.X, (float)n.Y, (float)n.Z);
 
     public TriBvh ToBvh() => new([.. Positions], [.. Indices]);
 
@@ -86,32 +92,89 @@ public sealed class MeshData
         return this;
     }
 
+    /// <summary>A copy, stretched, turned and moved.</summary>
+    public MeshData Placed(in DVec3 pos, in DQuat turn, in DVec3 scale)
+    {
+        var made = new MeshData();
+        var (x, y, z) = turn.ToBasis();
+        for (var i = 0; i < Points; i++)
+        {
+            var p = Position(i) * scale;
+            made.AddPoint(pos + x * p.X + y * p.Y + z * p.Z);
+        }
+        for (var i = 0; i < Normals.Count; i += 3)
+        {
+            var n = (x * (Normals[i] / scale.X) + y * (Normals[i + 1] / scale.Y) + z * (Normals[i + 2] / scale.Z)).Normalized();
+            made.Normals.AddRange([(float)n.X, (float)n.Y, (float)n.Z]);
+        }
+        made.Uvs.AddRange(Uvs);
+        made.Colors.AddRange(Colors);
+        made.Indices.AddRange(Indices);
+        return made;
+    }
+
+    public MeshData Moved(in DVec3 by) => Placed(by, DQuat.Identity, DVec3.One);
+
+    /// <summary>Adds all of another mesh with the same attributes.</summary>
+    public MeshData Append(MeshData other)
+    {
+        var first = Points;
+        Positions.AddRange(other.Positions);
+        Normals.AddRange(other.Normals);
+        Uvs.AddRange(other.Uvs);
+        Colors.AddRange(other.Colors);
+        foreach (var i in other.Indices) Indices.Add(first + i);
+        return this;
+    }
+
+    /// <summary>Half the diagonal of the box around all points.</summary>
+    public double Reach
+    {
+        get
+        {
+            DVec3 min = Position(0), max = min;
+            for (var i = 1; i < Points; i++)
+            {
+                min = min.Min(Position(i));
+                max = max.Max(Position(i));
+            }
+            return (max - min).Length / 2;
+        }
+    }
+
     /// <summary>Divides a large mesh into pieces that can be left out one by one (chunkStatic in src/render/chunk.ts).</summary>
-    public List<MeshData> Split()
+    public List<MeshData> Split() => Pieces().ConvertAll(p => p.Mesh);
+
+    /// <summary>The same, with the points of this mesh that each piece uses, for further numbers per point.</summary>
+    public List<(MeshData Mesh, int[] Used)> Pieces()
     {
         var points = new System.Numerics.Vector3[Points];
-        DVec3 min = Position(0), max = min;
-        for (var i = 0; i < points.Length; i++)
-        {
-            points[i] = new(Positions[i * 3], Positions[i * 3 + 1], Positions[i * 3 + 2]);
-            min = min.Min(Position(i));
-            max = max.Max(Position(i));
-        }
-        var pieces = new List<MeshData>();
-        foreach (var chunk in MeshChunks.Split(points, Indices.ToArray(), (max - min).Length / 2))
+        for (var i = 0; i < points.Length; i++) points[i] = new(Positions[i * 3], Positions[i * 3 + 1], Positions[i * 3 + 2]);
+        var pieces = new List<(MeshData, int[])>();
+        foreach (var chunk in MeshChunks.Split(points, Indices.ToArray(), Reach))
         {
             var (used, own) = MeshChunks.Compact(chunk);
             var piece = new MeshData();
-            foreach (var i in used)
-            {
-                piece.Positions.AddRange(Positions.GetRange(i * 3, 3));
-                piece.Normals.AddRange(Normals.GetRange(i * 3, 3));
-                piece.Uvs.AddRange(Uvs.GetRange(i * 2, 2));
-            }
+            piece.Positions.AddRange(Take(Positions, used, 3));
+            piece.Normals.AddRange(Take(Normals, used, 3));
+            piece.Uvs.AddRange(Take(Uvs, used, 2));
+            piece.Colors.AddRange(Take(Colors, used, 4));
             piece.Indices.AddRange(own);
-            pieces.Add(piece);
+            pieces.Add((piece, used));
         }
-        return pieces.Count > 0 ? pieces : [this];
+        return pieces.Count > 0 ? pieces : [(this, [.. Enumerable.Range(0, Points)])];
+    }
+
+    /// <summary>The numbers of some points out of a list with so many numbers per point; an empty list stays empty.</summary>
+    public static List<float> Take(List<float> values, int[] points, int size)
+    {
+        var taken = new List<float>();
+        if (values.Count == 0) return taken;
+        foreach (var i in points)
+        {
+            for (var k = 0; k < size; k++) taken.Add(values[i * size + k]);
+        }
+        return taken;
     }
 
     /// <summary>Normals as the mean of the faces around a point, weighted by their size.</summary>

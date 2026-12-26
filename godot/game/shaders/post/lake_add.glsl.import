@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b0f88pcg5spk"
+path="res://.godot/imported/lake_add.glsl-882624e7f74ea7f480906f7542f806a6.res"
+
+[deps]
+
+source_file="res://shaders/post/lake_add.glsl"
+dest_files=["res://.godot/imported/lake_add.glsl-882624e7f74ea7f480906f7542f806a6.res"]
+
+[params]
+

@@ -186,6 +186,8 @@ public sealed class TriBvh
     private readonly float[] _vertices;
     private readonly int[] _indices, _original;
     private readonly Node[] _nodes;
+    /// <summary>First node of the tree of each group.</summary>
+    private readonly int[] _roots;
 
     /// <summary>Smallest box around all vertices; its middle and the farthest vertex give the sphere for coarse tests.</summary>
     public DVec3 Min { get; }
@@ -199,7 +201,8 @@ public sealed class TriBvh
 
     /// <param name="vertices">x, y, z of every vertex.</param>
     /// <param name="indices">Three per triangle. Both are copied.</param>
-    public TriBvh(ReadOnlySpan<float> vertices, ReadOnlySpan<int> indices)
+    /// <param name="groups">First triangle of each material group, from 0 on; every group gets a tree of its own. Empty = one tree.</param>
+    public TriBvh(ReadOnlySpan<float> vertices, ReadOnlySpan<int> indices, ReadOnlySpan<int> groups = default)
     {
         if (vertices.Length % 3 != 0 || indices.Length % 3 != 0) throw new ArgumentException("Vertices and triangles need three numbers each");
         _vertices = vertices.ToArray();
@@ -225,7 +228,8 @@ public sealed class TriBvh
             for (var i = 0; i < _vertices.Length / 3; i++) far = Math.Max(far, Center.DistanceToSq(Vertex(i)));
             Radius = Math.Sqrt(far);
         }
-        _nodes = count == 0 ? [] : new Builder(this).Build();
+        _roots = count == 0 ? [] : groups.IsEmpty ? [0] : groups.ToArray();
+        _nodes = count == 0 ? [] : new Builder(this).Build(_roots);
     }
 
     private DVec3 Vertex(int i) => new(_vertices[i * 3], _vertices[i * 3 + 1], _vertices[i * 3 + 2]);
@@ -242,7 +246,8 @@ public sealed class TriBvh
         private readonly List<Node> _nodes = [];
         private readonly float[] _low = new float[3], _high = new float[3];
 
-        public Node[] Build()
+        /// <param name="roots">First triangle of every group; becomes the first node of its tree.</param>
+        public Node[] Build(int[] roots)
         {
             for (var i = 0; i < bvh.Count; i++)
             {
@@ -255,7 +260,12 @@ public sealed class TriBvh
                     _bounds[i * 6 + axis * 2 + 1] = (float)(half + (Math.Abs(min) + half) * Epsilon);
                 }
             }
-            Split(0, bvh.Count, 0);
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var (first, end) = (roots[i], i + 1 < roots.Length ? roots[i + 1] : bvh.Count);
+                roots[i] = _nodes.Count;
+                Split(first, end - first, 0);
+            }
             return [.. _nodes];
         }
 
@@ -343,7 +353,7 @@ public sealed class TriBvh
         var best = double.PositiveInfinity;
         var found = -1;
         var point = DVec3.Zero;
-        if (ray.Touches(_nodes[0])) Cast(0, ray, ref best, ref found, ref point);
+        foreach (var root in _roots) if (ray.Touches(_nodes[root])) Cast(root, ray, ref best, ref found, ref point);
         if (found < 0) return false;
         hit = new TriHit { Point = point, Distance = best, Triangle = _original[found], Normal = At(found).Normal() };
         return true;
@@ -460,16 +470,20 @@ public sealed class TriBvh
     };
 
     /// <summary>Nearest point of the mesh, if there is one within the given distance.</summary>
-    public bool ClosestPoint(in DVec3 point, double within, out TriHit hit)
+    /// <param name="point">In the axes of the mesh.</param>
+    /// <param name="within">Largest distance.</param>
+    /// <param name="hit">What was found.</param>
+    /// <param name="alsoBeyond">As three-mesh-bvh does it: a triangle further off counts too, if a box around it is within reach.</param>
+    public bool ClosestPoint(in DVec3 point, double within, out TriHit hit, bool alsoBeyond = false)
     {
         hit = default;
         if (_nodes.Length == 0) return false;
         double best = double.PositiveInfinity, limit = within * within;
         var found = -1;
         var nearest = DVec3.Zero;
-        Closest(0, point, limit, ref best, ref found, ref nearest);
+        foreach (var root in _roots) Closest(root, point, limit, ref best, ref found, ref nearest);
         // A single leaf is searched without a look at its box.
-        if (found < 0 || best > limit) return false;
+        if (found < 0 || (best > limit && !alsoBeyond)) return false;
         hit = new TriHit { Point = nearest, Distance = Math.Sqrt(best), Triangle = _original[found], Normal = At(found).Normal() };
         return true;
     }
@@ -508,7 +522,11 @@ public sealed class TriBvh
     }
 
     /// <summary>Shows every triangle in a touched box to the shape. True if the shape ended the search.</summary>
-    public bool ShapeCast<T>(ref T shape) where T : struct, ITriShape => _nodes.Length > 0 && Walk(0, ref shape);
+    public bool ShapeCast<T>(ref T shape) where T : struct, ITriShape
+    {
+        foreach (var root in _roots) if (Walk(root, ref shape)) return true;
+        return false;
+    }
 
     private bool Walk<T>(int at, ref T shape) where T : struct, ITriShape
     {

@@ -1,4 +1,5 @@
 using Echolot.Core.Game;
+using Echolot.Core.Maths;
 using Godot;
 
 namespace Echolot.Game.Render;
@@ -10,6 +11,8 @@ public sealed class SceneGlobals
     private static readonly StringName Time = "uTime", SunDir = "uSunDir", SunColor = "uSunColor", SunRaw = "uSunRaw", AmbSky = "uAmbSky",
         AmbGround = "uAmbGround", Shine = "uShine", Up = "uUp", Planet = "uPlanet", RefLum = "uRefLum";
     private static readonly StringName[] LampPos = ["uLampPos0", "uLampPos1"], LampDir = ["uLampDir0", "uLampDir1"], LampCol = ["uLampCol0", "uLampCol1"], LampCos = ["uLampCos0", "uLampCos1"];
+
+    private DVec3 _sun, _sky, _ground;
 
     /// <summary>uTime in s. Runs on while the game is paused, as in the browser version.</summary>
     public double Seconds { get; set; }
@@ -29,6 +32,19 @@ public sealed class SceneGlobals
         var planet = l.Planet.ToGodot();
         Set(Planet, new Vector4(planet.X, planet.Y, planet.Z, (float)g.World.Ref.R));
         Set(RefLum, (float)g.Pipeline.RefLum);
+        (_sun, _sky, _ground) = (l.Sun, l.AmbientSky, l.AmbientGround);
+    }
+
+    /// <summary>
+    /// After all Late: some of them change the light of this frame (gust front, flash of lightning, light of the plumes in the
+    /// polar night). In the browser version they wrote into the uniforms themselves.
+    /// </summary>
+    public void UpdateLight(GameCore g)
+    {
+        var l = g.Light;
+        if (l.Sun != _sun) Set(SunColor, (_sun = l.Sun).ToGodot());
+        if (l.AmbientSky != _sky) Set(AmbSky, (_sky = l.AmbientSky).ToGodot());
+        if (l.AmbientGround != _ground) Set(AmbGround, (_ground = l.AmbientGround).ToGodot());
     }
 
     /// <summary>After all Late: that is where the lamps are placed.</summary>

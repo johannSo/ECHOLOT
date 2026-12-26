@@ -16,7 +16,10 @@ namespace Echolot.Game.Entities.Scenery;
 /// - Build makes the plan and all meshes on a worker thread (Assets.Run), then hands the plan to <see cref="Adopt"/> and
 ///   puts nodes below Root. Root has the local axes: X east, Y up, Z south, metres, origin on the ground.
 /// - State of the story (open, closed …) belongs into fields of the class, because it has to survive unloading; Apply shows it.
-/// - Everything it draws has to be drawn once when the game starts, or the picture stops on the way there: Sites.Init.
+/// - Everything it draws has to be drawn once when the game starts, or the picture stops on the way there: a static Prepare
+///   with WarmUp.Sample for every shader and make of points, called by Sites.Init.
+/// - Rocks: SitePlan.Rocks and OnRock in the plan, <see cref="RockMaterial"/> and <see cref="AddRocks"/> here.
+/// - Broken ice: IceMesh and IceLook in the plan, <see cref="IceMaterial"/> and <see cref="AddIce"/> here.
 /// - Own(…) frees something when the place is taken down. Models from Model(…) are given back by themselves.
 /// - Call answers the methods of docs/STORY_HOOKS.md; they may be called before the place is built.
 /// </remarks>
@@ -24,9 +27,10 @@ public abstract class SiteBase : ISite
 {
     /// <summary>From this distance on a place is smaller than a few pixels, in m.</summary>
     private const double Unseen = 8000;
+    private static readonly StringName CastWithin = "uCastWithin", CastBeyond = "uCastBeyond";
 
     protected readonly GameCore g;
-    private readonly RenderHost _host;
+    protected RenderHost Host { get; }
     private readonly List<Collider> _colliders = [];
     private readonly List<RockCircle> _circles = [];
     private readonly List<IDisposable> _own = [];
@@ -39,13 +43,15 @@ public abstract class SiteBase : ISite
     public bool Ready { get; private set; }
     /// <summary>The terrain it was built for, or null.</summary>
     public Terrain? Terrain { get; private set; }
+    /// <summary>How open the sky is at the player, 0…1; caves close it.</summary>
+    public virtual double Indoor => 1;
     public DVec3 Origin => _plan?.Origin ?? DVec3.Zero;
     public DQuat Quat => _plan?.Quat ?? DQuat.Identity;
 
     protected SiteBase(GameCore game, RenderHost host, string placeId)
     {
         g = game;
-        _host = host;
+        Host = host;
         Place = Places.Get(placeId);
         Root = new Node3D { Name = "Site_" + placeId, Visible = false };
     }
@@ -76,14 +82,14 @@ public abstract class SiteBase : ISite
         if (g.View.Pos.DistanceTo(Origin) < Unseen) return;
         var hidden = Root.FindChildren("*", nameof(GeometryInstance3D), true, false).Cast<GeometryInstance3D>().Where(m => m.Visible).ToList();
         foreach (var m in hidden) m.Visible = false;
-        _host.Place(Root, Origin, Quat);
+        Host.Place(Root, Origin, Quat);
         Root.Visible = true;
         var terrain = Terrain;
         foreach (var m in hidden)
         {
             await Assets.NextFrame();
             if (g.Terrain != terrain) return;
-            _host.Place(Root, Origin, Quat);
+            Host.Place(Root, Origin, Quat);
             m.Visible = true;
         }
     }
@@ -91,7 +97,7 @@ public abstract class SiteBase : ISite
     internal void Show()
     {
         Apply();
-        _host.Place(Root, Origin, Quat);
+        Host.Place(Root, Origin, Quat);
         Root.Visible = Ready = true;
     }
 
@@ -107,6 +113,15 @@ public abstract class SiteBase : ISite
         }
         if (g.Get<IRocks>("rocks") is not { } rocks) return;
         foreach (var c in plan.Clear) _circles.Add(rocks.Exclude(c.Center, c.Radius));
+    }
+
+    /// <summary>Whether one of the obstacles of the plan is there; all are at first.</summary>
+    protected void SetSolid(SolidPart part, bool on)
+    {
+        var i = _plan?.Solids.IndexOf(part) ?? -1;
+        if (i < 0 || g.Get<Eva>("eva") is not { } eva) return;
+        eva.Colliders.Remove(_colliders[i]);
+        if (on) eva.Colliders.Add(_colliders[i]);
     }
 
     /// <summary>Takes everything down. Fields with nodes and materials have to be forgotten by the derived class.</summary>
@@ -138,11 +153,85 @@ public abstract class SiteBase : ISite
         return ModelMaterials.Load(path, own);
     }
 
+    /// <summary>Material for rocks of this place (rockMaterial in common.ts).</summary>
+    /// <param name="terrain">Gives colour and look of the ground.</param>
+    /// <param name="shader">One of site_rock*.gdshader.</param>
+    /// <param name="look">Between the pictures and the ground.</param>
+    /// <param name="pictures">Of the model.</param>
+    protected ShaderMaterial RockMaterial(Terrain terrain, string shader, SiteRockLook look, RockPictures pictures)
+    {
+        var made = Own(new ShaderMaterial { Shader = ModelMaterials.Shader(shader) });
+        terrain.Materials.ApplyLook(made);
+        GroundMaterials.Set(made, look.Uniforms(terrain.Look));
+        made.SetShaderParameter("uTintA", terrain.Look.TintA.ToGodot());
+        made.SetShaderParameter("uTintB", terrain.Look.TintB.ToGodot());
+        made.SetShaderParameter("uCol", pictures.Color);
+        made.SetShaderParameter("uNor", pictures.Normal);
+        if (pictures.Orm is { } orm) made.SetShaderParameter("uOrm", orm);
+        return made;
+    }
+
+    /// <summary>The tiles of loose rocks from SitePlan.Rocks. Small ones cast shadows only into the finer maps.</summary>
+    /// <param name="name">Of the nodes.</param>
+    /// <param name="tiles">From the plan.</param>
+    /// <param name="meshes">The same as meshes of the engine, made on the thread.</param>
+    /// <param name="material">For all of them.</param>
+    protected void AddRocks(string name, IReadOnlyList<RockTile> tiles, ArrayMesh[] meshes, ShaderMaterial material)
+    {
+        for (var i = 0; i < meshes.Length; i++)
+        {
+            var node = Add(name + i, meshes[i]);
+            node.MaterialOverride = material;
+            node.SetInstanceShaderParameter(CastWithin, (float)tiles[i].CastsWithin);
+        }
+    }
+
+    /// <summary>Material for broken ice (iceMaterial in icekit.ts).</summary>
+    protected ShaderMaterial IceMaterial(Terrain terrain, IceLook look)
+    {
+        var made = GrainMaterial(terrain, "site_ice");
+        GroundMaterials.Set(made, look.Uniforms());
+        return made;
+    }
+
+    /// <summary>A material with a shader of its own that uses the grain of the ground and the size of a pixel.</summary>
+    protected ShaderMaterial GrainMaterial(Terrain terrain, string shader)
+    {
+        var made = new ShaderMaterial { Shader = ModelMaterials.Shader(shader) };
+        terrain.Materials.ApplyGrain(made);
+        terrain.Materials.Follow(made);
+        Own(new Undo(() =>
+        {
+            terrain.Materials.Unfollow(made);
+            made.Dispose();
+        }));
+        return made;
+    }
+
+    /// <summary>Blocks of ice (IceMesh.Mesh with its Edges, made on the thread).</summary>
+    /// <param name="name">Of the node.</param>
+    /// <param name="mesh">The blocks.</param>
+    /// <param name="material">From <see cref="IceMaterial"/>.</param>
+    /// <param name="casts">Casts shadows.</param>
+    /// <param name="beyond">Only into shadow maps with at least this half width in m: what is far away is not in the finer ones.</param>
+    protected void AddIce(string name, ArrayMesh mesh, ShaderMaterial material, bool casts = true, double beyond = 0)
+    {
+        var node = Add(name, mesh, casts);
+        node.MaterialOverride = material;
+        if (beyond > 0) node.SetInstanceShaderParameter(CastBeyond, (float)beyond);
+    }
+
     /// <summary>Puts a mesh into the place.</summary>
     protected MeshInstance3D Add(string name, Mesh mesh, bool casts = true)
     {
         var node = new MeshInstance3D { Name = name, Mesh = Own(mesh), CastShadow = casts ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
         Root.AddChild(node);
         return node;
+    }
+
+    /// <summary>For Own: something to be done when the place is taken down.</summary>
+    protected sealed class Undo(Action action) : IDisposable
+    {
+        public void Dispose() => action();
     }
 }

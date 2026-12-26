@@ -19,13 +19,13 @@ public struct BarValue
 }
 
 /// <summary>
-/// Port of the numbers in src/ui/hud.ts: instruments of the outside view, of the suit, of the cruise and of the Listener.
+/// Port of the numbers in src/ui/hud.ts: instruments of the outside view, of the suit, of the capsule, of the cruise and of the
+/// Listener. The fight with the ice has a class of its own, <see cref="IceReadout"/>.
 /// Texts are renewed twelve times per second. Every group counts its Version up when something in it has changed.
 /// </summary>
 /// <remarks>In the cockpit the screens of the ship show all this, so the HUD has nothing there, as in the original.</remarks>
 public sealed class Readouts
 {
-    // Phase C: fight with the ice (target ring, lock, sample). Phase D: dive.
     private const int TextEvery = 5;
 
     private readonly GameCore g;
@@ -49,6 +49,7 @@ public sealed class Readouts
     public bool Landing { get; private set; }
     public bool OnFoot { get; private set; }
     public bool Helmet { get; private set; }
+    public bool Diving { get; private set; }
     public bool Cruising { get; private set; }
     public bool ListenerOn { get; private set; }
 
@@ -115,6 +116,20 @@ public sealed class Readouts
     public bool Lamp { get; private set; }
     public bool Visor { get; private set; }
 
+    // ---------- Capsule ----------
+
+    public int DiveVersion { get; private set; }
+    /// <summary>In m below the surface of the ice.</summary>
+    public TextCell Depth { get; } = new();
+    public TextCell WaterPressure { get; } = new();
+    public TextCell Water { get; } = new();
+    public TextCell DiveHeading { get; } = new();
+    public TextCell DiveSpeed { get; } = new();
+    public bool DiveLamp { get; private set; }
+    public string DiveLampText => DiveLamp ? Loc.L("an", "on") : Loc.L("aus", "off");
+    /// <summary>Place of the plumb bob between the lower side of the ice (0) and the lake bed (1).</summary>
+    public BarValue DepthLead;
+
     // ---------- Cruise ----------
 
     public int CruiseVersion { get; private set; }
@@ -143,6 +158,7 @@ public sealed class Readouts
         Landing = Outside && !s.Landed && g.World.Ref.Landable && s.RadarAlt < 1500;
         OnFoot = g.Mode == "eva";
         Helmet = eva?.View == "first";
+        Diving = g.Mode == "dive";
         Cruising = g.Mode == "cruise";
         var texts = _frame++ % TextEvery == 0;
         // Phase G: in co-op the Listener is also seen from a sensor head during the cruise.
@@ -156,6 +172,7 @@ public sealed class Readouts
             if (Landing) UpdateLanding(texts);
         }
         if (eva is not null && texts) UpdateSuit(eva);
+        if (Diving && texts && g.Get<Dive>("dive") is { } dive) UpdateDive(dive.Depth, dive.Quat, dive.Vel.Length, dive.Lamp, dive.IceDepth, dive.FloorDepth);
         if (Cruising && g.Get<Cruise>("cruise") is { } cruise) UpdateCruise(cruise, texts);
     }
 
@@ -194,6 +211,7 @@ public sealed class Readouts
         WarningVersion++;
         FlightVersion++;
         SuitVersion++;
+        DiveVersion++;
         CruiseVersion++;
     }
 
@@ -318,6 +336,32 @@ public sealed class Readouts
         if (changed) SuitVersion++;
     }
 
+    /// <summary>Instruments of the capsule. In a lake there is no north: the heading counts from −z of the dive.</summary>
+    /// <param name="depth">Depths in m below the surface of the ice.</param>
+    public void UpdateDive(double depth, in DQuat quat, double speed, bool lamp, double iceDepth, double floorDepth)
+    {
+        Span<char> buffer = stackalloc char[64];
+        var w = new CharWriter(buffer);
+        w.Number(depth);
+        var changed = Depth.Set(w.Text);
+        w = new CharWriter(buffer);
+        Fmt.Pressure(ref w, depth * 1.314 * 960);
+        changed |= WaterPressure.Set(w.Text);
+        changed |= Water.Set("−3 °C");
+        var ahead = new DVec3(0, 0, -1).Rotate(quat);
+        w = new CharWriter(buffer);
+        Fmt.Heading(ref w, (Math.Atan2(ahead.X, -ahead.Z) / MathX.Deg + 360) % 360);
+        changed |= DiveHeading.Set(w.Text);
+        w = new CharWriter(buffer);
+        w.Number(speed, 1);
+        w.Add(" m/s");
+        changed |= DiveSpeed.Set(w.Text);
+        if (DiveLamp != lamp) changed = true;
+        DiveLamp = lamp;
+        changed |= DepthLead.Set((depth - iceDepth) / Math.Max(1, floorDepth - iceDepth), 0.002);
+        if (changed) DiveVersion++;
+    }
+
     private void UpdateCruise(Cruise c, bool texts)
     {
         if (Way.Set(c.Progress, 0.0005)) CruiseVersion++;
@@ -358,7 +402,16 @@ public sealed class Readouts
         }
         else Bearing = null;
         if (!texts) return;
-        // Phase C: while a post is being placed its own word stands here.
+        if (_sources.Placing?.Invoke() is { Close: true } placing)
+        {
+            Reception.Set(placing.Word ?? "");
+            return;
+        }
+        if (ReceptionLevel < 0.05 && !r.HasSource() && _sources.Sending?.Invoke() is { } sending)
+        {
+            Reception.Set(sending);
+            return;
+        }
         var peak = 0f;
         foreach (var v in r.Wave) peak = Math.Max(peak, Math.Abs(v));
         var w = new CharWriter(stackalloc char[32]);

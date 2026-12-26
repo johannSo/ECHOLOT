@@ -15,6 +15,8 @@ public sealed class PromptView
     public string Text { get; internal set; } = "";
     /// <summary>How far the key has been held, 0…1; null = there is nothing to hold.</summary>
     public double? Progress { get; internal set; }
+    /// <summary>Now is the moment: large and orange.</summary>
+    public bool Hot { get; internal set; }
     /// <summary>Only a text, neither key nor progress.</summary>
     public bool Bare => Key.Length == 0 && Progress is null;
 }
@@ -37,6 +39,8 @@ public interface IScreen
     bool Pauses { get; }
     /// <summary>The displays stay visible.</summary>
     bool KeepHud { get; }
+    /// <summary>Told when it is no longer open, but before the pause ends: a line that waits for the end must not be cut.</summary>
+    void Closed() { }
 }
 
 /// <summary>
@@ -46,7 +50,7 @@ public interface IScreen
 /// <remarks>The Godot side reads the properties once per frame and draws them; Versions count up on every change.</remarks>
 public sealed partial class UiState
 {
-    // Phase G: votes for skipping, the end of the shared game, and no pause while the others fly on.
+    // Phase G: prompts that stay in a scene (film), votes for skipping, the end of the shared game, and no pause while the others fly on.
     private const int MaxNotes = 4;
     private const double NoteFade = 0.6;
 
@@ -179,6 +183,12 @@ public sealed partial class UiState
             p.RawName = match.Success ? match.Groups[1].Value : opts?.Key ?? "";
             PromptVersion++;
         }
+        var hot = opts?.Hot == true;
+        if (p.Hot != hot)
+        {
+            p.Hot = hot;
+            PromptVersion++;
+        }
         var key = g.Input.OnPad ? KeyNames.OnPad(p.RawName) : p.RawName;
         key = key == "LEER" ? KeyNames.InText(key) : key;
         if (p.Key == key && p.Progress == opts?.Progress) return;
@@ -300,6 +310,7 @@ public sealed partial class UiState
     public bool Pop(IScreen screen)
     {
         if (!_screens.Remove(screen)) return false;
+        screen.Closed();
         SyncPause();
         if (_screens.Count == 0) g.Input.Enabled = true;
         return true;
@@ -343,7 +354,7 @@ public sealed partial class UiState
     /// <summary>Without the mouse the ship cannot be steered: ask for a click after a while.</summary>
     private void AskForMouse(double real)
     {
-        var needed = Playing && !MenuOpen && !g.Input.Locked && g.Input.Enabled && !g.Input.OnPad;
+        var needed = Playing && !MenuOpen && !g.Input.Locked && g.Input.Enabled && g.Input.PadIdle > 4 && g.Get<Story.Bot>("bot") is not { Stopped: false };
         _freeTime = needed ? _freeTime + real : 0;
         var ask = _freeTime > 1.6 && WindowFocused && !NeverAskForMouse;
         if (ask == _asking) return;

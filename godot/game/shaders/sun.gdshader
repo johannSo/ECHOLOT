@@ -4,6 +4,7 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 // granulation, faculae at the rim, darkening of the rim by wavelength (SDO/HMI).
 #include "globals.gdshaderinc"
 #include "noise.gdshaderinc"
+#include "world_map.gdshaderinc"
 uniform sampler2D uPhotosphere : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D uFaculae : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D uGranulation : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -22,7 +23,8 @@ void vertex() {
 }
 
 vec3 surface(vec3 d, float mu, vec2 dx, vec2 dy, vec2 uv) {
-	float ph = textureGrad(uPhotosphere, uv, dx, dy).r * 1.06, fac = textureGrad(uFaculae, uv, dx, dy).r;
+	float row = mapRow(textureQueryLod(uPhotosphere, uv).x, dx, dy, textureSize(uPhotosphere, 0));
+	float ph = worldMap(uPhotosphere, uv, dx, dy, row).r * 1.06, fac = worldMap(uFaculae, uv, dx, dy, row).r;
 	vec2 k = vec2(146., 73.), g = uv * k;
 	float t = uTime * .012;
 	vec2 w = vec2(vn2(g * 9. + t), vn2(g * 9. + 7. - t)) * .05;

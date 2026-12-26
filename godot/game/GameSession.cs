@@ -1,9 +1,12 @@
 using Echolot.Core;
+using Echolot.Core.Audio;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
 using Echolot.Core.Ui;
+using Echolot.Core.World;
 using Echolot.Game.AudioOut;
+using Echolot.Game.Entities.Lake;
 using Echolot.Game.Render;
 using Echolot.Game.Ui;
 using Godot;
@@ -22,7 +25,8 @@ public sealed partial class GameSession : Node
     private const double BotStep = 1 / 30.0;
 
     private InputBridge? _bridge;
-    private bool _loaded;
+    private Sound _sound = null!;
+    private bool _loaded, _hidden;
 
     public GameCore G { get; private set; } = null!;
     public StorySystem Story { get; private set; } = null!;
@@ -51,17 +55,25 @@ public sealed partial class GameSession : Node
         G = new GameCore(Storage, Seed) { Warn = Report };
         Host = Main.BuildPicture(this, G);
 
-        // The order of src/main.ts. Pictures belong to BuildPicture; what is missing follows in phases C and D.
+        // The order of src/main.ts. Pictures belong to BuildPicture.
         G.Add(new Cruise(G));
         G.Add(new Guide(G)); // before everything that moves
         G.Add(new Flight(G));
         G.Add(new Eva(G));
         Main.AddPictureSystems(this, G, Host);
-        var voice = G.Add(new VoicePlayer(G));
-        AddChild(voice);
+        var output = new MixerOutput(Seed, Report) { Name = "Output" };
+        // Its own row of random numbers: the sound draws in every frame, and the story must not depend on that.
+        _sound = G.Add(new Sound(G, output.Engine, new Rng(Seed ^ 0x5011e)));
+        AddChild(output);
+        AddDive(G, Host);
         var interact = G.Add(new Interact(G));
         G.Add(new Scan(G));
         var receiver = G.Add(new Receiver(G));
+        G.Add(new Machines(G));
+        G.Add(new Posts(G));
+        G.Add(new IceFight(G));
+        G.Add(new Jolts(G));
+        G.Add(new Storm(G));
         G.Add(new Logbook(G));
         Story = G.Add(new StorySystem(G)); // the story comes last …
         Ui = G.Add(new GameUi(G, Sources(interact, receiver), Actions())); // … except for the interface
@@ -71,13 +83,45 @@ public sealed partial class GameSession : Node
         {
             _bridge = new InputBridge(G, Ui);
             AddChild(_bridge);
+            if (!Manual) Ui.StartBoot(() => Host.ReadyShare, Leave);
         }
         _ = Load();
     }
 
+    /// <summary>The dive below the ice of Europa with its picture.</summary>
+    internal static Dive AddDive(GameCore g, RenderHost host)
+    {
+        var dive = new Dive(g, LoadIce);
+        var scene = new DiveScene(g, host, dive);
+        dive.Scene = scene;
+        host.Add(scene);
+        return g.Add(dive);
+    }
+
+    /// <summary>Heights of the ice above the lake of Europa, calculated beside the game.</summary>
+    private static GameTask<IceUnderside> LoadIce() => Assets.Run(() =>
+    {
+        using GlbFile a = new(Assets.Bytes("props/ice_ceiling_a.glb")), b = new(Assets.Bytes("props/ice_ceiling_b.glb"));
+        return new IceUnderside(a, b);
+    });
+
     private async GameTask Load()
     {
-        await G.Init();
+        try
+        {
+            await G.Init(Ui.Loading);
+        }
+        catch (Exception e) when (Ui.Booting)
+        {
+            GD.PushError($"start: {e}");
+            Ui.Fail(e.Message);
+            return;
+        }
+        catch (Exception e) when (BotDone is not null)
+        {
+            BotDone(new BotResult($"FAIL while loading: {e}", 0, [], []));
+            return;
+        }
         _loaded = true;
         if (Autoplay is not null) G.Events.On<StoryStep>("story", e => GD.Print($"{G.Time,8:0.0}  {e.Step}/{e.Stage}"));
         if (Autoplay?.From is not null) G.SetMode("flight"); // a jump into the story starts from a running game
@@ -107,7 +151,10 @@ public sealed partial class GameSession : Node
             Level = () => receiver.Level,
             Wave = receiver.Wave,
             Bearing = () => (receiver.Source ?? receiver.Ambient) is { Omni: false } source ? source.Pos() : null,
+            HasSource = () => receiver.Source is not null,
         },
+        Placing = () => G.Get<IPosts>("posts")?.Placing,
+        Sending = () => G.Get<Posts>("posts")?.Sending,
     };
 
     private MenuActions Actions() => new()
@@ -119,6 +166,13 @@ public sealed partial class GameSession : Node
             return GameTask.Completed;
         },
         Continue = () => Story.ContinueGame(),
+        FreeFlight = () =>
+        {
+            Story.NewGame();
+            _ = Story.Go("free");
+            Story.Cue("cockpit_boot");
+            return GameTask.Completed;
+        },
         Autosave = Save,
         LeaveGame = Leave,
         Quit = Quit,
@@ -130,10 +184,33 @@ public sealed partial class GameSession : Node
         if (Story.Running || Story.Done) Story.Autosave();
     }
 
+    /// <summary>Nobody can see the window: it is minimised. Tests ask something else.</summary>
+    public Func<bool> Unseen { get; init; } = static () => DisplayServer.GetName() != "headless" && !DisplayServer.WindowCanDraw();
+
     public override void _Process(double delta)
     {
-        if (!Manual) Step(delta);
+        if (!Manual) Frame(delta);
     }
+
+    /// <summary>
+    /// One frame of a game that runs by itself. While nobody can see the window the game stands still and the sound fades out, as
+    /// a browser does with a hidden page (visibilitychange in src/audio/director.ts).
+    /// </summary>
+    public void Frame(double delta)
+    {
+        // Phase G: with a crew the game goes on behind a closed window, and so does the radio.
+        var hidden = _loaded && !Ui.Booting && Autoplay is null && Unseen();
+        if (hidden != _hidden)
+        {
+            _hidden = hidden;
+            if (hidden) _sound.Engine.Suspend();
+            else _sound.Engine.Resume();
+        }
+        if (!hidden) Step(delta);
+        else _sound.Engine.Tick(delta); // until the fade is over
+    }
+
+    public override void _ExitTree() => _sound.Dispose();
 
     /// <summary>The program ends: nothing moves any more, the last picture stays.</summary>
     public void Stop() => ProcessMode = ProcessModeEnum.Disabled;

@@ -11,6 +11,8 @@ public enum PassBlend
     Add,
     /// <summary>there * second output + first output: light through a haze without reading the picture.</summary>
     Veil,
+    /// <summary>there * (1 - alpha) + new: layers of light that already has its share, one over the other.</summary>
+    Over,
 }
 
 /// <summary>What all passes share: samplers, shaders and the timing of the stages.</summary>
@@ -19,9 +21,11 @@ public static class Gpu
     private static readonly Dictionary<(string, string), Rid> Shaders = [];
     private static readonly Dictionary<(string, string), RDShaderSpirV> Code = [];
     private static readonly List<Rid> Kept = [];
-    private static Rid _nearest, _linear, _repeat, _white;
+    private static Rid _nearest, _linear, _repeat, _white, _black;
 
     public static RenderingDevice Rd => RenderingServer.GetRenderingDevice();
+    /// <summary>False with --headless: everything runs, but nothing is drawn.</summary>
+    public static bool Present { get; } = RenderingServer.GetRenderingDevice() is not null;
 
     public static Rid Nearest => _nearest.IsValid ? _nearest : _nearest = Keep(Rd.SamplerCreate(new RDSamplerState()));
 
@@ -61,7 +65,7 @@ public static class Gpu
         Kept.Clear();
         Shaders.Clear();
         GpuPass.ForgetPipelines();
-        _nearest = _linear = _repeat = _white = default;
+        _nearest = _linear = _repeat = _white = _black = default;
     }
 
     /// <summary>For pictures with mipmaps that repeat sideways, such as maps of the sky.</summary>
@@ -89,16 +93,18 @@ public static class Gpu
     }
 
     /// <summary>A single white pixel, for materials whose picture does not exist at the moment.</summary>
-    public static Rid White
+    public static Rid White => Pixel(ref _white, Colors.White);
+    /// <summary>The same in black, alpha 1: no light, and nothing covered.</summary>
+    public static Rid Black => Pixel(ref _black, Colors.Black);
+
+    private static Rid Pixel(ref Rid pixel, Color colour)
     {
-        get
-        {
-            if (_white.IsValid) return _white;
-            _white = Texture(1, 1, RenderingDevice.DataFormat.R8G8B8A8Unorm, RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanCopyToBit);
-            Rd.TextureClear(_white, Colors.White, 0, 1, 0, 1);
-            return _white;
-        }
+        if (pixel.IsValid || !Present) return pixel;
+        pixel = Texture(1, 1, RenderingDevice.DataFormat.R8G8B8A8Unorm, RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanCopyToBit);
+        Rd.TextureClear(pixel, colour, 0, 1, 0, 1);
+        return pixel;
     }
+
 
     /// <summary>One of our textures for use in Godot's materials.</summary>
     public static Texture2Drd ForMaterials(Rid texture)
@@ -108,9 +114,12 @@ public static class Gpu
         return made;
     }
 
+    /// <summary>Makes something that lives as long as the picture; an empty Rid without a device.</summary>
+    public static Rid Make(Func<RenderingDevice, Rid> make) => Present ? Keep(make(Rd)) : default;
+
     /// <summary>A texture that lives as long as the picture.</summary>
     public static Rid Texture(int width, int height, RenderingDevice.DataFormat format, RenderingDevice.TextureUsageBits usage) =>
-        Keep(Rd.TextureCreate(new RDTextureFormat { Width = (uint)width, Height = (uint)height, Format = format, UsageBits = usage }, new RDTextureView()));
+        Make(rd => rd.TextureCreate(new RDTextureFormat { Width = (uint)width, Height = (uint)height, Format = format, UsageBits = usage }, new RDTextureView()));
 }
 
 /// <summary>
@@ -137,6 +146,9 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     private Rid _shader, _set;
     private bool _changed = true;
     private readonly int _generation = Gpu.Generation;
+
+    /// <summary>How many uniform sets were made so far. Stands still while the picture is steady.</summary>
+    internal static long SetsMade { get; private set; }
 
     /// <summary>Its picture is closed, and its shader freed.</summary>
     private bool Gone => _generation != Gpu.Generation;
@@ -177,6 +189,8 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
             uniforms.Add(uniform);
         }
         _set = rd.UniformSetCreate(uniforms, _shader, 0);
+        GC.KeepAlive(uniforms);   // see MeshArrays
+        SetsMade++;
         _changed = false;
     }
 
@@ -231,9 +245,9 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
         {
             EnableBlend = blend != PassBlend.Replace,
             SrcColorBlendFactor = RenderingDevice.BlendFactor.One,
-            DstColorBlendFactor = blend == PassBlend.Veil ? RenderingDevice.BlendFactor.Src1Color : RenderingDevice.BlendFactor.One,
+            DstColorBlendFactor = blend switch { PassBlend.Veil => RenderingDevice.BlendFactor.Src1Color, PassBlend.Over => RenderingDevice.BlendFactor.OneMinusSrcAlpha, _ => RenderingDevice.BlendFactor.One },
             SrcAlphaBlendFactor = RenderingDevice.BlendFactor.One,
-            DstAlphaBlendFactor = blend == PassBlend.Veil ? RenderingDevice.BlendFactor.Zero : RenderingDevice.BlendFactor.One,
+            DstAlphaBlendFactor = blend switch { PassBlend.Veil => RenderingDevice.BlendFactor.Zero, PassBlend.Over => RenderingDevice.BlendFactor.OneMinusSrcAlpha, _ => RenderingDevice.BlendFactor.One },
         };
         var depth = new RDPipelineDepthStencilState
         {

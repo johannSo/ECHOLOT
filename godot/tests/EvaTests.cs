@@ -631,6 +631,21 @@ public class EvaTests(ITestOutputHelper output)
         Assert.Equal(golden.Items("indices").Select(i => i.GetInt32()), ship.Indices.ToArray());
     }
 
+    /// <summary>
+    /// A cylinder that is an obstacle by itself has a tree for each of its three groups. Expected: the index of
+    /// new CylinderGeometry(.25, .25, .7, 8).translate(0, .35, 0) after new MeshBVH(geometry), three-mesh-bvh 0.10.1.
+    /// </summary>
+    [Fact]
+    public void LoneCylinder_HasTheOrderOfTheWeb()
+    {
+        int[] web =
+        [
+            16, 17, 8, 7, 16, 8, 15, 16, 7, 6, 15, 7, 14, 15, 6, 5, 14, 6, 13, 14, 5, 4, 13, 5, 12, 13, 4, 3, 12, 4, 11, 12, 3, 2, 11, 3, 10, 11, 2, 1, 10, 2, 9, 10, 1, 0, 9, 1,
+            26, 27, 18, 27, 28, 19, 28, 29, 20, 29, 30, 21, 30, 31, 22, 31, 32, 23, 32, 33, 24, 33, 34, 25, 44, 43, 35, 45, 44, 36, 46, 45, 37, 47, 46, 38, 48, 47, 39, 49, 48, 40, 50, 49, 41, 51, 50, 42,
+        ];
+        Assert.Equal(web, new MeshParts().Cylinder(new DVec3(0, 0.35, 0), DQuat.Identity, 0.25, 0.25, 0.7, 8).BuildAlone().Indices.ToArray());
+    }
+
     [Theory]
     [InlineData("moon")]
     [InlineData("mars")]

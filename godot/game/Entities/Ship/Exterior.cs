@@ -43,16 +43,23 @@ public sealed class Exterior
     public double CapsuleTarget { get; set; }
     public bool Far => _far;
 
+    private readonly List<ShaderMaterial> _skin = [];
+    private bool _glows;
+
     public Exterior(GameCore game)
     {
         g = game;
         _cabinCaster.SetShaderParameter("uCast", new Vector2(CabinCascade, 1e9f));
     }
 
+    /// <remarks>
+    /// The browser version shrinks the pictures of the hull below "hoch". Here they are block-compressed: with 4096 pixels
+    /// they take no more memory than its shrunk ones, so they stay as they are.
+    /// </remarks>
     public async GameTask Load()
     {
-        var fine = ModelMaterials.Load("ship/ship.glb");
-        var coarse = ModelMaterials.Load("ship/ship_lod1.glb");
+        var fine = ModelMaterials.Load("ship/ship.glb", ShaderFor);
+        var coarse = ModelMaterials.Load("ship/ship_lod1.glb", ShaderFor);
         _fine = Take(await fine);
         _coarse = Take(await coarse);
         Ports = _fine.Ports();
@@ -63,6 +70,9 @@ public sealed class Exterior
         Ready = true;
     }
 
+    /// <summary>Hull and mechanics glow after an entry.</summary>
+    private static string? ShaderFor(string material) => material is "hull" or "mech" ? "ship_skin" : null;
+
     private static bool Hull(Node node) => node.Name.ToString().StartsWith("hull", StringComparison.Ordinal);
     private static bool Technical(Node node) => node.Name.ToString().StartsWith("mech", StringComparison.Ordinal);
 
@@ -71,7 +81,8 @@ public sealed class Exterior
     {
         var model = new ShipModel(root);
         Root.AddChild(root);
-        foreach (var m in ModelMaterials.Find(root, "canopy_glass")) m.SetShaderParameter(ModelMaterials.MirrorGain, 1.6f);
+        _skin.AddRange(ModelMaterials.Find(root, "hull"));
+        _skin.AddRange(ModelMaterials.Find(root, "mech"));
         foreach (var m in ModelMaterials.Find(root, "light_land")) _land.Add(new Glow(m, new Vector3(1, 0.96f, 0.88f)));
         foreach (var m in ModelMaterials.Find(root, "light_nav")) _nav.Add(new Glow(m));
         foreach (var m in ModelMaterials.Find(root, "interior_glow")) _cabin.Add(new Glow(m));
@@ -186,6 +197,29 @@ public sealed class Exterior
         foreach (var glow in _land) glow.Set(L * 14 * E * Math.Max(look.Lights, look.HatchLight * 0.8));
         foreach (var glow in _nav) glow.Set(L * 1.6 * E * look.Power);
         foreach (var glow in _cabin) glow.Set(L * 0.16 * E * look.Power);
+    }
+
+    /// <summary>The skin after an entry; the ship has its place in the scene.</summary>
+    /// <param name="light">At the hottest point, 0 = cold.</param>
+    /// <param name="flow">Where the ship drives into the air, in its own axes.</param>
+    public void Glow(in DVec3 light, in DVec3 flow)
+    {
+        var glows = light.X > 0;
+        if (!glows && !_glows) return;
+        _glows = glows;
+        var toShip = Root.Quaternion.Inverse();
+        foreach (var skin in _skin)
+        {
+            skin.SetShaderParameter(SkinNames.Glow, light.ToGodot());
+            skin.SetShaderParameter(SkinNames.Flow, flow.ToGodot());
+            skin.SetShaderParameter(SkinNames.Place, Root.Position);
+            skin.SetShaderParameter(SkinNames.Turn, toShip);
+        }
+    }
+
+    private static class SkinNames
+    {
+        public static readonly StringName Glow = "uGlow", Flow = "uFlow", Place = "uShip", Turn = "uShipTurn";
     }
 
     /// <summary>Combustion chamber: light of the flame, and a wall that goes on glowing from dark red to orange.</summary>

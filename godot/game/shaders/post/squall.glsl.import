@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b0hleofxx41ey"
+path="res://.godot/imported/squall.glsl-90e5c7aeada19384db61258002daf913.res"
+
+[deps]
+
+source_file="res://shaders/post/squall.glsl"
+dest_files=["res://.godot/imported/squall.glsl-90e5c7aeada19384db61258002daf913.res"]
+
+[params]
+

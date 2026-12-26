@@ -31,10 +31,13 @@ void stretch(inout vec3 l, inout vec3 t, float r) {
 	l *= mix((1. - t2) / max(a, 1e-5), vec3(r), step(a, vec3(.004)));
 	t = t2;
 }
-// Rim of a globe as in globe.gdshaderinc: share of the pixel inside the outline
+// Rim of a globe as in globe.gdshaderinc: share of the pixel inside the outline. Its radius is not the one of the ground
+// (Venus is drawn at the height of its clouds), and it is flattened: stretch the way along the axis until it is a ball.
 float rim() {
-	vec3 rd = rayDir(vUv);
-	float b = dot(uCamRg.xyz, rd), r = length(uCamRg.xyz), q = (b * b - (r - uRg) * (r + uRg)) / (uRg * uRg);
+	float R = uAir.z, k = uPoleFlat.w / (1. - uPoleFlat.w);
+	vec3 rd = rayDir(vUv), o = uCamRg.xyz + uPoleFlat.xyz * (dot(uCamRg.xyz, uPoleFlat.xyz) * k);
+	rd = normalize(rd + uPoleFlat.xyz * (dot(rd, uPoleFlat.xyz) * k));
+	float b = dot(o, rd), r = length(o), q = (b * b - (r - R) * (r + R)) / (R * R);
 	return clamp(q / max(fwidth(q), 1e-7) + .1, 0., 1.);
 }
 void main() {

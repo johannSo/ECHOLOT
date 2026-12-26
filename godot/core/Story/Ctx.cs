@@ -42,9 +42,10 @@ public class Ctx(StorySystem story, int token) : IDisposable
 
     public StorySystem S => story;
     public GameCore G => story.G;
-    protected IUi? Ui => G.Ui;
+    public IUi? Ui => G.Ui;
     public IEva? Eva => G.Get<IEva>("eva");
-    protected Receiver? Listener => G.Get<Receiver>("receiver");
+    public IDive? Dive => G.Get<IDive>("dive");
+    public Receiver? Listener => G.Get<Receiver>("receiver");
 
     /// <summary>
     /// The stage has been given up. An await may still let it go on for one step (its task was done just before); in that

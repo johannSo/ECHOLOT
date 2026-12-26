@@ -28,6 +28,8 @@ public sealed class PipelineState
     public double RefLum = 3;
     public double SunVisible, FlareK = 1;
 
+    /// <summary>Draw in the full size of the window, whatever the settings say (photo mode while it saves).</summary>
+    public bool FullSize;
     /// <summary>Size of the scene picture in pixels, written by the renderer.</summary>
     public int Width = 1280, Height = 720;
     /// <summary>Exposure measured in the last frame, written by the renderer.</summary>

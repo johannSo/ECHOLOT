@@ -175,17 +175,19 @@ public sealed partial class NotesPart : Part
 /// <summary>Hints with their keys, one below the other in the middle of the picture.</summary>
 public sealed partial class PromptsPart : Part
 {
-    private readonly record struct Row(string Key, string Text, double? Progress, bool Bare);
+    private readonly record struct Row(string Key, string Text, double? Progress, bool Bare, bool Hot);
 
     private readonly List<Row> _rows = [];
     private int _version = -1;
     private float _bottom = -1;
-    private Letters _text = null!, _cap = null!;
+    private Letters _text = null!, _cap = null!, _hotText = null!, _hotCap = null!;
 
     protected override void Arrange()
     {
         _text = new Letters(Style.Text, M.Font(1.08f));
         _cap = new Letters(Style.Medium, M.Font(0.95f));
+        _hotText = new Letters(Style.Medium, M.Font(1.32f));
+        _hotCap = new Letters(Style.Medium, M.Font(1.08f));
         _bottom = -1;
     }
 
@@ -203,11 +205,11 @@ public sealed partial class PromptsPart : Part
         if (state.PromptVersion == _version) return;
         _version = state.PromptVersion;
         _rows.Clear();
-        foreach (var p in state.Prompts) _rows.Add(new Row(p.Key, p.Text, p.Progress, p.Bare));
+        foreach (var p in state.Prompts) _rows.Add(new Row(p.Key, p.Text, p.Progress, p.Bare, p.Hot));
         QueueRedraw();
     }
 
-    private float RowHeight(in Row row) => Mathf.Round(row.Bare ? (0.56f + 1.08f * 1.45f) * M.Rem : 2 * M.Rem);
+    private float RowHeight(in Row row) => Mathf.Round(row.Bare ? (0.56f + (row.Hot ? 1.32f : 1.08f) * 1.45f) * M.Rem : (row.Hot ? 2.3f : 2) * M.Rem);
 
     public override void _Draw()
     {
@@ -226,31 +228,33 @@ public sealed partial class PromptsPart : Part
 
     private void DrawBare(in Row row, float y, float height)
     {
-        var width = _text.Width(row.Text) + 3.2f * M.Rem;
+        var letters = row.Hot ? _hotText : _text;
+        var width = letters.Width(row.Text) + 3.2f * M.Rem;
         Pen.Band(this, new Rect2(-width / 2, y, width, height), 0.2f);
-        Pen.Text(this, _text, Mathf.Round(-width / 2 + 1.6f * M.Rem), _text.Baseline(y, height), row.Text, Style.Ink);
+        Pen.Text(this, letters, Mathf.Round(-width / 2 + 1.6f * M.Rem), letters.Baseline(y, height), row.Text, row.Hot ? Style.GoalInk : Style.Ink);
     }
 
     private void DrawRow(in Row row, float y, float height)
     {
         float r = M.Rem, line = M.Line;
         var key = row.Key.Length > 0;
-        var capText = _cap.Width(row.Key);
+        var (letters, capLetters) = row.Hot ? (_hotText, _hotCap) : (_text, _cap);
+        var capText = capLetters.Width(row.Key);
         var cap = Mathf.Round(key ? Mathf.Max(2 * r, capText + r + 2 * line) : 7 * r);
         var capHeight = key ? height : Mathf.Round(0.375f * r);
-        var width = cap + 0.7f * r + _text.Width(row.Text) + 1.6f * r;
+        var width = cap + 0.7f * r + letters.Width(row.Text) + 1.6f * r;
         var x = Mathf.Round(-width / 2);
         Pen.Gradient(this, new Rect2(x, y, width, height), false, (0, Style.Band), (0.65f, Style.Band), (1, Pen.Clear));
         var box = new Rect2(x, Mathf.Round(y + (height - capHeight) / 2), cap, capHeight);
-        DrawRect(box, Style.Shade);
-        Pen.Frame(this, box, Style.DimHud, line);
-        if (key) Pen.Text(this, _cap, Mathf.Round(x + (cap - capText) / 2), _cap.Baseline(y, height), row.Key, Style.Ink, Halo.None);
+        DrawRect(box, row.Hot ? Style.Sig : Style.Shade);
+        if (!row.Hot) Pen.Frame(this, box, Style.DimHud, line);
+        if (key) Pen.Text(this, capLetters, Mathf.Round(x + (cap - capText) / 2), capLetters.Baseline(y, height), row.Key, row.Hot ? Colors.Black : Style.Ink, Halo.None);
         if (row.Progress is > 0)
         {
             var bar = Mathf.Round(0.1875f * r);
             DrawRect(new Rect2(x, box.End.Y - bar, cap * (float)row.Progress, bar), Style.Sig);
         }
-        Pen.Text(this, _text, Mathf.Round(x + cap + 0.7f * r), _text.Baseline(y, height), row.Text, Style.Ink);
+        Pen.Text(this, letters, Mathf.Round(x + cap + 0.7f * r), letters.Baseline(y, height), row.Text, row.Hot ? Style.GoalInk : Style.Ink);
     }
 }
 

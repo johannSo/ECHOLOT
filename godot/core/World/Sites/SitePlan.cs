@@ -17,7 +17,7 @@ public readonly record struct OldPrint(DVec3 Pos, DVec3 Dir, DVec3 Normal, doubl
 /// that is built from the shape of the ground. A plan is made on a worker thread with a height field of its own; the
 /// Godot side (Entities/Sites) turns it into nodes. Local axes: X east, Y up, Z south, origin on the ground.
 /// </summary>
-public abstract class SitePlan
+public abstract partial class SitePlan
 {
     private readonly HeightField _field;
     private readonly DQuat _inverse;
@@ -48,13 +48,36 @@ public abstract class SitePlan
     public DVec3 ToWorld(in DVec3 local) => local.Rotate(Quat) + Origin;
     public DVec3 ToLocal(in DVec3 pos) => (pos - Origin).Rotate(_inverse);
 
-    /// <summary>Height of the ground as local y at (x, z).</summary>
-    public double Ground(double x, double z)
+    /// <summary>Height of the ground as local y at (x, z). Places with walls of their own raise it.</summary>
+    public virtual double Ground(double x, double z)
     {
         var p = ToWorld(new DVec3(x, 0, z));
         var l = p.Length;
         var h = _field.Height(p.X / l, p.Y / l, p.Z / l);
         return ToLocal(p * ((_field.R + h) / l)).Y;
+    }
+
+    /// <summary>Radius of the body in m.</summary>
+    protected double BodyRadius => _field.R;
+
+    /// <summary>How bright or dark the ground is at (x, z), −1…1.</summary>
+    protected double Brightness(double x, double z)
+    {
+        Ground(x, z);
+        return _field.Alb;
+    }
+
+    /// <summary>Port of put: something stands on the ground and leans with it.</summary>
+    /// <param name="x">Towards the east.</param>
+    /// <param name="z">Towards the south.</param>
+    /// <param name="turn">Around the vertical, in rad.</param>
+    /// <param name="lean">0 = upright, 1 = as steep as the ground.</param>
+    /// <param name="above">Height above the ground.</param>
+    /// <param name="eps">Half the distance over which the slope is taken.</param>
+    protected (DVec3 Pos, DQuat Turn) Stand(double x, double z, double turn, double lean, double above = 0, double eps = 0.6)
+    {
+        var up = Normal(x, z, eps).Lerp(DVec3.UnitY, 1 - lean).Normalized();
+        return (OnGround(x, z, above), DQuat.FromUnitVectors(DVec3.UnitY, up) * DQuat.FromAxisAngle(DVec3.UnitY, turn));
     }
 
     /// <summary>A point on the ground.</summary>
@@ -71,8 +94,17 @@ public abstract class SitePlan
 
     // ---------- Ground, old tracks, cables ----------
 
-    /// <summary>A piece of ground of its own with the material of the terrain; height gets the height of the terrain and returns the new one.</summary>
-    protected GroundPatch Patch(double x0, double z0, double width, double depth, double step, Func<double, double, double, double> height)
+    /// <summary>A piece of ground of its own with the material of the terrain.</summary>
+    /// <param name="x0">Its western edge.</param>
+    /// <param name="z0">Its northern edge.</param>
+    /// <param name="width">Towards the east.</param>
+    /// <param name="depth">Towards the south.</param>
+    /// <param name="step">Distance of the points, in m.</param>
+    /// <param name="height">Gets x, z and the height of the terrain, returns the new height.</param>
+    /// <param name="sky">Share of the sky 0…1 seen from x, z; null = everything.</param>
+    /// <param name="hole">True where there is no ground, asked for the middle of each square.</param>
+    protected GroundPatch Patch(double x0, double z0, double width, double depth, double step, Func<double, double, double, double> height,
+        Func<double, double, double>? sky = null, Func<double, double, bool>? hole = null)
     {
         int nx = (int)Math.Max(1, MathX.Round(width / step)), nz = (int)Math.Max(1, MathX.Round(depth / step));
         var patch = new GroundPatch();
@@ -96,13 +128,14 @@ public abstract class SitePlan
                     wideV = Modulo(baseV, 2097152) - baseV;
                 }
                 patch.Grain.AddRange([(float)(u * k - baseU), (float)(v * k - baseV), (float)(l - _field.R), (float)(u * k + wideU)]);
-                patch.Look.AddRange([(float)(v * k + wideV), (float)brightness, 1, 0]);
+                patch.Look.AddRange([(float)(v * k + wideV), (float)brightness, (float)(sky?.Invoke(x, z) ?? 1), 0]);
             }
         }
         for (var j = 0; j < nz; j++)
         {
             for (var i = 0; i < nx; i++)
             {
+                if (hole is not null && hole(x0 + width * (i + 0.5) / nx, z0 + depth * (j + 0.5) / nz)) continue;
                 int a = j * (nx + 1) + i, b = a + nx + 1;
                 patch.Mesh.Indices.AddRange(((i + j) & 1) != 0 ? [a, b, a + 1, a + 1, b, b + 1] : [a, b, b + 1, a, b + 1, a + 1]);
             }
@@ -209,11 +242,26 @@ public abstract class SitePlan
 /// <summary>A piece of ground. Grain: ground coordinates for the grain (2), height, wide coordinate u; Look: wide v, brightness, share of the sky, cavity.</summary>
 public sealed class GroundPatch
 {
-    public MeshData Mesh { get; } = new();
+    public MeshData Mesh { get; internal init; } = new();
     public List<float> Grain { get; } = [];
     public List<float> Look { get; } = [];
     /// <summary>Side of the cube the coordinates belong to.</summary>
     public int Face { get; internal set; }
+
+    /// <summary>In pieces that can be left out one by one, if it is as large as chunkStatic in src/render/chunk.ts wants it.</summary>
+    public List<GroundPatch> Split()
+    {
+        if (Mesh.Indices.Count / 3 < MeshChunks.MinTriangles || Mesh.Reach < MeshChunks.MinRadius) return [this];
+        var pieces = new List<GroundPatch>();
+        foreach (var (mesh, used) in Mesh.Pieces())
+        {
+            var piece = new GroundPatch { Mesh = mesh, Face = Face };
+            piece.Grain.AddRange(MeshData.Take(Grain, used, 4));
+            piece.Look.AddRange(MeshData.Take(Look, used, 4));
+            pieces.Add(piece);
+        }
+        return pieces;
+    }
 }
 
 /// <summary>A wheel track. Across: direction across the track (x, z), 0…1 at its ends, unused.</summary>

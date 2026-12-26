@@ -1,3 +1,4 @@
+using Echolot.Game.Render;
 using Godot;
 
 namespace Echolot.Game.Entities.Ship;
@@ -48,7 +49,7 @@ public static class MeshTools
             var part = arrays.Duplicate();
             part[(int)Mesh.ArrayType.Index] = chosen.ToArray();
             var made = new ArrayMesh();
-            made.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, part);
+            made.AddArrays(Mesh.PrimitiveType.Triangles, part);
             return made;
         }
     }

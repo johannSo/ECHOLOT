@@ -13,7 +13,7 @@ layout(set = 0, binding = 0, std140) uniform Frame {
 	vec4 uGroundW;  // ground albedo, width of the absorbing layer
 	vec4 uPoleFlat; // axis of the poles, flattening
 	vec4 uSizes;    // full picture, picture of the sky
-	vec4 uAir;      // steps, 1 = Titan, 1 = the body is a globe with a soft rim (globe.gdshaderinc), 0
+	vec4 uAir;      // steps, 1 = Titan, radius of the globe with a soft rim the body is drawn as (globe.gdshaderinc; 0 = terrain), 0
 	vec4 uSunS;     // sun in the picture (as vUv), how much of it is visible, strength of the flare
 	vec4 uSunC;     // sunlight at the camera; w = uTime
 	vec4 uFadeCol;  // w = fade

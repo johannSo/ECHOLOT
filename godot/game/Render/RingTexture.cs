@@ -26,6 +26,7 @@ public sealed class RingTexture : IDisposable
         _data = new float[layers * PerLayer * Floats];
         _changed = new bool[layers];
         Array.Fill(_changed, true);
+        if (GroundTextures.Rd is null) return; // without graphics (checks)
         _texture = GroundTextures.Create(Floats / 4, PerLayer, layers, RenderingDevice.DataFormat.R32G32B32A32Sfloat);
         Texture.TextureRdRid = _texture;
     }
@@ -39,11 +40,12 @@ public sealed class RingTexture : IDisposable
 
     public void Upload()
     {
+        if (!_texture.IsValid) return;
         for (var layer = 0; layer < _changed.Length; layer++)
         {
             if (!_changed[layer]) continue;
             _changed[layer] = false;
-            GroundTextures.Rd.TextureUpdate(_texture, (uint)layer, MemoryMarshal.AsBytes(_data.AsSpan(layer * PerLayer * Floats, PerLayer * Floats)));
+            GroundTextures.Rd!.TextureUpdate(_texture, (uint)layer, MemoryMarshal.AsBytes(_data.AsSpan(layer * PerLayer * Floats, PerLayer * Floats)));
         }
     }
 

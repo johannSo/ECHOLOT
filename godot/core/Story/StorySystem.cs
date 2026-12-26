@@ -73,6 +73,7 @@ public sealed class StorySystem : IStoryGoal
     public string Name => "story";
     public GameCore G { get; }
     public Radio Radio { get; }
+    public bool RadioBusy => Radio.Busy;
     public Barks Barks { get; }
     /// <summary>What is carried, and what stays where it was put down.</summary>
     public Carry Carry { get; }
@@ -81,12 +82,12 @@ public sealed class StorySystem : IStoryGoal
     public HashSet<Prop> Props { get; } = [];
 
     /// <summary>Everything the save game remembers besides fixed fields. Another save game is another object.</summary>
-    public JsonObject Flags { get; private set; } = [];
-    public Mission? Mission { get; private set; }
+    public JsonObject Flags { get; internal set; } = [];
+    public Mission? Mission { get; internal set; }
     public Stage? Stage { get; private set; }
     /// <summary>The story is over.</summary>
-    public bool Done { get; private set; }
-    public bool Running { get; private set; }
+    public bool Done { get; internal set; }
+    public bool Running { get; internal set; }
     public Goal Goal { get; set; } = new() { Kind = "wait" };
     /// <summary>Course the story asks for.</summary>
     public TravelTarget? Nav { get; set; }
@@ -263,7 +264,7 @@ public sealed class StorySystem : IStoryGoal
         else if (Done) Save();
     }
 
-    private void Save(string? stage = null)
+    internal void Save(string? stage = null)
     {
         if (!Done) stage ??= _saveStage;
         if (stage is not null) _saveStage = stage;
@@ -756,6 +757,8 @@ public sealed class StorySystem : IStoryGoal
         _lookWant = at is null ? 0 : weight;
         if (at is not null) _lookFov = fov;
     }
+
+    public DVec3? LookAt => _look?.Invoke();
 
     private void LeadView(double dt)
     {

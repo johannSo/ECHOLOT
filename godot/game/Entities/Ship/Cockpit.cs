@@ -52,7 +52,7 @@ public sealed class Cockpit
         g.Events.On("say", (SayStart? said) =>
         {
             if (said is null || Lines.Find(said.Id) is not { } line) return;
-            _radioWho = line.Who switch { "lot" => "LOT", "falk" => "FALK · DARMSTADT", "mika" => "MIKA", _ => line.Who };
+            _radioWho = line.Who switch { "lot" => "LOT", "falk" => "FALK · DARMSTADT", "mika" => "MIKA", _ => line.Who.ToUpperInvariant() };
             _radioText = line.Text;
             if (Ready) _screens.SetRadio(_radioWho, _radioText);
         });

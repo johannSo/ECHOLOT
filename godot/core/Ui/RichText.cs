@@ -44,9 +44,13 @@ public static partial class RichText
     }
 
     /// <summary>Breaks a text into lines. balanced = lines of about the same length, as few as possible (text-wrap: balance).</summary>
-    public static List<FlowLine> Layout(string text, double width, ITextMeasure measure, bool rich = true, bool balanced = false)
+    public static List<FlowLine> Layout(string text, double width, ITextMeasure measure, bool rich = true, bool balanced = false) =>
+        Layout(rich ? Parse(text) : [new TextPiece(text, false)], width, measure, balanced);
+
+    public static List<FlowLine> Layout(List<TextPiece> pieces, double width, ITextMeasure measure, bool balanced = false)
     {
-        var words = Words(rich ? Parse(text) : [new TextPiece(text, false)], measure);
+        var words = Words(pieces, measure);
+        CutLong(words, width, measure);
         var space = measure.Text(" ");
         var limit = width;
         if (balanced && words.Count > 1)
@@ -89,6 +93,20 @@ public static partial class RichText
         }
         if (key is not null) words.Add(new Word(key, "", measure.Key(key), measure.Key(key)));
         return words;
+    }
+
+    /// <summary>Words wider than a line (file names, addresses) are cut where the line ends.</summary>
+    private static void CutLong(List<Word> words, double width, ITextMeasure measure)
+    {
+        for (var i = 0; i < words.Count; i++)
+        {
+            var w = words[i];
+            if (w.Width <= width || w.Key is not null || w.Text.Length < 2) continue;
+            var n = w.Text.Length - 1;
+            while (n > 1 && measure.Text(w.Text[..n]) > width) n--;
+            words[i] = new Word(null, w.Text[..n], 0, measure.Text(w.Text[..n]));
+            words.Insert(i + 1, new Word(null, w.Text[n..], 0, measure.Text(w.Text[n..])));
+        }
     }
 
     private static bool Fits(List<Word> words, double width)

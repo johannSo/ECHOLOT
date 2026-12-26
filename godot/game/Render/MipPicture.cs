@@ -23,6 +23,12 @@ public sealed class MipPicture
     public MipPicture(int width, int height, int levels = 5)
     {
         _size = new Vector2I(width, height);
+        _copy = Callable.From(Copy);
+        if (!Gpu.Present)
+        {
+            (_levels, _passes, Texture) = ([], [], new Texture2Drd());
+            return;
+        }
         var whole = Gpu.Keep(Gpu.Rd.TextureCreate(new RDTextureFormat
         {
             Width = (uint)width, Height = (uint)height, Mipmaps = (uint)levels, Format = RenderingDevice.DataFormat.R8G8B8A8Unorm, UsageBits = Usage,
@@ -36,12 +42,12 @@ public sealed class MipPicture
             _passes[i] = new GpuPass("mip");
         }
         Texture = Gpu.ForMaterials(whole);
-        _copy = Callable.From(Copy);
     }
 
     /// <summary>Takes over what the viewport has drawn in the last frame. Runs before anything of this frame is drawn.</summary>
     public void TakeFrom(Rid viewportTexture)
     {
+        if (!Gpu.Present) return;
         _source = viewportTexture;
         RenderingServer.CallOnRenderThread(_copy);
     }

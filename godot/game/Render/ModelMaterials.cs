@@ -16,7 +16,7 @@ public static class ModelMaterials
 {
     /// <summary>Names of the uniforms, for code that changes a material while the game runs.</summary>
     public static readonly StringName Color = "uColor", AlbedoMap = "uAlbedoMap", OrmMap = "uOrmMap", NormalMap = "uNormalMap", EmissiveMap = "uEmissiveMap",
-        Emissive = "uEmissive", Roughness = "uRoughness", Metalness = "uMetalness", NormalScale = "uNormalScale", AoStrength = "uAoStrength", MirrorGain = "uMirrorGain", Cut = "uCut";
+        Emissive = "uEmissive", Roughness = "uRoughness", Metalness = "uMetalness", NormalScale = "uNormalScale", AoStrength = "uAoStrength", Cut = "uCut";
 
     /// <summary>Occlusion that does not share the picture with roughness and metal. Only own shaders read it.</summary>
     public static readonly StringName OcclusionMap = "uOcclusionMap";
@@ -39,6 +39,18 @@ public static class ModelMaterials
     {
         var root = await Assets.Model(path);
         Apply(root, own);
+        try
+        {
+            await Labels.Apply(path, root);
+        }
+        catch (StageCancelled)
+        {
+            throw;   // the program ends
+        }
+        catch (Exception e)
+        {
+            GD.PushWarning($"{path}: labels stay German: {e.Message}");
+        }
         return root;
     }
 
@@ -59,6 +71,14 @@ public static class ModelMaterials
         if (source.HasMeta(Converted)) return (ShaderMaterial)source.GetMeta(Converted).AsGodotObject();
         var made = Convert(source, shader);
         source.SetMeta(Converted, made);
+        return made;
+    }
+
+    /// <summary>A copy with another shader that includes standard.gdshaderinc, for one user of a model that others show as well.</summary>
+    public static ShaderMaterial Copy(ShaderMaterial source, string shader)
+    {
+        var made = (ShaderMaterial)source.Duplicate();
+        made.Shader = Shader(shader);
         return made;
     }
 

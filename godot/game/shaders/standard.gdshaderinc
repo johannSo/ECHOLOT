@@ -2,8 +2,10 @@
 // Light from the surroundings comes from Godot (radiance of the sky in Render/EnvSky, scaled like env.ts).
 // Render/ModelMaterials chooses between the variants standard*.gdshader, which only differ in render modes and STD_ defines.
 // Materials with effects of their own include this file, copy the body of standard_body.gdshaderinc and change the surface there.
+// STD_LIGHT_ONLY leaves out the surface: only light on materials that have a surface of their own (flesh.gdshaderinc).
 #include "globals.gdshaderinc"
 
+#ifndef STD_LIGHT_ONLY
 uniform vec4 uColor = vec4(1.);
 uniform sampler2D uAlbedoMap : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D uOrmMap : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;    // r occlusion, g roughness, b metal
@@ -14,12 +16,12 @@ uniform float uRoughness = 1.;
 uniform float uMetalness = 0.;
 uniform float uNormalScale = 1.;
 uniform float uAoStrength = 1.;
-uniform float uMirrorGain = 1.;     // envMapIntensity: brighter reflections of the surroundings
 
 varying vec3 vRel;      // position in scene axes, camera at 0
 varying vec3 vAlbedo;   // true colour of the surface for light(); ALBEDO carries the occlusion for the light from the surroundings
 
 struct StdSurface { vec3 albedo; float alpha; float roughness; float metal; float ao; vec3 emissive; vec3 normalMap; };
+#endif
 
 float stdPow5(float x) { float y = x * x; return y * y * x; }
 
@@ -97,6 +99,7 @@ vec3 stdLamps(vec3 albedo, float roughness, float metal, vec3 p, vec3 N, vec3 V)
 	return c;
 }
 
+#ifndef STD_LIGHT_ONLY
 StdSurface stdRead(vec2 uv) {
 	StdSurface s;
 	vec4 c = texture(uAlbedoMap, uv) * uColor;
@@ -110,6 +113,7 @@ StdSurface stdRead(vec2 uv) {
 	s.normalMap = texture(uNormalMap, uv).rgb;
 	return s;
 }
+#endif
 
 // Rough where the normal changes from pixel to pixel, as three.js does against sparkling edges
 float stdRoughness(float roughness, vec3 normal) {

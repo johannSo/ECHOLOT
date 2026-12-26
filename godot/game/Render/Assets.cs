@@ -15,12 +15,14 @@ public static class Assets
     private const string Root = "res://assets/";
     private static readonly ConcurrentDictionary<string, JsonNode> Json = new();
     private static readonly Dictionary<string, Shared<PackedScene>> Scenes = [];
-    private static int _running;
+    private static int _running, _lasting;
 
     /// <summary>The program ends: work that has not begun is given up. Threads in the engine while it shuts down would crash it.</summary>
     public static bool Stopping { get; set; }
     /// <summary>No thread is loading.</summary>
     public static bool Idle => Volatile.Read(ref _running) == 0;
+    /// <summary>Not even a lasting thread (<see cref="Thread"/>) is left: the engine may go.</summary>
+    public static bool AllEnded => Idle && Volatile.Read(ref _lasting) == 0;
 
     /// <summary>
     /// Whole file; height files that are packed inside are unpacked. Of a model it is the copy without pictures, since an
@@ -43,9 +45,10 @@ public static class Assets
 
     /// <summary>
     /// WebP, PNG or KTX2. Mipmaps are made if asked for and missing; srgb: colours, averaged as light and not as encoded
-    /// values, or the lights of cities would grow dark in the distance. Works on every thread.
+    /// values, or the lights of cities would grow dark in the distance. flip: the way up the browser version loads pictures
+    /// that it does not take as they are. Works on every thread.
     /// </summary>
-    public static Image ReadImage(string path, bool mipmaps = true, bool srgb = false)
+    public static Image ReadImage(string path, bool mipmaps = true, bool srgb = false, bool flip = false)
     {
         var bytes = Bytes(path);
         var image = new Image();
@@ -57,6 +60,7 @@ public static class Assets
             _ => throw new ArgumentException("unknown kind of picture: " + path),
         };
         if (error != Error.Ok) throw new InvalidDataException($"{path}: {error}");
+        if (flip) image.FlipY();
         if (!mipmaps || image.HasMipmaps() || image.IsCompressed()) return image;
         if (srgb && image.GetFormat() is Image.Format.Rgb8 or Image.Format.Rgba8) return WithLinearMipmaps(image);
         image.GenerateMipmaps();
@@ -125,23 +129,47 @@ public static class Assets
         }));
     }
 
+    /// <summary>A thread of its own that uses the engine for a long time. It has to end by itself as soon as Stopping is set.</summary>
+    public static System.Threading.Thread Thread(string name, ThreadPriority priority, Action work)
+    {
+        var thread = new System.Threading.Thread(() =>
+        {
+            try
+            {
+                work();
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _lasting);
+            }
+        }) { Name = name, Priority = priority, IsBackground = true };
+        Interlocked.Increment(ref _lasting);
+        thread.Start();
+        return thread;
+    }
+
     /// <summary>Goes on in a later frame, to spread work that has to be done on the main thread.</summary>
     public static async GameTask NextFrame() => await Run(() => 0);
 
     /// <summary>
     /// The upload happens on the thread, too: the engine allows that for textures, and a large map would stop the picture.
     /// Colour space is decided by the shader (source_color); srgb only makes the mipmaps right.</summary>
-    public static GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false) => Run(() =>
+    public static GameTask<ImageTexture> Texture(string path, bool mipmaps = true, bool srgb = false, bool flip = false) => Run(() =>
     {
-        using var image = ReadImage(path, mipmaps, srgb);
+        using var image = ReadImage(path, mipmaps, srgb, flip);
         return ImageTexture.CreateFromImage(image);
     });
 
     /// <summary>A new copy of a model. The file is loaded once.</summary>
     public static async GameTask<Node3D> Model(string path)
     {
-        if (!Scenes.TryGetValue(path, out var scene)) Scenes[path] = scene = new Shared<PackedScene>(() => Run(() => Open(path)));
-        return (await scene.Get()).Instantiate<Node3D>();
+        while (true)
+        {
+            if (!Scenes.TryGetValue(path, out var scene)) Scenes[path] = scene = new Shared<PackedScene>(() => Run(() => Open(path)));
+            // Someone else who was waiting for the same file may have given it back at once.
+            var loaded = await scene.Get();
+            if (GodotObject.IsInstanceValid(loaded)) return loaded.Instantiate<Node3D>();
+        }
     }
 
     private static readonly ConcurrentDictionary<string, Resource> Kept = new();

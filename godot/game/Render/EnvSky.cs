@@ -10,7 +10,7 @@ namespace Echolot.Game.Render;
 /// </summary>
 public sealed class EnvSky : IRenderPart
 {
-    private static readonly StringName AboveName = "uSky", BelowName = "uGround", UpName = "uUpDir", SunToName = "uSunTo", SunLightName = "uSunLight", PlanetDirName = "uPlanetDir", PlanetCosName = "uPlanetCos";
+    private static readonly StringName AboveName = "uSky", BelowName = "uGround", UpName = "uUpDir", SunToName = "uSunTo", SunLightName = "uSunLight", PlanetDirName = "uPlanetDir", PlanetCosName = "uPlanetCos", EnergyName = "uEnergy";
 
     private readonly GameCore g;
     private readonly Godot.Environment _environment;
@@ -35,7 +35,8 @@ public sealed class EnvSky : IRenderPart
 
     public void FrameDone(double real)
     {
-        if (_environment.AmbientLightEnergy != (float)Intensity) _environment.AmbientLightEnergy = (float)Intensity;
+        // AmbientLightEnergy only weighs AmbientLightColor; light that comes from the sky follows the energy of the background.
+        if (_environment.BackgroundEnergyMultiplier != (float)Intensity) _environment.BackgroundEnergyMultiplier = (float)Intensity;
         var l = g.Light;
         _since += real;
         var sum = l.AmbientGround.X + l.AmbientGround.Y * 2 + l.AmbientSky.Z * 3 + l.AmbientSky.X;
@@ -54,5 +55,6 @@ public sealed class EnvSky : IRenderPart
         _material.SetShaderParameter(SunLightName, l.Sun.ToGodot());
         _material.SetShaderParameter(PlanetDirName, toPlanet.ToGodot());
         _material.SetShaderParameter(PlanetCosName, (float)l.PlanetCos);
+        _material.SetShaderParameter(EnergyName, _environment.BackgroundEnergyMultiplier);
     }
 }

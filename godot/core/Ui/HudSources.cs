@@ -14,6 +14,8 @@ public sealed class ListenerSource
     public required float[] Wave { get; init; }
     /// <summary>True position of the source, or null: unknown, silent or without direction.</summary>
     public Func<DVec3?> Bearing { get; init; } = () => null;
+    /// <summary>A source is being received, however weak; otherwise the noise of the surroundings.</summary>
+    public Func<bool> HasSource { get; init; } = () => false;
 }
 
 /// <summary>
@@ -27,6 +29,10 @@ public sealed class HudSources
     /// <summary>True position of the thing that F would use now; its marker keeps quiet.</summary>
     public Func<DVec3?>? Using { get; set; }
     public ListenerSource? Listener { get; set; }
+    /// <summary>The post that is being set up; close to the ship its word stands in the display of the Listener.</summary>
+    public Func<IPlacing?>? Placing { get; set; }
+    /// <summary>An own post nearby is working: sentence instead of "noise only".</summary>
+    public Func<string?>? Sending { get; set; }
 }
 
 /// <summary>A saved game, as the main menu names it. Date is ISO 8601.</summary>
@@ -38,6 +44,8 @@ public sealed class MenuActions
     public Func<SaveSummary?> Saved { get; set; } = () => null;
     public Func<GameTask>? NewGame { get; set; }
     public Func<GameTask>? Continue { get; set; }
+    /// <summary>Everything open, without the story.</summary>
+    public Func<GameTask>? FreeFlight { get; set; }
     /// <summary>Saves the running game, before it is left.</summary>
     public Action? Autosave { get; set; }
     /// <summary>Clears the running game; the menu follows. The browser version reloaded the page here.</summary>

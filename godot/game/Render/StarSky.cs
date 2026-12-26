@@ -49,10 +49,10 @@ public sealed class StarSky : IRenderPart, IPostStage
             var map = Assets.Texture("sky/milkyway.webp", srgb: true);
             var stars = await Assets.Run(ReadStars);
             var bytes = MemoryMarshal.AsBytes<Star>(stars);
-            _starBuffer = Gpu.Keep(Gpu.Rd.StorageBufferCreate((uint)bytes.Length, bytes, 0, 0));
+            if (Gpu.Present) _starBuffer = Gpu.Keep(Gpu.Rd.StorageBufferCreate((uint)bytes.Length, bytes, 0, 0));
             _starCount = stars.Length;
             _mapTexture = await map;
-            _map = RenderingServer.TextureGetRdTexture(_mapTexture.GetRid(), srgb: true);
+            if (Gpu.Present) _map = RenderingServer.TextureGetRdTexture(_mapTexture.GetRid(), srgb: true);
         }
         catch (Exception e)
         {

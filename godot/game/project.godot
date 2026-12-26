@@ -13,6 +13,10 @@ boot_splash/show_image=false
 run/max_fps=0
 run/flush_stdout_on_print=true
 
+[audio]
+
+driver/mix_rate=48000
+
 [display]
 
 window/size/viewport_width=1280
@@ -37,6 +41,8 @@ renderer/rendering_method.mobile="forward_plus"
 rendering_device/driver.windows="vulkan"
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 environment/defaults/default_environment=""
+; 8 samples along the view (3 = 8x), as src/render/assets.ts
+textures/default_filters/anisotropic_filtering_level=3
 anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=0
 anti_aliasing/quality/use_taa=false
@@ -91,6 +97,30 @@ uPlanet={
 uRefLum={
 "type": "float",
 "value": 3.0
+}
+uSqW={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+uSqX={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+uSqA={
+"type": "vec4",
+"value": Vector4(10000, 2, 0, 264)
+}
+uSqC={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+uSqT={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+uSqS={
+"type": "vec2",
+"value": Vector2(0, 0)
 }
 uLampPos0={
 "type": "vec3",

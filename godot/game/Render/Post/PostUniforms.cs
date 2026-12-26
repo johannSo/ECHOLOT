@@ -25,13 +25,13 @@ public sealed class PostUniforms
     private void Set(Row row, double[] v, double w) => Set(row, v[0], v[1], v[2], w);
 
     /// <summary>dt: time since the last picture; fixedExposure: 0 = measure.</summary>
-    public void Update(GameCore g, double aspect, Vector2I full, Vector2I low, Vector2I region, double airStrength, bool softRim, double seconds, double dt, double fixedExposure)
+    public void Update(GameCore g, double aspect, Vector2I full, Vector2I low, Vector2I region, double airStrength, double softRim, double seconds, double dt, double fixedExposure)
     {
         Rays(g, aspect);
         var air = g.Atmos;
-        if (air is not null) Air(g, air, airStrength, softRim);
+        if (air is not null) Air(g, air, airStrength);
         var tier = QualityTier.Of(g.Settings);
-        Set(Row.Air, tier.Sky, air?.Body.Id == "titan" ? 1 : 0, softRim ? 1 : 0, 0);
+        Set(Row.Air, tier.Sky, air?.Body.Id == "titan" ? 1 : 0, softRim, 0);
         Set(Row.Sizes, full.X, full.Y, low.X, low.Y);
         Set(Row.Region, region.X, region.Y, 0, 0);
         Look(g, tier, aspect, seconds);
@@ -50,7 +50,7 @@ public sealed class PostUniforms
         Set(Row.RayZ, (-DVec3.UnitZ).Rotate(g.View.Quat), g.View.Near);
     }
 
-    private void Air(GameCore g, Atmosphere air, double strength, bool softRim)
+    private void Air(GameCore g, Atmosphere air, double strength)
     {
         var body = air.Body;
         var a = air.Params;

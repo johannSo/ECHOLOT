@@ -1,6 +1,7 @@
 // SURF_GLSL and FARSH_GLSL of src/render/terrain.ts: how all grounds and rocks reflect light, and the shadows of distant mountains.
 // Include it in every material that lies on the ground. Everything here works in scene axes with the camera at 0.
 #include "globals.gdshaderinc"
+#include "sstep.gdshaderinc"
 
 // Shadow height maps in three steps around the camera, written by Render/Terrain (core/World/FarShadows).
 global uniform sampler2DArray uShTex : filter_linear, repeat_disable;   // height of the shadow edge, distance to what casts it
@@ -17,12 +18,6 @@ global uniform vec3 uShU0;
 global uniform vec3 uShU1;
 global uniform vec3 uShU2;
 global uniform float uSunAng;   // radius of the sun's disc in rad
-
-// Like smoothstep, but also defined for falling edges (a > b), which the browser version uses a lot.
-float sstep(float a, float b, float x) {
-	float t = clamp((x - a) / (b - a), 0., 1.);
-	return t * t * (3. - 2. * t);
-}
 
 void farMap(int k, vec4 o, vec3 east, vec3 north, vec3 top, vec3 rel, vec3 up, float lod, inout float s, inout float w) {
 	if (o.w <= 0. || w <= .01) return;

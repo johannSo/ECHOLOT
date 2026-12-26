@@ -33,6 +33,7 @@ public sealed class RowTexture : IDisposable
 
     public void Upload()
     {
+        if (!_texture.IsValid) return;
         var perLayer = _padded.Length;
         var used = _rows.Total * _rows.Texels * 4;
         for (int layer = 0, from = 0; from < used; layer++, from += perLayer)
@@ -43,7 +44,7 @@ public sealed class RowTexture : IDisposable
                 part.CopyTo(_padded);
                 part = _padded;
             }
-            GroundTextures.Rd.TextureUpdate(_texture, (uint)layer, MemoryMarshal.AsBytes(part));
+            GroundTextures.Rd!.TextureUpdate(_texture, (uint)layer, MemoryMarshal.AsBytes(part));
         }
     }
 
@@ -59,7 +60,8 @@ public sealed class GroundTextures : ITileStore, IDisposable
     private const RenderingDevice.TextureUsageBits Usage =
         RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanUpdateBit | RenderingDevice.TextureUsageBits.CanCopyFromBit;
 
-    internal static RenderingDevice Rd => RenderingServer.GetRenderingDevice();
+    /// <summary>Null without a graphics card (checks with --headless); then nothing is uploaded, and everything else works.</summary>
+    internal static RenderingDevice? Rd => RenderingServer.GetRenderingDevice();
 
     private Rid _positions, _normals, _shades;
 
@@ -68,7 +70,7 @@ public sealed class GroundTextures : ITileStore, IDisposable
     public Texture2DArrayRD Shades { get; } = new();
 
     /// <summary>Layers that fit: as many as wanted, or what the graphics card allows (at least 256).</summary>
-    public static int LayersFor(int wanted) => (int)Math.Min((ulong)wanted, Rd.LimitGet(RenderingDevice.Limit.MaxTextureArrayLayers));
+    public static int LayersFor(int wanted) => (int)Math.Min((ulong)wanted, Rd?.LimitGet(RenderingDevice.Limit.MaxTextureArrayLayers) ?? 256);
 
     public GroundTextures(int layers)
     {
@@ -82,6 +84,7 @@ public sealed class GroundTextures : ITileStore, IDisposable
 
     internal static Rid Create(int width, int height, int layers, RenderingDevice.DataFormat format)
     {
+        if (Rd is null) return default;
         var texture = Rd.TextureCreate(new RDTextureFormat
         {
             Width = (uint)width,
@@ -100,23 +103,24 @@ public sealed class GroundTextures : ITileStore, IDisposable
     {
         if (!texture.IsValid) return;
         resource.TextureRdRid = default;
-        Rd.FreeRid(texture);
+        Rd!.FreeRid(texture);
         texture = default;
     }
 
     public void Tile(int layer, TileData data)
     {
+        if (Rd is null) return;
         Rd.TextureUpdate(_positions, (uint)layer, MemoryMarshal.AsBytes(data.Pos.AsSpan()));
         Rd.TextureUpdate(_normals, (uint)layer, MemoryMarshal.AsBytes(data.Nrm.AsSpan()));
     }
 
-    public void Shade(int map, float[] data) => Rd.TextureUpdate(_shades, (uint)map, MemoryMarshal.AsBytes(data.AsSpan()));
+    public void Shade(int map, float[] data) => Rd?.TextureUpdate(_shades, (uint)map, MemoryMarshal.AsBytes(data.AsSpan()));
 
     /// <summary>Reads one tile back from the graphics card; waits for it. For checks.</summary>
     public (float[] Pos, Half[] Nrm) Read(int layer) =>
-        (MemoryMarshal.Cast<byte, float>(Rd.TextureGetData(_positions, (uint)layer)).ToArray(), MemoryMarshal.Cast<byte, Half>(Rd.TextureGetData(_normals, (uint)layer)).ToArray());
+        (MemoryMarshal.Cast<byte, float>(Rd!.TextureGetData(_positions, (uint)layer)).ToArray(), MemoryMarshal.Cast<byte, Half>(Rd!.TextureGetData(_normals, (uint)layer)).ToArray());
 
-    public float[] ReadShade(int map) => MemoryMarshal.Cast<byte, float>(Rd.TextureGetData(_shades, (uint)map)).ToArray();
+    public float[] ReadShade(int map) => MemoryMarshal.Cast<byte, float>(Rd!.TextureGetData(_shades, (uint)map)).ToArray();
 
     public void Dispose()
     {
