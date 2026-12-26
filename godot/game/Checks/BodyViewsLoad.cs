@@ -19,7 +19,25 @@ public sealed class BodyViewsLoad : Check
     {
         Tiles();
         Rings();
+        Poles();
         await Views();
+    }
+
+    /// <summary>
+    /// The samplers repeat in both directions, so every read of a map of a whole world goes through world_map.gdshaderinc.
+    /// Otherwise the dark Arctic Ocean shows as a flower around the South Pole.
+    /// </summary>
+    private void Poles()
+    {
+        foreach (var (file, maps) in ((string, string[])[])[("earth.gdshader", ["uDay", "uNight", "uWater", "uCloud"]), ("gas.gdshaderinc", ["uMap", "uUvp"]), ("body.gdshader", ["uMap"]), ("sun.gdshader", ["uPhotosphere", "uFaculae"])])
+        {
+            var code = Godot.FileAccess.GetFileAsString("res://shaders/" + file);
+            foreach (var map in maps)
+            {
+                Expect(code.Contains($"worldMap({map},"), $"{file}: no read of {map} found");
+                foreach (var read in (string[])["texture", "textureLod", "textureGrad"]) Expect(!code.Contains($"{read}({map},"), $"{file}: {read} of {map} reaches across the poles");
+            }
+        }
     }
 
     /// <summary>

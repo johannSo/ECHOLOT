@@ -2,6 +2,7 @@
 // structure that belongs to them. RINGS: shadow and light of Saturn's rings. UVPAT: pattern of Venus in ultraviolet.
 // CIRRUS: bands and white clouds of Neptune.
 #include "globe.gdshaderinc"
+#include "world_map.gdshaderinc"
 #include "sstep.gdshaderinc"
 #include "gas_field.gdshaderinc"
 uniform sampler2D uMap : source_color, hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -47,11 +48,8 @@ vec4 tq(Grad g, int i, vec2 q) {
 	}
 	return textureGrad(uTurb, q, gx, gy);
 }
-// A blurred level of the map. The sampler repeats in both directions, so keep the poles apart.
-vec3 mapLod(vec2 uv, float lod) {
-	float edge = .5 * exp2(ceil(lod)) / float(textureSize(uMap, 0).y);
-	return textureLod(uMap, vec2(uv.x, clamp(uv.y, edge, 1. - edge)), lod).rgb;
-}
+// A blurred level of the map
+vec3 mapLod(vec2 uv, float lod) { return worldMapLod(uMap, uv, lod).rgb; }
 
 void fragment() {
 	vec3 d = normalize(vD), N = normalize(vec3(d.x, d.y / uFl, d.z)), V = -normalize(vPb), L = uSunB;
@@ -78,7 +76,8 @@ void fragment() {
 	vec2 q2 = gasQ(2, uv, sh) + (B.rg - .5) * .35;
 	vec4 C = tq(g, 2, q2);
 	vec2 wob = (A.gr - .5) * .9 + (B.gr - .5) * .7 + (C.gr - .5) * .45;
-	vec3 m = textureGrad(uMap, uv + wob * vec2(1. / 8192., 1. / 4096.) * 1.5 * (1. - pole), g.dx, g.dy).rgb, m2 = mapLod(uv, 2.5);
+	float row = mapRow(textureQueryLod(uMap, uv).x, g.dx, g.dy, textureSize(uMap, 0));
+	vec3 m = worldMap(uMap, uv + wob * vec2(1. / 8192., 1. / 4096.) * 1.5 * (1. - pole), g.dx, g.dy, row).rgb, m2 = mapLod(uv, 2.5);
 	{   // Much enlarged: hue from the smooth map (compressed blocks would flip between pink and green), drawing only from the brightness
 		float mg = sstep(2.2 / 8192., .35 / 8192., fp);
 		vec3 mc = mapLod(uv + wob * .0012, 4.2);
@@ -111,7 +110,7 @@ void fragment() {
 	col = max(lu + (col - lu) * uSat, 0.);
 #ifdef UVPAT
 	{   // faint pattern of what absorbs ultraviolet
-		float p = textureGrad(uUvp, uv, g.dx, g.dy).r;
+		float p = worldMap(uUvp, uv, g.dx, g.dy, row).r;
 		col *= mix(vec3(1.), mix(vec3(.80, .70, .50), vec3(1.05, 1.05, 1.06), smoothstep(.15, .85, p)), uUvk);
 	}
 #endif

@@ -3,6 +3,7 @@ render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
 // FRAG of src/render/earth.ts: day map, glint of the sea (Cox-Munk, GGX), clouds in 6.5 km height with parallax and shadows on
 // themselves and the ground, lights of the cities, moonlight. One draw call.
 #include "globe.gdshaderinc"
+#include "world_map.gdshaderinc"
 uniform sampler2D uDay : source_color, hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D uNight : source_color, hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D uWater : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -14,8 +15,8 @@ uniform float uDrift;
 
 const float HC = 6500.;
 const float PI_ = 3.14159265;
-// What every read of a map needs: derivatives of the map, metres per pixel, metres per unit of the map (east, north)
-struct Px { vec2 dx; vec2 dy; float m; vec2 k; };
+// What every read of a map needs: derivatives of the map, metres per pixel, metres per unit of the map (east, north), row of the map
+struct Px { vec2 dx; vec2 dy; float m; vec2 k; float row; };
 
 void vertex() {
 	vec3 dir, rel;
@@ -54,7 +55,7 @@ float puff(vec2 p, float cov, float px) {
 float cloud(Px p, vec2 uv, float fine, out float cir) {
 	vec4 w4 = tile(p, uv, vec2(31., 17.), vec2(0.));
 	vec2 w = w4.bg - .5;
-	float m = textureGrad(uCloud, uv + w * vec2(.00045, .0005), p.dx, p.dy).r;
+	float m = worldMap(uCloud, uv + w * vec2(.00045, .0005), p.dx, p.dy, p.row).r;
 	vec2 n1 = vec2(64., 37.), n2 = vec2(290., 163.);
 	vec4 a = textureGrad(uTile, uv * n1 + vec2(.3, .1), max(abs(p.dx * n1), .006), max(abs(p.dy * n1), .006));   // blurred: the dark veins of the tile would look like worms
 	float edge = m * (1. - m) * 4., broken = smoothstep(.02, .13, m), e = (a.r - .5) * .62;
@@ -114,6 +115,7 @@ void fragment() {
 	Px p;
 	p.dx = eqD(dFdx(uv));
 	p.dy = eqD(dFdy(uv));
+	p.row = mapRow(textureQueryLod(uDay, uv).x, p.dx, p.dy, textureSize(uDay, 0));
 	float nvRaw = dot(N, V), rq = nvRaw * abs(nvRaw), rim = rimOf(rq, fwidth(rq));
 	float cosLat = sqrt(max(1. - d.y * d.y, .004));
 	p.k = vec2(4.0e7 * exp2(floor(log2(cosLat) * 2. + .5) * .5), 2.0e7);   // bands of latitude keep the cells from being squeezed
@@ -144,8 +146,8 @@ void fragment() {
 
 	// Ground
 	vec2 wv = (tile(p, uv, vec2(420., 240.), vec2(.2)).rb - .5) * .55 + (tileR(p, uv, vec2(1373., 811.)).rb - .5) * .3, px = wv / vec2(8192., 4096.) * 2.2 * near;
-	vec3 day = textureGrad(uDay, uv + px, p.dx, p.dy).rgb, soft = textureLod(uDay, uv, 3.).rgb;
-	float wat = smoothstep(.36, .64, textureGrad(uWater, uv + px * 1.4, p.dx, p.dy).r);
+	vec3 day = worldMap(uDay, uv + px, p.dx, p.dy, p.row).rgb, soft = worldMapLod(uDay, uv, 3.).rgb;
+	float wat = smoothstep(.36, .64, worldMap(uWater, uv + px * 1.4, p.dx, p.dy, p.row).r);
 	day = max(day + (day - soft) * .55 * (1. - wat), day * .35);
 	float ly = dot(day, vec3(.2126, .7152, .0722));
 	day = mix(max(ly + (day - ly) * 1.1, 0.) * .95, day, wat);
@@ -171,7 +173,7 @@ void fragment() {
 	if (nf > 0.) {
 		vec4 t2 = tile(p, uv, vec2(610., 347.), vec2(.3));
 		vec2 wn = (t2.rb - .5) * vec2(1., .5) / 4096. * 2.2, tn = vec2(.5, .25) / 4096.;
-		vec3 ci = .5 * (textureGrad(uNight, uv + wn + tn, p.dx, p.dy).rgb + textureGrad(uNight, uv + wn.yx * vec2(1., -.5) - tn, p.dx, p.dy).rgb);
+		vec3 ci = .5 * (worldMap(uNight, uv + wn + tn, p.dx, p.dy, p.row).rgb + worldMap(uNight, uv + wn.yx * vec2(1., -.5) - tn, p.dx, p.dy, p.row).rgb);
 		float li = dot(ci, vec3(.4, .4, .2));
 		ci *= smoothstep(0., .35, li) * .75 + .25 * li;
 		float dens = clamp(li * 1.4, 0., 1.);
@@ -179,7 +181,7 @@ void fragment() {
 		float fm = length(vec2(length(p.dx * K), length(p.dy * K))) * .7;   // metres per pixel
 		float pA = dots(uv * vec2(4.0e7, 2.0e7) / 1700., asp, dens, fm / 1700.), pB = dots(uv * vec2(4.0e7, 2.0e7) / 7100. + .37, asp, dens * .75, fm / 7100.);
 		ci *= (pA + pB * 1.1 + .04 * dens) * mix(.45, 1., dens) * vec3(1.05, .92, .80);
-		vec3 halo = textureLod(uNight, uv, 3.5).rgb, H2 = normalize(uMoonB + V);
+		vec3 halo = worldMapLod(uNight, uv, 3.5).rgb, H2 = normalize(uMoonB + V);
 		float ml = max(dot(N, uMoonB), 0.), ms = ggx(max(dot(N, H2), 0.), a2) * (.02 + .98 * pow(1. - max(dot(V, H2), 0.), 5.)) / (4. * max(mu, .06)) * wat;
 		col += nf * (ci * exp(-tau * .35) * .13 + halo * (1. - exp(-tau * .4)) * .018 * (.6 + c)) * uE.r * .1 + uMoonE * (day / PI_ * ml + ms);
 		col += nf * uE * day * 2e-6;

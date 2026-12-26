@@ -1,0 +1,21 @@
+// Maps of a whole world repeat around the equator but end at the poles. A sampler of the engine repeats in both directions or
+// in none, so the poles have to be kept apart here: otherwise the blurred levels mix the south pole with the north pole.
+
+// A given level
+vec4 worldMapLod(sampler2D map, vec2 uv, float lod) {
+	float edge = min(.5, .5 * exp2(ceil(lod)) / float(textureSize(map, 0).y));
+	return textureLod(map, vec2(uv.x, clamp(uv.y, edge, 1. - edge)), lod);
+}
+// Height of a row of the level that the sampler takes, as logarithm and in units of the map; one answer serves maps of every
+// size. lod: from textureQueryLod for the map with this size, because only the graphics card knows what its anisotropic
+// filter does. It takes the seam of the map for a jump; there the derivatives give the better answer.
+float mapRow(float lod, vec2 dx, vec2 dy, ivec2 size) {
+	float most = log2(max(max(length(dx * vec2(size)), length(dy * vec2(size))), 1.));
+	return min(lod, most) - log2(float(size.y));
+}
+// Within three rows of a pole without the anisotropic filter, which would reach across it.
+vec4 worldMap(sampler2D map, vec2 uv, vec2 dx, vec2 dy, float row) {
+	float height = float(textureSize(map, 0).y), lod = max(row + log2(height), 0.);
+	if (min(uv.y, 1. - uv.y) * height > 3. * exp2(ceil(lod))) return textureGrad(map, uv, dx, dy);
+	return worldMapLod(map, uv, lod);
+}

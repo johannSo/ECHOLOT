@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 // F of src/render/bodies.ts: distant body as a ball with a colour map, eclipse and light from its parent.
+#include "world_map.gdshaderinc"
 uniform sampler2D uMap : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 uTint = vec3(1.);   // mean colour until the map is there
 uniform vec3 uToSun;
@@ -25,7 +26,7 @@ void fragment() {
 	vec2 dx = dFdx(uv), dy = dFdy(uv);
 	dx.x -= floor(dx.x + .5);
 	dy.x -= floor(dy.x + .5);
-	vec3 a = textureGrad(uMap, uv, dx, dy).rgb * uTint;
+	vec3 a = worldMap(uMap, uv, dx, dy, mapRow(textureQueryLod(uMap, uv).x, dx, dy, textureSize(uMap, 0))).rgb * uTint;
 	float nl = max(0., dot(N, uToSun)), nv = max(.03, dot(N, V)), g = acos(clamp(dot(uToSun, V), -1., 1.));
 	float surge = 1. + .75 / (1. + tan(min(g, 3.) * .5) / .07);
 	float f = mix(nl, 2. * nl / (nl + nv) * .62 * surge * mix(1., .72, g / 3.1416), uLunar);
