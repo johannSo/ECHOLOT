@@ -26,6 +26,9 @@ public sealed class RockSitesLoad : SitesCheck
         GD.Print($"     in the cave: sky {Sites.OpenSky:0.000}, light from the surroundings {sky:0.000}");
         Expect(Sites.OpenSky < 0.5 && Math.Abs(sky - Sites.OpenSky) < 0.02, "it is not dark in the cave");
         Expect(Shown("MarsMat"), "no veil");
+        // chunkStatic in src/render/chunk.ts divides the only large patch of ground
+        var sand = _host.FindChildren("Sand*", nameof(MeshInstance3D), true, false).Count;
+        Expect(sand > 1, $"the sand is in {sand} piece(s): all of it is drawn wherever one looks");
         site.Call("light", true);
         site.Call("react");
         for (var i = 0; i < 60; i++) await Frame(Dt);

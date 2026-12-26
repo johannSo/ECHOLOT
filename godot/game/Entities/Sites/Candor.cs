@@ -25,7 +25,7 @@ public sealed class Candor(GameCore game, RenderHost host) : SiteBase(game, host
     public override double Indoor => _life.Indoor;
 
     /// <summary>Everything made on the thread.</summary>
-    private sealed record Parts(CandorPlan Plan, ArrayMesh[] Rock, ArrayMesh[] Scree, ArrayMesh Sand, ArrayMesh[] Rubble, ImageTexture3D Sky, ImageTexture3D Ground, MarsMat Mat, MarsMatView.Parts MatParts);
+    private sealed record Parts(CandorPlan Plan, ArrayMesh[] Rock, ArrayMesh[] Scree, ArrayMesh[] Sand, ArrayMesh[] Rubble, ImageTexture3D Sky, ImageTexture3D Ground, MarsMat Mat, MarsMatView.Parts MatParts);
 
     private static Parts Make(HeightField shared, Place place)
     {
@@ -33,7 +33,7 @@ public sealed class Candor(GameCore game, RenderHost host) : SiteBase(game, host
         using var rocks = new GlbFile(Assets.Bytes(Blocks));
         var plan = new CandorPlan(place, shared.Fork(), model, rocks, Assets.Bytes(Light));
         var mat = new MarsMat(plan.FilmOptions);
-        return new Parts(plan, [.. plan.Rock.Select(Rock)], [.. plan.Scree.Select(Rock)], plan.Sand.Mesh.ToGodot(custom0: plan.Sand.Grain, custom1: plan.Sand.Look),
+        return new Parts(plan, [.. plan.Rock.Select(Rock)], [.. plan.Scree.Select(Rock)], [.. plan.Sand.Split().Select(p => p.Mesh.ToGodot(custom0: p.Grain, custom1: p.Look))],
             [.. plan.Rubble.Select(t => Rock(t.Rock))], GroundMaterials.Picture(plan.Volume, 0), GroundMaterials.Picture(plan.Volume, 1), mat, MarsMatView.Parts.Of(mat));
 
         static ArrayMesh Rock(RockMesh r) => r.Mesh.ToGodot(custom0: r.Ground);
@@ -85,7 +85,7 @@ public sealed class Candor(GameCore game, RenderHost host) : SiteBase(game, host
         var sand = terrain.Materials.Make(GroundKind.Cave, parts.Plan.Sand.Face);
         Own(new Undo(() => terrain.Materials.Drop(sand)));
         GroundMaterials.SetVolume(sand, parts.Plan.Volume, parts.Sky, parts.Ground);
-        Add("Sand", parts.Sand, casts: false).MaterialOverride = sand;
+        for (var i = 0; i < parts.Sand.Length; i++) Add("Sand" + i, parts.Sand[i], casts: false).MaterialOverride = sand;
 
         var rubble = RockMaterial(terrain, "site_rock_cave", CandorPlan.RubbleLook, block);
         GroundMaterials.SetVolume(rubble, parts.Plan.Volume, parts.Sky, parts.Ground);
