@@ -12,7 +12,8 @@ namespace Echolot.Tests.Crew;
 
 /// <summary>
 /// Saturn to the way home with a crew (m6 to m10): the stages against the browser version, and whole missions with bots (suite "story"
-/// of tests/crewsim.mjs and the choice with the feet). Rounds of more than about 15 s are in the category "Long".
+/// of tests/crewsim.mjs and the choice with the feet). One round takes a few seconds; the whole
+/// table of missions together takes longer and is in the category "Long".
 /// </summary>
 public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHelper output) : IDisposable
 {
@@ -75,6 +76,24 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
 
         static SortedSet<string> Ids(string source) => [.. IdPattern().Matches(source).Select(m => m.Groups[1].Value)];
     }
+
+    /// <summary>The keys go over the network, so they are spelled as in the browser version.</summary>
+    [Theory]
+    [InlineData("m6")]
+    [InlineData("m7")]
+    [InlineData("m8")]
+    [InlineData("m9")]
+    [InlineData("m10")]
+    public void Keys_spelled_as_in_the_browser(string mission)
+    {
+        var port = Ported(mission);
+        // Of those with a number at the end only the beginning.
+        var keys = KeyPattern().Matches(Browser(mission)).Select(m => $"\"{m.Groups[1].Value}{(m.Groups[2].Success ? "" : "\"")}").Distinct().ToList();
+        Assert.DoesNotContain(keys, k => !port.Contains(k));
+    }
+
+    [GeneratedRegex(@"\b(?:once|aside|decide|keep|stamp|go|together|each|climb|gather|listen|split|rec|due|settle|claim|claims|unclaim|said)\('(\w+)'( \+)?")]
+    private static partial Regex KeyPattern();
 
     /// <summary>Every text for the player in both languages, letter by letter.</summary>
     [Theory]
@@ -232,6 +251,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
 
     [Theory]
     [InlineData("m6/zurueck", "m7", 3)]
+    [InlineData("m7/mast", "m7/nachricht", 3)]
     [InlineData("m7/nachricht", "m8", 2)]
     [InlineData("m8/horchen", "m8/brief", 4)]
     [InlineData("m9/neptun", "m9/landung", 3)]
@@ -287,7 +307,6 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
 
     /// <summary>Everybody is given the same numbers by the host.</summary>
     [Theory]
-    [Trait("Category", "Long")]
     [InlineData("m6/fontaene", "m6/spalte", "probe")]
     [InlineData("m8/anflug", "m8/brief", "ringe")]
     [InlineData("m9/eis", "m9/wahl", "eis_klopf_0")]
@@ -295,6 +314,71 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
     {
         var decided = new Decided(key);
         Play(new RoundOptions { Seed = 91, From = from, Until = until, Limit = 400, Crew = People(3) }, decided.Look, decided.Judge);
+    }
+
+    // ---------- Somebody drops out ----------
+
+    /// <summary>
+    /// 15 s into every stage somebody is gone without a word, in turn the host and a passenger, and comes back 25 s later with the old key
+    /// (as the suite "trouble" of tests/crewsim.mjs does).
+    /// </summary>
+    [Theory]
+    [Trait("Category", "Long")]
+    [InlineData("m6")]
+    [InlineData("m7")]
+    [InlineData("m8")]
+    [InlineData("m9")]
+    [InlineData("m10")]
+    public void Somebody_gone_in_every_stage(string mission)
+    {
+        var gone = new List<string>();
+        Disturbed(mission, 200, (r, stage) => r.Plan.Add((r.T + 15, () =>
+        {
+            var who = gone.Count % 2 == 0 ? r.Host : r.Here.Find(c => !c.Crew.Host && !c.Crew.Pilot);
+            if (who is null || r.Here.Count < 3) return;
+            gone.Add(stage);
+            r.Drop(who, Going.Silent);
+            r.Back(who, 25);
+        })));
+        output.WriteLine("Somebody gone in " + string.Join(", ", gone));
+        Assert.True(gone.Count >= 2, $"Only {gone.Count} disturbances");
+    }
+
+    /// <summary>In the second stage the pilot leaves for good; the two others get on without them.</summary>
+    [Theory]
+    [Trait("Category", "Long")]
+    [InlineData("m6")]
+    [InlineData("m7")]
+    [InlineData("m8")]
+    [InlineData("m9")]
+    [InlineData("m10")]
+    public void Pilot_leaves_for_good(string mission)
+    {
+        var stages = 0;
+        var r = Disturbed(mission, 300, (r, _) =>
+        {
+            if (++stages == 2) r.Plan.Add((r.T + 12, () => r.Drop(r.Pilot ?? r.Here[^1])));
+        });
+        Assert.Equal(2, r.Here.Count);
+    }
+
+    /// <summary>A mission with three players to its end, with something to go wrong whenever a stage of it begins.</summary>
+    private Round Disturbed(string mission, uint seed, Action<Round, string> begins)
+    {
+        var no = Array.IndexOf(Missions, mission);
+        var next = no + 1 < Missions.Length ? Missions[no + 1] : null;
+        var r = Round.Play(new RoundOptions { Seed = seed + (uint)no, From = mission, Until = next, Crew = People(3) }, r =>
+        {
+            r.Trouble = true;
+            r.OnStage = (stage, _) =>
+            {
+                if (stage.StartsWith(mission + "/", StringComparison.Ordinal)) begins(r, stage);
+            };
+        });
+        output.WriteLine(r.Cause() + r.Report() + string.Join("\n", r.Notes));
+        r.AssertClean();
+        Assert.StartsWith((next ?? "free") + "/", r.Stage);
+        return r;
     }
 
     // ---------- The choice with the feet (CREW.md section 9) ----------
@@ -332,7 +416,6 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
         Choose("m9/wahl", ["answer", "listen", "answer"], [Style.Faul, Style.Normal, Style.Normal], "listen", "m9_c2");
 
     [Fact]
-    [Trait("Category", "Long")]
     public void Choice_somebody_else_decides_if_Mika_only_watches() =>
         Choose("m9/wahl", ["answer", "listen", "answer"], [Style.Stumm, Style.Normal, Style.Normal], "listen", "m9_c2");
 
@@ -341,7 +424,6 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
         Choose("m9/wahl", ["answer", "answer", "answer"], [Style.Normal, Style.Normal, Style.Faul], "answer", "m9_c1");
 
     [Fact]
-    [Trait("Category", "Long")]
     public void Choice_the_third_decides_if_nobody_else_does() =>
         Choose("m9/landung", ["answer", "answer", "listen"], [Style.Stumm, Style.Wanderer, Style.Normal], "listen", null);
 }
