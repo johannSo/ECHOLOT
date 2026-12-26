@@ -75,8 +75,8 @@ public sealed class Scan(GameCore g) : IScan
     }
 
     public void Add(ScanPoint point) => _points[point.Id] = point;
-    /// <summary>Everything that can be measured now, in the order in which it was added.</summary>
-    internal OrderedDictionary<string, ScanPoint>.ValueCollection Points => _points.Values;
+    /// <summary>All targets in the order they were added.</summary>
+    public OrderedDictionary<string, ScanPoint>.ValueCollection Points => _points.Values;
     internal ScanPoint? Find(string id) => _points.GetValueOrDefault(id);
 
     public void Remove(string id)
