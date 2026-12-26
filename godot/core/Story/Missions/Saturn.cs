@@ -285,7 +285,7 @@ public static class Saturn
     }
 
     /// <summary>Place for mast and power source: about 24 m inland from the shore, so that no anchor stands in the methane.</summary>
-    private sealed class DryGround(Ctx c)
+    internal sealed class DryGround(Ctx c)
     {
         private readonly GameCore g = c.G;
         private readonly Func<DVec3?> _shore = c.Site("ligeia").At("shore", 60, 40);

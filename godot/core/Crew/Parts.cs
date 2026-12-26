@@ -257,6 +257,8 @@ public interface ICrewUi : IGameSystem
     /// <summary>One at a time; false = expired.</summary>
     GameTask<bool> Offer(Offer offer);
     void Withdraw(string id);
+    /// <summary>Answers the open offer as if the player had pressed its key (for the bot).</summary>
+    void Answer(bool yes) { }
     /// <summary>Vote "1 of 2 · Enter"; null hides it.</summary>
     void Vote(CrewVote? vote);
     void Role(string? text, string? hint = null);

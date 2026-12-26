@@ -150,7 +150,7 @@ public static class InnerSystem
     // ---------- m3 ----------
 
     /// <summary>Place of the machine six metres beside the way from the ship to the overhang; the listening post comes between it and the ship.</summary>
-    private static (Func<DVec3?> Stand, Func<DVec3?> Best) Mars(Ctx c)
+    internal static (Func<DVec3?> Stand, Func<DVec3?> Best) Mars(Ctx c)
     {
         var site = c.Site("candor");
         var field = site.At("posten_feld", -24, 14, 0);
