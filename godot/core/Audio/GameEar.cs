@@ -55,6 +55,9 @@ public class GameEar(GameCore g)
     /// <summary>Height of the soles above the ground in m.</summary>
     public virtual double FootHeight => Eva?.FootH ?? 0;
 
+    /// <summary>The ground of this place: below the boots, or around the metal one stands on.</summary>
+    public virtual Surface Floor => Eva is not { } eva ? Surface.Regolith : eva.FloorSurface == Surface.Metal ? eva.Surface : eva.FloorSurface;
+
     // ---------- Ship ----------
 
     /// <summary>The ship is seen from outside.</summary>
@@ -86,6 +89,9 @@ public class GameEar(GameCore g)
     public virtual bool Recovering => Story?.Recovering == true;
     /// <summary>This line is what the radio is saying now.</summary>
     public virtual bool Says(string line) => Story?.Radio.Current?.Id == line;
+
+    /// <summary>Falk is talking on the radio.</summary>
+    public virtual bool FalkSpeaks => Story?.Radio.Current?.Who == "falk";
 
     // ---------- Listener ----------
 

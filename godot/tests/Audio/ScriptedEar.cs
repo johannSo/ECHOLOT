@@ -60,6 +60,9 @@ internal sealed class ScriptedEar(GameCore g) : GameEar(g)
     public override double Exertion => D("exertion");
     public override double Jet => D("jet");
     public override double FootHeight => D("footHeight");
+    /// <summary>Not on the tapes of the sound direction, only on those of the crew (goldens/crewsound.json.gz).</summary>
+    public override Surface Floor => Enum.Parse<Surface>((S("floorSurface") == "metal" ? S("surface") : S("floorSurface")) ?? "regolith", true);
+    public override bool FalkSpeaks => S("who") == "falk";
     public override bool Chase => B("chase");
     public override bool Cruising => B("cruising");
     public override double CruiseProgress => D("cruiseProgress");
