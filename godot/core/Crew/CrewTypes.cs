@@ -139,7 +139,8 @@ public struct CrewGait
 /// <summary>One player, as this computer knows them. Whoever looks at it changes nothing except where noted.</summary>
 public sealed class Member
 {
-    public required int Slot { get; init; }
+    /// <summary>The own one changes when the host gives this player another slot.</summary>
+    public required int Slot { get; set; }
     public string Peer { get; set; } = "";
     public bool Me { get; set; }
     public string Name { get; set; } = "";
@@ -293,6 +294,8 @@ public interface ICrew : IGameSystem
     Member My { get; }
     ILobby Lobby { get; }
     Run At { get; }
+    /// <summary>Countdown to the launch (<see cref="Run.Launch"/>), clock of the crew; null = none. Counts only at the host, which sends it to all.</summary>
+    void SetLaunch(double? at);
     Scale Scale { get; }
     /// <summary>Set by the script: no labels, marks, hints.</summary>
     bool Quiet { get; set; }

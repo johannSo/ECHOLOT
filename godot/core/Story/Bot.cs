@@ -291,7 +291,7 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
     // ---------- Aiming ----------
 
     /// <summary>Leads view or nose to a point with the mouse; returns the angle that is left.</summary>
-    private double Aim(in DVec3 p, double dt, double gain = 6) => AimDir(p - g.View.Pos, g.View.Quat, dt, gain);
+    internal double Aim(in DVec3 p, double dt, double gain = 6) => AimDir(p - g.View.Pos, g.View.Quat, dt, gain);
 
     private double AimDir(in DVec3 dir, double dt) => AimDir(dir, g.View.Quat, dt, 6);
 

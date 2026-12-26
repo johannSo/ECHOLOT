@@ -19,7 +19,7 @@ internal sealed class StoryBench
     public const double Dt = 1 / 30.0;
 
     /// <summary>The bench of the browser version measures heights from the mean radius, also on flattened worlds.</summary>
-    private sealed class RoundWorlds(IStorage storage) : GameCore(storage, 12345)
+    private sealed class RoundWorlds(IStorage storage, uint seed) : GameCore(storage, seed)
     {
         public override double EllipsoidRadius(in DVec3 p) => World.Ref.R;
     }
@@ -31,6 +31,10 @@ internal sealed class StoryBench
     public FakeUi Ui { get; }
     public FakeDive Dive { get; }
     public int Tick { get; private set; }
+    /// <summary>False: the ground below does not get finished.</summary>
+    public bool GroundReady { get; set; } = true;
+    /// <summary>So many seconds this computer needs for the ground of a new place.</summary>
+    public double GroundSeconds { get; set; }
     /// <summary>Every event except "step", the calls to the display and the save game at every "save".</summary>
     public List<Entry> Events { get; } = [];
     public List<Entry> UiCalls => Ui.Calls;
@@ -40,18 +44,21 @@ internal sealed class StoryBench
     /// <param name="storage">Holds the save game; null = empty.</param>
     /// <param name="without">Names of systems to leave out.</param>
     /// <param name="sound">Makes the sound; it runs in front of "interact" but hears every event last (godot/tools/goldens/score.ts).</param>
-    public StoryBench(IStorage? storage = null, IReadOnlyList<string>? without = null, Func<GameCore, ISound>? sound = null)
+    /// <param name="record">Keeps every event; without it a long game of a crew needs far less memory.</param>
+    /// <param name="deep">The dive counts from the centre of Europa, as the game does.</param>
+    public StoryBench(
+        IStorage? storage = null, IReadOnlyList<string>? without = null, Func<GameCore, ISound>? sound = null, uint seed = 12345, bool record = true, bool deep = false)
     {
-        G = new RoundWorlds(storage ?? new MemoryStorage());
+        G = new RoundWorlds(storage ?? new MemoryStorage(), seed);
         G.Warn = (text, e) => Warnings.Add($"{text}: {e}");
-        G.Host = new Ground(G);
+        G.Host = new Ground(this);
         Ui = new FakeUi(this);
         G.Add(new Cruise(G) { Now = () => G.Time * 1000 });
         G.Add(new Guide(G));
         G.Add(new Flight(G));
         var sun = G.Add(new LampSun(G, null));
         G.Add(new Eva(G));
-        Dive = G.Add(new FakeDive(G));
+        Dive = G.Add(new FakeDive(G) { Deep = deep });
         G.Add(new LampSun(G, sun));
         var slot = sound is null ? null : G.Add(new SoundSlot());
         G.Add(new Interact(G));
@@ -69,7 +76,7 @@ internal sealed class StoryBench
         _ = G.Init();
         G.Tasks.Run();
         G.SetMode("flight");
-        G.Events.Tap = Record;
+        if (record) G.Events.Tap = Record;
 
         void Add(IGameSystem system)
         {
@@ -174,17 +181,27 @@ internal sealed class StoryBench
     // ---------- Stand-ins ----------
 
     /// <summary>Waves as in the "terrain" entry of the reference data; it appears where the renderer would load it.</summary>
-    private sealed class Ground(GameCore g) : IFrameHost
+    private sealed class Ground(StoryBench bench) : IFrameHost
     {
+        private readonly GameCore g = bench.G;
+        private double _since;
+
+        private bool Ready => bench.GroundReady && g.Time >= _since + bench.GroundSeconds;
+
         public void CameraFixed(double real)
         {
             var b = g.World.Ref;
             if (b.Landable && g.World.Camera.Length < b.R * 9)
             {
-                if (g.SurfaceId == b.Id) return;
+                if (g.SurfaceId == b.Id)
+                {
+                    g.SurfaceReady = Ready;
+                    return;
+                }
+                _since = g.Time;
                 g.Terrain = new Waves(b.R);
                 g.SurfaceId = b.Id;
-                g.SurfaceReady = true;
+                g.SurfaceReady = Ready;
                 g.Events.Emit("surface", b.Id);
                 g.Events.Emit("surfaceReady", b.Id);
             }
@@ -297,9 +314,16 @@ internal sealed class StoryBench
         public List<string> Calls { get; } = [];
         public string Name => "dive";
         public bool Active { get; private set; }
-        public DVec3 Pos => _pos;
+        /// <summary>
+        /// As in a crew (deep in tests/crewsim.ts): places count from the centre of Europa, otherwise nobody would notice a packet that fails
+        /// at them; the capsule is as fast as in the game, and the descent belongs to the dive.
+        /// </summary>
+        public bool Deep { get; init; }
+        private DVec3 Shift => new(0, Deep ? DiveLayout.RY : 0, 0);
+        public DVec3 Pos => _pos + Shift;
         public DVec3 Vel => _vel;
-        public DVec3? Anchor(string name) => _anchors[name];
+        public DQuat Quat => _quat;
+        public DVec3? Anchor(string name) => _anchors.TryGetValue(name, out var p) ? p + Shift : null;
 
         public object? Call(string api, params object?[] args)
         {
@@ -310,7 +334,15 @@ internal sealed class StoryBench
         public GameTask Begin()
         {
             _left = 20;
-            return _descent = new GameTask();
+            _descent = new GameTask();
+            if (Deep)
+            {
+                Active = true;
+                _pos = new DVec3(0, 22, 0);
+                _vel = DVec3.Zero;
+                g.SetMode("dive");
+            }
+            return _descent;
         }
 
         public GameTask End()
@@ -336,7 +368,7 @@ internal sealed class StoryBench
             var forward = i.Axis("back", "forward");
             if (g.Get<Guide>("guide") is { Auto: true } guide)
             {
-                _quat = MathX.LookQuat(guide.Pos - _pos, DVec3.UnitY);
+                _quat = MathX.LookQuat(guide.Pos - Pos, DVec3.UnitY);
                 forward = MathX.Clamp(guide.Dist / 22, 0.35, 1) - i.Held("back");
             }
             var look = i.Look();
@@ -344,10 +376,21 @@ internal sealed class StoryBench
             var way = new DVec3(i.Axis("left", "right"), 0, -forward).Rotate(_quat);
             way.Y += i.Axis("down", "up");
             _vel = _vel.Lerp(way * 3.2, 1 - Math.Exp(-dt));
-            _pos += _vel * dt;
+            var step = _vel * dt;
+            _pos += step;
             if (_pos.Y > -1.5) _pos.Y = -1.5;
-            g.View.Pos = _pos;
+            if (Deep) Hasten(step);
+            g.View.Pos = Pos;
             g.View.Quat = _quat;
+        }
+
+        /// <summary>Far from the goal the screws run up: 4.6 to 14 m/s.</summary>
+        private void Hasten(in DVec3 step)
+        {
+            var l = step.Length;
+            if (l < 1e-4 || l > 3) return;
+            var fast = g.Get<Guide>("guide") is { Has: true } guide ? guide.Dist * 0.15 * guide.Toward(step / l) : 0;
+            _pos += step * (MathX.Clamp(fast, 4.6, 14) / 3.2 - 1);
         }
     }
 }
