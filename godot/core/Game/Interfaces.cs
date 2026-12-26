@@ -53,6 +53,8 @@ public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, doub
     public string? Color { get; init; }
     /// <summary>Kind "gauge": what the ring around the place shows now.</summary>
     public Func<MarkerGauge>? Gauge { get; init; }
+    /// <summary>Kind "crew": colour of the person, "#rrggbb".</summary>
+    public string? Color { get; init; }
     public string Text => Caption?.Invoke() ?? Label;
     /// <summary>Stays at the edge of the picture when the place is outside.</summary>
     public bool AtEdge => Edge ?? Kind is not ("poi" or "life");

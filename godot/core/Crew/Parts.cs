@@ -91,6 +91,10 @@ public interface ITags : IGameSystem
 {
     /// <summary>Reception shown of this player, 0…1.</summary>
     double Level(int slot);
+    /// <summary>The label lights up: this player has just set a mark.</summary>
+    void Tap(int slot) { }
+    /// <summary>A phrase stands below the name for a while.</summary>
+    void Say(int slot, string text) { }
 }
 
 /// <summary>Marks and phrases (system "pings").</summary>

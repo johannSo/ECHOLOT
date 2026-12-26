@@ -32,6 +32,8 @@ public sealed partial class Machines(GameCore game) : IMachines
     IMachine? IMachines.Active => Active;
     public bool Dodge { get; private set; }
     public IReadOnlyList<Prospector> List => _list;
+    /// <summary>The one with the display at its horn.</summary>
+    public Prospector? Gauged => _gauged;
 
     public GameTask Init()
     {

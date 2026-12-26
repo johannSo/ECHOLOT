@@ -488,6 +488,9 @@ public sealed partial class Dive : IDive
         _pitch = _capsulePitch = pitch;
     }
 
+    /// <summary>Co-op: another capsule pushes this one away, m/s.</summary>
+    internal void Push(in DVec3 speed) => _v += speed;
+
     /// <summary>Co-op: own place at the wreck instead of the stage, local.</summary>
     public DVec3? Berth;
 

@@ -15,6 +15,7 @@ internal sealed class FakeCrew : ICrew
 {
     private readonly GameCore g;
     private readonly Dictionary<Signal, Dictionary<int, double[]>> _signals = [];
+    private static readonly Dictionary<int, double[]> None = [];
     private readonly Dictionary<string, object?> _feeds = [];
     private readonly Dictionary<string, List<(int Slot, double[] V)>> _claims = [];
     private readonly Dictionary<string, Rec> _recs = [];
@@ -112,7 +113,17 @@ internal sealed class FakeCrew : ICrew
     public bool Pilot => My.Station == Station.Pilot;
     public int N => Math.Max(1, Active.Count);
     public IReadOnlyList<Member> Members => _members;
-    public IReadOnlyList<Member> Active => [.. _members.Where(m => !m.Lost && !m.Away)];
+    private readonly List<Member> _active = [];
+    public IReadOnlyList<Member> Active
+    {
+        get
+        {
+            _active.Clear();
+            foreach (var m in _members) if (!m.Lost && !m.Away) _active.Add(m);
+            return _active;
+        }
+    }
+
     public Member? Who(Who who) => _members.Find(m => m.Who == who);
     public Member My => this[Me];
     public ILobby Lobby => throw new NotSupportedException();
@@ -140,7 +151,7 @@ internal sealed class FakeCrew : ICrew
     public void Settle(string key, Rec rec) => _recs[key] = rec;
     public void Revoke(string key) => _recs.Remove(key);
     public void Signal(Signal name, params double[]? v) => Say(Me, name, v);
-    public IReadOnlyDictionary<int, double[]> Signals(Signal name) => _signals.TryGetValue(name, out var of) ? of : [];
+    public IReadOnlyDictionary<int, double[]> Signals(Signal name) => _signals.TryGetValue(name, out var of) ? of : None;
 
     public void Event(EventKind kind, params double[] v)
     {
@@ -268,13 +279,15 @@ internal sealed class PartBench
     public FakeStory Story { get; } = new();
     public Flight Flight { get; }
     public Eva Eva { get; }
+    /// <summary>Only with dive: true, under a smooth ceiling of ice.</summary>
+    public Dive Dive { get; } = null!;
     public Heads Heads => (Heads)Crew.Heads;
     /// <summary>What stays pressed.</summary>
     public Dictionary<string, double> Keys { get; } = [];
     public Action? Before { get; set; }
 
     /// <param name="height">Height of the terrain above the mean radius at a direction; null = no terrain at all.</param>
-    public PartBench(int players = 3, int me = 1, int pilot = 0, string body = "moon", double alt = 9e5, Func<DVec3, double>? height = null)
+    public PartBench(int players = 3, int me = 1, int pilot = 0, string body = "moon", double alt = 9e5, Func<DVec3, double>? height = null, bool dive = false)
     {
         G.Warn = (what, e) => Assert.Fail($"{what}: {e}");
         G.SetRef(body);
@@ -298,6 +311,7 @@ internal sealed class PartBench
         Flight = G.Add(new Flight(G));
         G.Add(Crew.Heads);
         Eva = G.Add(new Eva(G));
+        if (dive) Dive = G.Add(new Dive(G, () => GameTask.FromResult(SmoothIce())));
         G.Add(new Interact(G));
         G.Add(new Scan(G));
         G.Add(new Receiver(G));
@@ -318,6 +332,10 @@ internal sealed class PartBench
         Crew.Clock += dt;
         foreach (var (key, v) in Keys) G.Input.Virtual[key] = v;
         Before?.Invoke();
+        // What the crew system knows about the own suit.
+        if (Crew.My.Body is { Dive: false } body && Eva.Active) (body.Pos, body.Up, body.Fwd, body.Face) = (Eva.Pos, Eva.Up, Eva.Fwd, Eva.Face);
+        if (Crew.My.Body is { Dive: true } capsule) (capsule.Pos, capsule.Vel, capsule.Fwd, capsule.Lamp) = (Dive.Pos, Dive.Vel, Dive.Forward, Dive.Lamp);
+        Crew.My.O2 = Eva.O2;
         G.Step(dt);
         G.Input.Virtual.Clear();
     }
@@ -342,6 +360,49 @@ internal sealed class PartBench
         Eva.SetPose(Ground(east, north));
         Crew.My.Station = Station.None;
         Crew.My.Body = new CrewBody { Pos = Eva.Pos };
+    }
+
+    /// <summary>Everybody goes down through the ice; the others appear where the test puts them.</summary>
+    public void GoDown()
+    {
+        Crew.My.Station = Station.None;
+        _ = Dive.Begin();
+        G.Tasks.Run();
+        for (var i = 0; i < 1500 && Dive.Phase != DivePhase.Water; i++) Step();
+        Assert.Equal(DivePhase.Water, Dive.Phase);
+        Crew.My.Body = new CrewBody { Dive = true, Pos = Dive.Pos };
+    }
+
+    /// <summary>A friend in a capsule; local place.</summary>
+    public CrewBody Capsule(int slot, double x, double y, double z)
+    {
+        Crew[slot].Station = Station.None;
+        return Crew[slot].Body = new CrewBody { Dive = true, Lamp = true, Pos = new DVec3(x, y + DiveLayout.RY, z) };
+    }
+
+    /// <summary>The two tiles of the ceiling without their relief: the models of the game are not needed for this.</summary>
+    private static IceUnderside SmoothIce()
+    {
+        const string json = """
+            {"nodes":[{"name":"ceiling","mesh":0}],"meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1}]}],
+            "accessors":[{"bufferView":0,"componentType":5126,"count":4},{"bufferView":1,"componentType":5125,"count":6}],
+            "bufferViews":[{"byteOffset":0},{"byteOffset":48}]}
+            """;
+        var text = System.Text.Encoding.UTF8.GetBytes(json.PadRight((json.Length + 3) / 4 * 4));
+        using var file = new MemoryStream();
+        using var w = new BinaryWriter(file);
+        w.Write(0x46546c67);
+        w.Write(2);
+        w.Write(20 + text.Length + 8 + 72);
+        w.Write(text.Length);
+        w.Write(0x4e4f534a);
+        w.Write(text);
+        w.Write(72);
+        w.Write(0x004e4942);
+        foreach (var v in (float[])[-30, 0, -30, 30, 0, -30, -30, 0, 30, 30, 0, 30]) w.Write(v);
+        foreach (var i in (int[])[0, 2, 1, 1, 2, 3]) w.Write(i);
+        using var tile = new GlbFile(file.ToArray());
+        return new IceUnderside(tile, tile);
     }
 
     /// <summary>Place on the ground, so many metres east and north of the ship.</summary>
