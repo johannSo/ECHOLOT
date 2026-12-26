@@ -18,7 +18,14 @@ public static partial class Check
     /// <summary>At most so many open claims per player, and decisions per stage.</summary>
     public const int Claims = 8, Done = 24;
 
-    public static bool KeyOk(string? key) => throw new NotImplementedException();
+    /// <summary>Name of a key: 1 to 20 of a-z, 0-9 and _, and harmless in the browser version too, where it names a field of an ordinary object.</summary>
+    public static bool KeyOk(string? key)
+    {
+        if (key is not { Length: >= 1 and <= 20 } || key.StartsWith("__", StringComparison.Ordinal)) return false;
+        foreach (var c in key) if (c is not (>= 'a' and <= 'z' or >= '0' and <= '9' or '_')) return false;
+        return true;
+    }
+
     /// <summary>Claim to be the host: anybody may send it, the session decides whether it counts.</summary>
     public static Roster? Claim(JsonObject? raw) => throw new NotImplementedException();
     /// <summary>Version of the sender, even if nothing else can be read; null = has not introduced themselves yet.</summary>
