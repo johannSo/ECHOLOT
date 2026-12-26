@@ -37,7 +37,7 @@ public sealed partial class Session
 {
     /// <summary>Highest jump of the host number one believes: whoever claims more only wants to use up the numbers.</summary>
     private const int Leap = 64;
-    private const string KeyName = "echolot.crew.key";
+    internal const string KeyName = "echolot.crew.key";
 
     /// <summary>Another player as the connection shows them.</summary>
     internal sealed class Peer(string id, double last)
@@ -291,6 +291,16 @@ public sealed partial class Session
     private void Note(string text, string kind = "info") => g.Ui?.Notify(text, kind);
 
     private StorySystem? Story => g.Get<StorySystem>("story");
+
+    /// <summary>Version of somebody in the room whose game is another one.</summary>
+    internal VersionInfo? Stranger
+    {
+        get
+        {
+            foreach (var p in _peers.Values) if (p.Here && p.HasVersion && !p.Same) return Check.Version(p.Data);
+            return null;
+        }
+    }
 
     internal Refusal? Refused
     {

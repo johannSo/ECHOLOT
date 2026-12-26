@@ -14,6 +14,16 @@ public static partial class Check
     /// <summary>Six hex digits over everything that has to be the same for all, the same value as in the browser version.</summary>
     public static string ContentHash => Hash.Value;
 
+    /// <summary>
+    /// Every content hash a published version ever had, the oldest first. Whoever changes the content adds the new one at the end (a test
+    /// reminds them): only so can the game say who of two has to update.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> Editions = ["fda046"];
+
+    /// <summary>Who has the older game: I know the hash of an older version, but not that of a newer one.</summary>
+    public static bool Older(VersionInfo other) =>
+        other.Proto != CrewTables.Proto ? other.Proto < CrewTables.Proto : !other.Same && Editions.Contains(other.Hash);
+
     private static string HashOf(string text)
     {
         var a = 0x811c9dc5;
