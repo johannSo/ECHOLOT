@@ -67,10 +67,12 @@ public sealed class CrewLoads : CrewCheck
         Expect(Suit("suit_hard").ResourceName == "suit_hard" && Shader("suit_hard") == "suit", "alone the own suit has marks");
 
         _spare = Triangles();
+        Expect(_ship.Ext.Root.FindChild("head_belly", true, false) is null, "alone the ship has a head at the belly");
         await Together();
         await OnFoot();
         await Rings(g.Get<Eva>("eva")!.Pos);
         await InTheCabin();
+        await OnTheHull();
 
         Root.RemoveChild(_host);
         _host.Free();
@@ -81,6 +83,7 @@ public sealed class CrewLoads : CrewCheck
     {
         g.Add(pose);
         _ship = g.Add(new ShipView(g, _host));
+        _host.Add(_ship);
     }
 
     private async Task Together()
@@ -247,6 +250,41 @@ public sealed class CrewLoads : CrewCheck
         GD.Print($"info canvas of the cabin: {_spare} triangles alone, {Triangles()} with a crew");
         Expect(_ship.Cockpit.Root.GetChildren().Count(n => n is Node3D { Visible: true } && n.Name.ToString().StartsWith("seat")) == (shown.Seat > 0 ? 1 : 0), "wrong number of folding seats");
         Allocations("friend in the cabin", Draw);
+    }
+
+    // ---------- Sensor heads on the hull ----------
+
+    /// <summary>Everybody's head shows where its player looks; the one whose picture I see does not stand in its own way.</summary>
+    private async Task OnTheHull()
+    {
+        var fixtures = _ship.Ext.Root.FindChild("fixtures", true, false);
+        if (fixtures.FindChild("head_belly", true, false) is not Node3D belly || fixtures.FindChild("head_stern", true, false) is not Node3D stern
+            || fixtures.FindChild("head_mast", true, false) is not Node3D mast)
+        {
+            Fail("no sensor heads on the hull");
+            return;
+        }
+        Expect(belly.Position.DistanceTo(HeadPorts.Of(Head.Belly).Pos.ToGodot()) < 1e-5 && stern.Position.DistanceTo(HeadPorts.Of(Head.Stern).Pos.ToGodot()) < 1e-5, "heads at the wrong place");
+        var member = g.Crew!.Members.First(m => !m.Me);
+        foreach (var (head, station, node) in new[] { (Head.Mast, Station.Mast, mast), (Head.Belly, Station.Belly, belly), (Head.Stern, Station.Stern, stern) })
+        {
+            In(_friend, () => _friend.Crew!.Heads.Go(head));
+            await Frames(120);
+            Expect(member.Station == station, $"the friend sits at {member.Station} instead of {station}");
+            var turning = head == Head.Mast ? node : node.GetNode<Node3D>("head");
+            var looks = (_ship.Ext.Root.GlobalBasis.Inverse() * turning.GlobalBasis.Z).Normalized();
+            var wanted = HeadPorts.DirOf(member.AimYaw, member.AimPitch).ToGodot();
+            Expect(looks.DistanceTo(wanted) < 1e-3, $"{head} looks to {looks} instead of {wanted}");
+            foreach (var other in new[] { mast, belly, stern }) Expect(other.Visible, $"{other.Name} is hidden, though I see through none");
+        }
+        // Nobody at the belly any more: it rests and looks ahead.
+        Expect((_ship.Ext.Root.GlobalBasis.Inverse() * belly.GetNode<Node3D>("head").GlobalBasis.Z).Normalized().DistanceTo(Vector3.Forward) < 1e-3, "the empty head does not rest");
+        Allocations("heads on the hull", () => ((IRenderPart)_ship).FrameDone(Dt));
+        foreach (var (own, node) in new[] { (Head.Belly, belly), (Head.Stern, stern), (Head.Mast, mast) })
+        {
+            _ship.Ext.Sensors(null, null, null, own);
+            foreach (var other in new[] { mast, belly, stern }) Expect(other.Visible == (other != node), $"seen through {own}: {other.Name} is {(other.Visible ? "shown" : "hidden")}");
+        }
     }
 
     private int Triangles() => ((MeshInstance3D)_ship.Cockpit.Root.FindChild("cabin_canvas", true, false)).Mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Index].AsInt32Array().Length / 3;

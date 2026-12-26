@@ -17,6 +17,23 @@ public class HeadsTests(ITestOutputHelper output)
     private static readonly Lazy<JsonElement> Data = new(() => Load("crewparts"));
     private static readonly DVec3 Place = new(0.36, 0.48, 0.8);
 
+    /// <summary>How a head on the hull is turned, as Matrix4.lookAt of three.js does it (turn() in src/entities/ship/exterior.ts).</summary>
+    [Theory]
+    [InlineData(0, 0, 0, 1, 0, 0)]
+    [InlineData(180, -10, 0.087155743, 0, 0, 0.996194698)]
+    [InlineData(40, -35, -0.102847441, 0.896200781, -0.282571021, -0.326190408)]
+    [InlineData(-120, 60, -0.433012702, 0.433012702, 0.25, 0.75)]
+    [InlineData(25, -88, 0.718182958, -0.005299239, -0.005134195, 0.695815203)]
+    [InlineData(200, 85, 0.010133461, 0.677456647, 0.735410631, 0.011000342)]
+    public void HeadOnTheHullTurnsAsInTheWeb(double yaw, double pitch, double x, double y, double z, double w)
+    {
+        var to = HeadPorts.DirOf(yaw * MathX.Deg, pitch * MathX.Deg);
+        var q = HeadPorts.Turn(to);
+        // q and -q are the same attitude.
+        Assert.Equal(1, Math.Abs(q.X * x + q.Y * y + q.Z * z + q.W * w), 1e-8);
+        Assert.True(DVec3.UnitZ.Rotate(q).DistanceTo(to) < 1e-9);
+    }
+
     [Fact]
     public void HullCoversTheSameDirections()
     {

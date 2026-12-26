@@ -1,3 +1,4 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Game.Entities.Ship;
@@ -212,5 +213,12 @@ public sealed class ShipView : IShipView, IRenderPart
         _mark.Update(dt, s.Landed || s.RadarAlt < 1.5);
         _dust.Late(dt, Pos, !submerged);
         _air.Late(Pos, Lamps.Level);
+    }
+
+    /// <summary>The crew's heads know only after Late where everybody looks.</summary>
+    void IRenderPart.FrameDone(double real)
+    {
+        if (!_loaded || g.Mode == "dive" || g.Crew?.Heads is not Heads heads) return;
+        Ext.Sensors(heads.Aim(Head.Mast), heads.Aim(Head.Belly), heads.Aim(Head.Stern), heads.Eye);
     }
 }
