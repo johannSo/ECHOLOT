@@ -438,3 +438,48 @@ Open or not checked:
 - Minimise the real window in the middle of a line and bring it back; pause; change volumes while music plays.
 - Interface sounds with mouse, keyboard and gamepad: not too many, not too loud.
 - `KeysPlayTheMenus` on a real graphics card.
+
+## D6: Sites in ice
+
+**Built**
+- Core, `World/Sites`: `ConamaraPlan`, `DamascusPlan`, `VeronaPlan`, `TritonFeldPlan` with `ConamaraLife`, `DamascusLife`, `TritonFeldLife`; from icekit.ts `IceMesh`, `IceNoise`, `IceLook`, `ReliefSheet`, `HeightRaster`; `CreviceWall`, `CreviceSnow`, `SmoothCurve`. `Creatures/EncFan`, `Creatures/TriChoir`, `Creatures/ChoirAtlas`.
+- Picture: `Entities/Sites/{Conamara,Damascus,Verona,TritonFeld}.cs`, `Render/Creatures/{EncFanView,TriChoirView}.cs`. Shaders: `site_ice`, `site_crevice`, `site_crevice_frost`, `crevice_vapour`, `crevice_crystals`, `verona_grains`, `verona_veil`, `fan_branch`, `fan_net`, `choir_far`, `choir_near`, `site_clear_ice`.
+- Hooks of the story: Conamara `openCapsule`, `capsuleGone`; Damascus `pulse`, `fan`; Triton `mood`, `wave`, `knocker`, `packKnocker`. All 13 anchors (within 1 mm). Event `knock` (`KnockEvent`). The story around the dive uses only `capsule`, `openCapsule` and `capsuleGone` of Conamara.
+- Shared or foreign files changed: `GameEvents.cs` (`KnockEvent`); `SiteBase` (`SetSolid`, `IceMaterial`, `GrainMaterial`, `AddIce`, `CastBeyond`); `Sites` (four places, warm-up); `Assets` (`flip`: three.js turns pictures upside down while loading); `WarmUp.Sample` (`points`); `FarMesh.Points`, now also used by `FilamentsView`; `flesh.gdshaderinc` (its noise moved to `flesh_noise.gdshaderinc`, unchanged); `Shot.cs`; `RockSitesLoad` (its common part is now `SitesCheck`); helpers in `RockSiteTests`; `sitekit.ts`, `run.mjs`, `plan.mjs`, `check.sh` (`IceSitesLoad`).
+
+**Tests**
+- Exporter `icesites.ts` → `goldens/icesites.json.gz` (343 kB), identical in two runs.
+- `IceKitTests`, `ConamaraTests`, `DamascusTests`, `VeronaTests`, `TritonFeldTests`: 38 cases, all passed: anchors, obstacles, meshes, scatter, threads of the choir, state of the animation. The real `Eva` walks the way of the story there and back at all four places and arrives as in the browser version.
+- The tests of Conamara were written before its code. Those of Damascus, Verona and Triton were written together with the code and first run with it; four cases failed at first and were fixed.
+- `IceSitesLoad` (headless, in `check.sh`): each place is built, looked at and taken down twice, with its hooks; 73 resources of the engine after every round; `Sites` allocates 0 bytes per frame at each place.
+- `check.sh` on the pushed state: all passed (slow 36, others 692, story 126, 18 engine checks).
+
+**Software rendering**, against the recorded pictures (`compare.py`), at "mittel"
+
+| View | Exposure (recorded) | Luminance ratio | Structure |
+|---|---|---|---|
+| `site_conamara` | 5.97 (5.98) | 0.999 | 0.995 |
+| `site_verona` | 177.7 (178.8) | 1.000 | 0.994 |
+| `site_triton_feld` | 255.1 (255.1) | 1.004 | 0.993 |
+| `site_damascus` | 306.3, set to the recorded value | 0.999 | 0.998 |
+
+- `site_damascus` with its own exposure: 381.5 instead of 306.3, picture 21 % brighter. The fans pulse and the recorded exposure lags behind them (267 to 326 within one beat); its target there was 379.7. `Shot` always measures afresh. So take this view with `--exposure recorded`.
+- `site_triton_feld` was at first 22 % too dark, because the choir gets to its brightness within seconds and `Shot` drew only a few pictures. `Shot` now lets places live through the 120 frames of the recording first. This applies to the views of all places; the others have not been taken again.
+- At "hoch" all four were drawn without errors of the engine, with the recorded exposure: ratio 1.000 to 1.004, structure 0.995 to 0.998 (the recording is at "mittel"). They need 3 to 7 minutes there without a graphics card, so the 90 s of `Shot` were raised locally, not in the repository.
+
+**Decisions and deviations**
+- The picture of the threads for distant rosettes is drawn on the processor instead of a canvas. The strokes are tested, the smoothing of their edges can differ.
+- three.js draws the double-sided nets of the fans in two passes, Godot in one. Their normals are negated in `fan_net`, on the assumption that Godot turns them for the back; the picture of Damascus shows no difference that speaks against it.
+- The clip of the hammer is compared by its place in the cycle, because its length in the browser version is 1.6000000238 s.
+- The limit of 200 m for shadows of small things is missing: the standard shaders have none.
+- Left out because nothing uses them: ice sheet and even scatter in tri_choir.ts, scatter in enc_fan.ts. For phase G: `spare`, `shut`, `seat` at Conamara (marked).
+
+**Open points**
+- Conamara: the shadow of a crate starts a little farther from it and is shorter than in the browser version, and there are light stripes in the shadow below the far rafts. Verona: a thin dark line in places where the wall meets the slope. All three look like the offset of the shadow maps (`SunShadows`), which applies everywhere; the cause was not examined.
+- Not drawn, only checked headless: open dome and lit cabin, rope without capsule, front of light and "answer" of the choir, beating knocker, lamp on ice. The dust at Verona cannot be told apart in its view.
+- Not measured: frame times. The clear ice is probably the most expensive shader here, judging by its length only.
+
+**To look at with a graphics card**
+- `--shot site_conamara,site_verona,site_triton_feld` and `--shot site_damascus --exposure recorded`.
+- Conamara: dome opening, light behind the glass. Damascus: way down into the crevice, vapour in front of the fans, lamp on the nets. Verona: dust at the edge. Triton: wave to the horizon, change from distant rosettes to threads, lamp on the ice.
+- Costs of the clear ice at "niedrig" on a weak GPU.
