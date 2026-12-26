@@ -3,9 +3,11 @@ render_mode fog_disabled, specular_occlusion_disabled;
 // Hull and mechanics of the ship, whose skin glows after an entry (patch in src/entities/ship/exterior.ts).
 #define STD_VERTEX
 #define STD_EMIT entryGlow(s.albedo)
+#include "turned.gdshaderinc"
 varying vec3 vSkinAt;
 varying vec3 vSkinNormal;
-uniform mat4 uShipInv;                // from the scene to the ship
+uniform vec3 uShip;                   // where the ship is in the scene
+uniform vec4 uShipTurn = vec4(0., 0., 0., 1.);   // from the scene to the ship
 uniform vec3 uFlow = vec3(0., 0., -1.);   // where it drives into the air, in its own axes
 uniform vec3 uGlow = vec3(0.);        // light of the skin at its hottest point
 
@@ -27,7 +29,6 @@ vec3 entryGlow(vec3 albedo) {
 
 void vertex() {
 	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
-	mat4 part = uShipInv * MODEL_MATRIX;
-	vSkinAt = (part * vec4(VERTEX, 1.)).xyz;
-	vSkinNormal = mat3(part) * NORMAL;
+	vSkinAt = turned(uShipTurn, (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uShip);
+	vSkinNormal = turned(uShipTurn, mat3(MODEL_MATRIX) * NORMAL);
 }

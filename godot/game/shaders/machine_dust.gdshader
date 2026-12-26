@@ -5,8 +5,10 @@ render_mode fog_disabled, specular_occlusion_disabled;
 // grain sits on the part. The rest is standard_body.gdshaderinc.
 #include "standard.gdshaderinc"
 #include "noise.gdshaderinc"
+#include "turned.gdshaderinc"
 
-uniform mat4 uRootInv;   // from the scene to the machine
+uniform vec3 uRoot;       // where the machine stands in the scene
+uniform vec4 uRootTurn;   // from the scene to the machine
 uniform vec3 uDust;
 varying vec3 vDustAt;
 varying vec3 vDustNormal;
@@ -14,10 +16,9 @@ varying vec3 vDustGrain;
 
 void vertex() {
 	vRel = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uScene;
-	mat4 part = uRootInv * MODEL_MATRIX;
 	vDustGrain = VERTEX;
-	vDustAt = (part * vec4(VERTEX, 1.)).xyz;
-	vDustNormal = mat3(part) * NORMAL;
+	vDustAt = turned(uRootTurn, (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - uRoot);
+	vDustNormal = turned(uRootTurn, mat3(MODEL_MATRIX) * NORMAL);
 }
 
 void fragment() {

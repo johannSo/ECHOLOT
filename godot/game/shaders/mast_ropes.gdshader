@@ -4,15 +4,14 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_always, fog_
 // fainter to the same degree. VERTEX.x = number of the point, VERTEX.y = side of the band.
 #include "globals.gdshaderinc"
 
-uniform vec3 uP[75];   // points of the ropes, from the foot of the mast on true axes
-uniform vec3 uT[75];   // directions there
+uniform sampler2D uRopes : filter_nearest, repeat_disable;   // row 0: points of the ropes, from the foot of the mast on true axes; row 1: directions there
 varying float vA;
 varying vec3 vN;
 varying vec3 vT;
 
 void vertex() {
 	int i = int(VERTEX.x + .5);
-	vec3 p = (MODEL_MATRIX * vec4(uP[i], 1.)).xyz - uScene, along = uT[i];
+	vec3 p = (MODEL_MATRIX * vec4(texelFetch(uRopes, ivec2(i, 0), 0).xyz, 1.)).xyz - uScene, along = texelFetch(uRopes, ivec2(i, 1), 0).xyz;
 	float pixel = 1.5 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), r = .0045, w = max(r, length(p) * pixel);
 	vec3 s = normalize(cross(along, p));
 	vA = r / w;

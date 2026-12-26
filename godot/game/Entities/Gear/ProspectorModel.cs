@@ -21,7 +21,7 @@ public sealed class ProspectorModel : IDisposable
     /// <summary>Light of the glass of the lamp in shares of RefLum. The picture turns every overexposed colour white, so it stays below.</summary>
     private const double GlassLight = 0.36;
 
-    private static readonly StringName RootInv = "uRootInv", Dust = "uDust", Stands = "uF";
+    private static readonly StringName Place = "uRoot", Turn = "uRootTurn", Dust = "uDust", Stands = "uF";
     private static readonly string[] WheelNames = ["rad_L1", "rad_L2", "rad_L3", "rad_R1", "rad_R2", "rad_R3"];
     private static readonly string[] FootNames = ["fuss_1", "fuss_2", "fuss_3", "fuss_4"];
 
@@ -102,7 +102,8 @@ public sealed class ProspectorModel : IDisposable
         if (_battery.Visible != Machine.Battery) _battery.Visible = Machine.Battery;
         _glow.Set(lamp * (bright * GlassLight * refLum));
         if (m.Foot != _stood) _contact.SetShaderParameter(Stands, (float)(_stood = m.Foot));
-        _metal.SetShaderParameter(RootInv, new Projection(Root.Transform.AffineInverse()));
+        _metal.SetShaderParameter(Place, Root.Position);
+        _metal.SetShaderParameter(Turn, Root.Quaternion.Inverse());
         if (_style == body.Style) return;
         _style = body.Style ?? "";
         var tint = Looks.Get(body.Style).Tint;

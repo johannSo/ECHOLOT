@@ -131,6 +131,21 @@ public sealed class GearLoads : Check
         await NextFrame();
     }
 
+    /// <summary>Nothing on the heap per frame. The smallest of many frames counts, because the runtime itself allocates now and then.</summary>
+    private void Allocations(string what, IRenderPart part)
+    {
+        var least = long.MaxValue;
+        for (var i = 0; i < 40; i++)
+        {
+            g.Step(Dt);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            part.FrameDone(Dt);
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        GD.Print($"info {what}: {least} bytes per frame");
+        Expect(least == 0, $"{what}: {least} bytes per frame");
+    }
+
     private double Far(Node3D node, in DVec3 place)
     {
         using var probe = new Node3D();
@@ -156,6 +171,7 @@ public sealed class GearLoads : Check
         var foot = (Node3D)model.Root.FindChild("fuss_1", true, false);
         Expect(foot.GetParent().Name == "rumpf", "the feet do not hang on the hull");
         Expect(((Node3D)model.Root.FindChild("batterie", true, false)).Visible == x.Battery, "wrong battery");
+        Allocations("prospector", _prospectors);
         machines.Remove("check");
         await Frames(2);
         Expect(_prospectors.Models.Count == 0, "the prospector does not go");
@@ -186,9 +202,11 @@ public sealed class GearLoads : Check
             Expect(led is { Visible: true } && led.MaterialOverride is not null, kind + ": no lamp");
             var hull = PostModel.Meshes(model.Root).First(m => m != led);
             Expect(hull.MaterialOverride is null, kind + " is folded though it stands");
+            Allocations(kind, _things);
             g.Get<Posts>("posts")!.Take("check");
             await Frames(8);
             Expect(hull.MaterialOverride is ShaderMaterial bending && bending.Shader == ModelMaterials.Shader("post_bend"), kind + " is not folded when it is taken down");
+            if (kind == "mast") Allocations("mast that is taken down", _things);
             await Frames(80);
             Expect(_things.Posts.Models.Count == 0, kind + " does not go");
         }
@@ -204,6 +222,7 @@ public sealed class GearLoads : Check
         await Frames(4);
         var node = _things.Posts.Preview.Node;
         Expect(node is { Visible: true } && Far(node, session.Pos) < 1e-3, "no preview");
+        Allocations("preview", _things);
         session.Cancel();
         await Frames(1);
         Expect(node is { Visible: false }, "the preview does not go");
@@ -217,6 +236,7 @@ public sealed class GearLoads : Check
         _story.Carry.Stand("source", "quelle", Ground(4), Ground(12), "check");
         await Frames(30);
         Expect(_things.Cables.Count == 1, "no cable to the post");
+        Allocations("cable", _things);
         g.Get<Posts>("posts")!.Take("check");
         await Frames(2);
         Expect(_things.Cables.Count == 0, "the cable stays without its post");
@@ -228,7 +248,7 @@ public sealed class GearLoads : Check
     {
         Record("titan", "mast", 9);
         var storm = g.Get<Storm>("storm")!;
-        storm.Begin(Ground(9), 30);
+        storm.Begin(Ground(9), 0.5);
         await Frames(4);
         var view = _things.Posts.Rig;
         if (storm.Rig is null || view.Root is null)
@@ -238,6 +258,19 @@ public sealed class GearLoads : Check
         }
         Expect(view.Root.GetChildCount() == 4 && view.Root.GetChildren().All(c => c.Name != "Node3D"), "ropes or anchors are missing");
         Expect(Far(view.Root, storm.Mast) < 1e-3, "the ropes are not at the mast");
+        // The clock of the storm only runs outside.
+        g.SetMode("eva");
+        g.Get<Eva>("eva")!.SetPose(_foot, 0);
+        await Frames(60);
+        if (storm.Rig is null)
+        {
+            Fail("the ropes are gone in the storm");
+            return;
+        }
+        var version = storm.Rig.Version;
+        Allocations("ropes in the wind", _things);
+        Expect(storm.Rig.Version >= version + 30, "the ropes hang still");
+        g.SetMode("cinematic");
         g.SetRef("moon");
         await Frames(1);
         Expect(view.Root is null, "the ropes do not go");

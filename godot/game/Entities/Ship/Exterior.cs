@@ -207,18 +207,19 @@ public sealed class Exterior
         var glows = light.X > 0;
         if (!glows && !_glows) return;
         _glows = glows;
-        var toShip = new Projection(Root.Transform.AffineInverse());
+        var toShip = Root.Quaternion.Inverse();
         foreach (var skin in _skin)
         {
             skin.SetShaderParameter(SkinNames.Glow, light.ToGodot());
             skin.SetShaderParameter(SkinNames.Flow, flow.ToGodot());
-            skin.SetShaderParameter(SkinNames.ShipInv, toShip);
+            skin.SetShaderParameter(SkinNames.Place, Root.Position);
+            skin.SetShaderParameter(SkinNames.Turn, toShip);
         }
     }
 
     private static class SkinNames
     {
-        public static readonly StringName Glow = "uGlow", Flow = "uFlow", ShipInv = "uShipInv";
+        public static readonly StringName Glow = "uGlow", Flow = "uFlow", Place = "uShip", Turn = "uShipTurn";
     }
 
     /// <summary>Combustion chamber: light of the flame, and a wall that goes on glowing from dark red to orange.</summary>

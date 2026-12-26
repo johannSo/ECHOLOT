@@ -9,7 +9,8 @@ namespace Echolot.Game.Checks;
 
 /// <summary>
 /// Runs the ship frame by frame: seen from outside and flying it allocates nothing, in the cockpit only when a display is
-/// laid out, never more than one display per frame, and none while nothing on them changes.
+/// laid out, never more than one display per frame, and none while nothing on them changes. With --headless no display is
+/// laid out; everything else is measured.
 /// </summary>
 public sealed class ShipFrames : Check
 {
@@ -41,7 +42,7 @@ public sealed class ShipFrames : Check
         await Frames(60);
         var (idle, drawing, most, drawings) = await Measure(240, () => screens.Layouts);
         Expect(idle == 0, $"cockpit: {idle} bytes in a frame without drawing");
-        Expect(drawings is > 150 and <= 240, $"cockpit: {drawings} displays laid out in 4 s");
+        if (RenderingServer.GetRenderingDevice() is not null) Expect(drawings is > 150 and <= 240, $"cockpit: {drawings} displays laid out in 4 s");
         Expect(most <= 1, $"cockpit: {most} displays in one frame");
         GD.Print($"cockpit, flying: {drawings / 4.0:0} displays per second, {drawing / 1024.0:0.0} KB each");
 
@@ -52,6 +53,14 @@ public sealed class ShipFrames : Check
         Expect(idle == 0, $"outside: {idle} bytes per frame");
         Expect(drawings == 0, $"outside: {drawings} displays drawn");
         g.Input.Virtual.Clear();
+
+        // Entry: skin and gas glow
+        (idle, _, _, _) = await Measure(60, () => screens.Layouts, () =>
+        {
+            ship.Systems.HullT = 1800;
+            g.Ship.HeatFlux = 1e6;
+        });
+        Expect(idle == 0, $"entry: {idle} bytes per frame");
 
         // Somebody else has the camera, the ship is far away
         g.SetMode("cinematic");
@@ -72,7 +81,7 @@ public sealed class ShipFrames : Check
         }
 
         // Smallest and largest allocation, because the runtime itself allocates now and then
-        async Task<(long Idle, long Drawing, int Most, int Drawings)> Measure(int n, Func<int> count)
+        async Task<(long Idle, long Drawing, int Most, int Drawings)> Measure(int n, Func<int> count, Action? prepare = null)
         {
             long idle = long.MaxValue, drawing = 0;
             int most = 0, first = count();
@@ -80,6 +89,7 @@ public sealed class ShipFrames : Check
             TimeSpan total = default, longest = default;
             for (var i = 0; i < n; i++)
             {
+                prepare?.Invoke();
                 var drawn = count();
                 var before = GC.GetAllocatedBytesForCurrentThread();
                 clock.Start();
