@@ -359,7 +359,8 @@ internal static class M6
         c.Marker("aim", own, Loc.L("Fächer", "Fans"), "target");
         c.Objective(c.N > 1 ? Loc.L("Alle still: LOT nimmt auf", "Everyone still: LOT is recording")
             : Loc.L("Den Horcher auf die Fächer richten", "Point the Listener at the fans"),
-            Txt.Live(() => still() ? Loc.L("Den Horcher auf den Fächer halten und hinhören", "Keep the Listener on the fan, and listen") : Loc.L("Stehen bleiben", "Stand still")));
+            Txt.Live(() => still() ? Loc.L("Den Horcher auf den Fächer halten und hinhören", "Keep the Listener on the fan, and listen")
+                : Loc.L("Stehen bleiben", "Stand still")));
         await c.Hush(() => c.Keep("aufnahme", () =>
         {
             var on = still() && !(c.Listener?.Angle >= 0.35);
@@ -411,7 +412,8 @@ internal static class M6
         [
             Neben.Hear(c, "nachklang", fans, new Listening(Loc.L("Vom Schiff aus weiter aufnehmen, bis alle da sind", "Keep recording from the ship until everyone is here"),
                 Loc.L("Fächer", "Fans"),
-                () => Loc.L("Die Aufnahme ist jetzt doppelt so lang. Der dritte Schlag bleibt.", "The recording is twice as long now. The third beat is still there."), 2, _ => 0.45)
+                () => Loc.L("Die Aufnahme ist jetzt doppelt so lang. Der dritte Schlag bleibt.",
+                    "The recording is twice as long now. The third beat is still there."), 2, _ => 0.45)
             {
                 Over = true, Sec = 10,
             }),

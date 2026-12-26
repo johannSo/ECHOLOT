@@ -64,7 +64,8 @@ internal static class M10
             Job Make(string job) => new()
             {
                 Id = job,
-                Text = Txt.Live(() => Loc.L($"Den Schlag weitergeben: Posten {name} ({lit.Count + 1} von {posts.Count})", $"Pass the beat on: post {name} ({lit.Count + 1} of {posts.Count})")),
+                Text = Txt.Live(() => Loc.L($"Den Schlag weitergeben: Posten {name} ({lit.Count + 1} von {posts.Count})",
+                    $"Pass the beat on: post {name} ({lit.Count + 1} of {posts.Count})")),
                 Hint = Loc.L("Zum Posten sehen   ·   F  senden", "Look towards the post   ·   F  send"),
                 Goal = new Goal { Kind = "key", Id = "interact", Pos = pos, R = 0.14 }, Mark = new JobMark(pos, name),
                 // Somebody else may have reached it already.
