@@ -7,13 +7,13 @@ using Godot;
 namespace Echolot.Game.Checks;
 
 /// <summary>
-/// Every screen of the interface in German and English in three sizes of the window: no text is cut off, leaves its button or
+/// Every screen of the interface in German and English in sizes of the window from a small laptop to 4K and very wide: no text is cut off, leaves its button or
 /// lies over another one. Pages longer than the window can be scrolled to their end. Goes through all bodies of the map and
 /// all pages of the logbook as well.
 /// </summary>
 public sealed class Ui_AllTextsFit : Check
 {
-    private static readonly (int Width, int Height)[] Sizes = [(1280, 720), (1920, 1080), (2560, 1080)];
+    private static readonly (int Width, int Height)[] Sizes = [(1280, 720), (1920, 1080), (2560, 1080), (3840, 2160), (5120, 1440)];
 
     private int _texts, _pages;
     private readonly HashSet<string> _known = [];
