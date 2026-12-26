@@ -160,6 +160,21 @@ Not checked: real loudspeakers, unplugging a device, standstills while a graphic
 - Speed: Jupiter filling the picture, flight just above Saturn's rings. Flight through the ring plane: no flicker, no hard edge.
 - Descent to Europa, Triton, Enceladus: no jump in colour at nine radii. Polar light in motion.
 
+**Review**
+
+Compared statement by statement with the browser version: gas giants, Earth, polar light, airglow, rings, dust ring, distant balls, globe, warm-up, disc and corona of the sun, the stage that puts the air over the scene, the loading of the pictures, and what is freed when a session ends (read only). Five faults, all fixed:
+
+- **Corona of the sun in front of haze and clouds** (`sun_halo.gdshader`, `SunView.cs`, `Main.cs`): it was drawn after both without being weakened by them. In the photo mode with a long lens (from about 52 mm by calculation, drawn at 200 mm) it stood as a bright ring around nothing in the closed clouds of Venus, where the browser version shows only cloud. It now reads what stands in front of it like rings and polar light do. Software rendering at 30 km on Venus: exposure 6.2 % below the browser version before, 0.6 % above it after.
+- **Dark flower around the South Pole of the Earth** (`earth`, `gas`, `body`, `sun` shaders): maps of worlds repeated from pole to pole, so their blurred levels mixed Antarctica with the Arctic Ocean. The browser version repeats them only around the equator. New `world_map.gdshaderinc`; seen and gone in software rendering of the Earth's pole. Jupiter and Mars seen from the south showed no visible fault before either; sun and moons were not drawn.
+- **Garbage on the heap in every frame** (`Globe`, `GasView`, `RingsView`, `AuroraView`): 336 to 448 bytes near Jupiter, Saturn and Io, because a matrix is handed to a shader in a box. Now quaternions and single vectors: 0 bytes, also near the Earth and Mercury.
+- **Surface of the sun never asked for again** after a failed load (`SunView.cs`), and the picture then counted as unfinished for good. Now again after 8 s as in the browser version. Found by reading; no test makes the load fail.
+- **Corona and distant balls missing in the warm-up** (`BodyWarmUp.cs`). Found by reading; the hitch itself was not measured.
+
+`BodyViewsLoad` now also checks that everything transparent in the distance knows air and clouds, that maps are read through the new functions, 0 bytes per frame, and what the views of the gas giants hand to their shaders against the recorded values. Its parts for the first three faults failed before the fixes.
+Software rendering against the browser version: polar light, rings from nearby and Saturn's night side (drawn after the change of the matrices, before the one of the maps) have a brightness ratio of 0.999 to 1.006 and a structure of 0.991 to 1.000; after all changes Jupiter from orbit has 0.998 and 1.000, the Earth by day 1.005 and 0.998.
+
+Open: `terrain.gdshaderinc` reads its map of the world (`uMap`, twice) with the same repeating sampler, so the ground close to a pole may have the same fault; not proven, not changed, `worldMap` and `worldMapLod` would fit. Not checked: speed of the new map reads (one more query per pixel, a branch per read) on a weak graphics card, and how its anisotropic filter behaves at the poles.
+
 ## D3: Weather and particles
 
 **Built**
