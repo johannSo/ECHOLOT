@@ -317,7 +317,8 @@ public sealed class StorySystem : IStoryGoal
         }
     }
 
-    private void Reset()
+    /// <summary>Gives up the running stage.</summary>
+    internal void Reset()
     {
         if (_bord is not null) _bord.Gating = false;
         Token++;

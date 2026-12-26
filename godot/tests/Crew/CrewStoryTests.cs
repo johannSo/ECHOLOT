@@ -209,14 +209,19 @@ public class CrewStoryTests
     {
         var table = Crewed(3);
         var said = Heard(table);
-        Play(table, 60, c => c.Say("m5_13", "m0_c1"));
-        for (var i = 0; i < 3; i++)
+        var texts = new string?[3];
+        foreach (var c in table.All)
         {
-            var own = table.All[i].Run(() => table.All[i].Story.Radio.Pick("m5_13")!.Id);
-            Assert.Equal([own, "m0_c1"], said[i]);
+            c.G.Events.On<SayStart>("say", p =>
+            {
+                if (p.Id == "m5_13") texts[c.Index] = p.Text;
+            });
         }
-        Assert.Equal("m5_13", said[0][0]);
-        Assert.Equal("m5_13_c", said[2][0]);
+        Play(table, 60, c => c.Say("m5_13", "m0_c1"));
+        // The event names the line of the solo game, whatever the version.
+        Assert.All(said, ids => Assert.Equal(["m5_13", "m0_c1"], ids));
+        Assert.Equal(Lines.Find("m5_13")!.Text.De, texts[0]);
+        Assert.Equal(Lines.FindCrew("m5_13_c")!.Text.De, texts[2]);
         table.AssertClean();
     }
 
@@ -232,16 +237,13 @@ public class CrewStoryTests
             ends[c.Crew.Me] = table.T;
         });
         Assert.True(table.Run(8, () => said.All(s => s.Count == 1)));
-        var from = table.T;
         // One alone does not cut it off.
-        Skip(0, 1);
+        table.All[0].G.Input.Press("skip");
         table.Run(2);
         Assert.Equal(0, ends.Max());
-        Skip(1, 1);
-        Assert.True(table.Run(4, () => tasks.All(t => t.IsDone)), $"{table.T - from} s");
+        table.All[1].G.Input.Press("skip");
+        Assert.True(table.Run(4, () => tasks.All(t => t.IsDone)));
         table.AssertClean();
-
-        void Skip(int i, double on) => table.All[i].G.Input.Virtual["skip"] = on;
     }
 
     [Fact]
@@ -279,7 +281,7 @@ public class CrewStoryTests
         table.AssertClean();
     }
 
-    /// <summary>Alone as in two languages: the mail runs through, and nobody hears the letter of another one.</summary>
+    /// <summary>The mail runs through, and nobody hears the letter of another one.</summary>
     [Fact]
     public void Mail_NobodyAnswers()
     {
