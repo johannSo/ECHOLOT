@@ -1,3 +1,4 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Maths;
 
 namespace Echolot.Core.Game;
@@ -21,6 +22,8 @@ public sealed class ShipLamps(GameCore g)
     /// <summary>Telescopic mast: foot, axis, length of one of its three stages, direction of the light.</summary>
     public static readonly DVec3 MastFoot = new(-0.95, 1.62, 6.15), MastAxis = new DVec3(-0.05, 0.985, 0.16).Normalized(), MastDir = new DVec3(0.1, -0.5, -1).Normalized();
     public const double MastStage = 1.25;
+    /// <summary>So far out the mast has to be for a sensor head to see over hull and fins.</summary>
+    public const double Raised = 0.257;
 
     private static readonly DVec3 Warm = new(1, 0.965, 0.9);
     private static readonly DVec3 LandDir = new(0, -0.622, -0.783), LandDirInside = new(0, -0.40, -0.9165);
@@ -32,7 +35,7 @@ public sealed class ShipLamps(GameCore g)
     /// <summary>Brightness of the flood lamps, 0…1.</summary>
     public double Flood { get; private set; }
     /// <summary>Mast 0…1 extended.</summary>
-    public double Mast { get; private set; }
+    public double Mast { get => g.Ship.Mast; private set => g.Ship.Mast = value; }
     private double _mastTarget;
 
     /// <summary>Daylight at the ship, 0…1: how bright things that glow by themselves have to be.</summary>
@@ -45,6 +48,14 @@ public sealed class ShipLamps(GameCore g)
     /// <summary>Head of the mast in ship axes.</summary>
     public DVec3 MastHead => MastFoot.AddScaled(MastAxis, 0.77 + 3 * MastStage * 0.96 * MathX.Smoothstep(0, 1, Mast));
 
+    /// <summary>Somebody of the crew sits at the head on the mast.</summary>
+    private bool AtMast()
+    {
+        if (g.Crew is not { } crew) return false;
+        foreach (var m in crew.Members) if (m is { Station: Station.Mast, Lost: false }) return true;
+        return false;
+    }
+
     /// <summary>Call in Late.</summary>
     /// <param name="ship">True position at which the ship is drawn.</param>
     /// <param name="power">Power on board, 0…1.</param>
@@ -56,8 +67,7 @@ public sealed class ShipLamps(GameCore g)
         Mast += MathX.Clamp(_mastTarget - Mast, -dt / 3, dt / 3);
         Flood = 0;
         var dark = power * (1 - MathX.Smoothstep(0.04, 0.3, Day(g)));
-        // Phase G: a sensor head on the mast lifts it to 0.257.
-        _mastTarget = s.Landed && s.Lights && dark > 0.3 && g.Mode is ("flight" or "eva") ? 1 : 0;
+        _mastTarget = s.Landed && s.Lights && dark > 0.3 && g.Mode is ("flight" or "eva") ? 1 : AtMast() ? Raised : 0;
         if (g.Mode is "dive" or "cinematic") return;
         Level = MathX.Damp(Level, s.Lights ? power : 0, 12, dt);
         if (g.Mode == "boot") return;

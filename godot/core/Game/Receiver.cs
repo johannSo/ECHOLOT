@@ -30,7 +30,8 @@ public sealed class Receiver(GameCore g) : IGameSystem
     public string Name => "receiver";
     public bool On { get; private set; }
     public SoundSource? Source { get; set; }
-    // Phase G: "extra", a find at a sensor head, counts if the mission has no source.
+    /// <summary>Co-op: a find at a sensor head, counts if the mission has no source.</summary>
+    public SoundSource? Extra { get; set; }
     /// <summary>In the background, if the mission has no source.</summary>
     public SoundSource? Ambient { get; set; }
     /// <summary>Quality of the reception, 0…1.</summary>
@@ -73,7 +74,7 @@ public sealed class Receiver(GameCore g) : IGameSystem
     {
         if (g.Input.Pressed("receiver") && g.Mode != "menu" && g.Ui?.MenuOpen != true) Toggle();
         if (dt <= 0) return;
-        var s = Source ?? Ambient;
+        var s = Source ?? Extra ?? Ambient;
         _idle = s is not null || Level > 0.02 ? 0 : _idle + dt;
         // The angle is shown also while the Listener is off.
         var want = Listen(s);

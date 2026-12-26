@@ -223,6 +223,8 @@ public partial class Shell : MenuScreen
         return _title;
     }
 
+    public override bool Write(InputEventKey key) => _pane is { Active: true } && _pane.Field?.Write(key) == true;
+
     public override bool Key(string code)
     {
         if (HelpCloses && code == "F1")

@@ -88,7 +88,8 @@ public sealed class Guide(GameCore g) : IGameSystem
     {
         get
         {
-            // Phase G: only the pilot can steer; for a sensor head the autopilot aims in the ice.
+            // Only whoever sits at the controls can steer; for a sensor head the autopilot aims in the ice.
+            if (g.Crew is { Pilot: false } crew && g.Mode == "flight") return crew.Heads.On && Ice?.State == "läuft" ? "aim" : null;
             var story = Story;
             if (_busy || story?.Cine == true || story?.Choosing == true) return null;
             return g.Mode switch

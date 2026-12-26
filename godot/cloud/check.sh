@@ -4,6 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 out=$(mktemp -d); bad=0
 dotnet build Echolot.sln > "$out/build" 2>&1 || { grep -E "error" "$out/build" | sort -u | head -20; echo "BAD   build"; exit 1; }
+dotnet build relay > "$out/relay" 2>&1 || { grep -E "error" "$out/relay" | sort -u | head -20; echo "BAD   build of the relay"; exit 1; }
 echo "ok    build"
 # Files made from the browser version. After a pull new ones may be missing; if all are there, this takes 2 s.
 node tools/assets.mjs > "$out/assets" 2>&1 || { echo "BAD   assets"; tail -20 "$out/assets"; exit 1; }
@@ -27,8 +28,9 @@ finish() {
   jobs=()
 }
 # The speed tests are left out: they only mean something on a quiet computer (review.sh runs them).
-tests story "Category!=Slow&FullyQualifiedName~Story"
-tests others "Category!=Slow&FullyQualifiedName!~Story&FullyQualifiedName!~Under8ms&FullyQualifiedName!~Under2ms"
+# The long ones of the co-op part (Category=Long) have a script of their own: godot/cloud/crew.sh
+tests story "Category!=Slow&Category!=Long&FullyQualifiedName~Story"
+tests others "Category!=Slow&Category!=Long&FullyQualifiedName!~Story&FullyQualifiedName!~Under8ms&FullyQualifiedName!~Under2ms"
 tests slow "Category=Slow"
 finish
 for name in ShadersCompile PostShadersCompile BodyViewsLoad GlobeMeetsTerrain ModelsConvert MeshesOutliveCollections ShipGeometry ShipFrames AllGroundsLoad WeatherLoads GearLoads RockSitesLoad IceSitesLoad DiveLoads CockpitLoads CloudsLoad Ui_AllTextsFit Ui_KeyboardOnly Ui_Edges; do check $name; done

@@ -66,8 +66,7 @@ public sealed class Scan(GameCore g) : IScan
             {
                 Id = id, Label = b.Name.ToString, Log = id, Radius = b.R, Range = () => range, Time = 2,
                 Pos = () => w.Ref.Id == b.Id ? DVec3.Zero : w.BodyPos(b.Id),
-                // Phase G: also during the cruise, at a sensor head.
-                Enabled = () => g.Mode == "flight" && !g.Ship.Landed && g.Get<StorySystem>("story")?.Lesson != true
+                Enabled = () => (g.Mode == "flight" || (g.Mode == "cruise" && g.Crew is not null)) && !g.Ship.Landed && g.Get<StorySystem>("story")?.Lesson != true
                     && (w.Ref.Id != b.Id || g.Ship.Alt > Math.Max(9e4, b.R * 0.03)) && g.Get<Logbook>("log")?.Entry(id) is not null,
             });
         }
@@ -101,9 +100,12 @@ public sealed class Scan(GameCore g) : IScan
     {
         if (dt <= 0) return;
         var ui = g.Ui;
-        // Phase G: sensor heads, and borrowed power for the beam.
-        var ok = g.Mode is "flight" or "eva" or "dive" && ui?.MenuOpen != true && g.Get<IStoryGoal>("story")?.Cine != true
-            && !(g.Mode == "flight" && g.Get<Flight>("flight")?.Locked == true);
+        var heads = g.Crew?.Heads;
+        var head = heads is { On: true, Locked: false };
+        var ok = (g.Mode is "flight" or "eva" or "dive" || (g.Mode == "cruise" && head)) && ui?.MenuOpen != true && g.Get<IStoryGoal>("story")?.Cine != true
+            && !(g.Mode == "flight" && (g.Get<Flight>("flight")?.Locked == true || heads is { On: true, Locked: true }));
+        // Power given away makes the beam faster.
+        var more = dt * (heads?.Boost("beam") ?? 1);
         var down = g.Input.Held("scan") > 0.3;
         if (!down) Jammed = false;
         var held = ok && down && !Jammed;
@@ -120,12 +122,12 @@ public sealed class Scan(GameCore g) : IScan
             _empty = 0;
             if (c.Beam is { } beam)
             {
-                beam(dt);
+                beam(more);
                 Progress = c.Fill?.Invoke() ?? 0;
             }
             else
             {
-                Progress += dt / (c.Time ?? (c.Life ? 2.6 : 1.6));
+                Progress += more / (c.Time ?? (c.Life ? 2.6 : 1.6));
                 if (Progress >= 1) Finish(c);
             }
         }
@@ -141,7 +143,9 @@ public sealed class Scan(GameCore g) : IScan
     {
         var o = g.View.Pos;
         var f = new DVec3(0, 0, -1).Rotate(g.View.Quat);
-        var fly = g.Mode == "flight";
+        var fly = g.Mode is "flight" or "cruise";
+        var heads = g.Crew?.Heads;
+        var head = heads is { On: true } ? heads.Head : null;
         var hidden = g.World.Ref.R - 3000;
         ScanPoint? best = null;
         var bestScore = 1e9;
@@ -163,6 +167,8 @@ public sealed class Scan(GameCore g) : IScan
                 var t = -o.Dot(d);
                 if (t > 0 && t < l && o.AddScaled(d, t).Length < hidden) continue;
             }
+            // The hull is in the way.
+            if (head is { } h && p.Beam is null && !heads!.Sees(q, h)) continue;
             var score = k + (p.Log.StartsWith("body_", StringComparison.Ordinal) ? 1.2 : 0) - (p == Current ? 0.2 : 0);
             if (score >= bestScore) continue;
             bestScore = score;
@@ -190,6 +196,9 @@ public sealed class Scan(GameCore g) : IScan
         }
     }
 
+    /// <summary>Co-op: R belongs to a task of one's own right now (checking a seal, measuring the ground), so no target is missing.</summary>
+    private bool Keyed() => g.Crew is not null && g.Get<IStoryGoal>("story")?.Goal is { Kind: "key", Id: "scan" };
+
     private void Show(IUi? ui)
     {
         var c = Current;
@@ -201,7 +210,7 @@ public sealed class Scan(GameCore g) : IScan
             text = Active ? Loc.L("Messe: ", "Scanning: ") : Loc.L("Vermessen: ", "Scan: ");
             label = c.Label();
         }
-        else if (_empty > 0.4 && g.Get<IIce>("ice")?.State != "läuft") text = Loc.L("Kein Messziel im Strahl", "Nothing to scan in the beam");
+        else if (_empty > 0.4 && g.Get<IIce>("ice")?.State != "läuft" && !Keyed()) text = Loc.L("Kein Messziel im Strahl", "Nothing to scan in the beam");
         var bare = !Jammed && c?.Idle?.Invoke() == true;
         (string? Text, string? Label, bool Bare, double Step) now = text is null ? default : (text, label, bare, MathX.Round(Progress * 50));
         if (now == _shown) return;

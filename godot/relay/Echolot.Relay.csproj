@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Echolot.Relay</RootNamespace>
+    <AssemblyName>echolot-relay</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- For little memory: a small collector on one core, and nothing kept that is not needed. -->
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The same class as in the game. Only these files: the whole core with its texts and tables would be 20 times as large. -->
+    <Compile Include="../core/Crew/Net/Relay.cs;../core/Crew/Net/Relay.Client.cs;../core/Crew/Net/RelayOptions.cs;../core/Crew/Net/HttpRequest.cs" LinkBase="Net" />
+  </ItemGroup>
+</Project>

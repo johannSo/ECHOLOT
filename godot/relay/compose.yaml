@@ -1,0 +1,31 @@
+# Relay for playing ECHOLOT together. Start it in this folder with: docker compose up -d --build
+services:
+  relay:
+    build:
+      context: ..
+      dockerfile: relay/Dockerfile
+    image: echolot-relay
+    restart: unless-stopped
+    # Only for the reverse proxy on the same computer, never for the internet.
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:?write PUBLIC_URL=https://relay.example.com into the file .env}
+      # The proxy whose X-Forwarded-For is believed, as the container sees it: the gateway of the network below.
+      TRUSTED_PROXY: 172.30.42.1
+    networks: [relay]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 100
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: { max-size: 1m, max-file: "2" }
+
+networks:
+  relay:
+    ipam:
+      config:
+        - subnet: 172.30.42.0/24
+          gateway: 172.30.42.1

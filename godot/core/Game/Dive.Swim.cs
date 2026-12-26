@@ -179,14 +179,14 @@ public sealed partial class Dive
 
         // Stage at the wreck: in wide pictures LOT pulls the capsule gently in front of the readable side of the probe.
         var toWreck = _p.DistanceTo(Wreck.Middle);
-        // Phase G: with company everybody has a berth of their own.
-        _stage = MathX.Damp(_stage, cine && toWreck < 45 && Singers.State != SingState.Approach ? 1 : 0, 0.7, dt);
+        // With company everybody has a berth of their own.
+        _stage = MathX.Damp(_stage, (cine || Berth is not null) && toWreck < 45 && Singers.State != SingState.Approach ? 1 : 0, Berth is null ? 0.7 : 1.6, dt);
         if (_stage > 0.02 && m < 0.1)
         {
             var back = _revealT >= 0 ? MathX.Smoothstep(0, 9, _revealT) : 0;
-            var to = Stage.AddScaled(new DVec3(-2.2, -1.5, 4.6), back) - _p;
+            var to = (Berth ?? Stage).AddScaled(new DVec3(-2.2, -1.5, 4.6), back) - _p;
             var d = to.Length;
-            to *= Math.Min(1.5, d * 0.32) * _stage / Math.Max(d, 0.01);
+            to *= Math.Min(Berth is not null && !cine ? 3.4 : 1.5, d * (Berth is null ? 0.32 : 0.45)) * _stage / Math.Max(d, 0.01);
             _v = _v.Lerp(to, 1 - Math.Exp(-dt * 0.9));
             Thrust = MathX.Damp(Thrust, 0.12, 2, dt);
         }

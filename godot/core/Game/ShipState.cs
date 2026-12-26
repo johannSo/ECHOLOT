@@ -15,6 +15,8 @@ public sealed class ShipState
     /// <summary>0 retracted … 1 locked.</summary>
     public double Gear, GearTarget;
     public bool Lights, Landed, Decoupled;
+    /// <summary>Light mast 0…1 extended; the lamps move it.</summary>
+    public double Mast;
     /// <summary>Airlock, 0…1.</summary>
     public double Hatch, HatchTarget;
 

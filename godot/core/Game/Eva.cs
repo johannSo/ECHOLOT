@@ -63,6 +63,7 @@ public sealed partial class Eva : IEva
 
     public string Name => "eva";
     public bool Active { get; set; }
+    public bool Busy => _busy;
 
     private DVec3 _pos;
     /// <summary>Soles of the figure, true position.</summary>
@@ -612,17 +613,25 @@ public sealed partial class Eva : IEva
         {
             _warned = level;
             g.Events.Emit("eva:o2", new OxygenEvent(level, O2));
-            // Phase G: with others nearby the last warning says that they can share their air.
             g.Ui?.Notify(level switch
             {
                 1 => Loc.L("Sauerstoff unter 25 %. Rückweg zum Schiff einplanen.", "Oxygen below 25%. Plan your way back to the ship."),
                 2 => Loc.L("Sauerstoff 12 %. Zurück zum Schiff.", "Oxygen at 12%. Back to the ship."),
+                _ when FriendsNear() => Loc.L("Die Luft ist fast leer. Die anderen können dir welche geben.", "Almost out of air. The others can give you some of theirs."),
                 _ => Loc.L("Sauerstoff kritisch. LOT bereitet die Rückholung vor.", "Oxygen critical. LOT is preparing to bring you back."),
             }, "warn");
         }
         else if (level < _warned && O2 > 0.4) _warned = 0;
-        // Phase G: with a crew the figure falls and can be helped (crew.help.fall).
-        if (O2 <= 0 && !_busy && !Locked) _ = Rescue();
+        // With a crew the figure falls and can be helped.
+        if (O2 <= 0 && !_busy && !Locked && g.Crew?.Help.Fall() != true) _ = Rescue();
+    }
+
+    /// <summary>Somebody of the crew is on foot within 200 m.</summary>
+    private bool FriendsNear()
+    {
+        if (g.Crew is not { } crew) return false;
+        foreach (var m in crew.Members) if (m is { Me: false, Lost: false, Body: { Dive: false } body } && body.Pos.DistanceTo(_pos) < 200) return true;
+        return false;
     }
 
     /// <summary>Hint and key without the system "interact".</summary>

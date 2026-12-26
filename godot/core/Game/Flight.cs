@@ -23,6 +23,8 @@ public sealed class AutoLanding
     public DVec3? Target;
     /// <summary>The search for level ground has been made.</summary>
     public bool Searched;
+    /// <summary>Co-op: only shows what the autopilot of the pilot does.</summary>
+    public bool Remote;
 }
 
 /// <summary>
@@ -35,7 +37,7 @@ public sealed class AutoLanding
 /// draws the ship at ShipState.Pos/Quat with ThrMain, ThrLift, Rcs, RcsRot, Gear and Lights, and uses Cam to choose
 /// between cockpit and outside view.
 /// </remarks>
-public sealed class Flight : IGameSystem
+public sealed partial class Flight : IGameSystem
 {
     private const string LowFuel = "TREIBSTOFF", SinkRate = "SINKRATE", GearUp = "FAHRWERK";
     private static readonly DVec3 Ahead = new(0, 0, -1);
@@ -69,7 +71,7 @@ public sealed class Flight : IGameSystem
     /// <summary>Wanted movement in ship axes, −1…1.</summary>
     public DVec3 Cmd;
     public double Shake;
-    public DVec3 ShakeOff { get; private set; }
+    public DVec3 ShakeOff { get; internal set; }
     /// <summary>Acceleration in ship axes.</summary>
     public DVec3 Accel { get; private set; }
 
@@ -108,7 +110,7 @@ public sealed class Flight : IGameSystem
 
     public void Update(double dt)
     {
-        // Phase G: whoever does not sit at the controls only looks around; the ship comes from the network (crewed, hold).
+        if (g.Crew is { } crew && Crewed(crew, dt)) return;
         if (g.Mode is not ("flight" or "cruise")) return;
         if (g.Input.Pressed("view"))
         {
@@ -250,8 +252,7 @@ public sealed class Flight : IGameSystem
     public bool StartAuto(DVec3? target)
     {
         if (g.Ship.Landed || !g.World.Ref.Landable || g.Terrain is null) return false;
-        // Phase G: without a target, the landing mark of the crew.
-        Auto = new AutoLanding { Target = target };
+        Auto = new AutoLanding { Target = target ?? g.Crew?.Mark.Landing()?.Invoke() };
         _setSpeed = 0;
         g.Events.Emit("autoland", true);
         return true;
@@ -262,17 +263,6 @@ public sealed class Flight : IGameSystem
         if (Auto is null) return;
         Auto = null;
         g.Events.Emit("autoland", false);
-    }
-
-    /// <summary>The pilot was lost in flight: stop, and land if the ground is close.</summary>
-    public void Hold()
-    {
-        var s = g.Ship;
-        _setSpeed = 0;
-        _leveling = false;
-        if (s.Decoupled) SetDecoupled(false);
-        Auto = null;
-        if (!s.Landed && g.World.Ref.Landable && s.RadarAlt < 400) StartAuto(null);
     }
 
     // ---------- Speed limits ----------
@@ -360,9 +350,10 @@ public sealed class Flight : IGameSystem
 
         // Wanted velocity.
         var free = EffAlt(clear);
-        // Phase G: a gift of the crew raises vm, but not the thrust.
         var vm = s.Decoupled ? Vmax(Math.Max(free, 0), boost) : Vlim(clear, boost);
         var accMax = Math.Max(Math.Max(9, vm * 0.62), s.Vel.Length * 0.62);
+        // Power given away: more speed, but not more thrust.
+        if (g.Crew is { } crew) vm *= crew.Heads.Boost("speed");
         var want = DVec3.Zero;
         if (Auto is not null) accMax = Autoland(ref want, clear, up, accMax);
         else if (!s.Decoupled) want = Wanted(landing, clear, free, vm, boost, up);
@@ -730,9 +721,15 @@ public sealed class Flight : IGameSystem
         {
             s.HeatFlux = 0;
         }
-        // 0…1 for a wall temperature of 650…1800 K. Phase G: a gift of the crew cools the hull.
+        // 0…1 for a wall temperature of 650…1800 K.
         var wall = MathX.Saturate((Math.Pow(s.HeatFlux / 4.8e-8, 0.25) - 650) / 1150);
-        s.HullHeat = MathX.Damp(s.HullHeat, wall, 1.5, dt);
+        var rate = 1.5;
+        if (g.Crew?.Heads.Boost("cool") is > 1 and var cool)
+        {
+            wall *= 0.8;
+            if (wall < s.HullHeat) rate *= cool;
+        }
+        s.HullHeat = MathX.Damp(s.HullHeat, wall, rate, dt);
         if (s.ThrMain + s.ThrLift > 0.05) Shake = Math.Max(Shake, 0.05 + 0.09 * Math.Max(s.ThrMain, s.ThrLift));
     }
 
@@ -755,10 +752,11 @@ public sealed class Flight : IGameSystem
         var v = g.View;
         var t = g.Time;
         Shake = MathX.Damp(Shake, 0, 3.2, dt);
+        var k = g.Crew?.Heads.Boost("cool") > 1 ? Shake * 0.6 : Shake;
         ShakeOff = new DVec3(
             Math.Sin(t * 43.1) + Math.Sin(t * 71.7 + 1),
             Math.Sin(t * 51.3 + 2) + Math.Sin(t * 83.9),
-            Math.Sin(t * 47.7 + 4)) * (Shake * 0.006);
+            Math.Sin(t * 47.7 + 4)) * (k * 0.006);
         _sway = MathX.Damp(_sway, (Accel * -0.0016).ClampLength(0, 0.035), 4, dt);
         v.Fov = g.Settings.Fov;
         if (Cam == "cockpit")
@@ -766,7 +764,7 @@ public sealed class Flight : IGameSystem
             v.Near = 0.05;
             v.Pos = (Eye + ShakeOff + _sway).Rotate(s.Quat) + s.Pos;
             v.Quat = s.Quat * DQuat.FromAxisAngle(DVec3.UnitY, Head.Yaw) * DQuat.FromAxisAngle(DVec3.UnitX, Head.Pitch)
-                     * DQuat.FromAxisAngle(DVec3.UnitZ, Shake * 0.0025 * Math.Sin(t * 37));
+                     * DQuat.FromAxisAngle(DVec3.UnitZ, k * 0.0025 * Math.Sin(t * 37));
             v.FocusOn = false;
             return;
         }
