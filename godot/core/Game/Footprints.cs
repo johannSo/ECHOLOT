@@ -20,6 +20,7 @@ public sealed class InstanceRing(int capacity, int stride)
     public Span<float> Write(int i)
     {
         if (Changed == 0) ChangedFrom = i;
+        else if (Changed < capacity && i != (ChangedFrom + Changed) % capacity) AllChanged();   // began anew before the renderer came
         Changed = Math.Min(capacity, Changed + 1);
         return Row(i);
     }

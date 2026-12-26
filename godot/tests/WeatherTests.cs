@@ -262,6 +262,24 @@ public class WeatherTests
         Assert.False(fx.AtScanner);
     }
 
+    /// <summary>What the picture copies are the changed rows. A new beginning at row 0 has to be among them.</summary>
+    [Fact]
+    public void Tracks_NewBeginningIsMarkedAsChanged()
+    {
+        var g = OnMoon(new Ground(_ => 0, p => p.Normalized()));
+        var tracks = new Tracks(g);
+        var p = new DVec3(g.World.Ref.R, 0, 0);
+        for (var i = 0; i < 100; i++) tracks.Add(p, DVec3.UnitZ, i, 1);
+        tracks.Rows.Uploaded();
+        // Two machines in one frame: the first still belongs to the old place, the second is more than 300 m away from it.
+        tracks.Add(p, DVec3.UnitZ, 100, 1);
+        for (var i = 0; i < 2; i++) tracks.Add(p + new DVec3(0, 0, 400), DVec3.UnitZ, i, 1);
+        var ring = tracks.Rows;
+        var changed = Enumerable.Range(0, ring.Changed).Select(k => (ring.ChangedFrom + k) % ring.Capacity).ToHashSet();
+        Assert.Equal(2, tracks.Count);
+        for (var i = 0; i < tracks.Count; i++) Assert.Contains(i, changed);
+    }
+
     [Fact]
     public void IceMeshes_MatchWeb()
     {
