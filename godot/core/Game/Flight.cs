@@ -23,6 +23,8 @@ public sealed class AutoLanding
     public DVec3? Target;
     /// <summary>The search for level ground has been made.</summary>
     public bool Searched;
+    /// <summary>Co-op: only shows what the autopilot of the pilot does.</summary>
+    public bool Remote;
 }
 
 /// <summary>

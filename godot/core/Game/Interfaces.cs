@@ -35,6 +35,8 @@ public sealed record PromptOpts(string? Key = null, double? Progress = null)
 {
     /// <summary>Now is the moment: the line stands out.</summary>
     public bool Hot { get; init; }
+    /// <summary>Stands there also in a wide picture, while the rest of the display is hidden.</summary>
+    public bool Film { get; init; }
 }
 
 /// <param name="Pos">True position, or null while there is nothing to mark.</param>
@@ -147,6 +149,10 @@ public interface IEva : IGameSystem
     GameTask<bool> GoTo(in DVec3 pos, bool run = false, double stop = 1.2);
     /// <summary>Cut to the foot of the ladder.</summary>
     GameTask ToLadder();
+    /// <summary>Climbs aboard, from wherever the player stands.</summary>
+    GameTask Enter() => GameTask.Completed;
+    /// <summary>Is just getting in or out.</summary>
+    bool Busy => false;
 }
 
 /// <summary>What guide, bot and story need of the system "dive" (src/game/dive.ts): the world below the ice of Europa.</summary>
@@ -294,6 +300,12 @@ public interface IPosts : IGameSystem
     DVec3? At(string id);
     /// <summary>For old saves: the post counts as placed.</summary>
     void Grant(string id);
+    /// <summary>Takes a post down.</summary>
+    void Take(string id) { }
+    /// <summary>Co-op: moves a post to another place (degrees, heading, height above the terrain).</summary>
+    void Shift(string id, double lat, double lon, double heading, double height) { }
+    /// <summary>Co-op: whoever carries hears badly now, because somebody else can listen ahead.</summary>
+    bool Aided => false;
     /// <summary>A good, level place around a point. May be asked every frame.</summary>
     DVec3? Spot(in DVec3 center, int seed = 0, double near = 15, double far = 35);
     IPlacing Place(PostOrder order);

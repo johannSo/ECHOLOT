@@ -17,6 +17,10 @@ public readonly struct Txt
     }
 
     public string? Now => _live is null ? _fixed : _live();
+    /// <summary>Nothing to show. A function counts as a text, whatever it returns now.</summary>
+    public bool IsEmpty => _live is null && string.IsNullOrEmpty(_fixed);
+    /// <summary>For a lambda, which has no type of its own to convert from.</summary>
+    public static Txt Live(Func<string?> live) => new(null, live);
     public static implicit operator Txt(string? text) => new(text, null);
     public static implicit operator Txt(Func<string?> live) => new(null, live);
 }
@@ -37,8 +41,12 @@ public sealed record ScanTask(string Id, Func<DVec3?> Pos, double Radius, double
 public class Ctx(StorySystem story, int token) : IDisposable
 {
     private readonly List<Action> _off = [];
-    private readonly HashSet<string> _markers = [], _items = [];
-    private bool _dead;
+    private readonly HashSet<string> _markers = [];
+    /// <summary>Things to use that belong to this stage.</summary>
+    protected HashSet<string> Items { get; } = [];
+    /// <summary>The stage is over.</summary>
+    protected bool Dead { get; private set; }
+    protected int Token => token;
 
     public StorySystem S => story;
     public GameCore G => story.G;
@@ -51,37 +59,46 @@ public class Ctx(StorySystem story, int token) : IDisposable
     /// The stage has been given up. An await may still let it go on for one step (its task was done just before); in that
     /// step it must not say or show anything, so everything below that acts at once asks here.
     /// </summary>
-    private bool Gone => _dead || token != story.Token;
+    protected bool Gone => Dead || token != story.Token;
 
-    private void Alive()
+    protected void Alive()
     {
         if (Gone) throw new StageCancelled();
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         GC.SuppressFinalize(this);
-        if (_dead) return;
-        _dead = true;
+        if (Dead) return;
+        Dead = true;
         foreach (var off in _off) off();
         _off.Clear();
         foreach (var marker in _markers) Ui?.Marker(marker, null);
-        foreach (var item in _items) G.Get<Interact>("interact")?.Remove(item);
+        foreach (var item in Items) G.Get<Interact>("interact")?.Remove(item);
         _markers.Clear();
-        _items.Clear();
-        story.SetObjective();
-        SetGoal(new Goal { Kind = "wait" });
+        Items.Clear();
+        ClearTask();
         Ui?.Prompt("mission", null);
         if (story.Cine) EndCine();
         story.LandTarget = null;
     }
+
+    /// <summary>Takes objective and goal back when the stage ends.</summary>
+    protected virtual void ClearTask()
+    {
+        story.SetObjective();
+        SetGoal(new Goal { Kind = "wait" });
+    }
+
+    /// <summary>Runs with the end of the stage, also if it is broken off.</summary>
+    protected void AtEnd(Action action) => _off.Add(action);
 
     public void On<T>(string name, Action<T> handler) => _off.Add(G.Events.On(name, handler));
 
     // ---------- Waiting ----------
 
     /// <summary>True = fulfilled, false = time is up.</summary>
-    public async GameTask<bool> Until(Func<bool> condition, double timeout = double.PositiveInfinity)
+    public virtual async GameTask<bool> Until(Func<bool> condition, double timeout = double.PositiveInfinity)
     {
         Alive();
         var fulfilled = await story.WaitFor(condition, timeout, token);
@@ -89,7 +106,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
         return fulfilled;
     }
 
-    public GameTask<bool> Delay(double seconds)
+    public virtual GameTask<bool> Delay(double seconds)
     {
         double t = 0;
         return Until(() => (t += story.Dt * (story.Radio.Hurry ? 10 : 1)) >= seconds);
@@ -123,7 +140,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     }
 
     /// <summary>The condition has to hold for so many seconds in sum; the progress is shown.</summary>
-    public async GameTask<bool> Hold(Func<bool> condition, double seconds, string label, double timeout = double.PositiveInfinity, double decay = 0.35)
+    public virtual async GameTask<bool> Hold(Func<bool> condition, double seconds, string label, double timeout = double.PositiveInfinity, double decay = 0.35)
     {
         double p = 0, shown = -1;
         var held = await Until(() =>
@@ -155,12 +172,12 @@ public class Ctx(StorySystem story, int token) : IDisposable
     public GameTask<bool> Spoken() => Until(() => !story.Radio.Busy, 200);
 
     /// <summary>What to do and which keys help; without a text the display is empty.</summary>
-    public void Objective(Txt text = default, Txt hint = default)
+    public virtual void Objective(Txt text = default, Txt hint = default)
     {
         if (!Gone) story.SetObjective(text, hint);
     }
 
-    public void Goal(Goal goal)
+    public virtual void Goal(Goal goal)
     {
         if (!Gone) SetGoal(goal);
     }
@@ -172,7 +189,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     }
 
     /// <summary>Kinds: goal, ship, poi, life, target. See <see cref="MarkerDef"/>.</summary>
-    public void Marker(string id, Func<DVec3?>? pos, string label = "", string kind = "goal", double minDist = 0, bool? edge = null, bool bare = false)
+    public virtual void Marker(string id, Func<DVec3?>? pos, string label = "", string kind = "goal", double minDist = 0, bool? edge = null, bool bare = false)
     {
         if (Gone) return;
         if (pos is null) _markers.Remove(id);
@@ -180,12 +197,12 @@ public class Ctx(StorySystem story, int token) : IDisposable
         Ui?.Marker(id, pos is null ? null : new MarkerDef(pos, label, kind, minDist, edge, bare));
     }
 
-    public void Cue(string id)
+    public virtual void Cue(string id)
     {
         if (!Gone) story.Cue(id);
     }
 
-    public void Title(string big, string? small = null, double seconds = 5)
+    public virtual void Title(string big, string? small = null, double seconds = 5)
     {
         if (!Gone) Ui?.Title(big, small, seconds);
     }
@@ -196,7 +213,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
         foreach (var id in ids) G.Get<Logbook>("log")?.Unlock(id);
     }
 
-    public void Notify(string text)
+    public virtual void Notify(string text)
     {
         if (!Gone) Ui?.Notify(text);
     }
@@ -223,11 +240,11 @@ public class Ctx(StorySystem story, int token) : IDisposable
         }
         finally
         {
-            if (!_dead) EndCine();
+            if (!Dead) EndCine();
         }
     }
 
-    public void BeginCine(Func<DVec3?>? look, double weight = 0.6, double fov = 0.86)
+    public virtual void BeginCine(Func<DVec3?>? look, double weight = 0.6, double fov = 0.86)
     {
         Alive();
         story.Cine = true;
@@ -245,7 +262,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     }
 
     /// <summary>Jump in time while the picture is black.</summary>
-    public async GameTask Later(string text, double hours)
+    public virtual async GameTask Later(string text, double hours)
     {
         await Ext(story.Fade(0, 1.4), 4);
         G.World.Jd += hours / 24;
@@ -275,7 +292,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     public double Dist(Func<DVec3?> pos) => pos() is { } p ? p.DistanceTo(G.Ship.Pos) : double.PositiveInfinity;
 
     /// <summary>Cruise to the next main goal. Detours to free worlds are allowed at any time.</summary>
-    public async GameTask Travel(string body, string? place = null, string? text = null, string[]? depart = null, string[]? near = null)
+    public virtual async GameTask Travel(string body, string? place = null, string? text = null, string[]? depart = null, string[]? near = null)
     {
         Alive();
         if (At(body, place)) return;
@@ -315,7 +332,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     public Func<DVec3?> Pad(string place) => Site(place).At("landing", 0, place switch { "daedalus" => -90, "triton_feld" => -80, _ => 0 }, 0);
 
     /// <summary>Landing within walking distance; landings too far away are noticed and corrected.</summary>
-    public async GameTask Land(string place, double max = 450, string? low = null, string? text = null)
+    public virtual async GameTask Land(string place, double max = 450, string? low = null, string? text = null)
     {
         var s = G.Ship;
         var p = Places.Get(place);
@@ -360,7 +377,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
         }
     }
 
-    public async GameTask OnFoot(string place)
+    public virtual async GameTask OnFoot(string place)
     {
         if (Eva is not { } eva) return;
         while (true)
@@ -374,7 +391,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     }
 
     /// <summary>hint: line that goes before the one about the ladder (machine beside the way).</summary>
-    public async GameTask Aboard(string? text = null, Func<string?>? hint = null)
+    public virtual async GameTask Aboard(string? text = null, Func<string?>? hint = null)
     {
         if (Eva is not { Active: true } eva)
         {
@@ -402,7 +419,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
         return Math.Abs(v) < 12 && d.AddScaled(up, -v).Length < r;
     }
 
-    public async GameTask GoTo(string place, Func<DVec3?> pos, double r, string text, string? label = null, Txt hint = default)
+    public virtual async GameTask GoTo(string place, Func<DVec3?> pos, double r, string text, string? label = null, Txt hint = default)
     {
         if (Eva is not { } eva) return;
         while (true)
@@ -418,13 +435,13 @@ public class Ctx(StorySystem story, int token) : IDisposable
     }
 
     /// <summary>Using something at a place.</summary>
-    public async GameTask Use(string place, string id, Func<DVec3?> pos, string label,
+    public virtual async GameTask Use(string place, string id, Func<DVec3?> pos, string label,
         double hold = 0.8, double radius = 2.6, string? text = null, string? clip = null, string? mark = null)
     {
         Alive();
         if (G.Get<Interact>("interact") is not { } interact || Eva is not { } eva) return;
         var used = false;
-        _items.Add(id);
+        Items.Add(id);
         interact.Add(new Interactable(id, pos, radius, () => label, () => used = true) { Hold = hold, Enabled = () => !eva.Locked });
         while (!used)
         {
@@ -435,31 +452,31 @@ public class Ctx(StorySystem story, int token) : IDisposable
             await Until(() => used || !eva.Active);
         }
         interact.Remove(id);
-        _items.Remove(id);
+        Items.Remove(id);
         Marker("goal", null);
         Objective();
         if (clip is not null) await Ext(eva.PlayClip(clip), 6);
     }
 
     /// <summary>Holding F without a place (cockpit, capsule).</summary>
-    public async GameTask Press(string id, string label, double hold = 1, string[]? modes = null, string? text = null)
+    public virtual async GameTask Press(string id, string label, double hold = 1, string[]? modes = null, string? text = null)
     {
         Alive();
         if (G.Get<Interact>("interact") is not { } interact) return;
         var used = false;
-        _items.Add(id);
+        Items.Add(id);
         interact.Add(new Interactable(id, () => G.View.Pos, 1e9, () => label, () => used = true) { Anywhere = true, Hold = hold, Modes = modes ?? ["flight"] });
         Goal(new Goal { Kind = "use", Id = id });
         if (text is not null) Objective(text, Loc.L("F  gedrückt halten", "F  hold"));
         await Until(() => used);
         interact.Remove(id);
-        _items.Remove(id);
+        Items.Remove(id);
         if (text is not null) Objective();
         Goal(new Goal { Kind = "wait" });
     }
 
     /// <summary>place: found on foot; whoever walks away is shown the way back.</summary>
-    public async GameTask Scan(ScanTask p, double timeout = double.PositiveInfinity, string? place = null)
+    public virtual async GameTask Scan(ScanTask p, double timeout = double.PositiveInfinity, string? place = null)
     {
         Alive();
         if (G.Get<Scan>("scan") is not { } scan || scan.Has(p.Id))
@@ -486,7 +503,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     }
 
     /// <summary>Has the player switch on the Listener.</summary>
-    public async GameTask ReceiverOn()
+    public virtual async GameTask ReceiverOn()
     {
         if (Listener is not { On: false } listener) return;
         Goal(new Goal { Kind = "receiver" });
@@ -497,7 +514,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     }
 
     /// <summary>Aiming the Listener at a source and holding it there.</summary>
-    public async GameTask<bool> Listen(SoundSource source, double seconds, string text,
+    public virtual async GameTask<bool> Listen(SoundSource source, double seconds, string text,
         double cone = 0.2, string? label = null, double timeout = 150, string? mark = null, string? hint = null)
     {
         await ReceiverOn();
@@ -554,7 +571,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     /// Shutting down a prospector: the goal is the open horn, otherwise the machine. True = it is off. Climbing aboard
     /// interrupts, hits stay. optional: true = the stage goes on without a victory.
     /// </summary>
-    public async GameTask<bool> Fight(string place, IMachine? m, string? text = null, string? label = null, Func<bool>? optional = null)
+    public virtual async GameTask<bool> Fight(string place, IMachine? m, string? text = null, string? label = null, Func<bool>? optional = null)
     {
         if (m is null || Eva is not { } eva) return true;
         var body = Places.Get(place).Body;
@@ -595,7 +612,7 @@ public class Ctx(StorySystem story, int token) : IDisposable
     /// <param name="text">Objective.</param>
     /// <param name="label">Name of the late marker.</param>
     /// <param name="hint">Line of keys while searching.</param>
-    public async GameTask<DVec3> PlaceByEar(string place, PostOrder order, string text, string label, Txt hint = default)
+    public virtual async GameTask<DVec3> PlaceByEar(string place, PostOrder order, string text, string label, Txt hint = default)
     {
         Alive();
         if (G.Get<IPosts>("posts") is not { } posts || Eva is not { } eva) return order.Best() ?? G.View.Pos;

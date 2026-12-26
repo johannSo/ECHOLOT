@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
+using Echolot.Core.Story.Coop;
 using Echolot.Core.Story.Missions;
 using Echolot.Core.World;
 
@@ -62,6 +63,7 @@ public sealed class StorySystem : IStoryGoal
     private string? _wantAuto;
     /// <summary>The next gate is entered to catch up.</summary>
     private bool _follows;
+    private Bord? _bord;
 
     public StorySystem(GameCore game)
     {
@@ -82,6 +84,15 @@ public sealed class StorySystem : IStoryGoal
     public FreeRoam Roam { get; }
     /// <summary>Single pieces of the running stage (<see cref="Ctx.Prop"/>).</summary>
     public HashSet<Prop> Props { get; } = [];
+    /// <summary>Circles of light on the ice (<see cref="LightRing"/>).</summary>
+    public HashSet<LightRing> Rings { get; } = [];
+    /// <summary>Countdown, suggested courses, keeping pace: only in co-op.</summary>
+    public Bord Bord => _bord ??= new Bord(this);
+    /// <summary>The next stage is entered to catch up (<see cref="Follow"/>).</summary>
+    public bool Follows => _follows;
+    /// <summary>What this player has found beside the story in this session.</summary>
+    internal JobMemory JobMemory { get; } = new();
+    internal Ctx? Ctx => _ctx;
 
     /// <summary>Everything the save game remembers besides fixed fields. Another save game is another object.</summary>
     public JsonObject Flags { get; internal set; } = [];
@@ -93,8 +104,12 @@ public sealed class StorySystem : IStoryGoal
     public Goal Goal { get; set; } = new() { Kind = "wait" };
     /// <summary>Course the story asks for.</summary>
     public TravelTarget? Nav { get; set; }
+    /// <summary>Crew: so many seconds the next cruise has to last, so that talk and finds have room in it.</summary>
+    public Func<double>? Trip { get; set; }
     /// <summary>Where the landing autopilot shall land.</summary>
     public Func<DVec3?>? LandTarget { get; set; }
+    /// <summary>Crew: the place it belongs to, the same for all, whatever each of them has to do just now.</summary>
+    public string? LandPlace { get; set; }
     public bool Cine { get; set; }
     /// <summary>The player has to decide.</summary>
     public bool Choosing { get; set; }
@@ -114,8 +129,6 @@ public sealed class StorySystem : IStoryGoal
 
     /// <summary>Index of the running mission.</summary>
     public int Index => Done ? 99 : Mission is null ? 0 : MissionList.IndexOf(Mission.Id);
-
-    // Phase G: trip, landPlace, bord, gate, follow, freeCrew.
 
     private static string FreeTitle => Loc.L("Freies Erkunden", "Free exploration");
 
@@ -145,7 +158,7 @@ public sealed class StorySystem : IStoryGoal
     /// <summary>The save game on the disk, or null. The title is in the current language.</summary>
     public SaveInfo? HasSave()
     {
-        if (SaveFile.Load(G.Storage) is not { } s) return null;
+        if (G.Crew is not null || SaveFile.Load(G.Storage) is not { } s) return null;
         var i = MissionList.IndexOf(s.Step);
         if (!s.Done && i < 0) return null;
         return new SaveInfo(s.Step, s.Done ? FreeTitle : MissionList.All[i].Title, s.Date, s.Done, s.PlayTime);
@@ -306,6 +319,7 @@ public sealed class StorySystem : IStoryGoal
 
     private void Reset()
     {
+        if (_bord is not null) _bord.Gating = false;
         Token++;
         Carry.Drop();
         foreach (var id in _freePoints) G.Get<Scan>("scan")?.Remove(id);
@@ -320,6 +334,7 @@ public sealed class StorySystem : IStoryGoal
         Nav = null;
         SetAway(null);
         LandTarget = null;
+        LandPlace = null;
         SetObjective();
         Goal = new Goal { Kind = "wait" };
         Running = false;
@@ -385,7 +400,7 @@ public sealed class StorySystem : IStoryGoal
                 }
                 var st = m.Stages[j];
                 Stage = st;
-                if (st.Saves) Save(st.Save ?? st.Id);
+                if (st.Saves) SaveStage(st.Save ?? st.Id);
                 G.Events.Emit("story", new StoryStep(m.Id, st.Id, m.Title));
                 if (!await RunStage(m, st, token)) return;
             }
@@ -395,15 +410,30 @@ public sealed class StorySystem : IStoryGoal
         Free();
     }
 
+    /// <summary>What goes wrong while saving must not stop the stage of a crew: the others would go on without this player.</summary>
+    private void SaveStage(string stage)
+    {
+        try
+        {
+            Save(stage);
+        }
+        catch (Exception e) when (G.Crew is not null)
+        {
+            _saveStage = stage;
+            G.Warn("Speichern", e);
+        }
+    }
+
     /// <summary>Plays a stage; one that fails gets a second try. False = given up.</summary>
     private async GameTask<bool> RunStage(Mission m, Stage st, int token)
     {
         for (var n = 0; n < 2; n++)
         {
-            var c = _ctx = new Ctx(this, token);
+            var run = G.Crew is null ? null : CrewStages.All.GetValueOrDefault($"{m.Id}/{st.Id}");
+            var c = _ctx = run is null ? new Ctx(this, token) : new CrewCtx(this, token);
             try
             {
-                await st.Run(c);
+                await (run is null ? st.Run(c) : run((CrewCtx)c));
                 return token == Token;
             }
             catch (Exception e)
@@ -428,7 +458,18 @@ public sealed class StorySystem : IStoryGoal
         var follows = _follows;
         _follows = false;
         crew.Fast = false;
-        if (await crew.Gate(i, j) is not { } at || token != Token) return null;
+        Bord.Gating = true;
+        (int I, int J)? passed;
+        try
+        {
+            passed = await crew.Gate(i, j);
+        }
+        finally
+        {
+            if (token == Token) Bord.Gating = false;
+        }
+        if (passed is not { } at || token != Token) return null;
+        Bord.Run = crew.At.No;
         if (follows && !crew.Host && at.I < MissionList.All.Count) crew.Fast = true;
         return at;
     }
@@ -476,6 +517,10 @@ public sealed class StorySystem : IStoryGoal
         Cue("free");
         G.Events.Emit("story", new StoryStep("free", "", FreeTitle));
         Save();
+        if (G.Crew is null) return;
+        var c = new CrewCtx(this, Token);
+        _ctx = c;
+        Frei.Roam(c);
     }
 
     /// <summary>After (or without) the story, life can still be found: targets for the beam where it lives.</summary>
@@ -552,6 +597,7 @@ public sealed class StorySystem : IStoryGoal
             Barks.Update(dt);
             Carry.Update(dt);
             Roam.Update();
+            if (G.Crew is not null) Bord.Update(dt);
             Keys();
             CheckWaiters(dt);
             _shownFor += dt;
@@ -567,12 +613,13 @@ public sealed class StorySystem : IStoryGoal
 
     private void CheckWaiters(double dt)
     {
+        var halt = Recovering || (G.Crew is not null && Bord.Down);
         // A check may start a new stage, which replaces the list.
         var waiters = _waiters;
         for (var i = waiters.Count - 1; i >= 0; i--)
         {
             var w = waiters[i];
-            if (w.Token >= 0 && Recovering) continue;
+            if (w.Token >= 0 && halt) continue;
             try
             {
                 w.Fulfilled = w.Check();
@@ -602,7 +649,9 @@ public sealed class StorySystem : IStoryGoal
         var padA = i.PadTap("interact");
         if (G.Mode == "cruise")
         {
-            if (i.Pressed("cruise") || padA) G.Get<Cruise>("cruise")?.Skip();
+            if (!i.Pressed("cruise") && !padA) return;
+            if (G.Crew is null) G.Get<Cruise>("cruise")?.Skip();
+            else Bord.Vote();
             return;
         }
         if (G.Mode != "flight" || G.Get<Guide>("guide")?.Used == true) return;
@@ -613,6 +662,7 @@ public sealed class StorySystem : IStoryGoal
             if (Nav is not null) Travel(Nav);
             else ui?.OpenMap();
         }
+        if (G.Crew is { Pilot: false }) return;
         var body = G.World.Ref;
         if (i.Pressed("autoland") && flight?.Auto is null && !s.Landed && i.Held("brake") < 0.5)
         {
@@ -676,7 +726,10 @@ public sealed class StorySystem : IStoryGoal
     public Permission CanLaunch()
     {
         var s = G.Ship;
-        // Phase G: everybody has to be on board.
+        if (G.Crew is { } crew && G.Mode != "eva")
+        {
+            foreach (var m in crew.Active) if (m.Body is { Dive: false }) return new Permission(false, Loc.L("Erst müssen alle an Bord sein.", "Everyone has to be on board first."));
+        }
         if (G.Mode == "eva") return new Permission(false, Loc.L("Erst zurück an Bord.", "Back on board first."));
         if (Step == "m0" && Stage is { Id: not "kurs" })
         {
@@ -697,7 +750,7 @@ public sealed class StorySystem : IStoryGoal
     public bool Travel(TravelTarget t)
     {
         if (G.Mode == "cruise") return false;
-        // Phase G: whoever is not the pilot only suggests; the flight may take longer for a conversation.
+        if (G.Crew is { Pilot: false }) return Bord.Suggest(t);
         var allowed = CanTravel(t.Body, t.Place);
         if (allowed.Ok) allowed = CanLaunch();
         if (!allowed.Ok)
@@ -713,14 +766,18 @@ public sealed class StorySystem : IStoryGoal
         }
         Autosave();
         G.Get<Flight>("flight")?.CancelAuto();
-        return G.Get<Cruise>("cruise")?.Start(t) == true;
+        return G.Get<Cruise>("cruise") is { } cruise && cruise.Start(t, TripSeconds(cruise, t.Body));
     }
+
+    /// <summary>Crew: the cruise of the story lasts as long as its conversation; null = as always.</summary>
+    private double? TripSeconds(Cruise cruise, string body) =>
+        G.Crew is not null && Trip is { } trip && Nav?.Body == body && body != G.World.Ref.Id ? Math.Max(cruise.Estimate(body).Dist < 3e9 ? 22 : 36, trip()) : null;
 
     // ---------- Accident ----------
 
     private async GameTask Crash()
     {
-        if (Recovering) return;
+        if (Recovering || G.Crew is { Pilot: false }) return;
         Recovering = true;
         var s = G.Ship;
         var flight = G.Get<Flight>("flight");
@@ -740,7 +797,8 @@ public sealed class StorySystem : IStoryGoal
         if (flight is not null) flight.Locked = false;
         Recovering = false;
         _ = Fade(1, 1.2);
-        _ = Radio.Say("bark_crash");
+        if (G.Crew is not { } crew) _ = Radio.Say("bark_crash");
+        else if (crew.Host) Radio.Shout("bark_crash");
     }
 
     // ---------- Display ----------

@@ -63,6 +63,7 @@ public sealed partial class Eva : IEva
 
     public string Name => "eva";
     public bool Active { get; set; }
+    public bool Busy => _busy;
 
     private DVec3 _pos;
     /// <summary>Soles of the figure, true position.</summary>
