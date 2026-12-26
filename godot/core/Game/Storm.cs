@@ -43,11 +43,10 @@ public sealed partial class Storm(GameCore game) : IStorm
     public double Left { get; private set; }
     public bool Fallen { get; private set; }
     /// <summary>Anchor that has to be set anew after the fall.</summary>
-    public int? Loose { get; private set; }
+    public int? Loose { get; internal set; }
     public IReadOnlyList<DVec3> Anchors => _anchors;
     public IReadOnlyList<bool> Fixed => _fixed;
-    // Phase G: not done either while a rope creaks (g.crew.ropes).
-    public bool Done => Phase == "vorbei" && !Fallen && Loose is null && Pose == MastPose.Stands;
+    public bool Done => Phase == "vorbei" && !Fallen && Loose is null && Pose == MastPose.Stands && g.Crew?.Ropes.Creak is null;
     /// <summary>For the music, 0…1.</summary>
     public double Heat { get; private set; }
     /// <summary>Wind at the mast, 0…1 (sound, picture).</summary>
@@ -116,6 +115,7 @@ public sealed partial class Storm(GameCore game) : IStorm
         FindSea();
         Look.Reset();
         Phase = "zieht auf";
+        g.Crew?.Ropes.Begin();
         Store(0);
         Emit("start");
     }
@@ -279,12 +279,14 @@ public sealed partial class Storm(GameCore game) : IStorm
             MoveMast(dt);
             return;
         }
-        // Phase G: somebody else sets the clock, and one player outside is enough.
-        var outside = g.Mode == "eva";
+        // With a crew the host's clock counts, and one player outside is enough.
+        var crew = g.Crew;
+        var led = crew?.Ropes.Sync(this, dt) == true;
+        var outside = crew?.AnyOut() ?? g.Mode == "eva";
         var calm = g.Settings.Resist == "ruhig";
         var haste = AllFixed && Phase == "zieht auf" ? StormRules.Haste * MathX.Smoothstep(StormRules.Soon, StormRules.Soon + 7, Left) : 0;
         _rush = MathX.Damp(_rush, haste, 4, dt);
-        if (outside) _t += dt * (1 + _rush);
+        if (outside && !led) _t += dt * (1 + _rush);
         var a = _t - _wait;
         Left = Math.Max(0, -a);
         if (Phase == "zieht auf" && a >= 0)
@@ -307,6 +309,7 @@ public sealed partial class Storm(GameCore game) : IStorm
         if (outside)
         {
             if (Phase == "da" && !AllFixed) Strain(a, calm);
+            if (crew is { Host: true } && Phase != "zieht auf") crew.Ropes.Rule(this, a, dt);
             if (!calm) Push(dt);
         }
         MoveMast(dt);
@@ -320,7 +323,7 @@ public sealed partial class Storm(GameCore game) : IStorm
             _creaked = true;
             Emit("creak");
         }
-        if (!_fell && !calm && a > StormRules.Yield && Pose == MastPose.Stands) Topple();
+        if (!_fell && !calm && a > StormRules.Yield && Pose == MastPose.Stands && (g.Crew is null || g.Crew.Host)) Topple();
     }
 
     /// <summary>Gusts: rise steeply with the front, then ease off for a long time.</summary>

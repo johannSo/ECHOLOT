@@ -31,28 +31,62 @@ public sealed partial class Storm
     public double Lift() => Lift(Lean);
     public static double Lift(double lean) => 0.2 * Math.Sin(Math.Min(lean, Math.PI / 2));
 
-    // Phase G: a guest is told how the mast falls, and the ropes in the hands of the crew decide with.
-    private void Topple()
+    /// <summary>How the mast fell at the host.</summary>
+    /// <param name="Loose">Anchor that gave way.</param>
+    /// <param name="Along">Direction of the fall along the wind, −1…1; Across = across it.</param>
+    /// <param name="Lean">Lean now, rad.</param>
+    /// <param name="Down">It lies already.</param>
+    internal readonly record struct Told(int? Loose, double Along, double Across, double Lean, bool Down);
+
+    /// <summary>The mast falls; a guest is told how (null = by itself).</summary>
+    internal void Topple(Told? told = null)
     {
         _fell = Fallen = true;
-        Pose = MastPose.Falls;
+        Pose = told is { Down: true } ? MastPose.Lies : MastPose.Falls;
         _speed = 0;
-        Loose = Array.IndexOf(_fixed, false);
-        ChooseFall();
-        Lean = Math.Max(0.05, _sway.Dot(_fallDir));
+        if (told is { Loose: { } gone }) _fixed[gone] = false;
+        Loose = told is { } at ? at.Loose : Array.IndexOf(_fixed, false);
+        ChooseFall(told);
+        Lean = told is { Down: true } lies ? MathX.Clamp(lies.Lean, 0.05, 1.95) : Math.Max(0.05, _sway.Dot(_fallDir));
         _sway = _sway.AddScaled(_fallDir, -_sway.Dot(_fallDir));
         Store();
         Emit("fall", Loose);
     }
 
+    // ---------- For the ropes of a crew (Crew.Ropes) ----------
+
+    /// <summary>Has fallen in this storm already.</summary>
+    internal bool Toppled => _fell;
+    /// <summary>Seconds since the front arrived, negative before.</summary>
+    internal double Since => _t - _wait;
+    internal void SetTime(double since) => _t = Math.Max(0, since + _wait);
+    internal void SetFixed(int i, bool on) => _fixed[i] = on;
+
+    /// <summary>Stands again without being raised.</summary>
+    internal void Stand()
+    {
+        Fallen = _fell = false;
+        Pose = MastPose.Stands;
+        Lean = _speed = 0;
+        Store();
+    }
+
+    /// <summary>A jerk at the mast.</summary>
+    internal void Jerk(double k) => _swaySpeed = _swaySpeed.AddScaled(Dir, 0.5 * k);
+
+    /// <summary>Direction of the fall along (X) and across the wind (Y).</summary>
+    internal (double X, double Y) Falling => (_fallDir.Dot(Dir), _fallDir.Dot(Mast.Normalized().Cross(Dir)));
+
     /// <summary>With the wind, but only where no set rope holds against it.</summary>
-    private void ChooseFall()
+    private void ChooseFall(Told? told)
     {
         var up = Mast.Normalized();
         var across = up.Cross(Dir).Normalized();
         DVec3? ship = g.Ship.Landed ? g.Ship.Pos - Mast : null;
         var best = -9.0;
-        for (var i = 0; i < 48; i++)
+        var known = told is { } at && MathX.Hypot(at.Along, at.Across) > 0.3;
+        if (known) _fallDir = (Dir * told!.Value.Along).AddScaled(across, told.Value.Across).Normalized();
+        for (var i = 0; i < 48 && !known; i++)
         {
             var f = i / 48.0 * Math.PI * 2;
             var d = (Dir * Math.Cos(f)).AddScaled(across, Math.Sin(f));
@@ -117,6 +151,8 @@ public sealed partial class Storm
     {
         var held = AllFixed;
         double stiff = held ? 60 : 9, free = held ? 0.28 : 0.95;
+        // Somebody holds the foot: half as much; a rope creaks: more.
+        if (g.Crew is { } crew) free *= (crew.Ropes.Steady ? 0.5 : 1) * (crew.Ropes.Creak is not null ? 1.8 : 1);
         var soft = Pose == MastPose.Stands && !_fell && Phase == "da" && !held
             ? 1 + 0.9 * MathX.Smoothstep(StormRules.Creak, StormRules.Yield, _t - _wait)
             : 1;

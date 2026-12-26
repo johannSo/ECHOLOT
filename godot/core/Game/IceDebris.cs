@@ -1,3 +1,4 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Maths;
 
 namespace Echolot.Core.Game;
@@ -32,6 +33,16 @@ public struct IceShard
     /// <summary>Axis times rad/s.</summary>
     public DVec3 Spin;
     public double Size, Seed;
+}
+
+/// <summary>Visible beam of a friend, relative to the ship, in reference axes.</summary>
+public struct IceFriendRay
+{
+    public DVec3 From, To;
+    /// <summary>0…1; not to be drawn at 0.02 and below.</summary>
+    public double Strength;
+    /// <summary>Brightness (uK).</summary>
+    public readonly double Light => 0.8 * Strength;
 }
 
 /// <summary>
@@ -80,7 +91,9 @@ public sealed class IceDebris(GameCore g)
     public double Ray { get; private set; }
     /// <summary>Brightness of the beam with its flicker (uK).</summary>
     public double RayLight => Ray * (0.9 + 0.1 * Math.Sin(Time * 61));
-    /// <summary>Ends of the beam: at the bow, and at the piece.</summary>
+    /// <summary>Beams of the others in a crew; they fade in and out like the own one.</summary>
+    public IceFriendRay[] Others { get; } = new IceFriendRay[CrewTables.Max];
+    /// <summary>Ends of the beam: at the bow or at the own sensor head, and at the piece.</summary>
     public DVec3 RayFrom { get; private set; }
     public DVec3 RayTo { get; private set; }
 
@@ -237,12 +250,23 @@ public sealed class IceDebris(GameCore g)
     /// <summary>The ship is where it is drawn: aims the visible beam.</summary>
     /// <param name="hot">The piece under the beam, or null.</param>
     /// <param name="dt">Game time since the last frame.</param>
-    public void Late(IceChunk? hot, double dt)
+    /// <param name="rays">Beams of the others.</param>
+    /// <param name="from">Where the own beam comes from, relative to the ship; null = bow.</param>
+    public void Late(IceChunk? hot, double dt, IReadOnlyList<IceRay>? rays = null, DVec3? from = null)
     {
-        Ray += ((hot is null ? 0 : 1) - Ray) * (1 - Math.Exp(-dt * 16));
+        var fade = 1 - Math.Exp(-dt * 16);
+        Ray += ((hot is null ? 0 : 1) - Ray) * fade;
+        for (var i = 0; i < Others.Length && rays is not null; i++)
+        {
+            ref var other = ref Others[i];
+            var on = i < rays.Count;
+            other.Strength += ((on ? 1 : 0) - other.Strength) * fade;
+            if (!on) continue;
+            other.From = rays[i].From;
+            other.To = rays[i].To.Offset;
+        }
         if (Ray <= 0.02) return;
         if (hot is not null) RayTo = hot.Offset;
-        RayFrom = new DVec3(0, -1.7, -7.6).Rotate(g.Ship.Quat);
-        // Phase G: beams of the others, and the own beam from a sensor head.
+        RayFrom = from ?? new DVec3(0, -1.7, -7.6).Rotate(g.Ship.Quat);
     }
 }
