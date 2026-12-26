@@ -7,7 +7,7 @@ namespace Echolot.Core.Crew;
 public sealed partial class Session
 {
     /// <summary>Decisions of the stage before, and since when they are kept.</summary>
-    private Dictionary<string, Rec>? _old;
+    internal Dictionary<string, Rec>? Old { get; set; }
     private double _oldAt;
     private List<Waiting> _gates = [];
     private double _fastAt, _jdSeen;
@@ -261,15 +261,15 @@ public sealed partial class Session
     private void Start(int i, int j)
     {
         var no = Truth?.No ?? 0;
-        _old = Truth is not null && no == _entered && _keys.Done.Count > 0 ? new Dictionary<string, Rec>(_keys.Done) : null;
+        Old = Truth is not null && no == _entered && _keys.Done.Count > 0 ? new Dictionary<string, Rec>(_keys.Done) : null;
         _oldAt = _t;
         Truth = new StagePacket { No = no >= Rounds ? 2 : no + 1, I = i, J = j, Mask = ActiveMask(), Jd = g.World.Jd };
         _truthAt = _t;
         _joined = false;
         _card = null;
         Enter();
-        _zAt = -1e9;
-        _sentAt = Math.Min(_sentAt, _t - 0.08);
+        CardAt = -1e9;
+        SentAt = Math.Min(SentAt, _t - 0.08);
     }
 
     /// <summary>From here on the number of the stage begins again.</summary>

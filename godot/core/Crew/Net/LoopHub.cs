@@ -227,13 +227,13 @@ public sealed class LoopHub(LoopOptions? options = null)
         foreach (var (key, value) in patch)
         {
             if (value is null) parts.Remove(key);
-            else parts[key] = JsJson.Text(value);
+            else parts[key] = JsJson.Write(value);
         }
         var all = new StringBuilder("{");
         foreach (var (key, text) in parts)
         {
             if (all.Length > 1) all.Append(',');
-            all.Append(JsJson.Text(key)).Append(':').Append(text);
+            JsJson.Append(all, key).Append(':').Append(text);
         }
         var whole = all.Append('}').ToString();
         var size = Encoding.UTF8.GetByteCount(whole);
@@ -259,6 +259,6 @@ public sealed class LoopHub(LoopOptions? options = null)
 
     private void Check(Peer p)
     {
-        if (p.Own.Text.Length > 0 && JsJson.Text(p.Own.Data) != p.Own.Text) Touched = true;
+        if (p.Own.Text.Length > 0 && JsJson.Write(p.Own.Data) != p.Own.Text) Touched = true;
     }
 }

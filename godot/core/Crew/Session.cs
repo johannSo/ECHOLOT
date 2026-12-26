@@ -134,7 +134,7 @@ public sealed partial class Session
         _clock = clock;
         _keys = keys;
         _saves = new CoopSaves(game.Storage);
-        _wall = options.Wall ?? (static () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        _wall = options.Wall ?? TimeOfDay;
         Lead = options.Open;
         _name = Check.CleanName(options.Name) ?? "?";
         _key = options.Key ?? NewKey();
@@ -157,6 +157,8 @@ public sealed partial class Session
         Lobby = new CrewLobby(this, options.Code);
         link.OnEnd(Ended);
     }
+
+    internal static double TimeOfDay() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     internal ILink Link { get; }
     internal CoopSaves Saves => _saves;

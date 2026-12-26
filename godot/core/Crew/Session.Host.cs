@@ -222,7 +222,7 @@ public sealed partial class Session
     }
 
     /// <summary>Takes over: stage, keys, date, machines, ice and storm go on from the last state.</summary>
-    private void Lift(long epoch)
+    internal void Lift(long epoch)
     {
         var was = _hostId ?? _prevHost;
         Lead = true;
@@ -265,8 +265,8 @@ public sealed partial class Session
         _shipTrack.Clear();
         _got = new Contributions();
         _mine = new Contributions();
-        _old = null;
-        _zText = Id = "";
+        Old = null;
+        CardText = Id = "";
         _joined = false;
         _seenLobby = true;
         _seatFor = null;

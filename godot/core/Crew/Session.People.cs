@@ -310,7 +310,7 @@ public sealed partial class Session
         var launch = Run.Launch;
         if (Run.Quiet != quiet || Run.Rescue != rescue) Run = Run with { Quiet = quiet, Rescue = rescue };
         if (t.Quiet != quiet || t.Rescue != rescue || t.Launch != launch) Truth = t = t with { Quiet = quiet, Rescue = rescue, Launch = launch };
-        if (_old is not null && (_t - _oldAt > 10 || !Behind(t.No))) _old = null;
+        if (Old is not null && (_t - _oldAt > 10 || !Behind(t.No))) Old = null;
     }
 
     /// <summary>Is somebody still in an earlier stage?</summary>

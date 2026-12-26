@@ -264,6 +264,17 @@ public sealed class Flight : IGameSystem
         g.Events.Emit("autoland", false);
     }
 
+    /// <summary>The pilot was lost in flight: stop, and land if the ground is close.</summary>
+    public void Hold()
+    {
+        var s = g.Ship;
+        _setSpeed = 0;
+        _leveling = false;
+        if (s.Decoupled) SetDecoupled(false);
+        Auto = null;
+        if (!s.Landed && g.World.Ref.Landable && s.RadarAlt < 400) StartAuto(null);
+    }
+
     // ---------- Speed limits ----------
 
     /// <summary>In cloud worlds the distance to the cloud tops counts: below them a gentle 190 m/s or so, to see something.</summary>

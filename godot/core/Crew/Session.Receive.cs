@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Echolot.Core.Game;
+using Echolot.Core.Story;
 
 namespace Echolot.Core.Crew;
 

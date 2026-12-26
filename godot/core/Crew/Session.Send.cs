@@ -17,21 +17,16 @@ public sealed partial class Session
 
     private readonly List<EventRec> _ring = [];
     private int _seq, _seqU;
-    private double _sentAt = -1e9, _zAt = -1e9;
-    private string _sentKeys = "", _look = "", _zText = "";
+    private string _sentKeys = "", _look = "";
     private double _leaveIn;
     private Action? _afterLeave;
 
     /// <summary>Largest packet sent, in bytes.</summary>
-    internal int Max { get; private set; }
-    internal string CardText => _zText;
-    internal double SentAt => _sentAt;
-
-    private static double Fixed(double x, int digits) =>
-        double.Parse(x.ToString("F" + digits, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
-
-    private static double Precise(double x, int digits) =>
-        double.Parse(x.ToString("E" + (digits - 1), CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+    internal int Max { get; set; }
+    /// <summary>The card as it was last written, and when.</summary>
+    internal string CardText { get; set; } = "";
+    internal double CardAt { get; set; } = -1e9;
+    internal double SentAt { get; set; } = -1e9;
 
     private static JsonArray Numbers(double[] v)
     {
@@ -90,7 +85,7 @@ public sealed partial class Session
     private static JsonNode BuildEvent(EventRec e)
     {
         var a = new JsonArray(e.Seq, (int)e.Kind);
-        foreach (var x in e.V) a.Add(Precise(x, 8));
+        foreach (var x in e.V) a.Add(JsJson.Precise(x, 8));
         return a;
     }
 
@@ -124,9 +119,9 @@ public sealed partial class Session
             if (Pilot && _mine.Cruise is { } c)
             {
                 o["c"] = new JsonArray(
-                    c.Seq, c.Body, c.Place is null ? 0 : c.Place, Fixed(c.T0, 3), Fixed(c.Seconds, 3), c.Jd0, Fixed(c.Fuel, 3),
-                    Fixed(c.Pos.X, 3), Fixed(c.Pos.Y, 3), Fixed(c.Pos.Z, 3),
-                    Fixed(c.Quat.X, 7), Fixed(c.Quat.Y, 7), Fixed(c.Quat.Z, 7), Fixed(c.Quat.W, 7), c.From);
+                    c.Seq, c.Body, c.Place is null ? 0 : c.Place, JsJson.Fixed(c.T0, 3), JsJson.Fixed(c.Seconds, 3), c.Jd0, JsJson.Fixed(c.Fuel, 3),
+                    JsJson.Fixed(c.Pos.X, 3), JsJson.Fixed(c.Pos.Y, 3), JsJson.Fixed(c.Pos.Z, 3),
+                    JsJson.Fixed(c.Quat.X, 7), JsJson.Fixed(c.Quat.Y, 7), JsJson.Fixed(c.Quat.Z, 7), JsJson.Fixed(c.Quat.W, 7), c.From);
             }
         }
         if (_mine.Machines is { Count: > 0 } machines) o["o"] = new JsonArray([.. machines.Take(2).Select(x => (JsonNode?)Wire.EncodeMachine(x))]);
@@ -146,18 +141,24 @@ public sealed partial class Session
         var s = new JsonArray(
             t.No, t.I, t.J, (run.Quiet ? 1 : 0) | (run.Rescue ? 2 : 0) | (run.Launch is not null ? 4 : 0), g.World.Jd, run.Mask,
             Pack(here ? _keys.Done : t.Done));
-        if (run.Launch is not null || _old is not null) s.Add(run.Launch is { } at ? Fixed(at, 3) : 0);
-        if (_old is not null) s.Add(Pack(_old));
+        if (run.Launch is not null || Old is not null) s.Add(run.Launch is { } at ? JsJson.Fixed(at, 3) : 0);
+        if (Old is not null) s.Add(Pack(Old));
         o["s"] = s;
-        if (_mine.Spoken is { } l) o["l"] = new JsonArray(l.Seq, Lines.IndexOf(l.Id), Fixed(l.T0, 3), l.Bark ? 1 : 0);
+        if (_mine.Spoken is { } l) o["l"] = new JsonArray(l.Seq, LineIndex(l.Id), JsJson.Fixed(l.T0, 3), l.Bark ? 1 : 0);
         if (_mine.Storm is not null || _mine.Ice is not null) o["w"] = Wire.EncodeFight(_mine.Storm, _mine.Ice);
         if (_mine.Pieces is { Count: > 0 } pieces) o["i"] = Wire.EncodePieces(pieces);
-        if (card && !_loading && _begun && here && _t - _zAt > 1)
+        if (card && !_loading && _begun && here && _t - CardAt > 1)
         {
-            _zAt = _t;
-            _zText = BuildCard();
+            CardAt = _t;
+            CardText = BuildCard();
         }
-        if (_zText.Length > 0 && _begun) o["z"] = _zText;
+        if (CardText.Length > 0 && _begun) o["z"] = CardText;
+    }
+
+    private static int LineIndex(string id)
+    {
+        for (var i = 0; i < Lines.Ids.Count; i++) if (Lines.Ids[i] == id) return i;
+        return -1;
     }
 
     private string BuildCard()
@@ -181,7 +182,7 @@ public sealed partial class Session
     public void Late()
     {
         if (Out && !_bye) return;
-        var gap = _t - _sentAt;
+        var gap = _t - SentAt;
         var there = 0;
         foreach (var m in _members) if (!m.Lost) there++;
         if (gap < (there > 3 ? 0.125 : 0.1) - 0.004) return;
@@ -219,9 +220,9 @@ public sealed partial class Session
         return b.Append('|').Append(Run.Launch).Append('|').Append(_more).ToString();
     }
 
-    private void Send(string stir)
+    internal void Send(string stir)
     {
-        _sentAt = _t;
+        SentAt = _t;
         _sentKeys = stir;
         var o = Build(true);
         var size = Size(o);
@@ -251,7 +252,7 @@ public sealed partial class Session
         Link.Set(o);
     }
 
-    private static int Size(JsonObject o) => Encoding.UTF8.GetByteCount(JsJson.Text(o));
+    private static int Size(JsonObject o) => Encoding.UTF8.GetByteCount(JsJson.Write(o));
 
     // ---------- Saving and leaving ----------
 

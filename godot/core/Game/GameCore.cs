@@ -37,7 +37,8 @@ public sealed class Lamp
 /// </summary>
 public class GameCore
 {
-    private readonly List<IGameSystem> _systems = [];
+    /// <summary>Every change makes a new list: a running frame ends with the systems it began with.</summary>
+    private List<IGameSystem> _systems = [];
 
     public WorldModel World { get; } = new();
     public Events Events { get; } = new();
@@ -94,29 +95,35 @@ public class GameCore
 
     public T Add<T>(T system) where T : IGameSystem
     {
-        _systems.Add(system);
+        _systems = [.. _systems, system];
         return system;
     }
 
     /// <summary>Puts a system in front of all others, in place of the one with the same name (the bot plays before the frame).</summary>
     public void AddFirst(IGameSystem system)
     {
-        _systems.RemoveAll(s => s.Name == system.Name);
-        _systems.Insert(0, system);
+        _systems = [system, .. _systems.Where(s => s.Name != system.Name)];
     }
 
     /// <summary>Puts systems in front of the one with this name, or at the end if there is none.</summary>
     internal void InsertBefore(string name, params IGameSystem[] systems)
     {
         var i = _systems.FindIndex(s => s.Name == name);
-        _systems.InsertRange(i < 0 ? _systems.Count : i, systems);
+        Insert(i < 0 ? _systems.Count : i, systems);
     }
 
     /// <summary>Puts systems behind the one with this name, or at the end if there is none.</summary>
     internal void InsertAfter(string name, params IGameSystem[] systems)
     {
         var i = _systems.FindIndex(s => s.Name == name);
-        _systems.InsertRange(i < 0 ? _systems.Count : i + 1, systems);
+        Insert(i < 0 ? _systems.Count : i + 1, systems);
+    }
+
+    private void Insert(int at, IGameSystem[] systems)
+    {
+        var list = new List<IGameSystem>(_systems);
+        list.InsertRange(at, systems);
+        _systems = list;
     }
 
     /// <summary>System by name, or null if it does not exist (yet) or is something else.</summary>
@@ -185,11 +192,13 @@ public class GameCore
         Time += dt;
         Input.BeginFrame(real);
         if (Mode != "cruise") World.Update(dt);
-        foreach (var s in _systems) s.Update(dt);
+        // Whoever is hooked in during the frame (a crew) begins with the next one.
+        var systems = _systems;
+        foreach (var s in systems) s.Update(dt);
         World.Camera = View.Pos;
         if (World.Ref.Id == "sun") World.SunDir = (-View.Pos).Normalized();
         Host?.CameraFixed(real);
-        foreach (var s in _systems) s.Late(dt);
+        foreach (var s in systems) s.Late(dt);
         Host?.FrameDone(real);
         if (!Paused) Pipeline.AutoBias = Pipeline.ExposureBias;
         Input.EndFrame();
