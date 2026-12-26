@@ -24,6 +24,8 @@ internal sealed record ClientOptions
     public bool Menu { get; init; } = true;
     /// <summary>Instead of the silent game.</summary>
     public Func<GameCore, ISound>? Sound { get; init; }
+    /// <summary>The dive counts from the centre of Europa, as the game does.</summary>
+    public bool Deep { get; init; }
 }
 
 /// <summary>A connection the tests can listen to and forge.</summary>
@@ -65,7 +67,7 @@ internal sealed class CrewClient
         CrewSystem crew = null!;
         Run(() =>
         {
-            bench = new StoryBench(Storage, sound: options.Sound, seed: options.Seed, record: false);
+            bench = new StoryBench(Storage, sound: options.Sound, seed: options.Seed, record: false, deep: options.Deep);
             bench.G.Warn = (text, e) => Errors.Add(e is null ? text : $"{text}: {e}");
             if (options.Menu) bench.G.SetMode("menu");
             bench.G.Events.On<CrewEvent>("crew", e =>
