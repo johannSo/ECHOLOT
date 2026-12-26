@@ -16,6 +16,8 @@ public sealed class ShadersCompile : Check
             Expect(shader is not null, file + " does not load");
             if (shader is null || shader.GetMode() != Shader.Mode.Spatial) continue;
             Root.AddChild(new MeshInstance3D { Mesh = new BoxMesh(), MaterialOverride = new ShaderMaterial { Shader = shader } });
+            // As with DOUBLE_SIDED in flesh.ts: only what is drawn from behind as well turns its normal towards the viewer.
+            if (shader.Code.Contains("flesh_body.gdshaderinc")) Expect(shader.Code.Contains("#define CR_DOUBLE") == shader.Code.Contains("cull_disabled"), file + ": CR_DOUBLE does not go with cull_disabled");
             Expect(shader.GetShaderUniformList().Count > 0 || !shader.Code.Contains("uniform"), file + " does not compile");
         }
         await NextFrame(3);

@@ -4,6 +4,7 @@ render_mode skip_vertex_transform, blend_premul_alpha, depth_draw_always, cull_d
 // A row per raft: x, z, size, heading · random number, strength of the sail, curl.
 #define CR_F0 .03
 #define CR_ROUGHNESS .12
+#define CR_DOUBLE
 #include "flesh.gdshaderinc"
 #include "ring.gdshaderinc"
 

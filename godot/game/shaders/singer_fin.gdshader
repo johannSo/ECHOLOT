@@ -3,6 +3,7 @@ render_mode blend_premul_alpha, depth_draw_never, cull_disabled, fog_disabled, s
 // Undulating fins of the singers. CUSTOM0: across 0 … 1, width in m, side
 #define CR_F0 .008
 #define CR_ROUGHNESS .4
+#define CR_DOUBLE
 #include "singer.gdshaderinc"
 
 varying vec3 vT;

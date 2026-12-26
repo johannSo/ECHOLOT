@@ -3,6 +3,7 @@ render_mode skip_vertex_transform, blend_premul_alpha, depth_draw_never, cull_di
 // The net of the fans of Enceladus (fan-net in src/entities/creatures/enc_fan.ts): threads with a thin film of slime between them.
 #define CR_F0 .02
 #define CR_ROUGHNESS .42
+#define CR_DOUBLE
 #include "flesh.gdshaderinc"
 #include "fan.gdshaderinc"
 

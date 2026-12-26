@@ -4,6 +4,7 @@ render_mode blend_premul_alpha, depth_draw_never, cull_disabled, fog_disabled, s
 // veil, or place along the hair, side and length in m; CUSTOM1: radius in m and a random number of the hair
 #define CR_F0 .008
 #define CR_ROUGHNESS .4
+#define CR_DOUBLE
 #include "singer.gdshaderinc"
 #include "hair.gdshaderinc"
 

@@ -5,6 +5,7 @@ render_mode blend_premul_alpha, depth_draw_never, cull_disabled, fog_disabled, s
 // and random number | direction and length | radius, curl, width of the tangle, random number (core/Creatures/Filaments.cs).
 #define CR_F0 .035
 #define CR_ROUGHNESS .28
+#define CR_DOUBLE
 #include "flesh.gdshaderinc"
 #include "hair.gdshaderinc"
 #include "sstep.gdshaderinc"

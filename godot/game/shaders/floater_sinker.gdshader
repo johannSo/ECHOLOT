@@ -5,6 +5,7 @@ render_mode blend_premul_alpha, depth_draw_never, cull_disabled, fog_disabled, s
 #define CR_F0 .03
 #define CR_ROUGHNESS .45
 #define CR_CLOUDS
+#define CR_DOUBLE
 #include "flesh.gdshaderinc"
 #include "ring.gdshaderinc"
 

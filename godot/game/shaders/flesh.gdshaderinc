@@ -5,6 +5,8 @@
 // water .004, in air .035), CR_ROUGHNESS, CR_SOLID = not transparent, CR_CLOUDS = stands in clouds (cloud_haze.gdshaderinc),
 // CR_WATER = swims in the lake below the ice (water.gdshaderinc: six lights, extinction), CR_GLOW = has
 //     vec3 crGlow(CrSurface s, vec3 view)          light of its own there, whatever the cover
+// CR_DOUBLE = drawn from behind as well (cull_disabled): the normal turns towards the viewer. Otherwise it stays as it is, since
+// the smooth normal of a front face may point a little away from the viewer at the outline.
 // The render mode is blend_premul_alpha: colours are multiplied by the cover, highlights stay as bright as they are.
 #define STD_LIGHT_ONLY
 #include "standard.gdshaderinc"
@@ -72,7 +74,10 @@ CrSurface crSurface(vec3 normal, vec3 view) {
 	CrSurface s;
 	s.colour = vec3(1.);
 	s.cover = 1.;
-	s.normal = s.smoothed = dot(normal, view) < 0. ? -normal : normal;
+	s.normal = s.smoothed = normal;
+#ifdef CR_DOUBLE
+	if (dot(normal, view) < 0.) s.normal = s.smoothed = -normal;
+#endif
 	s.nv = clamp(abs(dot(normal, view)), .02, 1.);
 	s.roughness = CR_ROUGHNESS;
 	s.emissive = vec3(0.);
