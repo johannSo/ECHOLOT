@@ -1,6 +1,6 @@
 # Phase G: co-op
 
-**State: complete.** G1, G2, G2b and G3 are ported, each was reviewed by a fresh agent, and everything found is fixed. `cloud/check.sh`, all 15 suites of `cloud/crew.sh` and three real games over a relay pass on the final code. The newest `origin/godot-port` (0b9f2a6) is contained. No "Phase G" mark is left in the code. **Not tested:** pictures and sound, two real computers, the internet, Windows; see the end of G3 for what to look at.
+**State: complete.** G1, G2, G2b and G3 are ported, each was reviewed by a fresh agent, and everything found is fixed. `cloud/check.sh`, all 15 suites of `cloud/crew.sh` and three real games over a relay pass. After those long runs only one lower bound of a test, one shader load and `tools/crew.sh` were changed; The suite `trouble` ran again with the new bound, `cloud/check.sh` and 20 short rounds with three games ran again after all of them. The newest `origin/godot-port` (0b9f2a6) is contained. No "Phase G" mark is left in the code. **Not tested:** pictures and sound, two real computers, the internet, Windows; see the end of G3 for what to look at.
 
 ## G1: shared state without a network
 
@@ -179,7 +179,7 @@ Everything else of co-op lies in new files (`core/Crew`, `core/Story/Coop`, `gam
 The browser version (`src/`, `public/`, `tests/` and `tools/` in the main folder) and `docs/` are untouched.
 
 ## Open points
-- **One exception, seen once.** In one of 9 starts of `tools/crew.sh --bot`, at `m7/mast`, one window logged "Handle is not initialized"; the game played on. Its place in the code is not known: the log was already overwritten. The plan names the usual reason, a shader loaded with `GD.Load` instead of `Assets.Keep`, and there was one such place in the new code (dark edge for the downed, `game/Ui/CallParts.cs`). It is changed. @@TITAN@@
+- **One exception, seen once.** In one of 9 starts of `tools/crew.sh --bot`, at `m7/mast`, one window logged "Handle is not initialized"; the game played on. Its place in the code is not known: the log was already overwritten. The plan names the usual reason, a shader loaded with `GD.Load` instead of `Assets.Keep`, and there was one such place in the new code (dark edge for the downed, `game/Ui/CallParts.cs`). It is changed. It could not be provoked again: 15 rounds before the change and 20 after it (three games each, everybody arrived) were clean. So it is likely but not proved that this was the reason.
 - **No relay on the internet yet.** `Nets.BuiltInRelay` is empty. Once there is a server (`godot/relay/README.md`), enter its address there or in the settings.
 - The commits of this branch carry the name the cloud machine sets ("Claude"), not yours. The messages themselves have no attribution. If you do not want it in the history, change the author before merging.
 - The figure tests need the files `tools/assets.mjs` makes. On a fresh copy run `cloud/check.sh` before `cloud/crew.sh`.
