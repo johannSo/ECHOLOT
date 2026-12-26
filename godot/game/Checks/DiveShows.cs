@@ -59,7 +59,11 @@ public sealed class DiveShows : Check
         var load = _dive.Preload();
         await Until(() => load.IsDone, 1e-9);
         var begin = _dive.Begin();
+        await Until(() => _dive.Phase == DivePhase.Descent && ((IRenderPart)_dive.Scene!).Ready, Dt);
+        _compiled = Compiled();
+        NothingCompiled("in the shaft");
         await Until(() => begin.IsDone, Dt);
+        NothingCompiled("on the way down");
         Expect(!load.IsFailed && !begin.IsFailed, "the dive does not begin");
 
         await At(_dive.Anchor("graze")!.Value, new DVec3(1.5, -3.6, 6.5));
@@ -80,6 +84,20 @@ public sealed class DiveShows : Check
         Root.RemoveChild(_host);
         _host.QueueFree();
         await NextFrame(3);
+    }
+
+    private ulong _compiled;
+
+    private static ulong Compiled() => RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsMesh)
+        + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsSurface) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsDraw);
+
+    /// <summary>Everything was drawn once while the picture was black, so no frame waits for the driver later.</summary>
+    private void NothingCompiled(string where)
+    {
+        var now = Compiled();
+        GD.Print($"info {where}: {now - _compiled} pipelines compiled");
+        Expect(now == _compiled, $"{where}: {now - _compiled} pipelines compiled during the dive");
+        _compiled = now;
     }
 
     /// <summary>Brings the capsule beside a true point and turns it towards it.</summary>
@@ -116,6 +134,7 @@ public sealed class DiveShows : Check
     {
         g.Paused = true;
         var with = await Picture(place);
+        NothingCompiled(place);
         // The brightness stays, or a part that is missing would change everything.
         _host.Post.FixedExposure = g.Pipeline.Exposure;
         with = await Picture(place);

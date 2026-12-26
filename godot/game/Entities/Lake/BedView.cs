@@ -39,8 +39,8 @@ public sealed class BedView
         {
             var node = LakeKit.Show(_root, $"blocks_{_standing.Count}", kit.Keep(mesh), block);
             node.Position = at.ToGodot();
+            // In the browser version, too, shadows fall on the blocks, but they cast none.
             _standing.Add((node, at));
-            shadows.Cast(node);
         }
         _bed.Made += chunk =>
         {
@@ -48,6 +48,8 @@ public sealed class BedView
             node.Position = chunk.Corner.ToGodot();
             _chunks.Add((chunk, node));
         };
+        // The piece below the shaft exists from the start, so that the ground is drawn once behind the black picture.
+        _bed.Prepare(0, 0);
     }
 
     public static async GameTask<BedView> Load(LakeKit kit, Node3D root, LampShadows shadows)

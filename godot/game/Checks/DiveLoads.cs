@@ -100,6 +100,9 @@ public sealed class DiveLoads : Check
         await Wait(30, Dt);
         Expect(_host.Camera.CullMask == LakeKit.Layer && _host.Post.Only is not null, "the surface is still drawn");
         Expect(Shown("shaft") && Shown("cabin") && Shown("booms") && !Shown("capsule") && !Shown("bed"), "not in the shaft");
+        Expect(_host.FindChildren("ground_*", nameof(MeshInstance3D), true, false).Count > 0, "the ground was not drawn while the picture was black");
+        TilesLieOnce("in the shaft");
+        Expect(_host.FindChildren("blocks_*", nameof(MeshInstance3D), true, false).All(n => n.GetChildCount() == 0), "the blocks cast shadows");
         await Until(() => _dive.Phase == DivePhase.Water, "in the water", Dt);
         Expect(begin.IsDone && !begin.IsFailed, "the way down did not end");
         await Wait(120, Dt);
@@ -143,6 +146,18 @@ public sealed class DiveLoads : Check
 
     /// <summary>Is at least one node of this name drawn?</summary>
     private bool Shown(string node) => _host.FindChildren(node, nameof(Node3D), true, false).Any(n => ((Node3D)n).IsVisibleInTree());
+
+    /// <summary>No tile of the ceiling is drawn both finely and coarsely, or before it has a place.</summary>
+    private void TilesLieOnce(string where)
+    {
+        var places = new HashSet<Vector3>();
+        foreach (var node in _host.FindChildren("tile_*", nameof(Node3D), true, false))
+        {
+            var tile = (Node3D)node;
+            if (tile.IsVisibleInTree()) Expect(places.Add(tile.Position), $"{where}: two tiles of the ceiling at {tile.Position}");
+        }
+        Expect(places.Count > 0, where + ": no ceiling");
+    }
 
     private void AllocatesNothing(string where)
     {

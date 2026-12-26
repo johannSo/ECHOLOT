@@ -49,13 +49,20 @@ public sealed class LakeBed
                 {
                     if (made >= (sync ? 99 : 1)) continue;
                     made++;
-                    chunk = Make(i, j);
-                    Chunks.Add(chunk);
-                    Made?.Invoke(chunk);
+                    chunk = Prepare(i, j);
                 }
                 chunk.Visible = true;
             }
         }
+    }
+
+    /// <summary>Makes a piece that does not exist yet; Update decides when it is seen.</summary>
+    public Chunk Prepare(int i, int j)
+    {
+        var chunk = Make(i, j);
+        Chunks.Add(chunk);
+        Made?.Invoke(chunk);
+        return chunk;
     }
 
     private Chunk? At(int i, int j)

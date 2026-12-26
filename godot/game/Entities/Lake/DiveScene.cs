@@ -122,6 +122,8 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
         for (var i = 0; i < WarmFrames && _shown; i++) await Assets.NextFrame();
         if (_parts is not null) Cull(true);
         _warming = false;
+        // Tiles are only laid anew when the phase changes: those shown for the warm-up alone have to go again.
+        _phase = DivePhase.Off;
     }
 
     private IEnumerable<GeometryInstance3D> Things()
