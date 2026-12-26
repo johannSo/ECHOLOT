@@ -5,7 +5,24 @@ To continue: the same prompt again; the open points are at the end of every sect
 
 ## G1: shared state without a network
 
-In progress.
+**Built:** `core/Crew/*` (session, packets, check, clock, keys, cards, tracks, seats, heads, finds, marks, phrases, help, capsules, cabin, machine fight, ice, ropes, repairs, sound), `core/Crew/Net/LoopHub.cs`, `core/Story/Coop/*` (the shared story: frame, m0 to m10, mail, catching up, free exploring).
+
+**How it was tested**
+- *Goldens from the browser code:* `tools/goldens/{crew,crewparts,crewsound}.ts` record packets, cards, hashes, sensor heads, capsules and sounds of `src/crew` (`node tools/goldens/run.mjs crew crewparts crewsound`).
+- *Tables and texts of the missions* are read from `src/story/crew/m0…m10.ts` itself and compared entry by entry.
+- *Whole crews:* `tests/Crew/{CrewBench*,Round*}.cs` let 2 to 4 complete games play over `LoopHub`, the counterpart of `tests/crewsim.mjs`.
+
+@@G1TESTS@@
+
+**Decisions and deviations**
+- Numbers of journeys, stages and events are limited to 31 bits (the browser version took any whole number). The stage number wraps at 2^30 instead of 2^39.
+- A packet with the same key twice or with half a character (`\ud800`) counts as nothing. The browser version could not see the first and cleaned the second.
+- Names are normalised (NFC) with a table of our own (`core/Crew/Data/nfc.txt`, made by `tools/nfc.py`): .NET does nothing there with the setting `InvariantGlobalization`, which the port uses.
+- Unknown fields of save games of a crew are dropped when saving. A broken record of the storm in a card is left out instead of refusing the card.
+- The storage of a tab and reloading the page do not exist here. `CrewMemory` lives as long as the program and keeps seat, way and open connection when the game starts anew. If the program itself is closed, the key for coming back lies in the save folder, as before.
+- `StorySystem.Reset`, `Radio.Vote` and a counter in the launch differ in form only: the interface is told on change instead of in every frame.
+- The sensor head sits at the hull without the small movement of the suspension.
+- `Round.Settle` (tests) compares once more before it judges a difference: a comparison could fall into the very frame in which a value was on its way.
 
 ## G2: network
 
@@ -35,3 +52,22 @@ In progress.
 Other programs were running on the machine at the same time.
 
 **Not tested:** the README with a real reverse proxy and https.
+
+## G3: pictures and interface
+
+**Built**
+- *Interface:* `core/Crew/Ui/*` (logic without Godot) and `game/Ui/{CrewParts,TagsPart,HeadParts,CallParts,RepairParts,BoardingBlock,LobbyParts,LobbyScreen,CrewBlocks}.cs`: "Fly together" with all refusals, lobby, cards, list of players, second objective line and list of tasks, votes and offers, name plates, marks and phrases, picture of the sensor heads, repairs, crew page of the menu, section "Crew" of the keys, log entries, votes at the end, end picture and credits.
+- *Pictures:* `game/Entities/Crew/*` (figures on foot, colours and chest display, people in the cabin, capsules), lamps of the friends (`game/Render/Post/FriendLampStage.cs`), moving sensor heads on the hull, capsules, seats and light circles in Conamara.
+- *Sound:* `core/Crew/CrewSound*.cs`, `CrewTones.cs`.
+- *Tools:* `tools/crew.sh`, `tools/crewgame.py`, the development window `game/dev/CrewWindow.cs`.
+
+@@G3TESTS@@
+
+**Decisions and deviations**
+- The relay address is a setting. The built-in one is empty (`Nets.BuiltInRelay`), and "Fly together" says so and leads to "At home".
+- *Versions:* `Check.Editions` lists the content hashes of all published editions, oldest first. With it the game can say whether the other side or this one has to update. A test demands that the last entry is the hash of this game, so a new edition cannot be forgotten.
+- Whoever joins with a wrong code waits, as in the browser version, and is told that nobody answers there. The ship may still be opened.
+- The gold visor leaves out the factor 1.25 for the surroundings, and people in the cabin mirror the sky from the direction of the canopy instead of an environment map.
+- Shadows of friends are only drawn in the finer shadow maps (half edge up to 100 m).
+- `Sound`: the pitch of steps comes from the sound's own random numbers, not from those of the game.
+

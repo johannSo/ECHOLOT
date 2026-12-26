@@ -2,7 +2,7 @@
 """Three real games without a window play together over a real relay on this computer, each in a process of its own and with another
 frame rate. Bots go through "Fly together", the lobby and the story:
   start    m0 and m1; one is torn away (killed) and comes back to the same seat, later the host closes the game and comes back
-  machine  the fight with the machine on Io (m3/schuerfer) up to the next stage
+  machine  the fight with the machine on Mars (m3/schuerfer) up to the next stage
   ending   m10 up to the free exploring
 At the end of each part all have to see the same. Everything runs in real time, because the connection does.
 
