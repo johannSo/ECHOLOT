@@ -58,7 +58,7 @@ public sealed partial class ActionSounds(GameCore game, IAudioEngine engine, Fol
     /// <param name="Delay">s until it begins there.</param>
     /// <param name="From">Where to begin in the file, s.</param>
     /// <param name="Ground">Share of the way through the ground, and Air through the air.</param>
-    private readonly record struct Way(double Rate = 1, double Delay = 0, double From = 0, double Ground = 1, double Air = 1)
+    internal readonly record struct Way(double Rate = 1, double Delay = 0, double From = 0, double Ground = 1, double Air = 1)
     {
         public Way() : this(1) { }
     }
@@ -72,7 +72,7 @@ public sealed partial class ActionSounds(GameCore game, IAudioEngine engine, Fol
     /// <summary>A sound at a place.</summary>
     /// <param name="reach">Distance in m at which it has fallen to one half.</param>
     /// <param name="into">Remembers what is playing instead of what was in it.</param>
-    private void World(string id, DVec3? pos, double gain, double reach, Way way, List<IShot>? into = null)
+    internal void World(string id, DVec3? pos, double gain, double reach, Way way, List<IShot>? into = null)
     {
         into?.Clear();
         Bearing(pos);

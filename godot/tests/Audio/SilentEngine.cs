@@ -52,9 +52,9 @@ internal class SilentEngine(GameCore g) : IAudioEngine
     public AudioMemory Memory => default;
     public virtual GameTask Preload(string group, Func<string, bool>? filter = null) => GameTask.Completed;
     public void Unload(string group) { }
-    public void Define(string id, Category bus, Func<int, float[]> make) { }
+    public virtual void Define(string id, Category bus, Func<int, float[]> make) { }
 
-    public int TrackBars(string id) => Manifest.TrackBars(id);
+    public virtual int TrackBars(string id) => Manifest.TrackBars(id);
     public string? MusicId { get; private set; }
     public IReadOnlyList<string> Scenes => [.. _shots.Select(s => s.Id)];
     public double MusicBar => 0;
@@ -97,7 +97,7 @@ internal class SilentEngine(GameCore g) : IAudioEngine
         return new SilentShot(this, id);
     }
 
-    public ILoop Loop(string id, string? key = null, in LoopOptions o = default)
+    public virtual ILoop Loop(string id, string? key = null, in LoopOptions o = default)
     {
         key ??= id;
         if (!_loops.TryGetValue(key, out var loop)) _loops[key] = loop = new SilentLoop(this, id, key);

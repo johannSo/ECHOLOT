@@ -106,6 +106,12 @@ internal sealed class FakeCrew : ICrew
         list.Add((slot, v));
     }
 
+    /// <summary>Nobody claims this any more.</summary>
+    public void Drop(string key) => _claims.Remove(key);
+
+    /// <summary>Has left the ship for good.</summary>
+    public void Remove(int slot) => _members.RemoveAll(m => m.Slot == slot);
+
     // ---------- ICrew ----------
 
     public string Name => "crew";
@@ -128,7 +134,9 @@ internal sealed class FakeCrew : ICrew
 
     public Member? Who(Who who) => _members.Find(m => m.Who == who);
     public Member My => this[Me];
-    public ILobby Lobby => throw new NotSupportedException();
+    /// <summary>Only for tests that ask for the lobby.</summary>
+    public ILobby? Berth { get; set; }
+    public ILobby Lobby => Berth ?? throw new NotSupportedException();
     public Run At { get; set; } = new();
     public void SetLaunch(double? at) => At = At with { Launch = at };
     public Scale Scale => Scales.Of(N);
@@ -219,7 +227,9 @@ internal sealed class FakeCrew : ICrew
     public IRopes Ropes { get; }
     public IRepair Repair { get; }
     ICrewUi ICrew.Ui => Ui;
-    ICrewSound ICrew.Sound => Sound;
+    ICrewSound ICrew.Sound => Voice ?? Sound;
+    /// <summary>The real sounds instead of the list.</summary>
+    public ICrewSound? Voice { get; set; }
     public FakeCrewUi Ui { get; } = new();
     public FakeCrewSound Sound { get; } = new();
     public Radio Radio { get; }

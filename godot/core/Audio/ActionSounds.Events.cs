@@ -190,8 +190,8 @@ public sealed partial class ActionSounds
                 World("anchor_set", i < ear.Anchors.Count ? ear.Anchors[i] : mast, 0.9, 14);
                 break;
             case "creak":
-                // Phase G: with a crew the rope itself creaks (src/crew/sound.ts), this one is only 0.3 loud then.
-                World("mast_creak", mast, 1, 16);
+                // With a crew the rope itself creaks (Crew/CrewSound.cs).
+                World("mast_creak", mast, g.Crew is null ? 1 : 0.3, 16);
                 _creakT = Random(1, 1.8);
                 break;
             case "front":

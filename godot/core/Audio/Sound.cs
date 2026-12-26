@@ -25,6 +25,7 @@ public sealed partial class Sound : ISound, IDisposable
         g = game;
         e = engine;
         _ear = ear ?? new GameEar(game);
+        Rng = rng;
         Score = new Score(g, e, _ear, rng);
         Foley = new Foley(g, e, _ear, rng);
         Action = new ActionSounds(g, e, Foley, _ear, rng);
@@ -42,6 +43,11 @@ public sealed partial class Sound : ISound, IDisposable
     public Foley Foley { get; }
     public Heart Heart { get; }
     public ActionSounds Action { get; }
+
+    // The sounds of the crew (Crew/CrewSound.cs) read the same game and draw from the same generator.
+
+    internal GameEar Ear => _ear;
+    internal Rng Rng { get; }
 
     /// <summary>Here no gesture of the player is needed first, as in a browser.</summary>
     private async GameTask Unlock()

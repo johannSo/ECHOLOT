@@ -100,8 +100,10 @@ public sealed partial class Sound
     {
         var on = _listeners;
         var f = Foley;
-        // Phase G: silent while the crew says so (g.crew.sound.hush).
-        on.On<StepEvent>("step", f.Step);
+        on.On<StepEvent>("step", step =>
+        {
+            if (g.Crew?.Sound.Hush != true) f.Step(step);
+        });
         on.On("eva:hardland", () => f.One("land", 1, 0.8));
         on.On<bool>("hatch", open => f.One(open ? "airlock_out" : "airlock_in", 0.8));
         on.On("visor", () => f.One("suit_cloth", 0.6, 1.3));
