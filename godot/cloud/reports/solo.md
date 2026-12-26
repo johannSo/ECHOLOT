@@ -114,6 +114,23 @@ Not checked: real loudspeakers, unplugging a device, standstills while a graphic
 **Open points**
 - The dive in the story runs is a stand-in, as in the reference data. The real dive is tested in C1.
 
+**Review** (missions 2 to 10, bot, story tests): no fault found in the port, nothing changed, so no new test.
+
+- **Read against the browser version, statement by statement:** missions 2 to 10, `Ctx`, `StorySystem`, `SiteRef`, `Bot`. The story tests were compared with `tests/action_story.ts` and `action_story2.ts`: every case is there; no loosened limit was noticed.
+- **Texts:** a script compared all string literals of the missions and the story classes, German and English. No text of the missions is missing or differs. (Spoken lines and the logbook were not part of it.)
+- **What the bot does not do:** 1154 runs of up to 6 minutes, 103 hours of game time, played by the browser code in Node and by the port with the same disturbances at the same frame. They start from the save game of every stage and are disturbed at random: loading, climbing in and out, rescue, empty tank, crash, lift-off, being moved away, flying to another world, standing still for up to 150 s, open menu, resistance, Listener, other choice at the end, pause, 7 to 100 ms per frame, fades and titles that take their time. All four styles, both languages, skipped speech in "eilig".
+- **Compared in every frame:** events, calls to the display, subtitles, save games, goal, markers, prompts, course, mode and locks; position, fuel, oxygen and time every 90 frames. In 647 of the runs also the calls to the places and to the clouds, with stand-ins that load and unload.
+- 179 of these runs load a save game made at a random moment in the middle of a stage (36 of 39 stages): all equal.
+- **1141 runs are equal, 13 differ. All 13 were looked into; no fault of the missions came to light, with one part not proven (see the mast):**
+  - 3: the collider of the mast on Titan. In the port it follows the falling and rising mast (`Posts.Tilt`); the browser keeps it as it was when first used. With that line taken out, two of the three are equal; the third then differs at another, earlier moment, after a save game with the lying mast was loaded. Probably the browser keeps the old collider there too; this was not proven.
+  - 3: after a crash the browser leaves the ship in the ground for one frame, the port does not (noted in `Flight.cs`). With the old order all three are equal.
+  - 7: rounding at an exact limit (contact with the ground, turning left or right when the target is exactly above, below or behind, an angle of exactly 0.5). Four were followed to the frame; for the three others (two contacts with the ground, one level of a pulse) the growing rounding error was seen, not the limit itself.
+- **Places:** every hook, anchor and scan target that the missions use exists under the same name in Daedalus, Candor, Ligeia, Conamara, Damascus, the field on Triton, the clouds of Jupiter and the dive. `posten_feld` and `schuerfer` exist in neither version; both use the spare points.
+- **One difference without effect:** `Sites.WhenReady` answers at once for a place that was loaded before and is unloaded now; the browser waits. Mood, open capsule and missing capsule survive unloading, so nothing is lost.
+- **Memory:** in 218 save games (four moments each, 40 frames per system) `Update` and `Late` of no system allocate anything; the dive, the display and the lamps were left out.
+- **State:** the runs were made on 4dedda6. `godot/cloud/check.sh` ended with "All passed." (854 tests and all engine checks) on 0b94942, where the story files are the same. A first run on 4dedda6 failed because converted models and places (`godot/game/assets`) were missing in the checkout; it passed after updating the branch and running `assets.mjs`.
+- **Not checked:** starting a new game in the middle of a run; the missions with the real terrain, places, dive and display together; anything with a graphics card. The runs are not in the repository, because they need the browser code and about 10 minutes.
+
 ## D1: Bodies
 
 **Built**
