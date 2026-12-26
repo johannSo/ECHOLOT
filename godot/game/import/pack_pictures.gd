@@ -1,7 +1,7 @@
 @tool
 extends EditorScenePostImport
 ## Turns the pictures of an imported GLB into block-compressed ones with mip levels, inside the scene file, which Godot packs with zstd.
-## Normal maps become BC5, everything else BC1, or BC3 with alpha. Set as import_script/path in the .glb.import file.
+## Normal maps become BC5, everything else BC1, or BC3 with alpha. The mip levels of colours are averaged as light. Set as import_script/path in the .glb.import file.
 ## The scattered rocks (all sets named in rock_pictures.gd) first get the gaps in their pictures filled, see rock_pictures.gd.
 
 ## Pictures with German writing also get an English version, see both_languages().
@@ -65,10 +65,16 @@ func both_languages(german: Image, name: String, normal: bool, source: int) -> S
 		img.convert(Image.FORMAT_RGB8)
 	for version: Array in [["en", img], ["de", german.duplicate()]]:
 		var picture: Image = version[1]
-		picture.generate_mipmaps(normal)
+		levels(picture, normal, source)
 		picture.compress(Image.COMPRESS_S3TC, source)
 		ResourceSaver.save(picture, "%s%s.%s.res" % [LABELS, file, version[0]], ResourceSaver.FLAG_COMPRESS)
 	return file
+
+func levels(img: Image, normal: bool, source: int) -> void:
+	if source == Image.COMPRESS_SOURCE_SRGB and img.get_format() in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8]:
+		RockPictures.linear_mipmaps(img)
+	else:
+		img.generate_mipmaps(normal)
 
 func walk(n: Node) -> void:
 	if n is MeshInstance3D and n.mesh:
@@ -107,10 +113,7 @@ func packed(t: ImageTexture, param: int, m: BaseMaterial3D) -> Texture2D:
 		elif param == BaseMaterial3D.TEXTURE_ALBEDO or param == BaseMaterial3D.TEXTURE_EMISSION:
 			source = Image.COMPRESS_SOURCE_SRGB
 		var label := both_languages(img, t.resource_name, normal, source)
-		if rocks and source == Image.COMPRESS_SOURCE_SRGB:
-			RockPictures.linear_mipmaps(img)
-		else:
-			img.generate_mipmaps(normal)
+		levels(img, normal, source)
 		img.compress(Image.COMPRESS_S3TC, source)
 		var r := ImageTexture.create_from_image(img)
 		r.resource_name = t.resource_name
