@@ -13,8 +13,13 @@ namespace Echolot.Tests.Crew;
 /// <summary>
 /// The story of a crew: skeleton() of tests/crewsim.mjs, and the tools of the stages (<see cref="CrewCtx"/>) with several players.
 /// </summary>
-public class CrewStoryTests
+public sealed class CrewStoryTests : IDisposable
 {
+    private readonly TaskQueue _queue = TaskQueue.Current;
+
+    /// <summary>A game leaves its queue on the thread; the next test there would report its errors to it.</summary>
+    public void Dispose() => TaskQueue.Current = _queue;
+
     private static List<string> Wanted() => [.. MissionList.All.SelectMany(m => m.Stages.Select(s => $"{m.Id}/{s.Id}"))];
 
     // ---------- skeleton() ----------
