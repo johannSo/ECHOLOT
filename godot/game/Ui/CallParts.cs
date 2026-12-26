@@ -84,7 +84,7 @@ public sealed partial class DownPart : Part
 {
     private Letters _text = null!, _number = null!;
     private static readonly StringName Inner = "uInner";
-    private readonly ColorRect _veil = new() { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true, Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/canvas_down.gdshader") } };
+    private readonly ColorRect _veil = new() { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true, Material = new ShaderMaterial { Shader = Assets.Keep<Shader>("res://shaders/canvas_down.gdshader") } };
     private float _inner = -1;
     private string _notice = "", _seconds = "";
     private int _left = -1;
