@@ -445,6 +445,27 @@ public class UiTests : IDisposable
 
     private sealed record Screen(bool Pauses, bool KeepHud = false) : IScreen;
 
+    private sealed class ClosingScreen(Action closed) : IScreen
+    {
+        public bool Pauses => true;
+        public bool KeepHud => false;
+        public void Closed() => closed();
+    }
+
+    /// <summary>x.closed?.(); this.syncPause(): what a screen ends with still belongs to the pause.</summary>
+    [Fact]
+    public void Screens_CloseBeforeThePauseEnds()
+    {
+        var (g, ui) = Ui();
+        var order = new List<string>();
+        g.Events.On<bool>("paused", on => order.Add($"paused {on}"));
+        var log = new ClosingScreen(() => order.Add($"closed, open {ui.MenuOpen}, paused {g.Paused}"));
+        ui.Push(log);
+        Assert.True(ui.Pop(log));
+        Assert.False(ui.Pop(log));
+        Assert.Equal(["paused True", "closed, open False, paused True", "paused False"], order);
+    }
+
     [Fact]
     public void Screens_StopTheGame_AndGiveItBack()
     {

@@ -239,9 +239,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
 
     public void Pop(MenuScreen screen, bool relock = true)
     {
-        if (!State.Pop(screen)) return;
-        _screens.Remove(screen);
-        screen.Closed();
+        if (!_screens.Remove(screen)) return;
+        State.Pop(screen);
         screen.QueueFree();
         if (relock && _screens.Count == 0 && State.Playing) CaptureMouse?.Invoke(true);
     }

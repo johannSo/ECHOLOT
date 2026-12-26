@@ -1,6 +1,8 @@
+using Echolot.Core;
 using Echolot.Core.Audio;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
+using Echolot.Core.Ui;
 using Xunit.Abstractions;
 
 namespace Echolot.Tests.Audio;
@@ -234,6 +236,38 @@ public class EngineStateTests(ITestOutputHelper output)
         e.KeepHeld = _ => false;
         e.SetPaused(false);
         Assert.False(e.IsVoicePlaying);
+    }
+
+    private sealed class Recordings(AudioEngine e) : IScreen
+    {
+        public bool Pauses => true;
+        public bool KeepHud => false;
+        public void Closed() => e.StopVoice();
+    }
+
+    /// <summary>In the pause the logbook plays a recording; closed in the middle of it, the story's line goes on.</summary>
+    [Fact]
+    public void Pause_LineSurvivesARecordingOfTheLogbook()
+    {
+        // The game brings its own queue; the engine is the one that takes the tasks here.
+        var g = new GameCore(new MemoryStorage(), 1);
+        using var e = Engine(ClockSource.Offline);
+        var ui = new UiState(g);
+        g.Events.On<bool>("paused", e.SetPaused);
+        var ended = new List<string>();
+        e.OnVoiceEnd = ended.Add;
+        _ = e.Voice("one");
+        Run(e, 1);
+        var log = new Recordings(e);
+        ui.Push(log);
+        Run(e, 1);
+        _ = e.Voice("two");
+        Run(e, 0.5);
+        Assert.True(e.IsVoicePlaying, "the recording does not play");
+        ui.Pop(log);
+        Assert.True(e.IsVoicePlaying, "the line does not go on");
+        Run(e, 1.3);
+        Assert.Equal(["one"], ended);
     }
 
     /// <summary>The same sound at most eight times at once, and again as soon as they have ended.</summary>

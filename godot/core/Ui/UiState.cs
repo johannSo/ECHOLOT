@@ -39,6 +39,8 @@ public interface IScreen
     bool Pauses { get; }
     /// <summary>The displays stay visible.</summary>
     bool KeepHud { get; }
+    /// <summary>Told when it is no longer open, but before the pause ends: a line that waits for the end must not be cut.</summary>
+    void Closed() { }
 }
 
 /// <summary>
@@ -308,6 +310,7 @@ public sealed partial class UiState
     public bool Pop(IScreen screen)
     {
         if (!_screens.Remove(screen)) return false;
+        screen.Closed();
         SyncPause();
         if (_screens.Count == 0) g.Input.Enabled = true;
         return true;
