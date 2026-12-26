@@ -7,12 +7,13 @@ render_mode unshaded, fog_disabled, shadows_disabled, blend_add, depth_draw_neve
 #include "noise.gdshaderinc"
 #include "sstep.gdshaderinc"
 #include "behind_air.gdshaderinc"
+#include "turned.gdshaderinc"
 uniform vec3 uPole;
 uniform vec3 uP1;
 uniform vec3 uP2;
 uniform vec3 uCamB;
 uniform vec3 uSunB;
-uniform mat3 uRot;
+uniform vec4 uTurn;
 uniform float uR = 6.371e6;
 uniform float uK;
 varying vec3 vC;
@@ -31,7 +32,7 @@ void vertex() {
 	float act = smoothstep(.30, .75, vn2(c * 3.3 + band * 11. + t * .9));
 	vK = night * midnight * (.10 + .9 * act) * (band < .5 ? 1. : band < 1.5 ? .55 : .35);
 	vC = vec3(a, v, band);
-	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * (uRot * p), 1.);
+	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * turned(uTurn, p), 1.);
 }
 
 void fragment() {

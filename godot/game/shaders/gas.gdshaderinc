@@ -14,7 +14,10 @@ uniform vec3 uRayT;
 uniform vec3 uGain;
 uniform vec3 uLo;
 uniform vec3 uHi;
-uniform mat4 uMoons;       // four moons in the axes of the body, radius (0 = none)
+uniform vec4 uMoon0;       // moons in the axes of the body, radius (0 = none)
+uniform vec4 uMoon1;
+uniform vec4 uMoon2;
+uniform vec4 uMoon3;
 #ifdef RINGS
 uniform sampler2D uProf : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform vec2 uR01 = vec2(1., 2.);
@@ -147,8 +150,9 @@ void fragment() {
 		}
 	}
 #endif
+	mat4 moons = mat4(uMoon0, uMoon1, uMoon2, uMoon3);
 	for (int i = 0; i < 4; i++) {
-		vec4 M = uMoons[i];
+		vec4 M = moons[i];
 		if (M.w <= 0.) continue;
 		vec3 o = M.xyz - P;
 		float t = dot(o, L);

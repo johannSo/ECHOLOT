@@ -6,7 +6,7 @@ namespace Echolot.Game.Render;
 /// <summary>Port of src/render/aurora.ts: polar light above both magnetic poles of the Earth. The folds are made in the vertex shader.</summary>
 public sealed class AuroraView
 {
-    private static readonly StringName CamB = "uCamB", SunB = "uSunB", Rot = "uRot", K = "uK";
+    private static readonly StringName CamB = "uCamB", SunB = "uSunB", Turn = "uTurn", K = "uK";
     private static ArrayMesh? _mesh;
 
     private readonly MeshInstance3D[] _nodes = new MeshInstance3D[AuroraOval.Both.Count];
@@ -42,7 +42,7 @@ public sealed class AuroraView
             var material = _materials[i];
             material.SetShaderParameter(CamB, globe.Camera.ToGodot());
             material.SetShaderParameter(SunB, globe.Sun.ToGodot());
-            material.SetShaderParameter(Rot, globe.Turn.ToGodotBasis());
+            material.SetShaderParameter(Turn, globe.Turn.ToVector4());
             material.SetShaderParameter(K, (float)AuroraOval.Brightness(globe.SunE));
         }
     }

@@ -12,7 +12,8 @@ namespace Echolot.Game.Render;
 /// </summary>
 public sealed class GasView : IBodyView, IGasView
 {
-    private static readonly StringName MapName = "uMap", Air = "uAir", Night = "uNight", Drift = "uT", Moons = "uMoons";
+    private static readonly StringName MapName = "uMap", Air = "uAir", Night = "uNight", Drift = "uT";
+    private static readonly StringName[] Moons = ["uMoon0", "uMoon1", "uMoon2", "uMoon3"];
 
     private readonly GameCore g;
     private readonly RenderHost _host;
@@ -186,13 +187,12 @@ public sealed class GasView : IBodyView, IGasView
         m.SetShaderParameter(Night, (float)GasField.NightLight(Look, g.Pipeline.SceneGain));
         m.SetShaderParameter(Drift, (float)GasField.Drift(_host.Seconds));
         GasField.PlaceMoons(w, Id, _moons, _moonsAt);
-        m.SetShaderParameter(Moons, new Projection(Moon(0), Moon(1), Moon(2), Moon(3)));
+        for (var i = 0; i < _moons.Count; i++) m.SetShaderParameter(Moons[i], Moon(i));
         _rings?.Update(_globe);
     }
 
     private Vector4 Moon(int i)
     {
-        if (i >= _moons.Count) return Vector4.Zero;
         var at = _moonsAt[i].ToGodot();
         return new Vector4(at.X, at.Y, at.Z, (float)_moons[i].R);
     }

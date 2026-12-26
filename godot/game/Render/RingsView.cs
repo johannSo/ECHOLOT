@@ -11,7 +11,7 @@ namespace Echolot.Game.Render;
 /// </summary>
 public sealed class RingsView
 {
-    private static readonly StringName CamB = "uCamB", SunB = "uSunB", E = "uE", Rot = "uRot", Rc = "uRc", AirBall = "uAirBall";
+    private static readonly StringName CamB = "uCamB", SunB = "uSunB", E = "uE", Turn = "uTurn", Rc = "uRc", AirBall = "uAirBall";
     private static ArrayMesh? _mesh;
 
     private readonly GameCore g;
@@ -90,7 +90,7 @@ public sealed class RingsView
         material.SetShaderParameter(Rc, (float)MathX.Hypot(globe.Camera.X, globe.Camera.Z));
         material.SetShaderParameter(SunB, globe.Sun.ToGodot());
         material.SetShaderParameter(E, globe.Light);
-        material.SetShaderParameter(Rot, globe.Turn.ToGodotBasis());
+        material.SetShaderParameter(Turn, globe.Turn.ToVector4());
         material.SetShaderParameter(AirBall, air);
     }
 }

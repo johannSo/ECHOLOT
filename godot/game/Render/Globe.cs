@@ -11,7 +11,7 @@ namespace Echolot.Game.Render;
 /// </summary>
 public sealed class Globe
 {
-    private static readonly StringName Nad = "uNad", Tan = "uTan", Bit = "uBit", Height = "uH", Radius = "uRad", Theta = "uThM", Flat = "uFl", Rot = "uRot", SunB = "uSunB", E = "uE";
+    private static readonly StringName Nad = "uNad", Tan = "uTan", Bit = "uBit", Height = "uH", Radius = "uRad", Theta = "uThM", Flat = "uFl", Rotation = "uTurn", SunB = "uSunB", E = "uE";
     private static ArrayMesh? _fine, _coarse;
 
     private readonly BodyDef _body;
@@ -71,7 +71,7 @@ public sealed class Globe
         Material.SetShaderParameter(Bit, n.Cross(t).ToGodot());
         Material.SetShaderParameter(Height, (float)H);
         Material.SetShaderParameter(Theta, (float)Math.Atan2(Math.Sqrt(H * (2 * R + H)), R));
-        Material.SetShaderParameter(Rot, Turn.ToGodotBasis());
+        Material.SetShaderParameter(Rotation, Turn.ToVector4());
         Material.SetShaderParameter(SunB, Sun.ToGodot());
         Material.SetShaderParameter(E, Light);
         return true;

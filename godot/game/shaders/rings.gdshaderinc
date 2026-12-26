@@ -4,11 +4,12 @@
 #include "noise.gdshaderinc"
 #include "sstep.gdshaderinc"
 #include "behind_air.gdshaderinc"
+#include "turned.gdshaderinc"
 uniform vec3 uCamB;     // camera in the axes of the planet
 uniform vec3 uSunB;
 uniform vec3 uE;        // sunlight at the planet
 uniform vec3 uCol;      // colour of the planet
-uniform mat3 uRot;      // axes of the planet to scene axes
+uniform vec4 uTurn;     // axes of the planet to scene axes, a quaternion
 uniform vec2 uR01;      // inner and outer edge
 uniform float uRc;      // distance of the camera from the axis
 uniform float uRad;
@@ -25,7 +26,7 @@ const float PI_ = 3.14159265;
 void vertex() {
 	float r = VERTEX.x > .5 ? uR01.y * 1.0003 : uR01.x * .9997;
 	vP = vec3(VERTEX.y * r, 0., VERTEX.z * r) - uCamB;
-	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * (uRot * vP), 1.);
+	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * turned(uTurn, vP), 1.);
 }
 
 float hg(float c, float g) {
