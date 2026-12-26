@@ -81,7 +81,7 @@ public sealed partial class CrewCtx(StorySystem story, int token) : Ctx(story, t
     }
 
     /// <summary>A stage that runs exactly as in solo play: only for pure talk, because GoTo and Hold do not exist in a crew (CREW.md 3.5).</summary>
-    public static Func<CrewCtx, GameTask> Solo(Mission m, string id)
+    public static Func<CrewCtx, GameTask> Solo(Missions.Mission m, string id)
     {
         var stage = Array.Find(m.Stages, s => s.Id == id) ?? throw new ArgumentException($"Etappe fehlt: {m.Id}/{id}", nameof(id));
         return c => stage.Run(c);

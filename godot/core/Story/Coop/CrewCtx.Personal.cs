@@ -36,7 +36,7 @@ public sealed partial class CrewCtx
         // Whoever joins in the middle of the letters waits with the others instead of running ahead of them, and still hears their own if there is time.
         var late = Fast && c.Now() < end - 1;
         if (late) c.Fast = false;
-        if (mine.Length > 0 && !Fast && c.Now() + (late ? Length(mine) : 1) < end) S.Radio.Aside(mine);
+        if (mine.Length > 0 && !Fast && c.Now() + (late ? Length(mine) : 1) < end) _ = S.Radio.Aside(mine);
         await Until(() => c.Now() >= end);
 
         // A click before it, a breath in between (Radio).

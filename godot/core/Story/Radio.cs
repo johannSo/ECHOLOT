@@ -4,19 +4,23 @@ using Echolot.Core.Maths;
 namespace Echolot.Core.Story;
 
 /// <summary>Port of src/story/radio.ts: radio and voice on board. A queue in which the story goes first, subtitles, voice, skipping.</summary>
-public sealed class Radio(GameCore g)
+public sealed partial class Radio(GameCore g)
 {
     private sealed class Item
     {
         public required Line Line;
+        /// <summary>The line as the story names it; in solo play that of Line.</summary>
+        public required string Id;
         /// <summary>A casual remark, not part of the story.</summary>
         public bool Bark;
         /// <summary>Seconds of silence before it, and seconds until it is no longer worth saying.</summary>
         public double Wait, Ttl = 1e9;
         public GameTask? Done;
-    }
 
-    // Phase G: own versions of lines, personal lines, voting on skipping, the host starts each line (tell, team, open, voice, vote).
+        // Crew: only for me, without the host; cannot be skipped; due for so many seconds; the click before a personal line is still to come.
+        public bool Own, Firm, Click;
+        public double Due;
+    }
 
     private readonly List<Item> _queue = [];
     private readonly Dictionary<string, double> _cool = [];
@@ -47,6 +51,7 @@ public sealed class Radio(GameCore g)
     /// <summary>Lines of the story; done after the last one.</summary>
     public GameTask Say(params IReadOnlyList<string> ids)
     {
+        if (g.Crew is { } crew && ids.Count > 0) return Tell(ids, false, crew);
         var done = new GameTask();
         if (ids.Count == 0) done.Resolve();
         else Sound?.PreloadVoice(ids);
@@ -55,7 +60,7 @@ public sealed class Radio(GameCore g)
             var last = i == ids.Count - 1;
             if (Lines.Find(ids[i]) is { } line)
             {
-                _queue.Add(new Item { Line = line, Done = last ? done : null });
+                _queue.Add(new Item { Line = line, Id = line.Id, Done = last ? done : null });
                 continue;
             }
             g.Warn($"Zeile fehlt: {ids[i]}", null);
@@ -67,16 +72,26 @@ public sealed class Radio(GameCore g)
     /// <summary>Something casual: only when nothing else is going on; no longer said after a few seconds.</summary>
     public bool Bark(string id, double cooldown = 60, double ttl = 5, double wait = 0.6)
     {
-        var line = Lines.Find(id);
+        var crew = g.Crew;
+        var own = crew is not null && (Pilot.Contains(id) || Helm.Contains(id));
+        if (crew is not null && (own ? Pilot.Contains(id) && !crew.Pilot : !crew.Host)) return false;
+        var line = crew is null ? Lines.Find(id) : Pick(id);
         if (line is null || Story?.Cine == true || (_cool.TryGetValue(id, out var until) && g.Time < until) || _current is not null || _queue.Count > 0) return false;
         _cool[id] = g.Time + cooldown;
-        _queue.Add(new Item { Line = line, Bark = true, Wait = wait, Ttl = ttl });
+        // Listen first whether the host is just beginning a line for all.
+        var late = own && !crew!.Host ? 0.8 : 0;
+        _queue.Add(new Item { Line = line, Id = id, Bark = true, Wait = wait + late, Ttl = ttl + late, Own = own });
         return true;
     }
 
     public void Update(double dt)
     {
         if (dt <= 0) return;
+        if (g.Crew is { } crew)
+        {
+            Together(dt, crew);
+            return;
+        }
         var may = g.Ui?.MenuOpen != true && Story?.Choosing != true;
         _held = may && g.Input.Held("skip") > 0.3 ? _held + dt : 0;
         if (_current is not null)
@@ -147,7 +162,9 @@ public sealed class Radio(GameCore g)
         var token = ++_token;
         _current = item;
         _left = estimate;
-        if (!item.Bark) Heard.Add(line.Id);
+        var crew = g.Crew;
+        if (crew is not null) Open(item, crew);
+        if (!item.Bark) Heard.Add(item.Id);
         if (line.Who == "falk")
         {
             var delay = g.World.LightDelayToEarth(g.View.Pos);
@@ -156,6 +173,11 @@ public sealed class Radio(GameCore g)
                 g.Ui?.Notify(Loc.L($"Funkspruch aus Darmstadt · Laufzeit {Delay(delay)}", $"Radio message from Darmstadt · delay {Delay(delay)}"));
             }
             _lastFalk = g.Time + estimate;
+        }
+        if (crew is not null)
+        {
+            Speak(item, crew, token);
+            return;
         }
         if (Sound?.Voice(line.Id) is { } voice)
         {
@@ -175,9 +197,10 @@ public sealed class Radio(GameCore g)
     {
         var c = _current!;
         _current = null;
+        EndVote();
         var next = _queue.Count > 0 ? _queue[0] : null;
         _gap = _gap < 0 ? 0.15 : next?.Line.Who == c.Line.Who ? 0.35 : 0.75;
-        g.Events.Emit("say:end", new IdEvent(c.Line.Id));
+        g.Events.Emit("say:end", new IdEvent(c.Id));
         c.Done?.Resolve();
     }
 

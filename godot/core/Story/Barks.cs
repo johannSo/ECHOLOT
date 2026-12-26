@@ -1,3 +1,4 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.World;
@@ -17,16 +18,25 @@ public sealed class Barks(GameCore g, StorySystem story)
         ["mercury"] = "bark_mercury", ["io"] = "bark_io", ["ganymede"] = "bark_ganymede", ["callisto"] = "bark_callisto", ["miranda"] = "bark_miranda",
     };
 
+    /// <summary>Crew: who is missing or back and has not been said yet; who lies on the ground.</summary>
+    private (string Line, double T)? _news;
+    private readonly HashSet<int> _down = [];
     private bool _refuel, _dark, _jumped, _low;
     private int _scans;
     private double _t;
 
     private Radio Radio => story.Radio;
 
+    /// <summary>Crew: LOT is recording, or all shall be silent; above 0 LOT is silent too (<see cref="Coop.CrewCtx.Hush"/>).</summary>
+    public int Hush { get; set; }
+
     public void Init()
     {
         var e = g.Events;
-        // Phase G: somebody is missing or back, somebody lies on the ground (news, people).
+        e.On<CrewEvent>("crew", p =>
+        {
+            if (g.Crew?.Lobby.Started == true && p.Kind is "lost" or "back") _news = (p.Kind == "lost" ? "bark_c_leave" : "bark_c_back", g.Time);
+        });
         e.On<Touchdown>("touchdown", p =>
         {
             _dark = false;
@@ -87,6 +97,7 @@ public sealed class Barks(GameCore g, StorySystem story)
     {
         var s = g.Ship;
         var b = g.World.Ref;
+        if (g.Crew is { } crew) People(crew);
         if (s.Landed && Ice.Contains(b.Id) && (g.Mode is "flight" or "eva")) Refuel(dt);
         if ((_t += dt) < 0.25) return;
         _t = 0;
@@ -95,12 +106,33 @@ public sealed class Barks(GameCore g, StorySystem story)
         else if (g.Mode == "eva") OnFoot(b);
     }
 
+    /// <summary>Somebody goes, comes, or lies on the ground.</summary>
+    private void People(ICrew crew)
+    {
+        if (!crew.Lobby.Started) return;
+        // The session reports who is missing or back. The host may say it; if it was the host who left, the next one says it.
+        if (_news is { } news)
+        {
+            // In the middle of the silence LOT does not say it.
+            if (crew.Quiet || crew.At.Quiet || Hush > 0) _news = news with { T = g.Time };
+            else if (crew.Host || g.Time - news.T > 12 || crew.Feed(Feeds.Spoken)?.Id == news.Line) _news = null;
+            if (_news is null && crew.Host) Radio.Shout(news.Line);
+        }
+        var eva = g.Get<IEva>("eva");
+        foreach (var m in crew.Members)
+        {
+            if (m.Station != Station.Down || m.Lost) _down.Remove(m.Slot);
+            else if (_down.Add(m.Slot) && !m.Me && m.Body is { } body && eva?.Active == true && body.Pos.DistanceTo(eva.Pos) < 60) Radio.Bark("bark_c_down", 120, 6, 0.3);
+        }
+    }
+
     private void Refuel(double dt)
     {
         var s = g.Ship;
         if (s.Fuel < 0.85) _refuel = true;
-        if (s.Fuel >= 1) return;
-        s.Fuel = Math.Min(1, s.Fuel + dt / 70);
+        if (s.Fuel >= 1 && (g.Crew is null || !_refuel)) return;
+        // Otherwise the level comes from the pilot.
+        if (g.Crew is null or { Pilot: true }) s.Fuel = Math.Min(1, s.Fuel + dt / 70);
         if (s.Fuel < 1 || !_refuel) return;
         _refuel = false;
         Radio.Bark("bark_fuel_ok", 60, 20);
@@ -124,7 +156,7 @@ public sealed class Barks(GameCore g, StorySystem story)
         if (s.Alt >= 7000 || s.VSpeed >= 0 || _dark || s.Pos.Normalized().Dot(g.World.SunDir) >= -0.06) return;
         _dark = true;
         Radio.Bark("bark_dark", 120, 12);
-        if (s.Lights) return;
+        if (s.Lights || g.Crew is { Pilot: false }) return;
         s.Lights = true;
         g.Events.Emit("lights", true);
     }

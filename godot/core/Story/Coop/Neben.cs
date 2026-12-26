@@ -9,7 +9,7 @@ namespace Echolot.Core.Story.Coop;
 /// <param name="Word">Sentence about it afterwards.</param>
 /// <param name="Voices">As in <see cref="SoundSource.Voices"/>.</param>
 /// <param name="Strength">By progress, 0…1.</param>
-public sealed record Sound(string Text, string Label, Func<string> Word, int Voices, Func<double, double> Strength)
+public sealed record Listening(string Text, string Label, Func<string> Word, int Voices, Func<double, double> Strength)
 {
     /// <summary>Seconds of listening.</summary>
     public double Sec { get; init; } = 8;
@@ -35,7 +35,7 @@ public static class Neben
     }
 
     /// <summary>Keeping the Listener on something and hearing what sounds there.</summary>
-    public static Job Hear(CrewCtx c, string id, Func<DVec3?> pos, Sound o)
+    public static Job Hear(CrewCtx c, string id, Func<DVec3?> pos, Listening o)
     {
         double p = 0;
         var source = new SoundSource { Pos = pos, Voices = o.Voices, Strength = o.Strength(0) };
@@ -67,7 +67,7 @@ public static class Neben
 
     /// <summary>Listening to a world (lausche), at the heads and on a cruise at the controls too.</summary>
     /// <param name="near">Place as long as one is still there.</param>
-    public static IEnumerable<Job> ListenTo(CrewCtx c, string id, string body, Sound o, Func<DVec3?>? near = null)
+    public static IEnumerable<Job> ListenTo(CrewCtx c, string id, string body, Listening o, Func<DVec3?>? near = null)
     {
         var w = c.G.World;
         return [Hear(c, id, Pos, o), Helm(c, Hear(c, id, Pos, o), Pos)];
@@ -123,7 +123,7 @@ public static class Neben
             .. posts.Skip(Math.Max(0, posts.Count - max)).SelectMany((post, i) =>
             {
                 var name = Bodies.Get(post.Body).Name;
-                return ListenTo(c, "netz_" + post.Id, post.Body, new Sound(
+                return ListenTo(c, "netz_" + post.Id, post.Body, new Listening(
                     Loc.L($"Den Horchposten prüfen: {name}", $"Check the listening post: {name}"), name,
                     () => Loc.L($"{name}: Der Posten sendet.", $"{name}: the post is transmitting."), 1, k => 0.12 + 0.25 * k) { Nr = [i % 3], Sec = 6 });
             }),
