@@ -398,3 +398,43 @@ Open or not checked:
 - Floaters from close by: veins, fine skin fading in, arms and siphon. Threads of Venus from cockpit and outside.
 - Lightning on the night side of Jupiter: glow inside the cloud, bolt in front of it.
 - Time of the three cloud passes at 1080p on the slowest card (`--times`).
+
+## E3: Sound direction
+
+**Built**
+- `core/Audio`: `Sound.cs`, `Sound.Events.cs` (director), `Score.cs`, `ScoreCues.cs`, `Foley.cs`, `Foley.Chance.cs`, `Foley.Events.cs`, `ActionSounds.cs`, `ActionSounds.Events.cs`, `Heart.cs`, `GameEar.cs` (everything the sound reads of other systems, in one place; does without systems that do not exist). `PlainSound` is gone.
+- Hidden window: while the window is minimised the engine fades out and stands still, and so does the game (`GameSession.Frame`). Losing the focus already paused the game (`InputBridge`).
+- Sounds of the interface: `ui_move`, `ui_select`, `ui_back`, at most every 70 ms of real time.
+- Shared files changed: `GameSession.cs`, `Rhythm.cs` (`Shift` and `Loose` per thread, because tests run side by side; `Reset`), `GameCore.cs` (a new game resets the beat), `StoryBench.cs` (optional real sound), `KeysPlayTheMenus.cs`, `goldens/run.mjs`; in the interface `GameUi`, `UiButton`, `Stops`, `ChoiceScreen`, `MapScreen`.
+
+**Tests**
+- `Score_MatchesWeb`: every call of the engine over the bot's whole story, same tick, same order, same settings. Ending "answer": 6405 calls in 78,690 ticks. Ending "listen" with the fight on the Moon (`score-fights.json.gz`): 6439 calls in 79,540 ticks. Random numbers shared with the game, as there.
+- `Sound_MatchesWeb`: the 24 one-player scenes of `tests/audio_check.ts` and one of our own ("alles") with events, places and cues they leave out. The browser code runs in Node with a silent engine; readings, events and calls are recorded (`sound-story.json.gz`, `sound-action.json.gz`, 301 and 152 kB, `--twice` identical). All calls equal, and every 2 s all loops, layers, mix and beat (relative tolerance 1e-6). Two constants changed on purpose made it fail.
+- `Loudness_MatchesWeb` (category Slow): the same 24 tapes through the real engine and recordings, rendered offline, against `loudness.json`. Largest differences: sum 0.3 LU, music 0.1, sounds 0.4, voice 0.2 (limit 1). Highest peak -2.8 dBTP (limit -1). No clicks, see below.
+- `ActionSoundTests`: the six tests of `tests/action_sound.ts` with the real systems.
+- `SoundTests`: volumes change at once; limit of the interface sounds; the sound leaves the random numbers of the game alone; 0 bytes allocated in 1500 frames each on foot, in flight, in a fight and in a storm (silent engine).
+- `Story_Full_MatchesWeb` is unchanged and passes.
+- **Bug of my own, found late:** `Story_Full_MatchesWeb` failed once beside the sound tests. I did not catch the message of that run. The likely cause: a sound that had not been ended left the visible beat shifted on its thread, and the next story there ran with it. With a beat shifted on purpose the story fails at the first pulses. Now every new game begins with an unshifted beat (`NewGame_BeginsWithTheBeatOfTheBrowserVersion`); no failure in the runs since.
+- `SoundPlays` (headless, in check.sh) now also plays 26 s of the game on the Moon in real time: 42 steps, all 42 heard, music and voice run, suspend and resume work, and the first of two games is gone from memory after its end. It uses the systems without picture and smooth balls as ground (`SoundSession.cs`).
+- `KeysPlayTheMenus`, now with a minimised window in the middle of a line: passes in software rendering. The minimising is simulated (`Unseen`). A second run hit the 60 s limit for loading on a busy machine. A third, with that limit at 240 s and a temporary printout (neither committed), passed: moving, choosing and Esc each led to their sound.
+- `cloud/check.sh`: All passed (692 + 126 + 36 tests and all engine checks), on the state that was pushed last.
+
+**Decisions and deviations**
+- The sound has its own random numbers in the game (seed of the session, changed). In the browser version it shares `Math.random` with everything.
+- Clicks: the Geiger counter consists of clicks. With 4 of 8 seeds the search found the attack of a tick, so what lies within 3 ms of a planned tick does not count. Anywhere else it does.
+- Single passages of a scene are printed but not limited. In three of them, all in "tauchen", the sum differs by more than 1 LU (1.1 to 4.4). Their sounds spread by 1 to 6 LU between 14 seeds of the port. The browser version lies inside that range once and just outside twice (0.1 and 0.7 LU), so I take it for chance.
+- `ui_back` can hardly be heard in the browser version, because the menu stops the key event before the sound sees it. Here Esc in a menu plays it, as was evidently meant.
+- Opening a menu makes no sound for the entry that is marked first.
+- `audio_check.ts` cannot calculate sound in Node (no `OfflineAudioContext`). Its scenes run there with a silent engine; the loudness comes from the existing `loudness.json`.
+- Not ported to C#: its measures "voice over the rest" and "beat error" and its life-cycle run with a real audio device.
+
+**Open points**
+- No source of sound is missing any more: `sites` (fans of Damascus, film of Ligeia), `clouds` (herd, lightning), `plumes` and `dive` exist under the names the sound asks for. Fans, film and herd have been tested with scripted places only, not with the real ones.
+- Phase G (marked in the code): steps silent when the crew asks for it, quieter creaking of the mast, no standstill behind a hidden window.
+
+**To look at with a graphics card, and to listen to with loudspeakers**
+- Nobody has heard any of this. Calls and loudness agree with the browser version; whether it sounds right has to be listened to: start and first flight, landing, walking on Moon, Mars and Titan, a fight, the storm, the dive, the choir of Triton, the ending.
+- Does the visible beat (creatures, Listener) fall together with the audible one, also with Bluetooth headphones?
+- Minimise the real window in the middle of a line and bring it back; pause; change volumes while music plays.
+- Interface sounds with mouse, keyboard and gamepad: not too many, not too loud.
+- `KeysPlayTheMenus` on a real graphics card.
