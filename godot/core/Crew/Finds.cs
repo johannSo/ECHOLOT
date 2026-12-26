@@ -279,7 +279,7 @@ public sealed class Finds(GameCore g) : IFinds
 /// </summary>
 internal static class RadioLength
 {
-    private static readonly Dictionary<string, double[]> Seconds = WorldData.Read<Dictionary<string, double[]>>("durations-finds.json");
+    private static readonly Dictionary<string, double[]> Seconds = WorldData.Read<Dictionary<string, double[]>>("durations.json");
 
     /// <summary>Longest recording of this line in both languages and all versions, s.</summary>
     public static double Length(this Radio _, string id)

@@ -6,11 +6,12 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Echolot.Tests" />
     <EmbeddedResource Include="World/Data/*.json" LogicalName="%(Filename)%(Extension)" />
-    <!-- Length of the recordings, for core/Crew/Finds.cs (RadioLength). -->
-    <EmbeddedResource Include="../../src/story/durations.json" LogicalName="durations-finds.json" />
     <!-- The texts of the story: one source for both versions, read where it stands. -->
     <EmbeddedResource Include="../../src/story/lines.json" LogicalName="lines.json" />
     <EmbeddedResource Include="../../src/story/log.json" LogicalName="log.json" />
+    <EmbeddedResource Include="../../src/story/crew/log.json" LogicalName="crewlog.json" />
+    <!-- Length of every recording in s, German and English. -->
+    <EmbeddedResource Include="../../src/story/durations.json" LogicalName="durations.json" />
     <!-- Sources and licences of all material, for "Sources and thanks". -->
     <EmbeddedResource Include="../../credits/*.md" LogicalName="credits/de/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../credits/en/*.md" LogicalName="credits/en/%(Filename)%(Extension)" />
