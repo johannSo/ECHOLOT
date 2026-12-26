@@ -230,6 +230,8 @@ public partial class Main : Node
 
     private void RunCrew(CrewWindowOptions options)
     {
+        // Without a screen a window has 64 × 64 pixels, and the credits would roll for half an hour.
+        if (DisplayServer.GetName() == "headless") GetWindow().Size = new Vector2I(1280, 720);
         Start(options.Storage());
         AddChild(new CrewWindow(() => _session!, options));
     }

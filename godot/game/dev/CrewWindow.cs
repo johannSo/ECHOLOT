@@ -179,6 +179,7 @@ public sealed partial class CrewWindow(Func<GameSession> current, CrewWindowOpti
             ["log"] = Texts(G.Get<Core.Story.Logbook>("log")!.List), ["scanned"] = Texts(G.Get<Scan>("scan")!.Done), ["heard"] = Texts(story.Radio.Heard),
             ["ship"] = new JsonArray(G.Ship.Pos.X, G.Ship.Pos.Y, G.Ship.Pos.Z), ["landed"] = G.Ship.Landed,
             ["flags"] = story.Flags.DeepClone(), ["t"] = Math.Round(G.Time, 1), ["fps"] = Engine.GetFramesPerSecond(),
+            ["screen"] = Session.Ui.TopScreen?.GetType().Name,
             ["errors"] = Texts([.. Session.Failures, .. story.Errors]),
         };
         var file = Path.Combine(o.Own, "state");
