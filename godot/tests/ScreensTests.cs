@@ -506,6 +506,19 @@ public class ScreensTests : IDisposable
         }
     }
 
+    [Fact]
+    public void PhotoCamera_WideView_KeepsToTheSlider()
+    {
+        // 90° would be 12 mm: the slider begins at 14 mm, and so does the picture.
+        var g = new GameCore(new MemoryStorage(), 1);
+        g.View.Pos = new DVec3(0, 0, 2e6);
+        g.View.Fov = 90;
+        var camera = new PhotoCamera(g);
+        Assert.Equal(14, camera.FocalLength);
+        camera.Tick(1 / 60.0);
+        Near(2 * Math.Atan(12 / 14.0) / MathX.Deg, g.View.Fov, 1e-9);
+    }
+
     // ---------- Loading screen ----------
 
     [Fact]

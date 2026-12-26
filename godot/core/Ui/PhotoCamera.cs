@@ -63,7 +63,8 @@ public sealed class PhotoCamera
         back = back.Normalized();
         _yaw = _yawGoal = Math.Atan2(back.Dot(east), back.Dot(north));
         _pitch = _pitchGoal = Math.Asin(MathX.Clamp(back.Dot(_up), -1, 1));
-        FocalLength = MathX.Round(12 / Math.Tan(v.Fov * MathX.Deg / 2));
+        // The slider of the browser keeps to its ends from the beginning.
+        FocalLength = MathX.Clamp(MathX.Round(12 / Math.Tan(v.Fov * MathX.Deg / 2)), 14, 200);
     }
 
     /// <summary>In mm, as with 24 mm of film height; 14…200.</summary>
