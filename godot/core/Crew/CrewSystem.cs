@@ -101,8 +101,10 @@ public sealed class CrewSystem : ICrew
     public IIceCrew IceCrew { get; }
     public IRopes Ropes { get; }
     public IRepair Repair { get; }
-    public ICrewUi Ui { get; }
-    public ICrewSound Sound { get; }
+    /// <summary>Tests put a listener around it.</summary>
+    public ICrewUi Ui { get; internal set; }
+    /// <summary>Tests put a listener around it.</summary>
+    public ICrewSound Sound { get; internal set; }
     public Radio Radio => g.Get<StorySystem>("story")!.Radio;
 
     public int Me => Session.Me;

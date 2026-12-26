@@ -14,6 +14,9 @@ public static partial class Wire
     public static readonly IReadOnlyList<string> Logs =
         [.. LogEntries.All.Select(e => e.Id).Concat(WorldData.Read<LogId[]>("crewlog.json").Select(e => e.Id)).Distinct()];
 
+    /// <summary>Measured things and, with a dot in front, entries of the logbook.</summary>
+    private static readonly string[] More = [.. Scans.All, .. Logs.Select(i => "." + i)];
+
     public static readonly IReadOnlyList<string> Posts =
         ["moon", "mercury", "mars", "io", "europa", "ganymede", "callisto", "enceladus", "titan", "miranda", "triton"];
 
