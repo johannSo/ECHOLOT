@@ -247,6 +247,9 @@ public static partial class Jobs
         }
     }
 
+    /// <summary>True position of something to find on a cruise.</summary>
+    internal static DVec3 PlaceOf(GameCore g, FindId find) => g.World.Ref.Id == FoundAt(find) ? DVec3.Zero : g.World.BodyPos(FoundAt(find));
+
     private static string FoundAt(FindId find) => find switch
     {
         FindId.FindSonne => "sun",

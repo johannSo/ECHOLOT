@@ -32,7 +32,7 @@ public sealed record BotResult(string Result, double T, IReadOnlyList<string> Er
 /// the story. No teleports.
 /// </summary>
 /// <remarks>For tests and measuring: its notes allocate. Runs as the first system.</remarks>
-public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
+public sealed partial class Bot(GameCore g, StorySystem story) : IGameSystem
 {
     private static readonly string[] Progress =
     [
@@ -131,8 +131,22 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
         if (_options.Style == "eilig") Keys["skip"] = 1;
         var d = Dist();
         if (!Watch(goal, d, dt)) return;
-        // Phase G: what somebody in a crew does differently (crewmate, keys, head).
-        if (g.Mode == "cruise") return;
+        if (g.Crew is { } crew)
+        {
+            // The free pilot's seat is taken, "still there?" answered with yes; everything else may pass.
+            if (crew.Ui.Asking is "seat" or "steuer" or "da" or "seat_swap") crew.Ui.Answer(true);
+            if (Crewmate(crew, goal, dt))
+            {
+                _prev = Eva is { Active: true } outside ? outside.Pos : g.Ship.Pos;
+                return;
+            }
+        }
+        if (g.Mode == "cruise")
+        {
+            // At a sensor head there is tapping and pressing too.
+            if (goal.Kind is "key" or "tap") Press(goal, dt);
+            return;
+        }
         var p = goal.Pos?.Invoke();
         var beat = (_beat = (_beat + 1) % 20) == 0;
         var fights = g.Mode == "eva" && Duel(goal, dt);
@@ -284,7 +298,10 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
             case "choice":
                 Choose();
                 break;
-            // Phase G: key, tap. wait and still: nothing to do.
+            case "key" or "tap":
+                Press(goal, dt);
+                break;
+            // wait and still: nothing to do.
         }
     }
 
@@ -303,7 +320,8 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
         d = d.Rotate(q.Inverse());
         var yaw = Math.Atan2(d.X, -d.Z);
         var pitch = Math.Abs(yaw) > 2.6 ? 0 : Math.Atan2(d.Y, MathX.Hypot(d.X, d.Z));
-        var fly = g.Mode == "flight";
+        // A sensor head turns as nimbly as the figure.
+        var fly = g.Mode == "flight" && (g.Crew is null or { Pilot: true });
         var k = fly ? gain * 0.4 : gain;
         var x = MathX.Clamp(yaw * k, -2.6, 2.6) * dt / perPixel;
         var y = MathX.Clamp(pitch * k, -2, 2) * dt / perPixel;
@@ -338,8 +356,8 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
     {
         Keys["brake"] = 1;
         if (ice.Target is not { } target) return;
-        // From outside the nose aims, not the view.
-        var outside = g.Get<Flight>("flight")?.Cam == "chase";
+        // From outside the nose aims, not the view; at a sensor head the view.
+        var outside = g.Get<Flight>("flight")?.Cam == "chase" && g.Crew?.Heads.On != true;
         var from = outside ? g.Ship.Pos : g.View.Pos;
         if (AimDir(target - from, outside ? g.Ship.Quat : g.View.Quat, dt, 9) < 0.12) Keys["scan"] = 1;
     }
@@ -505,7 +523,7 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
             Fail($"Gefecht mit {m.Id} dauert über 240 s");
             return true;
         }
-        // Phase G: parts of a crew in the fight.
+        if (g.Crew is { } crew && m is Prospector x && Part(crew, x, eva, d, dt)) return true;
         if (d > 6.2)
         {
             Walk(m.Pos, 9, dt);
@@ -514,6 +532,7 @@ public sealed class Bot(GameCore g, StorySystem story) : IGameSystem
         }
         var a = Aim(m.Horn, dt, 8);
         if (d < 3.6) Keys["back"] = 1;
+        if (g.Crew is { } others && FriendAhead(others, m, eva, d)) Keys[others.Me % 2 != 0 ? "left" : "right"] = 1;
         if (m.Open && a < 0.1) Keys["scan"] = 1;
         return true;
     }

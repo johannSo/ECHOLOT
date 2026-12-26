@@ -16,10 +16,13 @@ public static class Schuerfer
         ["ganymede"] = new("ganymede", "ganymede", 3, Near: 25),
     };
 
-    /// <summary>Orders a machine. One that is saved stands again where it stood. asleep: does not wake by itself.</summary>
-    public static IMachine? Order(GameCore g, string id, Func<DVec3?>? at = null, Func<bool>? wait = null, bool asleep = false)
+    /// <summary>
+    /// Orders a machine. One that is saved stands again where it stood. asleep: does not wake by itself. need: another number of hits (crew).
+    /// </summary>
+    public static IMachine? Order(GameCore g, string id, Func<DVec3?>? at = null, Func<bool>? wait = null, bool asleep = false, int? need = null)
     {
-        var order = Known[id] with { At = at, Wait = wait };
+        var known = Known[id];
+        var order = known with { At = at, Wait = wait, Need = need ?? known.Need };
         return g.Get<IMachines>("machines")?.Spawn(asleep ? order with { Near = null } : order);
     }
 

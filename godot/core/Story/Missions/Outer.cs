@@ -167,7 +167,7 @@ public static class Outer
     }
 
     /// <summary>The view rises to the horizon between Neptune and the large colony, otherwise the front would only be seen below the feet.</summary>
-    private static DVec3 Horizon(GameCore g, DVec3? ice)
+    internal static DVec3 Horizon(GameCore g, DVec3? ice)
     {
         var eye = g.View.Pos;
         var up = eye.Normalized();
@@ -193,7 +193,7 @@ public static class Outer
         await c.Say("m9_08");
         await c.Use("triton_feld", "klopfer", knocker, Loc.L("Entscheiden", "Decide"), hold: 0.8, radius: 3.5,
             text: Loc.L("Am Klopfer entscheiden", "Decide at the knocker"), mark: name);
-        // Phase G: the crew decides with its feet.
+        // A crew decides with its feet instead (Coop/M9.cs).
         c.Goal(new Goal { Kind = "choice" });
         c.S.Choosing = true;
         var pick = "answer";
@@ -280,7 +280,7 @@ public static class Outer
     }
 
     /// <summary>On the way back across the ice the Listener goes on hearing the chorus.</summary>
-    private static void Chorus(Ctx c, bool on)
+    internal static void Chorus(Ctx c, bool on)
     {
         if (c.Listener is { } listener) listener.Ambient = on ? new SoundSource { Pos = () => DVec3.Zero, Voices = 5, Strength = 0.35, Omni = true } : null;
     }

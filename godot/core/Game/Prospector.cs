@@ -124,6 +124,9 @@ public sealed class Prospector(MachineOrder order) : IMachine
     internal DVec3 Probe = new(1e99, 0, 0);
     internal RockCircle? Rock;
 
+    /// <summary>Crew: somebody holds it from behind; so many seconds longer it listens, 0 = nobody.</summary>
+    public double Plus { get; internal set; }
+
     // Phase G: more players need more hits, the owner announces the length of the listening, somebody holds it from behind.
     public int Need => Order.Need;
     public double ListenTime => (Struck >= MachineRules.MercyAfter ? MachineRules.Mercy : MachineRules.Listen) + (Missed ? MachineRules.Miss : 0);
