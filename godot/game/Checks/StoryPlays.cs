@@ -26,6 +26,7 @@ public sealed class StoryPlays : Check
 
     protected override async Task Run()
     {
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         var clock = Stopwatch.StartNew();
         var result = await Play(clock);
         if (result is null)

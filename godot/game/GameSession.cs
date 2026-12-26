@@ -55,7 +55,7 @@ public sealed partial class GameSession : Node
         G = new GameCore(Storage, Seed) { Warn = Report };
         Host = Main.BuildPicture(this, G);
 
-        // The order of src/main.ts. Pictures belong to BuildPicture; what is missing follows in phases C and D.
+        // The order of src/main.ts. Pictures belong to BuildPicture.
         G.Add(new Cruise(G));
         G.Add(new Guide(G)); // before everything that moves
         G.Add(new Flight(G));

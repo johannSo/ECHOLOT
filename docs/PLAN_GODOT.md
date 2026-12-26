@@ -9,7 +9,7 @@
 
 **Tech stack:** Godot 4.8 (.NET build, Forward+), .NET 10 / C# 14, xUnit, NVorbis (MIT). Node and the existing `node_modules` for asset conversion and reference data.
 
-**Status:** approved; phases A and B are done, waiting at Gate 1. Facts marked *(spike)* are assumptions that Task A4 must prove first.
+**Status:** approved; phases A to E are built (C to E without a graphics card: see `godot/cloud/reports/solo.md` for what still has to be looked at). Gate 1 is still open. Next: phase F. Facts marked *(spike)* are assumptions that Task A4 must prove first.
 
 ---
 
@@ -274,12 +274,12 @@ python3 godot/tools/compare.py <web.png> <godot.png>                      # prin
 
 #### C1: Remaining systems
 **Port:** `game/{machines,posts,ice,jolts,storm,dive}.ts`. Split each into logic (Core) and picture (Phase D).
-- [ ] Tests: port the assertions of `tests/action_{ice,kit_check,machines,posts,storm}.ts` one to one, with the same names.
+- [x] Tests: port the assertions of `tests/action_{ice,kit_check,machines,posts,storm}.ts` one to one, with the same names.
 
 #### C2: All missions
 **Port:** `missions/{inneres,jupiter,saturn,aussen}.ts`, `story/{free,poi,schuerfer,autoplay}.ts`.
-- [ ] Tests: `Story_Full_MatchesWeb` for both endings, four styles, two languages; `Save_EveryStage_Resumes` (save, new process, continue: same next event); port `action_story*.ts`.
-- [ ] A full run must take under 60 s, so that it can run after every merge.
+- [x] Tests: `Story_Full_MatchesWeb` for both endings, four styles, two languages; `Save_EveryStage_Resumes` (save, new process, continue: same next event); port `action_story*.ts`.
+- [x] A full run must take under 60 s, so that it can run after every merge.
 
 ### Phase D: worlds (after Gate 1, four at a time)
 
@@ -302,18 +302,18 @@ Each task ends with its views within 10 % luminance and a side-by-side sheet for
 
 #### E1: Interface
 **Port:** `ui/*` → `game/Ui/`: `Shell`, `Hud`, `Markers`, `Menus`, `MapView`, `LogbookView`, `PhotoMode`, `CreditsView`, `KeysView`; colours and fonts from `style.css` into one `Theme`.
-- [ ] Tests: `Ui_AllTextsFit` (every screen, de and en, at 1280×720, 1920×1080 and 2560×1080, no clipped label); `Ui_KeyboardOnly` (every menu reachable without a mouse); flow as in `tests/ui-flow.mjs`.
-- [ ] Changing the language no longer restarts the page: rebuild the UI and return to the main menu.
+- [x] Tests: `Ui_AllTextsFit` (every screen, de and en, at 1280×720, 1920×1080 and 2560×1080, no clipped label); `Ui_KeyboardOnly` (every menu reachable without a mouse); flow as in `tests/ui-flow.mjs`.
+- [x] Changing the language no longer restarts the page: rebuild the UI and return to the main menu.
 
 #### E2: Mixer
 **Port:** `audio/{AudioEngine,spaces}.ts` → `core/Audio/{Mixer,Biquad,Convolver,Limiter,Clip,Spaces}.cs`; `game/AudioOut/MixerOutput.cs`.
 **Produces:** `Mixer.Render(Span<float> stereo)`; `Play/Loop/Voice/StopVoice/NextBar/Epoch` as in the old engine.
-- [ ] 48 kHz, own thread, about 60 ms of buffer. Music streams through NVorbis, short sounds are decoded on load. Convolution in FFT partitions (the longest room is about 3.4 s).
-- [ ] Tests: `Loop_NoClickAtSeam`; `Biquad_MatchesWebAudio` (five frequencies, ≤ 0.1 dB); `Mixer_NoAllocations`; `Mixer_10msBlock_Under2ms`; `NoDevice_ClockKeepsRunning` (without output the time follows the game clock and the story goes on).
+- [x] 48 kHz, own thread, about 60 ms of buffer. Music streams through NVorbis, short sounds are decoded on load. Convolution in FFT partitions (the longest room is about 3.4 s).
+- [x] Tests: `Loop_NoClickAtSeam`; `Biquad_MatchesWebAudio` (five frequencies, ≤ 0.1 dB); `Mixer_NoAllocations`; `Mixer_10msBlock_Under2ms`; `NoDevice_ClockKeepsRunning` (without output the time follows the game clock and the story goes on).
 
 #### E3: Sound direction
 **Port:** `audio/{score,director,foley,action,heart}.ts`.
-- [ ] Tests: `Score_MatchesWeb` (sequence of music states over the whole story, from `score_story.mjs`); loudness per scene as in §4.
+- [x] Tests: `Score_MatchesWeb` (sequence of music states over the whole story, from `score_story.mjs`); loudness per scene as in §4.
 
 ### Phase F: integration
 

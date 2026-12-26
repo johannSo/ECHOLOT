@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tests a branch from the cloud on a computer with a graphics card, merged into the newest godot-port:
-#   godot/tools/review.sh c1 [view …]       (views: names from goldens/views.json; without any, those of the table in cloud/README.md)
+#   godot/tools/review.sh c1|solo [view …]       (views: names from goldens/views.json; without any, those of the table in cloud/README.md)
 # Works in a checkout of its own and never changes your branches. Pictures, logs and the report: <checkout>-results/<task>/
 cd "$(dirname "$0")/../.." || exit 1
 main=$PWD; task=${1,,}; shift
@@ -41,7 +41,7 @@ import fnmatch, json, re, sys
 rows = [line for line in open("godot/cloud/README.md", encoding="utf-8") if f"| **{sys.argv[1]}** " in line]
 wanted = re.findall(r"`([^`]+)`", rows[0].split("|")[4]) if rows else []
 for view in json.load(open("godot/goldens/views.json", encoding="utf-8"))["views"]:
-    if any(fnmatch.fnmatch(view, pattern) for pattern in wanted):
+    if sys.argv[1] == "solo" or any(fnmatch.fnmatch(view, pattern) for pattern in wanted):
         print(view)
 P
 )

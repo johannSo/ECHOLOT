@@ -1,113 +1,106 @@
 # Report: tasks C1 to E3 (branch `cloud/solo`)
 
-Built in a cloud session without a graphics card. Every number below comes from a run in that container; pictures and speed have **not** been judged there.
+Phases C, D and E are built, each task was reviewed by somebody who had not written it, and the faults found are fixed. Phase F and co-op (phase G) were not begun.
 
-General decisions:
-- Several tasks ran side by side, each in a worktree of its own, and were put on `cloud/solo` one after the other (rebase, build, push). So the commits of different tasks alternate, and the order of the sections is not the order of the commits.
+Everything was built in a cloud session **without a graphics card**. Every number below comes from a run in that container. "Software rendering" means that the processor drew the picture; that says something about shapes and brightness, nothing about speed or about how a real graphics driver behaves. Nobody has heard the sound.
+
+**Where it stands**
+- `godot/cloud/check.sh`: the last complete run on the final state is still to come (written here when it is done).
+- The bot plays the whole story in the real session, 42 stages, both endings, no error of the engine (section "The whole game in one piece").
+- `Story_Full_MatchesWeb`: all 16 runs of the story equal the browser version event by event.
+- All 41 recorded views drawn again on the final state in software rendering: 40 lie within 2.4 % of the brightness of the browser version. The exception is `site_damascus` (1.21), whose recorded exposure lags behind the pulsing light of the fans; with `--exposure recorded` it is 0.999. Table at the end.
+
+**On the computer with the graphics card**
+
+```bash
+REVIEW_BRANCH=origin/cloud/solo godot/tools/review.sh solo
+```
+
+That merges the branch into the newest `godot-port` in a checkout of its own and runs everything, with all engine checks, the speed test and all 41 views. Before working in an existing checkout, run `node godot/tools/assets.mjs` and `godot/tools/import.sh` once: the import script has changed.
+
+**What needs eyes, ears or a real graphics card, most important first**
+1. Frame times, above all on the slowest computer (Intel UHD 620) at "niedrig": clouds, dive, clear ice of Triton, sea of Ligeia, `ShipAir`, 8 samples along the view for the ground. Nothing has been measured.
+2. `SessionsComeAndGo`, `StationLoads`, `PictureSizesDoNotLeak`: they have time limits that software rendering cannot meet. The first passed here with a longer limit, the other two have not passed on this branch.
+3. Listen to the whole game once (list in E3), also with Bluetooth headphones.
+4. A gamepad and keyboards of other layouts (E1).
+5. Things without a recording of the browser version: fights, entry glow, landing dust, lamp cones, the open dome of Conamara, the change of distant rosettes to threads on Triton.
+6. `godot --path godot/game -- --autoplay auto --until free --pictures <folder>` gives a picture every 6 s of play through the whole story.
+
+**Known differences that are left**
+- Ligeia: glitter of the wet shore drawn out and the lowest part of the picture 3 to 6 % too dark; most of the glitter comes from the software renderer (D4, review). A bright strip two pixels high at the horizon in the storm, and no disc of the sun in Titan's haze (D5).
+- Shadows begin a little farther from their objects than in the browser version (D6): offsets of the engine's shadow maps, chosen in phase B.
+- The panes of the dome at Conamara receive shadows (D6).
+- After "Continue" at some stages music plays where silence was meant; the browser version does the same (E3, review).
+
+**General decisions**
+- Several tasks ran side by side, each in a worktree of its own, and were put on `cloud/solo` one after the other (rebase, build, push). So the commits of different tasks alternate.
 - The commits carry the author of the existing commits of `godot-port`.
 - `src/`, `public/`, `tests/` and `tools/` are unchanged.
+- `checks.sh` left out every check that derives from a base class other than `Check` (`KeysPlayTheMenus`, `Ui_Flow`, `RockSitesShow`, `IceSitesShow`); it finds them now.
 
-## D4: All surfaces
+## C1: Remaining systems
 
-**What was missing** (`terrain.ts`, `rocks.ts`, `looks.ts` compared line by line with the port): very little. The browser version has no branches per body, everything comes from the uniforms of the look, and that shader was ported completely already. It has no code for glowing lava, frost or tiger stripes in the ground shader; they come from heights and maps.
-- **Fault found and fixed:** the import did not fill the picture gaps of Titan's scattered cobbles (`props/titan_cobbles.glb`), and they used a mean brightness of .15 instead of .1007.
-- `sunLit` was missing on the terrain.
+Logic only; the pictures belong to D3, D7, D8 and E1.
 
-**Built**
-- `core/World/GroundLook.cs`: every uniform of ground and rocks and the look from a height, computed in Core. `game/Render/GroundMaterials.cs`: owns all materials made of the ground; `Terrain`, `Rocks` and `Daedalus` use it.
-- Variants of `terrain.gdshaderinc` for the sites (D5, D6), each also as `_low`: `site_cave`, `site_cliff`, `site_cliff_edge`; `cliff.gdshaderinc`, `site_volume.gdshaderinc`; `core/World/Sites/OccVolume.cs`: light inside of caves.
-- `Terrain.SunLit`; the dust ring asks the terrain for it when nothing else is set.
-- Exporter `looks.ts` → `goldens/looks.json`. Import: `pack_pictures.gd`, `rock_pictures.gd`. **After pulling, run `godot/tools/import.sh`**, or the cobbles stay as they were.
-- Shared files changed: `Interfaces.cs` (`ITerrain.SunLit`), `check.sh` (one more check), `run.mjs`, `DustRing.cs`, both README files.
+**Built** (all in `core/Game`, no Godot)
+- **Ice, jolts, storm:** `IceFight`, `IceRules`, `Jolts`, `Storm`, `Storm.Mast`, `StormGround`. `Storm.WindFrom` is static.
+- **Prospectors:** `Machines` (3 files), `Prospector`, `MachineRules`.
+- **Posts:** `Posts`, `Posts.Placing`, `PostSession`, `PostGround`, `PostSearch`, `PostRules`, `PostView` (with `PostShape`: how a post is folded).
+- **Dive:** `Dive` (3 files), `DiveLayout`, `IceUnderside` (heights of the ice ceiling from the two models), `SingerSwim`, `Singers`, `DiveWater`, `DiveBubbles`. The simulation needs no picture. D7 implements `IDiveScene` and sets `Dive.Scene` before `Init`.
+- **HUD:** `core/Ui/IceReadout` (sample, ring to aim with, ring around the piece), gauge values in `MarkerView`, `PromptView.Hot`, word of a post in the display of the Listener, lower prompts during a fight.
+- `GameSession` registers dive, machines, posts, ice, jolts and storm in the order of `main.ts`. `Things.cs` draws the posts from `Posts.Views`.
+- Exporters: `dive.ts` → `goldens/dive.json.gz` (new); `ui.ts` also records 72 gauges and 48 ice displays, everything recorded before is unchanged.
+- **After pulling, run `node godot/tools/assets.mjs` and `godot/tools/import.sh`:** the two ice ceilings are now also needed as `.geometry` files (`tools/assets/plan.mjs`).
+- Shared files changed: `Interfaces.cs`, `GameEvents.cs`, `GameSession.cs`, `StoryBench.cs`, `StoryFullTests.cs`, `StorySystem.cs` (`LookAt`), `Carry.cs`, `SaveFile.cs`, `Scan.cs`, `Collider.cs`, `TriBvh.cs`, `Saturn.cs`, `GameUi.cs`, `Readouts.cs`, `Markers.cs`, `UiState.cs`, `HudLayout.cs`, `HudSources.cs`, `run.mjs`, `goldens/README.md`.
 
 **Tests**
-- `GroundLookTests`: 58 passed without the slow one: all uniforms, the look at 14 heights per body, tone and cave light against the browser version; every map a look names exists in the right format; all orbit and ground views can be set up in Core.
-- `RocksInTheView_AreAsManyAsInWeb` (slow): the number of rocks was exactly equal in all 11 ground views (1 % allowed).
-- Engine check `AllGroundsLoad` (headless, in `check.sh`): maps, grain, materials of all kinds at both quality levels and rock models of all eleven bodies; uniforms nobody sets; black gaps in the rock colours; 1547 engine objects after the first and after the second round.
-- `check.sh` on that state: all passed (slow 12, others 457, story 60, 8 engine checks).
+- The assertions of `tests/action_{ice,kit_check,machines,posts,storm}.ts` are ported with their names: `IceTests`, `JoltTests`, `ActionKitTests`, `MachineTests` (26), `PostTests` (15), `StormTests` (18). "Marken weichen einander aus" is covered by `UiTests.TagStack_MatchesWeb`.
+- Same numbers as the browser version: 12 fights of the average player (middle 41 s); places of posts at 62 points; 173 places for the mast, steepest 4.9°, lowest 0.27 m.
+- `Story_Full_MatchesWeb` runs with the real ice, jolts, machines, posts and storm: all 16 runs are equal in the same tick. The dive in it is C2's stand-in.
+- `DiveTests` (7): two scripted dives (6575 and 7145 ticks) against the real `dive.ts`; events and ticks equal, largest deviation about 1e-13. Also leaving, loading again after a failure, and no allocations per frame.
+- `UiTests`: gauges and ice display against the classes of `src/ui`.
+- Exporters `ui` and `dive` with `--twice`: identical.
+- **`check.sh` never said "All passed." at the end of this task.** Three runs, all on a busy machine (load 16 to 28 on 4 cores); everything else passed:
+  - Run 1 (before the last small change to `GameSession`): `FewLayers_LeaveNoHoles(256)` failed, see open points.
+  - Runs 2 and 3: `Story_Full_MatchesWeb` was over its limit of 30 s (43 and 36 s, then 33 s) with all contents equal. Alone it passed in 17.5 and 18.8 s.
+- No test was loosened.
 
 **Decisions and deviations**
-- Site variants are `#define` variants; the browser version replaces lines of the shader text.
-- The shadow offset of cliffs depends on the depth of the pixel (ends of the splits), because Godot does not tell the shader which split it uses.
-- At the thin edge of snow the tint is also applied to the sunlight, which Godot adds separately.
-- The mean brightness of the cobbles was measured in Chrome with software rendering; the same method gave the four known means within 0.8 %.
-- The number of tiles is the same in 6 of 11 ground views. The port draws more in the others: mercury 279 (recorded 215), io 304 (174), ganymede 317 (187), callisto 265 (150), titan 239 (235). The browser version's own `Terrain` class, run in node, gave 239 for Titan and 265 for Callisto, like the port, and 275 for Io. So those views were probably recorded with reduced detail; Mercury and Ganymede were not run that way.
+- No separate recording of ice, machines and posts: the 16 story runs already compare their events tick by tick.
+- Things put down and posts are obstacles in core; before, only the picture made them so.
+- Faults found on the way: a loading error of the dive was kept forever; triangle order of single cylinders differed from three-mesh-bvh; whole numbers in saves were not read.
+- `SpireR` returns 0 just above the tip of a spire, where the browser version gets NaN; both mean no collision.
+- The grazers of the dive are not part of the recording.
 
 **Open points**
-- The dust ring's fallback to the terrain has no test of its own.
+- D7: picture of the dive (ceiling, shaft, choir, floor, snow, grazers, cabin) and the display of depth and heading in the HUD. Until then a dive runs without a picture.
+- D8: models of prospectors, preview and folding of posts, cables (`Carry.Standing.WireTo`).
+- E1: draw the gauge, the ice display and hot prompts. The values are there, nothing is drawn yet.
+- Phase G: parts behind `g.crew` are left out and marked.
+
+**Fault found and fixed: ground that stays coarse for good.** `FewLayers_LeaveNoHoles(256)` failed now and then. With very few layers half loaded families of tiles held all of them and waited for each other: 13 of 24 runs with different numbers of workers and frame rates were still stuck after 20 s. Now a tile that only waits makes room for a more urgent one, the ground below the camera comes first, and at the lowest setting nobody waits for neighbours (`TileTree.Displace`). Afterwards 48 of 48 runs were done within 2 s; test `FewLayers_NeverGetStuck`. The browser version can get stuck in the same way. With the usual 1536 layers nothing changes; my first version did change something there, which the review below found and corrected.
 
 **To look at with a graphics card**
-- `--shot all`: all 22 orbit and ground views, first Titan's cobbles (no black seams, brightness like the ground).
-- `GroundCost` on Io, Ganymede, Callisto and Mercury, where more tiles are drawn than recorded.
+- `SessionsComeAndGo`: with software rendering the session ran with all systems and without an engine error, but the ground did not load within the 30 s of the check, so it did not pass; it was stopped after session 2.
+- Posts on the Moon and Mars: place, orientation, beating lamp. Nothing of C1 has been looked at as a picture.
 
 **Review**
 
-Compared statement by statement with the browser version: the shader of the ground with all its variants (both quality levels, caves, cliffs), scattered rocks, rocks and cave light of the sites, the broken ice of `icekit.ts`, far shadows, tiles, tone and looks of the worlds, loading of the pictures. No formula or number differs; the four faults lay in how pictures are read. All are fixed:
+Compared statement by statement with `src/`: dive (logic, singers, bubbles, wreck, ice from below), ice fight, lightning and clicks, prospectors, posts, gust front with mast and ropes, `Carry`, the new displays, the order of the systems, and the tests against `tests/action_*.ts`. In addition the TypeScript ran in node and the C# beside it with the same inputs and random numbers (temporary scripts, not in the repository): ice fight in both views (80 s each), a prospector switched off by three hits, two strokes of lightning, three kinds of post placed, a mast that falls, is raised and is fixed. Places, states and events were the same (largest difference 5e-10 m, ropes 9e-7 m because the browser stores them as 32-bit numbers), and where random numbers are used the next one was the same, too.
 
-- **Samples along the view** (`project.godot`): the browser version reads its pictures with up to 8 (`assets.ts`), the port with Godot's default of 4. `AllGroundsLoad` now asks the running viewport; it said 4 before. No visible effect in software rendering, see Ligeia; the effect on a graphics card was not seen.
-- **Scattered rocks too dark from afar** (`rock_pictures.gd`, `pack_pictures.gd`): the smaller levels of their colour averaged the stored values, the browser version averages light. Level 5 had 0.948 to 0.977 of the brightness of level 0 in the five sets, now 0.987 to 1.010. `AllGroundsLoad` measures it and failed for all five before.
-- **Ground near a pole mixed with the other pole** (`terrain`, `rocks`, `site_rock` shaders; pointed out by the review of D1): the map repeats from pole to pole, the browser version ends it there. 80 km above the north pole of Mars, against a picture of the browser version, both in software rendering: mean difference 4.88 of 255 before, structure 0.904, exposure -8.6 %.
-- **Edge like a flower around the pole** (`worldMapLod` in `world_map.gdshaderinc`, from D1's fix): one margin for both mixed levels jumps where the level changes. Now each level has its own, only near the pole. Same view with both fixes: 0.58 of 255, structure 0.996, exposure -0.3 %. The globes use this function too; their pole views were not drawn again.
+Three faults found and fixed:
+- `World/TileTree.cs`: the remedy for cards with few layers also acted with the full 1536. Standing still (11 worlds, 4 heights) and in steady flight nothing changed, but after a jump of the camera on the same world with all layers full up to 299 waiting tiles were thrown out, and the wait for the neighbours could be skipped. Proven with a counter; both now apply only below 1536 layers. New test `OnlyFewLayers_DisplaceWaitingTiles` (844 thrown out before, 0 now; with 256 layers it still works).
+- `Game/Machines.cs`: `Update` allocated 32 bytes in every frame of the whole game, even without a machine (a lambda in `Gauge`). Measured, fixed, new test.
+- `Game/Posts.Placing.cs`: the same with 24 bytes per frame while a post is being placed (`Tell`). Fixed, new test.
 
-`AllGroundsLoad` checks that these shaders read the map only through the new functions; that is a check of the text, the pictures above were made by hand.
+No fault found in the logic of the dive; its files were not changed. No test was found loosened: the lines taken out of `PostTests` moved to `ActionKit`.
 
-**Glitter at Ligeia** (found by D5): mostly not a fault of the port's formulas. The software renderer gives the same picture with 4 and with 8 samples (mean difference 2.80 of 255, structure 0.994). With the samples along the view taken by hand in the shader, as a trial, the drawn-out glitter goes away (1.50, 0.998; exposure +0.1 % instead of -3.5 %). So it probably does not show on a graphics card; that needs a look on one. Even in the trial the lowest part of the picture stays 3 to 6 % too dark. That cause was not found; `titan_ground` does not have it.
+Open or not checked:
+- For D7: in the dive lamp 0 always casts a shadow, at "hoch" both do (`dive.ts`, `enter`). The core has no property for that.
+- Nothing was looked at in the picture (no graphics card), and frame times were not measured. The dive was compared by reading and with its reference data, not with a run of its own.
+- Co-op parts are left out as planned (phase G).
 
-Open: the colour pictures of all other packed models (ship, suit, props) still get their smaller levels from stored values, so they are probably slightly dark from afar too; not measured. The dust ring's fallback to the terrain has no test. Not compared: the shaders of the crevice, the clear ice and the methane sea. Not checked: the cost of 8 samples and of the pole reads on a weak graphics card.
-
-## E2: Mixer
-
-Nobody has listened to it on loudspeakers yet.
-
-**Built**
-- `core/Audio/`: nodes (`Dsp`, `Param`, `Biquad`, `Panner`, `Limiter`, `Fft`, `Convolver`, `Spaces`, `Clip`, `SampleSource`, `MusicStream`, `Player`), graph (`Mixer`, `MediumPaths`), `AudioEngine` behind the interface `IAudioEngine`, `AudioManifest`, `AudioFiles`, and for E3 `Loudness` (LUFS after BS.1770, dBTP, clicks; the measuring part of `tests/audio_check.ts`). Until E3 the system "sound" is `PlainSound`: speech, volumes and pause.
-- `game/AudioOut/MixerOutput.cs` replaces `VoicePlayer.cs`: own thread, `AudioStreamGenerator`. Check `SoundPlays` (headless): real files through threads, streams, output and shutdown.
-- Exporter `godot/tools/audioweb.mjs`; goldens `webaudio.json.gz`, `audioengine.json.gz`, `loudness.json`. Package NVorbis 0.10.5 in Core.
-- Shared files changed: `GameCore.cs` (`RealDt`), `GameSession.cs`, `Main.cs` (quitting waits for `Assets.AllEnded`), `Render/Assets.cs` (lasting threads), `project.godot` (mix rate 48000), `KeysPlayTheMenus.cs`, `check.sh` (leaves out `Under2ms`, runs `SoundPlays` alone at the end), `tools/review.sh`, both README files.
-
-**Tests** (30 new cases, all pass)
-- `Biquad_MatchesWebAudio`: 0.00000 dB off at five frequencies, samples at most 3.5e-5. The other nodes at most 6.5e-5 off.
-- `Scene_MatchesTheWebEngine`: 11 s of the real `AudioEngine` with calculated sounds and the same calls; difference below the sound: sounds −85 dB, speech −82 dB, music −64 dB, sum −73 dB (every 331st sample compared).
-- `Loop_NoClickAtSeam`: 54 real loops; the largest bend at a seam is 2.28 times the largest around it (53.9 times without the `seam` correction).
-- `Mixer_10msBlock_Under2ms`: lower quartile 0.13 ms, with every filter moving 0.37 ms, slowest single block 2.9 ms; measured in the cloud only.
-- `Mixer_NoAllocations`: 0 bytes in 300 renders. `NoDevice_ClockKeepsRunning`: 200 s without drift, also at 144 Hz.
-- `Limiter_HoldsThePeak`: −1.97 dBTP for six full-scale tones. `Voice_DucksTheMusic`: −9.9 dB at 1 kHz.
-- `SoundPlays`, three runs: 10.5 s of sound in 10.5 s, no music too late, thread ended within 7 ms.
-
-**Decisions and deviations**
-- Chromium stops calculating a node whose last source has ended, at moments that differ from run to run. The exporter therefore feeds zeros into the nodes; the port follows the WebAudio specification.
-- Tolerances: music in the scene 2.5e-3 (two runs of the browser already differ by up to 1.9e-3), everything else 2e-4. `Loop_NoClickAtSeam` allows 1.6 times the surroundings or 2.5e-4 (−72 dBFS); `geyser_loop` and `wind_titan_loop` need the second limit.
-- NVorbis: `SeekTo` fails on the first and the last page; `VorbisPcm` avoids both ends, tested with all music files.
-- Music is streamed 5.5 s ahead, so the numbers for memory differ from the browser.
-- Lead of the output: 60 ms, plus 20 ms after every shortage, at most 160 ms. The fixed 60 ms of the plan broke up when the output takes 4096 samples at once.
-- Without a sound card time follows the game. If the output stops for 250 ms the clock changes over, and back when it returns.
-- The engine has a random generator of its own, so that loading times cannot disturb `g.Rng`.
-
-**To look at with a graphics card and loudspeakers**
-- `--check KeysPlayTheMenus`, `--check SessionsComeAndGo`, `tools/quit.sh` (a session needs the graphics device).
-- `--check SoundPlays`: listen for clicks, and for the jump back of `cruise` after about 5 s. Pull out headphones or switch the device while it plays.
-- In the game: speech, pause in the middle of a line, volume.
-- `dotnet test godot/tests --filter FullyQualifiedName~Under2ms` on the slowest computer.
-
-**Review**
-
-Compared statement by statement: `AudioEngine.ts` and `spaces.ts` with `core/Audio`, `MixerOutput` and the exporter, and every call that `director`, `score`, `foley`, `action` and `heart` make.
-
-Fixed, each with a test unless noted:
-- Music broke off when the game stood still for long (0.25 s was missing in a standstill of 8 s right after the start of a piece); in the browser it goes on. The ring now holds 10.9 s instead of 5.5 s and is refilled below 3/4. `Music_OutlastsAStandstill`.
-- One gain, rate or direction that is not a number stayed in the filters and silenced everything until the end of the session; WebAudio refuses such numbers. No place in the game that produces one is known. `BadNumbers_DoNotSilenceTheRest`.
-- The length of a piece in bars (`trackBars`), which the score needs, was missing in `IAudioEngine`: now `TrackBars`.
-- No fault, but not tested before: `SoundPlays` now also ends four sessions in the middle of loading, music and speech. No engine, object of Godot or thread is left.
-
-Checked without finding a fault:
-- The sound thread allocates 0 bytes in 1000 rounds. It shares one lock with the game, which only takes it while there is no output. No deadlock found on quitting, by reading and in `SoundPlays`.
-- Every piece of music starts at the right sample at each fourth bar and at 25 random places per file.
-- No music came too late while the grounds of all 11 bodies were loading (without a graphics card).
-- `webaudio.json.gz` recorded again: identical. `audioengine.json.gz` differs from run to run, as the report says; the size of the difference was not measured again.
-
-`check.sh` has not passed in one run: with four people on the machine, `Story_Full_MatchesWeb` went over its limit of 30 s (46 s; contents equal). Everything else passed in that run, and this test passed alone afterwards (28 s and 17 s).
-
-Not checked: real loudspeakers, unplugging a device, standstills while a graphics driver compiles shaders, Windows.
+`godot/cloud/check.sh`: "All passed." (846 tests and all engine checks); after that only a comment was changed.
 
 ## C2: All missions
 
@@ -190,273 +183,6 @@ Software rendering against the browser version: polar light, rings from nearby a
 
 Open: `terrain.gdshaderinc` reads its map of the world (`uMap`, twice) with the same repeating sampler, so the ground close to a pole may have the same fault; not proven, not changed, `worldMap` and `worldMapLod` would fit. Not checked: speed of the new map reads (one more query per pixel, a branch per read) on a weak graphics card, and how its anisotropic filter behaves at the poles.
 
-## D3: Weather and particles
-
-**Built**
-- Core: `PlumeSources`, `Plumes` (system "plumes" with orbit tone, polar night and Triton's winds), `Flurry`, `Sparks`, `Tracks`, `IceMeshes`, `SquallDrops`, `MachineSparks` (feeds sparks and tracks from the state of the prospectors).
-- Pictures: `Render/Post/{PlumeStage,SquallStage}.cs` (orders 8 and 9, size divisors and step counts as in the browser version), `Render/{FlurryView,BoltView,IceView,RowInstances,WeatherWarmUp}.cs`, `Entities/MachineSparksView.cs`, shaders `flurry`, `bolt`, `sparks`, `tracks`, `ice_*`, `post/{plumes,plumes_over,squall,squall_drops}`; `squall.gdshaderinc` and global uniforms also for Titan's sea.
-- Shared files changed: `Main.cs`, `RenderHost.cs`, `SceneGlobals.cs` (light changed in `Late` is sent again), `EcholotPost.cs`, `RingTexture.cs`, `DustRingView.cs`, `Astronaut.cs`, `project.godot`, `check.sh`, `tools/import.sh`, `goldens/run.mjs`.
-
-**Tests**
-- `PlumeTests` (6, with `PlumeDensity_MatchesWeb`, tolerance 1e-7) and `WeatherTests` (8), against data of the browser version (`goldens/plumes.ts`, `weather.ts`): all pass. They were written together with the port, not before it; constants changed on purpose made 5 of them fail as they should (not tried for the test of the squall).
-- `WeatherLoads` (headless): 1544 engine objects after round 2 and after round 4.
-- `WeatherShows` (needs a picture), software rendering: every effect shows up. Triton only counts at "niedrig" after a corrected view of the check; there was no complete run in one go after that.
-- `--shot`, software rendering: `enceladus_orbit` luminance 0.996, structure 0.998; `triton_orbit` 0.999 and 1.000; `io_orbit` and `site_triton_feld` were not ready in time.
-
-**Decisions and deviations**
-- Plumes are computed only inside the rectangle of a ball around them.
-- At "niedrig" the gust front only dims and adds light, which saves a copy of the picture; glints brighter than 5 times the haze are dimmed instead of cut off.
-- Models get darker with the front too, because they read `uSunColor`. Tracks respect the shadow of the sun, like the boot prints.
-
-**To look at with a graphics card**
-- `--check WeatherShows`, `--check SessionsComeAndGo`; `--shot enceladus_orbit,io_orbit,triton_orbit,site_triton_feld`: plumes upright, sharp at the horizon, no comb pattern.
-- Flight through Enceladus' plumes; Titan with the mast: wall, rain veils, cloud collar, spray, level drops, and GPU time of the stages "squall" and "rain" on the weakest computer.
-- Saturn's ring: facets and glow of the ice, beam from the bow. Jupiter: two bolts beside the middle. Prospector: beam, sparks, tracks; no stutter when they first appear.
-
-**Review** (D3, weather and particles)
-
-Compared statement by statement with the browser version: `plumes.ts`, `icechunks.ts`, `bolt.ts`, `sparks.ts`, `tracks.ts`, `flurry.ts`, `squall.ts` with all their shaders, the use of sparks and tracks in `schuerfer.ts`, the part of `storm.ts` that drives the front, and the places where the sea of Ligeia reads the front (`uSqW` …). By reading also: order and blending of transparent things, picture rows, reversed depth, precision of time, freeing of resources.
-
-Faults found, all fixed:
-- `MachineSparks.cs`: after the scanner was switched off or broke down, the beam that still glows (or flickers red) began at a fixed place before the camera and no longer at the scanner's mouth. In the browser version it stays at the mouth. A new test failed before and passes now; no picture was made of it.
-- `Footprints.cs` (`InstanceRing`, used by tracks, prints and dust): if the ring began anew while rows still waited for the graphics card, the new first rows were not copied. A new test (two machines more than 300 m apart in one frame) failed before and passes now. Whether this ever happened in the game was not examined.
-- `MachineSparksView.cs`, `sparks.gdshader`: handing over three arrays allocated 336 bytes in every frame with sparks. Now they are single values. `WeatherLoads` failed before, 0 bytes now.
-
-New measurements: `WeatherLoads` measures the memory per frame of plumes, ice, sparks and gust front (0 bytes), a unit test that of the machines' effects (0 bytes). `WeatherShows` counts uniform sets: none made in 4 steady pictures of each scene, at "niedrig" and at "hoch" (with several samples per pixel). This count never failed, so it guards against a later fault and did not find one.
-
-`WeatherShows` passes at "niedrig" and "hoch", and I looked at the pictures: software rendering, not compared with recordings of the browser version.
-
-Not D3, not changed: the ropes of the mast on Titan (`MastRigView.cs`) are handed over as two arrays of 75 points in the same way while they move; what that allocates was not measured.
-
-Not checked: a real graphics card, speed (also on an Intel UHD 620), and hours of running time, which was judged by reading only.
-
-check.sh: the first run after the rebase failed because generated files of other tasks were missing; after `node godot/tools/assets.mjs` all passed.
-
-## C1: Remaining systems
-
-Logic only; the pictures belong to D3, D7, D8 and E1.
-
-**Built** (all in `core/Game`, no Godot)
-- **Ice, jolts, storm:** `IceFight`, `IceRules`, `Jolts`, `Storm`, `Storm.Mast`, `StormGround`. `Storm.WindFrom` is static.
-- **Prospectors:** `Machines` (3 files), `Prospector`, `MachineRules`.
-- **Posts:** `Posts`, `Posts.Placing`, `PostSession`, `PostGround`, `PostSearch`, `PostRules`, `PostView` (with `PostShape`: how a post is folded).
-- **Dive:** `Dive` (3 files), `DiveLayout`, `IceUnderside` (heights of the ice ceiling from the two models), `SingerSwim`, `Singers`, `DiveWater`, `DiveBubbles`. The simulation needs no picture. D7 implements `IDiveScene` and sets `Dive.Scene` before `Init`.
-- **HUD:** `core/Ui/IceReadout` (sample, ring to aim with, ring around the piece), gauge values in `MarkerView`, `PromptView.Hot`, word of a post in the display of the Listener, lower prompts during a fight.
-- `GameSession` registers dive, machines, posts, ice, jolts and storm in the order of `main.ts`. `Things.cs` draws the posts from `Posts.Views`.
-- Exporters: `dive.ts` → `goldens/dive.json.gz` (new); `ui.ts` also records 72 gauges and 48 ice displays, everything recorded before is unchanged.
-- **After pulling, run `node godot/tools/assets.mjs` and `godot/tools/import.sh`:** the two ice ceilings are now also needed as `.geometry` files (`tools/assets/plan.mjs`).
-- Shared files changed: `Interfaces.cs`, `GameEvents.cs`, `GameSession.cs`, `StoryBench.cs`, `StoryFullTests.cs`, `StorySystem.cs` (`LookAt`), `Carry.cs`, `SaveFile.cs`, `Scan.cs`, `Collider.cs`, `TriBvh.cs`, `Saturn.cs`, `GameUi.cs`, `Readouts.cs`, `Markers.cs`, `UiState.cs`, `HudLayout.cs`, `HudSources.cs`, `run.mjs`, `goldens/README.md`.
-
-**Tests**
-- The assertions of `tests/action_{ice,kit_check,machines,posts,storm}.ts` are ported with their names: `IceTests`, `JoltTests`, `ActionKitTests`, `MachineTests` (26), `PostTests` (15), `StormTests` (18). "Marken weichen einander aus" is covered by `UiTests.TagStack_MatchesWeb`.
-- Same numbers as the browser version: 12 fights of the average player (middle 41 s); places of posts at 62 points; 173 places for the mast, steepest 4.9°, lowest 0.27 m.
-- `Story_Full_MatchesWeb` runs with the real ice, jolts, machines, posts and storm: all 16 runs are equal in the same tick. The dive in it is C2's stand-in.
-- `DiveTests` (7): two scripted dives (6575 and 7145 ticks) against the real `dive.ts`; events and ticks equal, largest deviation about 1e-13. Also leaving, loading again after a failure, and no allocations per frame.
-- `UiTests`: gauges and ice display against the classes of `src/ui`.
-- Exporters `ui` and `dive` with `--twice`: identical.
-- **`check.sh` never said "All passed." at the end of this task.** Three runs, all on a busy machine (load 16 to 28 on 4 cores); everything else passed:
-  - Run 1 (before the last small change to `GameSession`): `FewLayers_LeaveNoHoles(256)` failed, see open points.
-  - Runs 2 and 3: `Story_Full_MatchesWeb` was over its limit of 30 s (43 and 36 s, then 33 s) with all contents equal. Alone it passed in 17.5 and 18.8 s.
-- No test was loosened.
-
-**Decisions and deviations**
-- No separate recording of ice, machines and posts: the 16 story runs already compare their events tick by tick.
-- Things put down and posts are obstacles in core; before, only the picture made them so.
-- Faults found on the way: a loading error of the dive was kept forever; triangle order of single cylinders differed from three-mesh-bvh; whole numbers in saves were not read.
-- `SpireR` returns 0 just above the tip of a spire, where the browser version gets NaN; both mean no collision.
-- The grazers of the dive are not part of the recording.
-
-**Open points**
-- D7: picture of the dive (ceiling, shaft, choir, floor, snow, grazers, cabin) and the display of depth and heading in the HUD. Until then a dive runs without a picture.
-- D8: models of prospectors, preview and folding of posts, cables (`Carry.Standing.WireTo`).
-- E1: draw the gauge, the ice display and hot prompts. The values are there, nothing is drawn yet.
-- Phase G: parts behind `g.crew` are left out and marked.
-
-**Fault found and fixed: ground that stays coarse for good.** `FewLayers_LeaveNoHoles(256)` failed now and then. With very few layers half loaded families of tiles held all of them and waited for each other: 13 of 24 runs with different numbers of workers and frame rates were still stuck after 20 s. Now a tile that only waits makes room for a more urgent one, the ground below the camera comes first, and at the lowest setting nobody waits for neighbours (`TileTree.Displace`). Afterwards 48 of 48 runs were done within 2 s; test `FewLayers_NeverGetStuck`. The browser version can get stuck in the same way. With the usual 1536 layers nothing changes; my first version did change something there, which the review below found and corrected.
-
-**To look at with a graphics card**
-- `SessionsComeAndGo`: with software rendering the session ran with all systems and without an engine error, but the ground did not load within the 30 s of the check, so it did not pass; it was stopped after session 2.
-- Posts on the Moon and Mars: place, orientation, beating lamp. Nothing of C1 has been looked at as a picture.
-
-**Review**
-
-Compared statement by statement with `src/`: dive (logic, singers, bubbles, wreck, ice from below), ice fight, lightning and clicks, prospectors, posts, gust front with mast and ropes, `Carry`, the new displays, the order of the systems, and the tests against `tests/action_*.ts`. In addition the TypeScript ran in node and the C# beside it with the same inputs and random numbers (temporary scripts, not in the repository): ice fight in both views (80 s each), a prospector switched off by three hits, two strokes of lightning, three kinds of post placed, a mast that falls, is raised and is fixed. Places, states and events were the same (largest difference 5e-10 m, ropes 9e-7 m because the browser stores them as 32-bit numbers), and where random numbers are used the next one was the same, too.
-
-Three faults found and fixed:
-- `World/TileTree.cs`: the remedy for cards with few layers also acted with the full 1536. Standing still (11 worlds, 4 heights) and in steady flight nothing changed, but after a jump of the camera on the same world with all layers full up to 299 waiting tiles were thrown out, and the wait for the neighbours could be skipped. Proven with a counter; both now apply only below 1536 layers. New test `OnlyFewLayers_DisplaceWaitingTiles` (844 thrown out before, 0 now; with 256 layers it still works).
-- `Game/Machines.cs`: `Update` allocated 32 bytes in every frame of the whole game, even without a machine (a lambda in `Gauge`). Measured, fixed, new test.
-- `Game/Posts.Placing.cs`: the same with 24 bytes per frame while a post is being placed (`Tell`). Fixed, new test.
-
-No fault found in the logic of the dive; its files were not changed. No test was found loosened: the lines taken out of `PostTests` moved to `ActionKit`.
-
-Open or not checked:
-- For D7: in the dive lamp 0 always casts a shadow, at "hoch" both do (`dive.ts`, `enter`). The core has no property for that.
-- Nothing was looked at in the picture (no graphics card), and frame times were not measured. The dive was compared by reading and with its reference data, not with a run of its own.
-- Co-op parts are left out as planned (phase G).
-
-`godot/cloud/check.sh`: "All passed." (846 tests and all engine checks); after that only a comment was changed.
-
-## E1: Interface
-
-**Built**
-- `core/Ui` (decides, no Godot): `SettingsPage`, `Controls`, `CreditsText` with `CreditsRoll`, `LogPages`, `MenuTexts`, `MapInfo`, `SystemMap`, `PhotoCamera`, `Facts`, `Fmt` (now also in `FmtText.cs`), `BootProgress`; `Readouts` now also has the capsule.
-- `game/Ui` (draws): menus with all pages (`Menus`, `Shell`, `Pane`, `Blocks`, `Stops`, `ScrollArea`, `UiButton`), map (`MapScreen`, `MapCanvas`), logbook with recordings (`LogScreen`), photo mode (`PhotoScreen`), credits (`RollScreen`), last page, loading screen with its page for a failed start (`BootScreen`).
-- Displays that were calculated but not drawn: ring and pips on prospectors (`GaugeRing`), ice sample with both rings (`IceParts`), glowing prompts, depth/heading/pressure of the capsule with the plumb line between ice and lake bed (`Dials`).
-- `IUi` is complete: `Pick`, `Credits`, `OpenMap`, `OpenLog`, `Markers`. The bot notes "marke" by looking at the real list of markers.
-- Changing the language rebuilds the interface; during a game it saves and returns to the main menu. All uses of `Loc` in fields, constructors and `Init` were looked through: none keeps an old text.
-- Shared files changed: `GameSession` (loading screen, free flight), `RenderHost` (`ReadyShare`), `PictureSize` and `PipelineState` (`FullSize` for photos), `GameEvents` (`PhotoTaken`), `Interfaces` (`IUi.Markers`, `MarkerDef.AtEdge`), `Bot`, `StoryBench`, `cloud/check.sh`, `README`.
-
-**Tests**
-- `ScreensTests` and `UiTests`: contents of every menu page, map, logbook, credits and photo camera compared with the browser version in both languages (`goldens/screens`, `goldens/ui`, the latter now with 48 readings of the capsule).
-- `--check Ui_AllTextsFit` (headless, in `check.sh`): every screen, all bodies of the map and all pages of the logbook, de and en, 1280×720, 1920×1080, 2560×1080: 1218 pages with 70602 texts, none clipped.
-- `--check Ui_KeyboardOnly` (headless, in `check.sh`): every entry, all 13 settings, all bodies and destinations, all logbook pages, photo mode and choices by keyboard; menus, sliders and photo camera by gamepad.
-- With software rendering: `--check Ui_Flow` (way of `tests/ui-flow.mjs`), `--check KeysPlayTheMenus`, `dev/hud.tscn -- --check` (no allocations in eight states):
-  - `Ui_Flow` and `KeysPlayTheMenus` passed; the first run of `KeysPlayTheMenus` ran into its limit of 20 s for the first line, which is now 180 s because software rendering is slow. `dev/hud.tscn -- --check` passed, 0 bytes in 600 frames in all eight states; it ran before the last small change to the pips.
-  - `SessionsComeAndGo` as committed (30 s) FAILS here: the ground is not loaded in time, and the sessions then stop at different points, so its memory comparison ("99 MB left behind") says nothing. With 150 s, not committed, it passed: 483 MB after session 1, 484 MB after session 3.
-- `godot/cloud/check.sh`: "All passed.", 729 unit tests and 16 engine checks, both of the interface among them.
-- Pictures (software rendering): menus, map, logbook, radio, photo mode, credits, last page, loading screen, choice, and the hud in flight, landing, suit, cruise, dive, prospector fight and ice compared with the browser version side by side at 1280×720 in German. Warnings, title and the test page of the markers were only looked at, not compared. Nearly all states looked at in English, twelve also at 2560×1080 in English. 1920×1080 was only measured by `Ui_AllTextsFit`, not looked at.
-
-**Decisions and deviations**
-- The browser version cannot rebind keys, it only shows them. So there is no rebinding here either.
-- New: "Beenden/Quit" in both menus (a browser has its tab); pages of text move with arrows and Page keys; the left stick turns the photo camera; after a photo the place of the file is shown (`Pictures/ECHOLOT`), because no browser shows a download.
-- The page for a failed start names Vulkan, Direct3D 12 and Metal instead of browsers. "Graphics card lost" is left out: Godot does not report it.
-- The note under the language setting says that the game returns to the main menu (the browser version reloads the page).
-- While landing the prompts stand above the subtitle; in the browser version they overlap (from B7).
-- `Ui_AllTextsFit` leaves out two things on purpose: markers and names on the map follow objects and may overlap others, and the credits are only checked for width, because they roll.
-
-**Open points**
-- The rings and pips on prospectors and the displays of ice and capsule were drawn with made-up states of `dev/hud.tscn`, not in a played fight or dive.
-- The pips change at once; the browser version fades them over 0.25 s.
-- Phase G: everything behind `g.crew` is marked in the code.
-- E3: a changed setting arrives as event "settings" (payload `Settings`), a photo as "photo". The calls to `sound` are where the browser version has them.
-- The displays of the cockpit belong to D8.
-
-**To look at with a graphics card**
-- `tools/review.sh`, `--check Ui_Flow`, `--check KeysPlayTheMenus`, `--check SessionsComeAndGo`; time per frame with `dev/hud.tscn -- --perf`; thin lines and small letters at 1920×1080 and above; gamepad in the hand.
-
-**Review**
-
-- Compared: `src/ui`, the menu part of `src/main.ts`, `src/core/input.ts` and `src/core/settings.ts` with `core/Ui`, `game/Ui`, `GameSession`, `InputBridge`. All 470 pairs of German and English text in these files were compared by a script: what is missing in the port belongs to the crew (phase G) or to the browser, or is put together differently. Read, not tested: each of the 13 settings is used by some system; hot prompts, gauge, ice and depth come from the real systems of C1.
-- Fixed, each seen failing in a test or check first (new check `Ui_Edges`, also in `check.sh`):
-  - `Shell.cs`: the main menu paused the game, so sound and music behind it were as muffled as in a pause.
-  - `PhotoScreen.cs`: closing the photo mode in the three frames in which it takes the picture left the whole interface invisible and the picture in full resolution. Now the picture is taken first, then the mode closes.
-  - `GameUi.cs`: whoever was on the choice of language when loading ended was moved to "Continue"/"New journey", and Enter began the game.
-  - `BootScreen.cs`: after a failed start the button kept its old language when the language was changed.
-  - `KeyCodes.cs`: keys that print a sign were called "COMMA" or "SEMICOLON" (key M on a French keyboard) instead of "," or ";".
-  - `PhotoCamera.cs`: with a field of view above about 83° the photo mode began below the 14 mm of its slider.
-- Fades of the style sheet that were missing: pips 0.25 s (with a check); sight 0.25 s, its hit 0.15 s and the ring around the ice 0.12 s (by reading, without a test).
-- `Ui_AllTextsFit` now also looks at 3840 × 2160 and 5120 × 1440. Tried once besides, without a problem: 3440 × 1440, 1366 × 768, 1600 × 1200, 1280 × 1024, 1024 × 600 and 2160 × 3840.
-- Left as it is: for a source without a direction in the background (chorus on Triton) the Listener shows no direction, while the browser version points to the middle of the moon.
-- Run: `check.sh`: all passed. In software rendering `Ui_Flow` passed (an earlier run ended without a result when the machine ran out of memory). `KeysPlayTheMenus` hit its 60 s limit for loading and passed with 900 s (not committed). `dev/hud.tscn -- --check` passed, with 0 bytes in 600 frames in all eight states.
-- Not checked: a real graphics card, a real gamepad, real keyboards of other layouts, how it sounds, time per frame. `SessionsComeAndGo` was not run.
-
-## D5: Sites in rock
-
-**Built**
-- Core, `World/Sites`: `CandorPlan`, `WallFilm`, `CandorLife`, `LigeiaPlan`, `LigeiaLife`, `SkyMap` (sky for reflections), `SitePlan.Rocks` (rocks of a place, `OnRock`), `SiteRockLook`; `World/GlbFile`. `Creatures/MarsMat`, `Creatures/TitanFilm`.
-- Picture: `Entities/Sites/{Candor,Ligeia,SkyPicture}.cs`, `Render/RockPictures.cs`, `Render/Creatures/{MarsMatView,TitanFilmView}.cs`. Shaders: `site_rock.gdshaderinc` (variants `site_rock`, `_cave`, `_wall`, `_scree`), `sky_map.gdshaderinc`, `methane`, `mars_mat.gdshaderinc`, `mars_veil`, `mars_knob`, `titan_film`.
-- Assets: `sites/candor_occ.bin`; the geometry of three models is also read by Core.
-- `Sites`: both places, warm-up of all places at the start, `OpenSky`, and the light from the surroundings that follows it (`EnvSky.Intensity`).
-- Hooks of the story: Candor `react`, `light` (does nothing, as in the browser version); Ligeia `free`, `measure`; all six anchors.
-- **For D6:** `SitePlan.Rocks` / `OnRock` and `SiteRockLook` in the plan, `RockMaterial` / `AddRocks` / `Undo` / `Indoor` in `SiteBase`, `RockPictures.Load`, `SkyPicture`, `WarmUp.Sample` for `Prepare`, `sitekit.ts` for the exporter. The terrain now also loads without a graphics card, so a place can be built in a headless check as in `RockSitesLoad`.
-- Shared or foreign files changed: `Assets.Model` (two users of one model: a model given back while another waits is loaded again), `RowTexture.cs`/`RingTexture.cs` (work without a graphics card), `WarmUp`, `MeshConvert` (colours), `GroundMaterials.Set` (internal), `TriBvh.ClosestPoint` (`alsoBeyond`), `CreatureContext.Fill` (voices, player), `flesh*.gdshaderinc` (`uCrAmbient`), `GameCore.Time` (public setter) and `Shot.cs` (sets the recorded game time), `check.sh` (`RockSitesLoad`), `run.mjs`, `plan.mjs`.
-
-**Tests**
-- Exporter `rocksites.ts` → `goldens/rocksites.json.gz` (139 kB), identical in two runs.
-- `CandorTests` (9), `LigeiaTests` (8), all passed: anchors 1 mm, meshes 0.2 mm, cave light, veil, rafts, storm, `free`. The real `Eva` walks through the cave in, out and along the walls, and along the shore: every leg arrives within 30 frames of the browser version and 0.15 m of its place.
-- Most of these tests were written after the code of Core, not before it. 3 of 17 failed at first. Fixed: the test had not made the suit active; and the nearest point of a mesh now follows the rule of three-mesh-bvh (one block lay 5 mm off).
-- `RockSitesLoad` (headless, in `check.sh`): each place is built, looked at up close and taken down twice; 47 resources of the engine after every round; `Sites` allocates 0 bytes per frame inside of both.
-- `RockSitesShow` (needs a picture; run with software rendering): passes at "niedrig" and "mittel"; the veil changes 26 to 27 % of a small picture, the rafts 14 %, the sea 50 %, the storm 94 %.
-- `SessionsComeAndGo` with software rendering: BAD, only because the ground did not load within its 30 s; its memory limit held (203, 302, 219 MB after the three sessions), which says little while the ground is missing. Not run again with the longer limit E1 has set since.
-- `check.sh` on the pushed state: all passed (slow 12, others 591, story 126, 14 engine checks).
-
-**Software rendering**, against the recorded pictures (`compare.py`)
-- `site_candor`: exposure 15.33 (recorded 15.44), luminance ratio 0.996, structure 0.999.
-- `site_ligeia`: exposure 43.86 (recorded 45.45), luminance ratio 0.976, structure 0.994.
-- Looked at: walls, veil with its glints, sand, sea, rafts and pebbles are where the recorded pictures have them. The rafts lie a few pixels off, probably because they drift by the seconds since loading, which are not recorded.
-
-**Decisions and deviations**
-- The sky map is calculated on a thread instead of by the graphics card (tables and map together under 1 s). It cannot be recorded in node, so its test only checks symmetry and the irradiance (within a factor of 3 of the simple sky model). While it is made anew the old one stays.
-- Large blocks cast into shadow maps by the size of the map (`uCastWithin`), as in the browser version. `thriftyCasters` (heavy meshes left out of coarse maps) is not ported: Godot leaves out by box.
-- The knobs of the veil take no shadows, as in the browser version; the glints in the dark of the cave come from that.
-
-**Open points**
-- The glitter of the wet shore at Ligeia is drawn out more than in the browser version, and the ground there is up to 9 % darker in the lower part of the picture. That is the shader of the terrain, not this task. The tiny disc of the sun in Titan's haze is missing in the sky.
-- In the storm a bright strip two pixels high stays at the horizon, where the sea lies beyond the band of rain. There is no recorded picture of this to compare with.
-- Not measured: frame times on a graphics card.
-
-**To look at with a graphics card**
-- `--shot site_candor,site_ligeia`, `--check RockSitesShow`, `--check StationLoads` (no long frame on the way there).
-- Candor: the veil from 2 m while the lamp drives it back; the seam between sand and rock; light on the way in.
-- Ligeia: the sea with the gust front in it and behind it; rafts from close by; costs of the sea at "niedrig" on a weak GPU.
-
-**Review**
-
-Compared statement by statement by reading: `candor.ts`, `ligeia.ts`, `common.ts`, `index.ts`, `mars_mat.ts`, `tit_film.ts`, `flesh.ts` and the parts of `atmosphere.ts` and `chunk.ts` they use, with plans, life, views and shaders of the port. Order of random numbers, anchors, hooks, drawing order, samplers, unloading and loading again agree. Found and fixed:
-
-- `Render/EnvSky.cs`: light from the surroundings did not grow weaker in caves and canyons. `AmbientLightEnergy` has no effect in Godot while the sky gives all of the light, so figure and ship stayed as bright as outside, and the veil of Mars got too much light (red channel in `site_candor` 0.053 instead of 0.031). Now the energy of the background does it. Godot also multiplies the map of the surroundings by that energy when it makes it, so `env.gdshader` divides it out. `EnvMatchesThree` changes the brightness with and without a new map: it failed before (1.000 of the light instead of 0.25), now 0.250 and 0.020. The veil is now at 0.028.
-- `flesh.gdshaderinc`: every normal that pointed away from the viewer was turned round; `flesh.ts` does that only for tissue drawn from both sides. By calculation 1 to 4 % of the pixels of a knob, at its outline, and less than 1 % of its light when lit from the viewer's side. Also concerns grazers, singers, the branches of the fans and the skin of the floaters. The first attempt (6a23297) was wrong, because Godot already turns normals round under `cull_front` (shown with a test scene); it was on `cloud/solo` for a short time and is corrected in e3eed92. `ShadersCompile` checks that the define and the drawn sides fit together; it does not measure the light.
-- `Candor.cs`: the sand (37 000 triangles) was one mesh and always drawn whole; now in pieces like `chunkStatic`. `RockSitesLoad` failed before and passes now.
-
-Pictures again (software rendering, structure / luminance ratio): `site_candor` 0.999 / 0.996, `site_ligeia` 0.994 / 0.976, `site_daedalus` 0.991 / 0.989, `site_verona` 0.994 / 1.000. Ligeia and Daedalus were taken before the change of the light from the surroundings. `site_candor` needs more than the 90 s of `Shot` on a busy machine without a graphics card; it was taken with a longer limit that is not committed.
-
-Not checked: frame times and the gain from the pieces of sand on a graphics card; the sky map of Titan against independent numbers (only by reading and in the picture); figure and ship in the cave against a recording, since no reference view shows them there; grazers, singers and floaters after the change of the normals (the fans are in `site_damascus`: structure 0.997). The ground around Ligeia belongs to the review of D4. Still open from D5: the bright strip at the horizon in the storm and the missing disc of the sun in Titan's haze.
-
-## D8: Ship and gear
-
-**Built**
-- *Displays of the cockpit*: the pages are in core (`Game/Displays/CockpitPages*`, `Ui/ICanvas`, `DisplayNumbers`, `DisplayTurns`); `Canvas2D` implements `ICanvas`, so dive/cabin.ts can use the same class. `CockpitScreens` only copies the pictures.
-- *Prospectors*: `MachineMotion`, `MachineSparks` (core), `ProspectorModel`, `ProspectorsView`, with contact shadow, dust and the ring.
-- *Posts*: `PostsView`, `PostModel` (folding, lamp), `PostPreview`, `MastRigView` (ropes, anchors), `CableView` with `CableLay` (core), `GearWarmUp`.
-- *Ship*: `EntryGlow`, `DustCloud`, `LampHaze`, `TileNoise` (core); `ShipAir` with `EntryGas`, `LampCones`, `LandingDust` in one half-size picture; hull glows through `ship_skin`.
-- *Labels*: `Render/Labels.cs`. The import script `pack_pictures.gd` writes the 18 pictures with writing in both languages (`assets/labels_en/*.de.res`, `*.en.res`, 57 MB). The contents of the picture change with `Loc.Lang`, without a restart. Every model of labelsEn.ts that exists is covered; `astronaut_fp.glb` is loaded by nobody.
-- Scanner beam: `MachineSparksView` already started at `Astronaut.Muzzle`; compared, nothing to do.
-- Fixed on the way: planets that are not drawn left a dark or bright dot of a few pixels in the top left corner with software rendering (0 / 0 in `stars.glsl`).
-- Shared files changed: `Main.cs`, `Interfaces.cs` (`IClouds.Here`), `Things.cs`, `GpuPass.cs` (`PassBlend.Over`), `ModelMaterials.cs` (asks `Labels`), `Shot.cs` (`--lang en`), `stars.glsl`, `standard_body.gdshaderinc` (`STD_EMIT`), `pack_pictures.gd`, `import.sh`, `assets.mjs` (knows the new `.res` files), `run.mjs`, `check.sh`.
-
-**Tests**
-- `cloud/check.sh`: "All passed." (591 + 126 + 12 tests), on cloud/solo at effeae3, which contains all of D8.
-- Unit tests against recordings of the browser version: `DisplayTests` (calls, numbers, turns, and that all texts fit, both languages), `MachineMotionTests`, `ShipFxTests`. Exporters `displays`, `machinefx`, `shipfx`.
-- `GearLoads` (headless, in check.sh): gear appears, moves, folds, goes; no objects left. It was unreliable at first, because it did not wait for the figure that loads at the same time; since then 26 of 26 runs passed, 12 of them with four at a time.
-- `CockpitLoads` (in check.sh): letters and widths of the font, pages, labels of all 12 models there and back. Headless it cannot load the cabin or compare the contents of textures; with software rendering it does both, and passed.
-- `GearShows` (needs a picture, so not in check.sh; `checks.sh` finds it): passed with software rendering. It only measures that things change the picture; I looked at the pictures myself.
-- Displays at 1280×720 with software rendering, cockpit_orbit and cockpit_moon, German and English: all readable by eye. German compared with the browser version: same layout; exposure +0.3 % and −1.3 %. There is no English recording of the browser version to compare with.
-- `SessionsComeAndGo` with software rendering **failed** with its limit of 30 s per session: nothing had loaded in full, and 79 MB more were in use after the third session than after the first. With 300 s instead (local change, not committed) it passed: 483 MB after the first full session, 484 MB after the third. It has to be run with a graphics card with its own limit.
-
-**Decisions and deviations**
-- Pictures of the hull are not shrunk below "hoch": block-compressed with 4096 pixels they take no more memory than the shrunk, uncompressed ones of the browser version (calculated, not measured).
-- Rings of a cable lie at every point of the curve instead of at equal distances.
-- Grit and flames are drawn before the soft layers (dust, gas, cones); the order in the browser version differs.
-- Normals of a post stay as at rest while it bends, as in the browser version.
-- `WallLights` stays 0 in `CockpitRig` (an error of the browser version that shapes its picture).
-- If labels cannot be loaded, the old ones stay and a warning is written.
-
-**Open points**
-- Phase G: `person()` and `sensors()`.
-- After pulling, run `node godot/tools/assets.mjs` and `godot/tools/import.sh` once: all models are imported again, and only that writes the label files. If a picture in `labels_en` changes later, its model has to be imported again by hand.
-- `--shot` has no `Receiver`, so the receiver shows "EMPFÄNGER AUS" there, unlike in the recording. In the game it exists.
-
-**To look at with a graphics card**
-- `GearShows` with `ECHOLOT_OUT=<folder>`: glow of an entry, dust of a landing on Mars, light cones in haze on Titan, preview, ropes. None of these has been compared with the browser version.
-- Time of `ShipAir` on a weak GPU: not measured.
-- Changing the language in the settings while a model is in view: whether the picture stops for a moment (up to 2 pictures of 4096 pixels at once).
-
-**Review**
-
-Compared with `src/` statement by statement: prospectors with sparks logic, dust and contact shadow; posts, preview, folding; ropes, anchors, cables; entry glow, landing dust, lamp cones, glow of the hull; the six displays, telemetry, cabin light, panes; English labels.
-
-Faults found and fixed:
-1. `ProspectorModel.cs`, `Exterior.cs`: a matrix as shader parameter left 112 bytes per frame for a prospector and 448 while the hull glows, on the heap. Now a place and a quaternion, 0 bytes. `GearLoads` and `ShipFrames` measure it and failed before; `ShipFrames` now runs in `check.sh`.
-2. `MastRigView.cs` (left over): the two arrays of 75 points did not allocate in C# (measured: 0 bytes per frame in moving ropes). They still went to the engine as arrays in every frame; now they lie in a float texture of 75 x 2. Pictures of gear, posts and mast in software rendering are the same before and after, bit for bit.
-3. `pack_pictures.gd` (left over): the mip levels of all colour and glow pictures in the models were averaged without decoding sRGB, and so were both languages of the labels. At level 4 a prospector had 0.905 of its brightness, posts 0.924, the capsule 0.887, Nereus 0.810, the ship 0.971 (far model 0.905), the display of the scanner 0.417. WebGL averages light. Now 0.97 to 1.03, glowing lettering 0.89 to 1.12; that rest comes from the block compression, the levels before it keep their light exactly. `ModelsConvert` checks 83 pictures and failed before. Importing the models takes 53 s instead of 35 s, peak 1361 instead of 1272 MB. **Everybody has to run `godot/tools/import.sh` once.**
-4. `world_map.gdshaderinc` (left over): the Earth from above its south pole has no colours of the other pole, and its radial streaks are in the browser version too. But 15 pixels from the pole there were small edges where the anisotropic filter ends. Now both samples are mixed there; mean difference from the browser version within 40 pixels 4.08 instead of 4.43 of 255 (both software rendering). No automatic test, only the pictures.
-
-Looked into and dropped: dust streaks read from mip level 0 where the browser version lets the card choose (landing picture changes by 0.16 of 255 on average, noise is 0.11). A wreck, posts and the storm after loading: the code does the same, unit tests cover posts and storm.
-
-Not checked: anything on a real graphics card, so no frame times either. Not compared: shaders of sparks and tracks, engine plumes, `ship_lights`, `GroundMark`, `DustRingView`, `Canvas2D`, the helmet view. Changing language and quality while running was only read, not run. Dust, haze and entry gas were not drawn next to the browser version.
-
-`check.sh`: All passed.
-
 ## D2: Clouds and creatures
 
 **Built**
@@ -526,57 +252,147 @@ Not checked: a real graphics card, speed, and a picture of a calf in front of th
 
 check.sh after the fixes: all passed.
 
-## E3: Sound direction
+## D3: Weather and particles
 
 **Built**
-- `core/Audio`: `Sound.cs`, `Sound.Events.cs` (director), `Score.cs`, `ScoreCues.cs`, `Foley.cs`, `Foley.Chance.cs`, `Foley.Events.cs`, `ActionSounds.cs`, `ActionSounds.Events.cs`, `Heart.cs`, `GameEar.cs` (everything the sound reads of other systems, in one place; does without systems that do not exist). `PlainSound` is gone.
-- Hidden window: while the window is minimised the engine fades out and stands still, and so does the game (`GameSession.Frame`). Losing the focus already paused the game (`InputBridge`).
-- Sounds of the interface: `ui_move`, `ui_select`, `ui_back`, at most every 70 ms of real time.
-- Shared files changed: `GameSession.cs`, `Rhythm.cs` (`Shift` and `Loose` per thread, because tests run side by side; `Reset`), `GameCore.cs` (a new game resets the beat), `StoryBench.cs` (optional real sound), `KeysPlayTheMenus.cs`, `goldens/run.mjs`; in the interface `GameUi`, `UiButton`, `Stops`, `ChoiceScreen`, `MapScreen`.
+- Core: `PlumeSources`, `Plumes` (system "plumes" with orbit tone, polar night and Triton's winds), `Flurry`, `Sparks`, `Tracks`, `IceMeshes`, `SquallDrops`, `MachineSparks` (feeds sparks and tracks from the state of the prospectors).
+- Pictures: `Render/Post/{PlumeStage,SquallStage}.cs` (orders 8 and 9, size divisors and step counts as in the browser version), `Render/{FlurryView,BoltView,IceView,RowInstances,WeatherWarmUp}.cs`, `Entities/MachineSparksView.cs`, shaders `flurry`, `bolt`, `sparks`, `tracks`, `ice_*`, `post/{plumes,plumes_over,squall,squall_drops}`; `squall.gdshaderinc` and global uniforms also for Titan's sea.
+- Shared files changed: `Main.cs`, `RenderHost.cs`, `SceneGlobals.cs` (light changed in `Late` is sent again), `EcholotPost.cs`, `RingTexture.cs`, `DustRingView.cs`, `Astronaut.cs`, `project.godot`, `check.sh`, `tools/import.sh`, `goldens/run.mjs`.
 
 **Tests**
-- `Score_MatchesWeb`: every call of the engine over the bot's whole story, same tick, same order, same settings. Ending "answer": 6405 calls in 78,690 ticks. Ending "listen" with the fight on the Moon (`score-fights.json.gz`): 6439 calls in 79,540 ticks. Random numbers shared with the game, as there.
-- `Sound_MatchesWeb`: the 24 one-player scenes of `tests/audio_check.ts` and one of our own ("alles") with events, places and cues they leave out. The browser code runs in Node with a silent engine; readings, events and calls are recorded (`sound-story.json.gz`, `sound-action.json.gz`, 301 and 152 kB, `--twice` identical). All calls equal, and every 2 s all loops, layers, mix and beat (relative tolerance 1e-6). Two constants changed on purpose made it fail.
-- `Loudness_MatchesWeb` (category Slow): the same 24 tapes through the real engine and recordings, rendered offline, against `loudness.json`. Largest differences: sum 0.3 LU, music 0.1, sounds 0.4, voice 0.2 (limit 1). Highest peak -2.8 dBTP (limit -1). No clicks, see below.
-- `ActionSoundTests`: the six tests of `tests/action_sound.ts` with the real systems.
-- `SoundTests`: volumes change at once; limit of the interface sounds; the sound leaves the random numbers of the game alone; 0 bytes allocated in 1500 frames each on foot, in flight, in a fight and in a storm (silent engine).
-- `Story_Full_MatchesWeb` is unchanged and passes.
-- **Bug of my own, found late:** `Story_Full_MatchesWeb` failed once beside the sound tests. I did not catch the message of that run. The likely cause: a sound that had not been ended left the visible beat shifted on its thread, and the next story there ran with it. With a beat shifted on purpose the story fails at the first pulses. Now every new game begins with an unshifted beat (`NewGame_BeginsWithTheBeatOfTheBrowserVersion`); no failure in the runs since.
-- `SoundPlays` (headless, in check.sh) now also plays 26 s of the game on the Moon in real time: 42 steps, all 42 heard, music and voice run, suspend and resume work, and the first of two games is gone from memory after its end. It uses the systems without picture and smooth balls as ground (`SoundSession.cs`).
-- `KeysPlayTheMenus`, now with a minimised window in the middle of a line: passes in software rendering. The minimising is simulated (`Unseen`). A second run hit the 60 s limit for loading on a busy machine. A third, with that limit at 240 s and a temporary printout (neither committed), passed: moving, choosing and Esc each led to their sound.
-- `cloud/check.sh`: All passed (692 + 126 + 36 tests and all engine checks), on the state that was pushed last.
+- `PlumeTests` (6, with `PlumeDensity_MatchesWeb`, tolerance 1e-7) and `WeatherTests` (8), against data of the browser version (`goldens/plumes.ts`, `weather.ts`): all pass. They were written together with the port, not before it; constants changed on purpose made 5 of them fail as they should (not tried for the test of the squall).
+- `WeatherLoads` (headless): 1544 engine objects after round 2 and after round 4.
+- `WeatherShows` (needs a picture), software rendering: every effect shows up. Triton only counts at "niedrig" after a corrected view of the check; there was no complete run in one go after that.
+- `--shot`, software rendering: `enceladus_orbit` luminance 0.996, structure 0.998; `triton_orbit` 0.999 and 1.000; `io_orbit` and `site_triton_feld` were not ready in time.
 
 **Decisions and deviations**
-- The sound has its own random numbers in the game (seed of the session, changed). In the browser version it shares `Math.random` with everything.
-- Clicks: the Geiger counter consists of clicks. With 4 of 8 seeds the search found the attack of a tick, so what lies within 3 ms of a planned tick does not count. Anywhere else it does.
-- Single passages of a scene are printed but not limited. In three of them, all in "tauchen", the sum differs by more than 1 LU (1.1 to 4.4). Their sounds spread by 1 to 6 LU between 14 seeds of the port. The browser version lies inside that range once and just outside twice (0.1 and 0.7 LU), so I take it for chance.
-- `ui_back` can hardly be heard in the browser version, because the menu stops the key event before the sound sees it. Here Esc in a menu plays it, as was evidently meant.
-- Opening a menu makes no sound for the entry that is marked first.
-- `audio_check.ts` cannot calculate sound in Node (no `OfflineAudioContext`). Its scenes run there with a silent engine; the loudness comes from the existing `loudness.json`.
-- Not ported to C#: its measures "voice over the rest" and "beat error" and its life-cycle run with a real audio device.
+- Plumes are computed only inside the rectangle of a ball around them.
+- At "niedrig" the gust front only dims and adds light, which saves a copy of the picture; glints brighter than 5 times the haze are dimmed instead of cut off.
+- Models get darker with the front too, because they read `uSunColor`. Tracks respect the shadow of the sun, like the boot prints.
+
+**To look at with a graphics card**
+- `--check WeatherShows`, `--check SessionsComeAndGo`; `--shot enceladus_orbit,io_orbit,triton_orbit,site_triton_feld`: plumes upright, sharp at the horizon, no comb pattern.
+- Flight through Enceladus' plumes; Titan with the mast: wall, rain veils, cloud collar, spray, level drops, and GPU time of the stages "squall" and "rain" on the weakest computer.
+- Saturn's ring: facets and glow of the ice, beam from the bow. Jupiter: two bolts beside the middle. Prospector: beam, sparks, tracks; no stutter when they first appear.
+
+**Review** (D3, weather and particles)
+
+Compared statement by statement with the browser version: `plumes.ts`, `icechunks.ts`, `bolt.ts`, `sparks.ts`, `tracks.ts`, `flurry.ts`, `squall.ts` with all their shaders, the use of sparks and tracks in `schuerfer.ts`, the part of `storm.ts` that drives the front, and the places where the sea of Ligeia reads the front (`uSqW` …). By reading also: order and blending of transparent things, picture rows, reversed depth, precision of time, freeing of resources.
+
+Faults found, all fixed:
+- `MachineSparks.cs`: after the scanner was switched off or broke down, the beam that still glows (or flickers red) began at a fixed place before the camera and no longer at the scanner's mouth. In the browser version it stays at the mouth. A new test failed before and passes now; no picture was made of it.
+- `Footprints.cs` (`InstanceRing`, used by tracks, prints and dust): if the ring began anew while rows still waited for the graphics card, the new first rows were not copied. A new test (two machines more than 300 m apart in one frame) failed before and passes now. Whether this ever happened in the game was not examined.
+- `MachineSparksView.cs`, `sparks.gdshader`: handing over three arrays allocated 336 bytes in every frame with sparks. Now they are single values. `WeatherLoads` failed before, 0 bytes now.
+
+New measurements: `WeatherLoads` measures the memory per frame of plumes, ice, sparks and gust front (0 bytes), a unit test that of the machines' effects (0 bytes). `WeatherShows` counts uniform sets: none made in 4 steady pictures of each scene, at "niedrig" and at "hoch" (with several samples per pixel). This count never failed, so it guards against a later fault and did not find one.
+
+`WeatherShows` passes at "niedrig" and "hoch", and I looked at the pictures: software rendering, not compared with recordings of the browser version.
+
+Not D3, not changed: the ropes of the mast on Titan (`MastRigView.cs`) are handed over as two arrays of 75 points in the same way while they move; what that allocates was not measured.
+
+Not checked: a real graphics card, speed (also on an Intel UHD 620), and hours of running time, which was judged by reading only.
+
+check.sh: the first run after the rebase failed because generated files of other tasks were missing; after `node godot/tools/assets.mjs` all passed.
+
+## D4: All surfaces
+
+**What was missing** (`terrain.ts`, `rocks.ts`, `looks.ts` compared line by line with the port): very little. The browser version has no branches per body, everything comes from the uniforms of the look, and that shader was ported completely already. It has no code for glowing lava, frost or tiger stripes in the ground shader; they come from heights and maps.
+- **Fault found and fixed:** the import did not fill the picture gaps of Titan's scattered cobbles (`props/titan_cobbles.glb`), and they used a mean brightness of .15 instead of .1007.
+- `sunLit` was missing on the terrain.
+
+**Built**
+- `core/World/GroundLook.cs`: every uniform of ground and rocks and the look from a height, computed in Core. `game/Render/GroundMaterials.cs`: owns all materials made of the ground; `Terrain`, `Rocks` and `Daedalus` use it.
+- Variants of `terrain.gdshaderinc` for the sites (D5, D6), each also as `_low`: `site_cave`, `site_cliff`, `site_cliff_edge`; `cliff.gdshaderinc`, `site_volume.gdshaderinc`; `core/World/Sites/OccVolume.cs`: light inside of caves.
+- `Terrain.SunLit`; the dust ring asks the terrain for it when nothing else is set.
+- Exporter `looks.ts` → `goldens/looks.json`. Import: `pack_pictures.gd`, `rock_pictures.gd`. **After pulling, run `godot/tools/import.sh`**, or the cobbles stay as they were.
+- Shared files changed: `Interfaces.cs` (`ITerrain.SunLit`), `check.sh` (one more check), `run.mjs`, `DustRing.cs`, both README files.
+
+**Tests**
+- `GroundLookTests`: 58 passed without the slow one: all uniforms, the look at 14 heights per body, tone and cave light against the browser version; every map a look names exists in the right format; all orbit and ground views can be set up in Core.
+- `RocksInTheView_AreAsManyAsInWeb` (slow): the number of rocks was exactly equal in all 11 ground views (1 % allowed).
+- Engine check `AllGroundsLoad` (headless, in `check.sh`): maps, grain, materials of all kinds at both quality levels and rock models of all eleven bodies; uniforms nobody sets; black gaps in the rock colours; 1547 engine objects after the first and after the second round.
+- `check.sh` on that state: all passed (slow 12, others 457, story 60, 8 engine checks).
+
+**Decisions and deviations**
+- Site variants are `#define` variants; the browser version replaces lines of the shader text.
+- The shadow offset of cliffs depends on the depth of the pixel (ends of the splits), because Godot does not tell the shader which split it uses.
+- At the thin edge of snow the tint is also applied to the sunlight, which Godot adds separately.
+- The mean brightness of the cobbles was measured in Chrome with software rendering; the same method gave the four known means within 0.8 %.
+- The number of tiles is the same in 6 of 11 ground views. The port draws more in the others: mercury 279 (recorded 215), io 304 (174), ganymede 317 (187), callisto 265 (150), titan 239 (235). The browser version's own `Terrain` class, run in node, gave 239 for Titan and 265 for Callisto, like the port, and 275 for Io. So those views were probably recorded with reduced detail; Mercury and Ganymede were not run that way.
 
 **Open points**
-- No source of sound is missing any more: `sites` (fans of Damascus, film of Ligeia), `clouds` (herd, lightning), `plumes` and `dive` exist under the names the sound asks for. Fans, film and herd have been tested with scripted places only, not with the real ones.
-- Phase G (marked in the code): steps silent when the crew asks for it, quieter creaking of the mast, no standstill behind a hidden window.
+- The dust ring's fallback to the terrain has no test of its own.
 
-**To look at with a graphics card, and to listen to with loudspeakers**
-- Nobody has heard any of this. Calls and loudness agree with the browser version; whether it sounds right has to be listened to: start and first flight, landing, walking on Moon, Mars and Titan, a fight, the storm, the dive, the choir of Triton, the ending.
-- Does the visible beat (creatures, Listener) fall together with the audible one, also with Bluetooth headphones?
-- Minimise the real window in the middle of a line and bring it back; pause; change volumes while music plays.
-- Interface sounds with mouse, keyboard and gamepad: not too many, not too loud.
-- `KeysPlayTheMenus` on a real graphics card.
+**To look at with a graphics card**
+- `--shot all`: all 22 orbit and ground views, first Titan's cobbles (no black seams, brightness like the ground).
+- `GroundCost` on Io, Ganymede, Callisto and Mercury, where more tiles are drawn than recorded.
 
 **Review**
 
-- Compared statement by statement: `src/audio/director.ts`, `score.ts`, `foley.ts`, `action.ts`, `heart.ts` with `Sound`, `Score`, `Foley`, `ActionSounds`, `Heart`, `Rhythm`, `GameEar`; besides every place that emits an event the sound listens to (name and type of what it carries). No difference was found in these files.
-- One fault found and fixed, in how the interface works together with the sound. `GameUi.Pop`/`UiState.Pop`: a screen was told that it is closed only after the pause had ended, in `src/ui/ui.ts` before. Whoever paused in the middle of a line, played a recording in the logbook and closed the logbook meanwhile lost the rest of the line: it went on and was cut at once. Shown by two tests that fail with the old order (`Pause_LineSurvivesARecordingOfTheLogbook` with the real audio engine, `Screens_CloseBeforeThePauseEnds`).
-- Looked at with temporary recordings of every call to the audio engine (not committed), all in the real session without a graphics card:
-  - The whole story, played by the bot: fans of Damascus, film of Ligeia, herd and lightning in the clouds, plumes and the lake start, change and end with their places. No loop of a place stayed on after it had been left.
-  - 66 saves from that run, each loaded in a new session of the same process: music and loops fit the place; after a crash the ship falls silent and comes back.
-  - Pause, pause behind a minimised window and photo mode, in a new game, a continued game (two places) and free exploration. Where a line was being spoken, it went on each time.
-- Left as it is, because by reading the browser version does the same: after "Continue" (seen at `m0/boot`, `m8/horchen` and `m9/folge`, among others) the direction of the stage (sound of the womb; silence at Uranus) is dropped one frame later, when loading ends, so music plays there. During a cruise the wind of a world with air can be at full strength, because it is calculated from the travelling speed and an old pressure.
-- Not checked: how it sounds on a real sound card; the volume settings and skipping a conversation with a held key were only read, not played.
-- Run: `check.sh`: all passed. `KeysPlayTheMenus` passed as well, before the rebase onto the newest state.
+Compared statement by statement with the browser version: the shader of the ground with all its variants (both quality levels, caves, cliffs), scattered rocks, rocks and cave light of the sites, the broken ice of `icekit.ts`, far shadows, tiles, tone and looks of the worlds, loading of the pictures. No formula or number differs; the four faults lay in how pictures are read. All are fixed:
+
+- **Samples along the view** (`project.godot`): the browser version reads its pictures with up to 8 (`assets.ts`), the port with Godot's default of 4. `AllGroundsLoad` now asks the running viewport; it said 4 before. No visible effect in software rendering, see Ligeia; the effect on a graphics card was not seen.
+- **Scattered rocks too dark from afar** (`rock_pictures.gd`, `pack_pictures.gd`): the smaller levels of their colour averaged the stored values, the browser version averages light. Level 5 had 0.948 to 0.977 of the brightness of level 0 in the five sets, now 0.987 to 1.010. `AllGroundsLoad` measures it and failed for all five before.
+- **Ground near a pole mixed with the other pole** (`terrain`, `rocks`, `site_rock` shaders; pointed out by the review of D1): the map repeats from pole to pole, the browser version ends it there. 80 km above the north pole of Mars, against a picture of the browser version, both in software rendering: mean difference 4.88 of 255 before, structure 0.904, exposure -8.6 %.
+- **Edge like a flower around the pole** (`worldMapLod` in `world_map.gdshaderinc`, from D1's fix): one margin for both mixed levels jumps where the level changes. Now each level has its own, only near the pole. Same view with both fixes: 0.58 of 255, structure 0.996, exposure -0.3 %. The globes use this function too; their pole views were not drawn again.
+
+`AllGroundsLoad` checks that these shaders read the map only through the new functions; that is a check of the text, the pictures above were made by hand.
+
+**Glitter at Ligeia** (found by D5): mostly not a fault of the port's formulas. The software renderer gives the same picture with 4 and with 8 samples (mean difference 2.80 of 255, structure 0.994). With the samples along the view taken by hand in the shader, as a trial, the drawn-out glitter goes away (1.50, 0.998; exposure +0.1 % instead of -3.5 %). So it probably does not show on a graphics card; that needs a look on one. Even in the trial the lowest part of the picture stays 3 to 6 % too dark. That cause was not found; `titan_ground` does not have it.
+
+Open: the colour pictures of all other packed models (ship, suit, props) still get their smaller levels from stored values, so they are probably slightly dark from afar too; not measured. The dust ring's fallback to the terrain has no test. Not compared: the shaders of the crevice, the clear ice and the methane sea. Not checked: the cost of 8 samples and of the pole reads on a weak graphics card.
+
+## D5: Sites in rock
+
+**Built**
+- Core, `World/Sites`: `CandorPlan`, `WallFilm`, `CandorLife`, `LigeiaPlan`, `LigeiaLife`, `SkyMap` (sky for reflections), `SitePlan.Rocks` (rocks of a place, `OnRock`), `SiteRockLook`; `World/GlbFile`. `Creatures/MarsMat`, `Creatures/TitanFilm`.
+- Picture: `Entities/Sites/{Candor,Ligeia,SkyPicture}.cs`, `Render/RockPictures.cs`, `Render/Creatures/{MarsMatView,TitanFilmView}.cs`. Shaders: `site_rock.gdshaderinc` (variants `site_rock`, `_cave`, `_wall`, `_scree`), `sky_map.gdshaderinc`, `methane`, `mars_mat.gdshaderinc`, `mars_veil`, `mars_knob`, `titan_film`.
+- Assets: `sites/candor_occ.bin`; the geometry of three models is also read by Core.
+- `Sites`: both places, warm-up of all places at the start, `OpenSky`, and the light from the surroundings that follows it (`EnvSky.Intensity`).
+- Hooks of the story: Candor `react`, `light` (does nothing, as in the browser version); Ligeia `free`, `measure`; all six anchors.
+- **For D6:** `SitePlan.Rocks` / `OnRock` and `SiteRockLook` in the plan, `RockMaterial` / `AddRocks` / `Undo` / `Indoor` in `SiteBase`, `RockPictures.Load`, `SkyPicture`, `WarmUp.Sample` for `Prepare`, `sitekit.ts` for the exporter. The terrain now also loads without a graphics card, so a place can be built in a headless check as in `RockSitesLoad`.
+- Shared or foreign files changed: `Assets.Model` (two users of one model: a model given back while another waits is loaded again), `RowTexture.cs`/`RingTexture.cs` (work without a graphics card), `WarmUp`, `MeshConvert` (colours), `GroundMaterials.Set` (internal), `TriBvh.ClosestPoint` (`alsoBeyond`), `CreatureContext.Fill` (voices, player), `flesh*.gdshaderinc` (`uCrAmbient`), `GameCore.Time` (public setter) and `Shot.cs` (sets the recorded game time), `check.sh` (`RockSitesLoad`), `run.mjs`, `plan.mjs`.
+
+**Tests**
+- Exporter `rocksites.ts` → `goldens/rocksites.json.gz` (139 kB), identical in two runs.
+- `CandorTests` (9), `LigeiaTests` (8), all passed: anchors 1 mm, meshes 0.2 mm, cave light, veil, rafts, storm, `free`. The real `Eva` walks through the cave in, out and along the walls, and along the shore: every leg arrives within 30 frames of the browser version and 0.15 m of its place.
+- Most of these tests were written after the code of Core, not before it. 3 of 17 failed at first. Fixed: the test had not made the suit active; and the nearest point of a mesh now follows the rule of three-mesh-bvh (one block lay 5 mm off).
+- `RockSitesLoad` (headless, in `check.sh`): each place is built, looked at up close and taken down twice; 47 resources of the engine after every round; `Sites` allocates 0 bytes per frame inside of both.
+- `RockSitesShow` (needs a picture; run with software rendering): passes at "niedrig" and "mittel"; the veil changes 26 to 27 % of a small picture, the rafts 14 %, the sea 50 %, the storm 94 %.
+- `SessionsComeAndGo` with software rendering: BAD, only because the ground did not load within its 30 s; its memory limit held (203, 302, 219 MB after the three sessions), which says little while the ground is missing. Not run again with the longer limit E1 has set since.
+- `check.sh` on the pushed state: all passed (slow 12, others 591, story 126, 14 engine checks).
+
+**Software rendering**, against the recorded pictures (`compare.py`)
+- `site_candor`: exposure 15.33 (recorded 15.44), luminance ratio 0.996, structure 0.999.
+- `site_ligeia`: exposure 43.86 (recorded 45.45), luminance ratio 0.976, structure 0.994.
+- Looked at: walls, veil with its glints, sand, sea, rafts and pebbles are where the recorded pictures have them. The rafts lie a few pixels off, probably because they drift by the seconds since loading, which are not recorded.
+
+**Decisions and deviations**
+- The sky map is calculated on a thread instead of by the graphics card (tables and map together under 1 s). It cannot be recorded in node, so its test only checks symmetry and the irradiance (within a factor of 3 of the simple sky model). While it is made anew the old one stays.
+- Large blocks cast into shadow maps by the size of the map (`uCastWithin`), as in the browser version. `thriftyCasters` (heavy meshes left out of coarse maps) is not ported: Godot leaves out by box.
+- The knobs of the veil take no shadows, as in the browser version; the glints in the dark of the cave come from that.
+
+**Open points**
+- The glitter of the wet shore at Ligeia is drawn out more than in the browser version, and the ground there is up to 9 % darker in the lower part of the picture. That is the shader of the terrain, not this task. The tiny disc of the sun in Titan's haze is missing in the sky.
+- In the storm a bright strip two pixels high stays at the horizon, where the sea lies beyond the band of rain. There is no recorded picture of this to compare with.
+- Not measured: frame times on a graphics card.
+
+**To look at with a graphics card**
+- `--shot site_candor,site_ligeia`, `--check RockSitesShow`, `--check StationLoads` (no long frame on the way there).
+- Candor: the veil from 2 m while the lamp drives it back; the seam between sand and rock; light on the way in.
+- Ligeia: the sea with the gust front in it and behind it; rafts from close by; costs of the sea at "niedrig" on a weak GPU.
+
+**Review**
+
+Compared statement by statement by reading: `candor.ts`, `ligeia.ts`, `common.ts`, `index.ts`, `mars_mat.ts`, `tit_film.ts`, `flesh.ts` and the parts of `atmosphere.ts` and `chunk.ts` they use, with plans, life, views and shaders of the port. Order of random numbers, anchors, hooks, drawing order, samplers, unloading and loading again agree. Found and fixed:
+
+- `Render/EnvSky.cs`: light from the surroundings did not grow weaker in caves and canyons. `AmbientLightEnergy` has no effect in Godot while the sky gives all of the light, so figure and ship stayed as bright as outside, and the veil of Mars got too much light (red channel in `site_candor` 0.053 instead of 0.031). Now the energy of the background does it. Godot also multiplies the map of the surroundings by that energy when it makes it, so `env.gdshader` divides it out. `EnvMatchesThree` changes the brightness with and without a new map: it failed before (1.000 of the light instead of 0.25), now 0.250 and 0.020. The veil is now at 0.028.
+- `flesh.gdshaderinc`: every normal that pointed away from the viewer was turned round; `flesh.ts` does that only for tissue drawn from both sides. By calculation 1 to 4 % of the pixels of a knob, at its outline, and less than 1 % of its light when lit from the viewer's side. Also concerns grazers, singers, the branches of the fans and the skin of the floaters. The first attempt (6a23297) was wrong, because Godot already turns normals round under `cull_front` (shown with a test scene); it was on `cloud/solo` for a short time and is corrected in e3eed92. `ShadersCompile` checks that the define and the drawn sides fit together; it does not measure the light.
+- `Candor.cs`: the sand (37 000 triangles) was one mesh and always drawn whole; now in pieces like `chunkStatic`. `RockSitesLoad` failed before and passes now.
+
+Pictures again (software rendering, structure / luminance ratio): `site_candor` 0.999 / 0.996, `site_ligeia` 0.994 / 0.976, `site_daedalus` 0.991 / 0.989, `site_verona` 0.994 / 1.000. Ligeia and Daedalus were taken before the change of the light from the surroundings. `site_candor` needs more than the 90 s of `Shot` on a busy machine without a graphics card; it was taken with a longer limit that is not committed.
+
+Not checked: frame times and the gain from the pieces of sand on a graphics card; the sky map of Titan against independent numbers (only by reading and in the picture); figure and ship in the cave against a recording, since no reference view shows them there; grazers, singers and floaters after the change of the normals (the fans are in `site_damascus`: structure 0.997). The ground around Ligeia belongs to the review of D4. Still open from D5: the bright strip at the horizon in the storm and the missing disc of the sun in Titan's haze.
 
 ## D6: Sites in ice
 
@@ -686,6 +502,221 @@ check.sh on e0dad94: all passed.
 - Snow and bubbles from close by, the view from outside, the displays of the cabin.
 - `--times` for the water pass on the slowest card, with one lamp shadow and with two.
 
+## D8: Ship and gear
+
+**Built**
+- *Displays of the cockpit*: the pages are in core (`Game/Displays/CockpitPages*`, `Ui/ICanvas`, `DisplayNumbers`, `DisplayTurns`); `Canvas2D` implements `ICanvas`, so dive/cabin.ts can use the same class. `CockpitScreens` only copies the pictures.
+- *Prospectors*: `MachineMotion`, `MachineSparks` (core), `ProspectorModel`, `ProspectorsView`, with contact shadow, dust and the ring.
+- *Posts*: `PostsView`, `PostModel` (folding, lamp), `PostPreview`, `MastRigView` (ropes, anchors), `CableView` with `CableLay` (core), `GearWarmUp`.
+- *Ship*: `EntryGlow`, `DustCloud`, `LampHaze`, `TileNoise` (core); `ShipAir` with `EntryGas`, `LampCones`, `LandingDust` in one half-size picture; hull glows through `ship_skin`.
+- *Labels*: `Render/Labels.cs`. The import script `pack_pictures.gd` writes the 18 pictures with writing in both languages (`assets/labels_en/*.de.res`, `*.en.res`, 57 MB). The contents of the picture change with `Loc.Lang`, without a restart. Every model of labelsEn.ts that exists is covered; `astronaut_fp.glb` is loaded by nobody.
+- Scanner beam: `MachineSparksView` already started at `Astronaut.Muzzle`; compared, nothing to do.
+- Fixed on the way: planets that are not drawn left a dark or bright dot of a few pixels in the top left corner with software rendering (0 / 0 in `stars.glsl`).
+- Shared files changed: `Main.cs`, `Interfaces.cs` (`IClouds.Here`), `Things.cs`, `GpuPass.cs` (`PassBlend.Over`), `ModelMaterials.cs` (asks `Labels`), `Shot.cs` (`--lang en`), `stars.glsl`, `standard_body.gdshaderinc` (`STD_EMIT`), `pack_pictures.gd`, `import.sh`, `assets.mjs` (knows the new `.res` files), `run.mjs`, `check.sh`.
+
+**Tests**
+- `cloud/check.sh`: "All passed." (591 + 126 + 12 tests), on cloud/solo at effeae3, which contains all of D8.
+- Unit tests against recordings of the browser version: `DisplayTests` (calls, numbers, turns, and that all texts fit, both languages), `MachineMotionTests`, `ShipFxTests`. Exporters `displays`, `machinefx`, `shipfx`.
+- `GearLoads` (headless, in check.sh): gear appears, moves, folds, goes; no objects left. It was unreliable at first, because it did not wait for the figure that loads at the same time; since then 26 of 26 runs passed, 12 of them with four at a time.
+- `CockpitLoads` (in check.sh): letters and widths of the font, pages, labels of all 12 models there and back. Headless it cannot load the cabin or compare the contents of textures; with software rendering it does both, and passed.
+- `GearShows` (needs a picture, so not in check.sh; `checks.sh` finds it): passed with software rendering. It only measures that things change the picture; I looked at the pictures myself.
+- Displays at 1280×720 with software rendering, cockpit_orbit and cockpit_moon, German and English: all readable by eye. German compared with the browser version: same layout; exposure +0.3 % and −1.3 %. There is no English recording of the browser version to compare with.
+- `SessionsComeAndGo` with software rendering **failed** with its limit of 30 s per session: nothing had loaded in full, and 79 MB more were in use after the third session than after the first. With 300 s instead (local change, not committed) it passed: 483 MB after the first full session, 484 MB after the third. It has to be run with a graphics card with its own limit.
+
+**Decisions and deviations**
+- Pictures of the hull are not shrunk below "hoch": block-compressed with 4096 pixels they take no more memory than the shrunk, uncompressed ones of the browser version (calculated, not measured).
+- Rings of a cable lie at every point of the curve instead of at equal distances.
+- Grit and flames are drawn before the soft layers (dust, gas, cones); the order in the browser version differs.
+- Normals of a post stay as at rest while it bends, as in the browser version.
+- `WallLights` stays 0 in `CockpitRig` (an error of the browser version that shapes its picture).
+- If labels cannot be loaded, the old ones stay and a warning is written.
+
+**Open points**
+- Phase G: `person()` and `sensors()`.
+- After pulling, run `node godot/tools/assets.mjs` and `godot/tools/import.sh` once: all models are imported again, and only that writes the label files. If a picture in `labels_en` changes later, its model has to be imported again by hand.
+- `--shot` has no `Receiver`, so the receiver shows "EMPFÄNGER AUS" there, unlike in the recording. In the game it exists.
+
+**To look at with a graphics card**
+- `GearShows` with `ECHOLOT_OUT=<folder>`: glow of an entry, dust of a landing on Mars, light cones in haze on Titan, preview, ropes. None of these has been compared with the browser version.
+- Time of `ShipAir` on a weak GPU: not measured.
+- Changing the language in the settings while a model is in view: whether the picture stops for a moment (up to 2 pictures of 4096 pixels at once).
+
+**Review**
+
+Compared with `src/` statement by statement: prospectors with sparks logic, dust and contact shadow; posts, preview, folding; ropes, anchors, cables; entry glow, landing dust, lamp cones, glow of the hull; the six displays, telemetry, cabin light, panes; English labels.
+
+Faults found and fixed:
+1. `ProspectorModel.cs`, `Exterior.cs`: a matrix as shader parameter left 112 bytes per frame for a prospector and 448 while the hull glows, on the heap. Now a place and a quaternion, 0 bytes. `GearLoads` and `ShipFrames` measure it and failed before; `ShipFrames` now runs in `check.sh`.
+2. `MastRigView.cs` (left over): the two arrays of 75 points did not allocate in C# (measured: 0 bytes per frame in moving ropes). They still went to the engine as arrays in every frame; now they lie in a float texture of 75 x 2. Pictures of gear, posts and mast in software rendering are the same before and after, bit for bit.
+3. `pack_pictures.gd` (left over): the mip levels of all colour and glow pictures in the models were averaged without decoding sRGB, and so were both languages of the labels. At level 4 a prospector had 0.905 of its brightness, posts 0.924, the capsule 0.887, Nereus 0.810, the ship 0.971 (far model 0.905), the display of the scanner 0.417. WebGL averages light. Now 0.97 to 1.03, glowing lettering 0.89 to 1.12; that rest comes from the block compression, the levels before it keep their light exactly. `ModelsConvert` checks 83 pictures and failed before. Importing the models takes 53 s instead of 35 s, peak 1361 instead of 1272 MB. **Everybody has to run `godot/tools/import.sh` once.**
+4. `world_map.gdshaderinc` (left over): the Earth from above its south pole has no colours of the other pole, and its radial streaks are in the browser version too. But 15 pixels from the pole there were small edges where the anisotropic filter ends. Now both samples are mixed there; mean difference from the browser version within 40 pixels 4.08 instead of 4.43 of 255 (both software rendering). No automatic test, only the pictures.
+
+Looked into and dropped: dust streaks read from mip level 0 where the browser version lets the card choose (landing picture changes by 0.16 of 255 on average, noise is 0.11). A wreck, posts and the storm after loading: the code does the same, unit tests cover posts and storm.
+
+Not checked: anything on a real graphics card, so no frame times either. Not compared: shaders of sparks and tracks, engine plumes, `ship_lights`, `GroundMark`, `DustRingView`, `Canvas2D`, the helmet view. Changing language and quality while running was only read, not run. Dust, haze and entry gas were not drawn next to the browser version.
+
+`check.sh`: All passed.
+
+## E1: Interface
+
+**Built**
+- `core/Ui` (decides, no Godot): `SettingsPage`, `Controls`, `CreditsText` with `CreditsRoll`, `LogPages`, `MenuTexts`, `MapInfo`, `SystemMap`, `PhotoCamera`, `Facts`, `Fmt` (now also in `FmtText.cs`), `BootProgress`; `Readouts` now also has the capsule.
+- `game/Ui` (draws): menus with all pages (`Menus`, `Shell`, `Pane`, `Blocks`, `Stops`, `ScrollArea`, `UiButton`), map (`MapScreen`, `MapCanvas`), logbook with recordings (`LogScreen`), photo mode (`PhotoScreen`), credits (`RollScreen`), last page, loading screen with its page for a failed start (`BootScreen`).
+- Displays that were calculated but not drawn: ring and pips on prospectors (`GaugeRing`), ice sample with both rings (`IceParts`), glowing prompts, depth/heading/pressure of the capsule with the plumb line between ice and lake bed (`Dials`).
+- `IUi` is complete: `Pick`, `Credits`, `OpenMap`, `OpenLog`, `Markers`. The bot notes "marke" by looking at the real list of markers.
+- Changing the language rebuilds the interface; during a game it saves and returns to the main menu. All uses of `Loc` in fields, constructors and `Init` were looked through: none keeps an old text.
+- Shared files changed: `GameSession` (loading screen, free flight), `RenderHost` (`ReadyShare`), `PictureSize` and `PipelineState` (`FullSize` for photos), `GameEvents` (`PhotoTaken`), `Interfaces` (`IUi.Markers`, `MarkerDef.AtEdge`), `Bot`, `StoryBench`, `cloud/check.sh`, `README`.
+
+**Tests**
+- `ScreensTests` and `UiTests`: contents of every menu page, map, logbook, credits and photo camera compared with the browser version in both languages (`goldens/screens`, `goldens/ui`, the latter now with 48 readings of the capsule).
+- `--check Ui_AllTextsFit` (headless, in `check.sh`): every screen, all bodies of the map and all pages of the logbook, de and en, 1280×720, 1920×1080, 2560×1080: 1218 pages with 70602 texts, none clipped.
+- `--check Ui_KeyboardOnly` (headless, in `check.sh`): every entry, all 13 settings, all bodies and destinations, all logbook pages, photo mode and choices by keyboard; menus, sliders and photo camera by gamepad.
+- With software rendering: `--check Ui_Flow` (way of `tests/ui-flow.mjs`), `--check KeysPlayTheMenus`, `dev/hud.tscn -- --check` (no allocations in eight states):
+  - `Ui_Flow` and `KeysPlayTheMenus` passed; the first run of `KeysPlayTheMenus` ran into its limit of 20 s for the first line, which is now 180 s because software rendering is slow. `dev/hud.tscn -- --check` passed, 0 bytes in 600 frames in all eight states; it ran before the last small change to the pips.
+  - `SessionsComeAndGo` as committed (30 s) FAILS here: the ground is not loaded in time, and the sessions then stop at different points, so its memory comparison ("99 MB left behind") says nothing. With 150 s, not committed, it passed: 483 MB after session 1, 484 MB after session 3.
+- `godot/cloud/check.sh`: "All passed.", 729 unit tests and 16 engine checks, both of the interface among them.
+- Pictures (software rendering): menus, map, logbook, radio, photo mode, credits, last page, loading screen, choice, and the hud in flight, landing, suit, cruise, dive, prospector fight and ice compared with the browser version side by side at 1280×720 in German. Warnings, title and the test page of the markers were only looked at, not compared. Nearly all states looked at in English, twelve also at 2560×1080 in English. 1920×1080 was only measured by `Ui_AllTextsFit`, not looked at.
+
+**Decisions and deviations**
+- The browser version cannot rebind keys, it only shows them. So there is no rebinding here either.
+- New: "Beenden/Quit" in both menus (a browser has its tab); pages of text move with arrows and Page keys; the left stick turns the photo camera; after a photo the place of the file is shown (`Pictures/ECHOLOT`), because no browser shows a download.
+- The page for a failed start names Vulkan, Direct3D 12 and Metal instead of browsers. "Graphics card lost" is left out: Godot does not report it.
+- The note under the language setting says that the game returns to the main menu (the browser version reloads the page).
+- While landing the prompts stand above the subtitle; in the browser version they overlap (from B7).
+- `Ui_AllTextsFit` leaves out two things on purpose: markers and names on the map follow objects and may overlap others, and the credits are only checked for width, because they roll.
+
+**Open points**
+- The rings and pips on prospectors and the displays of ice and capsule were drawn with made-up states of `dev/hud.tscn`, not in a played fight or dive.
+- The pips change at once; the browser version fades them over 0.25 s.
+- Phase G: everything behind `g.crew` is marked in the code.
+- E3: a changed setting arrives as event "settings" (payload `Settings`), a photo as "photo". The calls to `sound` are where the browser version has them.
+- The displays of the cockpit belong to D8.
+
+**To look at with a graphics card**
+- `tools/review.sh`, `--check Ui_Flow`, `--check KeysPlayTheMenus`, `--check SessionsComeAndGo`; time per frame with `dev/hud.tscn -- --perf`; thin lines and small letters at 1920×1080 and above; gamepad in the hand.
+
+**Review**
+
+- Compared: `src/ui`, the menu part of `src/main.ts`, `src/core/input.ts` and `src/core/settings.ts` with `core/Ui`, `game/Ui`, `GameSession`, `InputBridge`. All 470 pairs of German and English text in these files were compared by a script: what is missing in the port belongs to the crew (phase G) or to the browser, or is put together differently. Read, not tested: each of the 13 settings is used by some system; hot prompts, gauge, ice and depth come from the real systems of C1.
+- Fixed, each seen failing in a test or check first (new check `Ui_Edges`, also in `check.sh`):
+  - `Shell.cs`: the main menu paused the game, so sound and music behind it were as muffled as in a pause.
+  - `PhotoScreen.cs`: closing the photo mode in the three frames in which it takes the picture left the whole interface invisible and the picture in full resolution. Now the picture is taken first, then the mode closes.
+  - `GameUi.cs`: whoever was on the choice of language when loading ended was moved to "Continue"/"New journey", and Enter began the game.
+  - `BootScreen.cs`: after a failed start the button kept its old language when the language was changed.
+  - `KeyCodes.cs`: keys that print a sign were called "COMMA" or "SEMICOLON" (key M on a French keyboard) instead of "," or ";".
+  - `PhotoCamera.cs`: with a field of view above about 83° the photo mode began below the 14 mm of its slider.
+- Fades of the style sheet that were missing: pips 0.25 s (with a check); sight 0.25 s, its hit 0.15 s and the ring around the ice 0.12 s (by reading, without a test).
+- `Ui_AllTextsFit` now also looks at 3840 × 2160 and 5120 × 1440. Tried once besides, without a problem: 3440 × 1440, 1366 × 768, 1600 × 1200, 1280 × 1024, 1024 × 600 and 2160 × 3840.
+- Left as it is: for a source without a direction in the background (chorus on Triton) the Listener shows no direction, while the browser version points to the middle of the moon.
+- Run: `check.sh`: all passed. In software rendering `Ui_Flow` passed (an earlier run ended without a result when the machine ran out of memory). `KeysPlayTheMenus` hit its 60 s limit for loading and passed with 900 s (not committed). `dev/hud.tscn -- --check` passed, with 0 bytes in 600 frames in all eight states.
+- Not checked: a real graphics card, a real gamepad, real keyboards of other layouts, how it sounds, time per frame. `SessionsComeAndGo` was not run.
+
+## E2: Mixer
+
+Nobody has listened to it on loudspeakers yet.
+
+**Built**
+- `core/Audio/`: nodes (`Dsp`, `Param`, `Biquad`, `Panner`, `Limiter`, `Fft`, `Convolver`, `Spaces`, `Clip`, `SampleSource`, `MusicStream`, `Player`), graph (`Mixer`, `MediumPaths`), `AudioEngine` behind the interface `IAudioEngine`, `AudioManifest`, `AudioFiles`, and for E3 `Loudness` (LUFS after BS.1770, dBTP, clicks; the measuring part of `tests/audio_check.ts`). Until E3 the system "sound" is `PlainSound`: speech, volumes and pause.
+- `game/AudioOut/MixerOutput.cs` replaces `VoicePlayer.cs`: own thread, `AudioStreamGenerator`. Check `SoundPlays` (headless): real files through threads, streams, output and shutdown.
+- Exporter `godot/tools/audioweb.mjs`; goldens `webaudio.json.gz`, `audioengine.json.gz`, `loudness.json`. Package NVorbis 0.10.5 in Core.
+- Shared files changed: `GameCore.cs` (`RealDt`), `GameSession.cs`, `Main.cs` (quitting waits for `Assets.AllEnded`), `Render/Assets.cs` (lasting threads), `project.godot` (mix rate 48000), `KeysPlayTheMenus.cs`, `check.sh` (leaves out `Under2ms`, runs `SoundPlays` alone at the end), `tools/review.sh`, both README files.
+
+**Tests** (30 new cases, all pass)
+- `Biquad_MatchesWebAudio`: 0.00000 dB off at five frequencies, samples at most 3.5e-5. The other nodes at most 6.5e-5 off.
+- `Scene_MatchesTheWebEngine`: 11 s of the real `AudioEngine` with calculated sounds and the same calls; difference below the sound: sounds −85 dB, speech −82 dB, music −64 dB, sum −73 dB (every 331st sample compared).
+- `Loop_NoClickAtSeam`: 54 real loops; the largest bend at a seam is 2.28 times the largest around it (53.9 times without the `seam` correction).
+- `Mixer_10msBlock_Under2ms`: lower quartile 0.13 ms, with every filter moving 0.37 ms, slowest single block 2.9 ms; measured in the cloud only.
+- `Mixer_NoAllocations`: 0 bytes in 300 renders. `NoDevice_ClockKeepsRunning`: 200 s without drift, also at 144 Hz.
+- `Limiter_HoldsThePeak`: −1.97 dBTP for six full-scale tones. `Voice_DucksTheMusic`: −9.9 dB at 1 kHz.
+- `SoundPlays`, three runs: 10.5 s of sound in 10.5 s, no music too late, thread ended within 7 ms.
+
+**Decisions and deviations**
+- Chromium stops calculating a node whose last source has ended, at moments that differ from run to run. The exporter therefore feeds zeros into the nodes; the port follows the WebAudio specification.
+- Tolerances: music in the scene 2.5e-3 (two runs of the browser already differ by up to 1.9e-3), everything else 2e-4. `Loop_NoClickAtSeam` allows 1.6 times the surroundings or 2.5e-4 (−72 dBFS); `geyser_loop` and `wind_titan_loop` need the second limit.
+- NVorbis: `SeekTo` fails on the first and the last page; `VorbisPcm` avoids both ends, tested with all music files.
+- Music is streamed 5.5 s ahead, so the numbers for memory differ from the browser.
+- Lead of the output: 60 ms, plus 20 ms after every shortage, at most 160 ms. The fixed 60 ms of the plan broke up when the output takes 4096 samples at once.
+- Without a sound card time follows the game. If the output stops for 250 ms the clock changes over, and back when it returns.
+- The engine has a random generator of its own, so that loading times cannot disturb `g.Rng`.
+
+**To look at with a graphics card and loudspeakers**
+- `--check KeysPlayTheMenus`, `--check SessionsComeAndGo`, `tools/quit.sh` (a session needs the graphics device).
+- `--check SoundPlays`: listen for clicks, and for the jump back of `cruise` after about 5 s. Pull out headphones or switch the device while it plays.
+- In the game: speech, pause in the middle of a line, volume.
+- `dotnet test godot/tests --filter FullyQualifiedName~Under2ms` on the slowest computer.
+
+**Review**
+
+Compared statement by statement: `AudioEngine.ts` and `spaces.ts` with `core/Audio`, `MixerOutput` and the exporter, and every call that `director`, `score`, `foley`, `action` and `heart` make.
+
+Fixed, each with a test unless noted:
+- Music broke off when the game stood still for long (0.25 s was missing in a standstill of 8 s right after the start of a piece); in the browser it goes on. The ring now holds 10.9 s instead of 5.5 s and is refilled below 3/4. `Music_OutlastsAStandstill`.
+- One gain, rate or direction that is not a number stayed in the filters and silenced everything until the end of the session; WebAudio refuses such numbers. No place in the game that produces one is known. `BadNumbers_DoNotSilenceTheRest`.
+- The length of a piece in bars (`trackBars`), which the score needs, was missing in `IAudioEngine`: now `TrackBars`.
+- No fault, but not tested before: `SoundPlays` now also ends four sessions in the middle of loading, music and speech. No engine, object of Godot or thread is left.
+
+Checked without finding a fault:
+- The sound thread allocates 0 bytes in 1000 rounds. It shares one lock with the game, which only takes it while there is no output. No deadlock found on quitting, by reading and in `SoundPlays`.
+- Every piece of music starts at the right sample at each fourth bar and at 25 random places per file.
+- No music came too late while the grounds of all 11 bodies were loading (without a graphics card).
+- `webaudio.json.gz` recorded again: identical. `audioengine.json.gz` differs from run to run, as the report says; the size of the difference was not measured again.
+
+`check.sh` has not passed in one run: with four people on the machine, `Story_Full_MatchesWeb` went over its limit of 30 s (46 s; contents equal). Everything else passed in that run, and this test passed alone afterwards (28 s and 17 s).
+
+Not checked: real loudspeakers, unplugging a device, standstills while a graphics driver compiles shaders, Windows.
+
+## E3: Sound direction
+
+**Built**
+- `core/Audio`: `Sound.cs`, `Sound.Events.cs` (director), `Score.cs`, `ScoreCues.cs`, `Foley.cs`, `Foley.Chance.cs`, `Foley.Events.cs`, `ActionSounds.cs`, `ActionSounds.Events.cs`, `Heart.cs`, `GameEar.cs` (everything the sound reads of other systems, in one place; does without systems that do not exist). `PlainSound` is gone.
+- Hidden window: while the window is minimised the engine fades out and stands still, and so does the game (`GameSession.Frame`). Losing the focus already paused the game (`InputBridge`).
+- Sounds of the interface: `ui_move`, `ui_select`, `ui_back`, at most every 70 ms of real time.
+- Shared files changed: `GameSession.cs`, `Rhythm.cs` (`Shift` and `Loose` per thread, because tests run side by side; `Reset`), `GameCore.cs` (a new game resets the beat), `StoryBench.cs` (optional real sound), `KeysPlayTheMenus.cs`, `goldens/run.mjs`; in the interface `GameUi`, `UiButton`, `Stops`, `ChoiceScreen`, `MapScreen`.
+
+**Tests**
+- `Score_MatchesWeb`: every call of the engine over the bot's whole story, same tick, same order, same settings. Ending "answer": 6405 calls in 78,690 ticks. Ending "listen" with the fight on the Moon (`score-fights.json.gz`): 6439 calls in 79,540 ticks. Random numbers shared with the game, as there.
+- `Sound_MatchesWeb`: the 24 one-player scenes of `tests/audio_check.ts` and one of our own ("alles") with events, places and cues they leave out. The browser code runs in Node with a silent engine; readings, events and calls are recorded (`sound-story.json.gz`, `sound-action.json.gz`, 301 and 152 kB, `--twice` identical). All calls equal, and every 2 s all loops, layers, mix and beat (relative tolerance 1e-6). Two constants changed on purpose made it fail.
+- `Loudness_MatchesWeb` (category Slow): the same 24 tapes through the real engine and recordings, rendered offline, against `loudness.json`. Largest differences: sum 0.3 LU, music 0.1, sounds 0.4, voice 0.2 (limit 1). Highest peak -2.8 dBTP (limit -1). No clicks, see below.
+- `ActionSoundTests`: the six tests of `tests/action_sound.ts` with the real systems.
+- `SoundTests`: volumes change at once; limit of the interface sounds; the sound leaves the random numbers of the game alone; 0 bytes allocated in 1500 frames each on foot, in flight, in a fight and in a storm (silent engine).
+- `Story_Full_MatchesWeb` is unchanged and passes.
+- **Bug of my own, found late:** `Story_Full_MatchesWeb` failed once beside the sound tests. I did not catch the message of that run. The likely cause: a sound that had not been ended left the visible beat shifted on its thread, and the next story there ran with it. With a beat shifted on purpose the story fails at the first pulses. Now every new game begins with an unshifted beat (`NewGame_BeginsWithTheBeatOfTheBrowserVersion`); no failure in the runs since.
+- `SoundPlays` (headless, in check.sh) now also plays 26 s of the game on the Moon in real time: 42 steps, all 42 heard, music and voice run, suspend and resume work, and the first of two games is gone from memory after its end. It uses the systems without picture and smooth balls as ground (`SoundSession.cs`).
+- `KeysPlayTheMenus`, now with a minimised window in the middle of a line: passes in software rendering. The minimising is simulated (`Unseen`). A second run hit the 60 s limit for loading on a busy machine. A third, with that limit at 240 s and a temporary printout (neither committed), passed: moving, choosing and Esc each led to their sound.
+- `cloud/check.sh`: All passed (692 + 126 + 36 tests and all engine checks), on the state that was pushed last.
+
+**Decisions and deviations**
+- The sound has its own random numbers in the game (seed of the session, changed). In the browser version it shares `Math.random` with everything.
+- Clicks: the Geiger counter consists of clicks. With 4 of 8 seeds the search found the attack of a tick, so what lies within 3 ms of a planned tick does not count. Anywhere else it does.
+- Single passages of a scene are printed but not limited. In three of them, all in "tauchen", the sum differs by more than 1 LU (1.1 to 4.4). Their sounds spread by 1 to 6 LU between 14 seeds of the port. The browser version lies inside that range once and just outside twice (0.1 and 0.7 LU), so I take it for chance.
+- `ui_back` can hardly be heard in the browser version, because the menu stops the key event before the sound sees it. Here Esc in a menu plays it, as was evidently meant.
+- Opening a menu makes no sound for the entry that is marked first.
+- `audio_check.ts` cannot calculate sound in Node (no `OfflineAudioContext`). Its scenes run there with a silent engine; the loudness comes from the existing `loudness.json`.
+- Not ported to C#: its measures "voice over the rest" and "beat error" and its life-cycle run with a real audio device.
+
+**Open points**
+- No source of sound is missing any more: `sites` (fans of Damascus, film of Ligeia), `clouds` (herd, lightning), `plumes` and `dive` exist under the names the sound asks for. Fans, film and herd have been tested with scripted places only, not with the real ones.
+- Phase G (marked in the code): steps silent when the crew asks for it, quieter creaking of the mast, no standstill behind a hidden window.
+
+**To look at with a graphics card, and to listen to with loudspeakers**
+- Nobody has heard any of this. Calls and loudness agree with the browser version; whether it sounds right has to be listened to: start and first flight, landing, walking on Moon, Mars and Titan, a fight, the storm, the dive, the choir of Triton, the ending.
+- Does the visible beat (creatures, Listener) fall together with the audible one, also with Bluetooth headphones?
+- Minimise the real window in the middle of a line and bring it back; pause; change volumes while music plays.
+- Interface sounds with mouse, keyboard and gamepad: not too many, not too loud.
+- `KeysPlayTheMenus` on a real graphics card.
+
+**Review**
+
+- Compared statement by statement: `src/audio/director.ts`, `score.ts`, `foley.ts`, `action.ts`, `heart.ts` with `Sound`, `Score`, `Foley`, `ActionSounds`, `Heart`, `Rhythm`, `GameEar`; besides every place that emits an event the sound listens to (name and type of what it carries). No difference was found in these files.
+- One fault found and fixed, in how the interface works together with the sound. `GameUi.Pop`/`UiState.Pop`: a screen was told that it is closed only after the pause had ended, in `src/ui/ui.ts` before. Whoever paused in the middle of a line, played a recording in the logbook and closed the logbook meanwhile lost the rest of the line: it went on and was cut at once. Shown by two tests that fail with the old order (`Pause_LineSurvivesARecordingOfTheLogbook` with the real audio engine, `Screens_CloseBeforeThePauseEnds`).
+- Looked at with temporary recordings of every call to the audio engine (not committed), all in the real session without a graphics card:
+  - The whole story, played by the bot: fans of Damascus, film of Ligeia, herd and lightning in the clouds, plumes and the lake start, change and end with their places. No loop of a place stayed on after it had been left.
+  - 66 saves from that run, each loaded in a new session of the same process: music and loops fit the place; after a crash the ship falls silent and comes back.
+  - Pause, pause behind a minimised window and photo mode, in a new game, a continued game (two places) and free exploration. Where a line was being spoken, it went on each time.
+- Left as it is, because by reading the browser version does the same: after "Continue" (seen at `m0/boot`, `m8/horchen` and `m9/folge`, among others) the direction of the stage (sound of the womb; silence at Uranus) is dropped one frame later, when loading ends, so music plays there. During a cruise the wind of a world with air can be at full strength, because it is calculated from the travelling speed and an old pressure.
+- Not checked: how it sounds on a real sound card; the volume settings and skipping a conversation with a held key were only read, not played.
+- Run: `check.sh`: all passed. `KeysPlayTheMenus` passed as well, before the rebase onto the newest state.
+
 ## The whole game in one piece
 
 The review of C2 named a gap: the bot's comparison with the browser version runs on smooth balls without places, dive or interface. New check `StoryPlays` (in `check.sh`): the bot plays the whole story in the real session, with the real ground, all places and creatures, dive, sound and interface, from the first line to the last page.
@@ -696,3 +727,51 @@ The review of C2 named a gap: the bot's comparison with the browser version runs
 - If a system fails while loading, `--autoplay` now ends with that error. Before it waited for ever.
 - The check closes the credits as with Esc: they roll in real time, and the bot plays many times faster. `--autoplay … --until free` with `--speed` therefore still ends with "kein Fortschritt" in the last stage, if the roll takes longer than 300 s of play.
 - Not covered: the picture. `--autoplay auto --until free --pictures <folder>` with a graphics card gives a picture every 6 s of play; worth looking through once.
+
+## All recorded views on the final state
+
+Software rendering at "mittel", 1280 x 720, against `goldens/shots` with `compare.py`; ratios are Godot / web, structure 1 = same shapes in the same places. All were drawn with the limits of the repository.
+
+| View | Luminance ratio | Mean difference (of 255) | Structure |
+|---|---|---|---|
+| `callisto_ground` | 0.998 | 2.91 | 0.995 |
+| `callisto_orbit` | 0.999 | 0.99 | 1.000 |
+| `clouds_jupiter` | 1.012 | 4.53 | 0.971 |
+| `clouds_saturn` | 0.996 | 3.01 | 0.963 |
+| `clouds_venus` | 0.999 | 0.62 | 0.999 |
+| `cockpit_moon` | 0.979 | 2.49 | 0.992 |
+| `cockpit_orbit` | 0.986 | 2.26 | 0.993 |
+| `dive_grazers` | 0.997 | 1.82 | 0.999 |
+| `dive_reveal` | 0.998 | 1.76 | 0.994 |
+| `enceladus_ground` | 1.002 | 2.84 | 0.997 |
+| `enceladus_orbit` | 0.996 | 0.95 | 0.998 |
+| `europa_ground` | 1.000 | 3.33 | 0.994 |
+| `europa_orbit` | 1.001 | 1.30 | 0.999 |
+| `ganymede_ground` | 1.008 | 3.12 | 0.991 |
+| `ganymede_orbit` | 0.999 | 0.79 | 1.000 |
+| `io_ground` | 1.007 | 4.34 | 0.991 |
+| `io_orbit` | 0.998 | 0.65 | 1.000 |
+| `mars_ground` | 1.000 | 1.05 | 0.984 |
+| `mars_orbit` | 1.000 | 0.79 | 1.000 |
+| `mercury_ground` | 1.006 | 5.05 | 0.985 |
+| `mercury_orbit` | 0.998 | 1.03 | 1.000 |
+| `miranda_ground` | 0.978 | 5.70 | 0.981 |
+| `miranda_orbit` | 1.001 | 1.04 | 1.000 |
+| `moon_1200m_down` | 0.999 | 1.27 | 0.992 |
+| `moon_2m_low_sun` | 1.008 | 6.49 | 0.978 |
+| `moon_50km` | 0.999 | 1.58 | 0.997 |
+| `orbit_earth_day` | 1.005 | 2.41 | 0.998 |
+| `orbit_earth_limb` | 0.996 | 1.13 | 0.999 |
+| `orbit_jupiter` | 0.998 | 0.60 | 1.000 |
+| `orbit_saturn` | 0.999 | 0.48 | 1.000 |
+| `site_candor` | 0.996 | 1.79 | 0.999 |
+| `site_conamara` | 0.999 | 3.30 | 0.995 |
+| `site_daedalus` | 0.989 | 3.62 | 0.991 |
+| `site_damascus` | 1.206 | 9.57 | 0.997 |
+| `site_ligeia` | 0.976 | 2.80 | 0.994 |
+| `site_triton_feld` | 1.004 | 1.80 | 0.993 |
+| `site_verona` | 1.000 | 1.55 | 0.994 |
+| `titan_ground` | 1.004 | 1.89 | 0.997 |
+| `titan_orbit` | 0.999 | 0.49 | 1.000 |
+| `triton_ground` | 0.999 | 2.43 | 0.998 |
+| `triton_orbit` | 0.999 | 0.58 | 1.000 |
