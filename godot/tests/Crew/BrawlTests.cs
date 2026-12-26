@@ -6,8 +6,13 @@ using Echolot.Core.Maths;
 namespace Echolot.Tests.Crew;
 
 /// <summary>The rules of src/crew/brawl.ts one by one (CREW.md 4, 6.1); whole fights are in <see cref="BrawlRoundTests"/>.</summary>
-public sealed class BrawlTests
+public sealed class BrawlTests : IDisposable
 {
+    private readonly TaskQueue _queue = TaskQueue.Current;
+
+    /// <summary>A game leaves its queue on the thread; the next test there would report its errors to it.</summary>
+    public void Dispose() => TaskQueue.Current = _queue;
+
     private const double Dt = PartBench.Dt;
 
     /// <summary>A prospector north of three friends on foot on a smooth Mars, with the brawl in the loop.</summary>

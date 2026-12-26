@@ -8,8 +8,13 @@ using Xunit.Abstractions;
 namespace Echolot.Tests.Crew;
 
 /// <summary>Small repairs of src/crew/repair.ts (CREW.md 5.8): one by one, and the suite "takt" of tests/crewsim.mjs with whole games.</summary>
-public sealed class RepairTests(ITestOutputHelper output)
+public sealed class RepairTests(ITestOutputHelper output) : IDisposable
 {
+    private readonly TaskQueue _queue = TaskQueue.Current;
+
+    /// <summary>A game leaves its queue on the thread; the next test there would report its errors to it.</summary>
+    public void Dispose() => TaskQueue.Current = _queue;
+
     private const double Dt = PartBench.Dt;
 
     /// <summary>A passenger in flight high above the moon.</summary>
