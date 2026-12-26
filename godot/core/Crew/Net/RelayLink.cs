@@ -27,9 +27,12 @@ public sealed class RelayLink : ILink
     private const int Every = 33, Grace = 3000, Silent = 13000, Answer = 8000;
     /// <summary>Attempts to return (about two minutes), attempts for the first time, and the time these may take in all.</summary>
     private const int Tries = 45, FirstTries = 3, FirstMs = 9000;
+    private const int GoodbyeMs = 1000, FlushMs = 100;
 
     private static readonly JsonSerializerOptions Plain = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private static readonly JsonDocumentOptions NoDuplicates = new() { AllowDuplicateProperties = false };
+    /// <summary>One state that is nested too deeply must not cost the message all others are in; <see cref="Read"/> sorts it out.</summary>
+    private static readonly JsonDocumentOptions AnyDepth = new() { MaxDepth = 65536 };
 
     private readonly Uri _url;
     private readonly byte[] _hello;
@@ -54,7 +57,7 @@ public sealed class RelayLink : ILink
     {
         _url = url;
         _hello = JsonSerializer.SerializeToUtf8Bytes(new JsonObject { ["j"] = room, ["k"] = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)) });
-        _ = Task.Run(async () =>
+        Ended = Task.Run(async () =>
         {
             try
             {
@@ -73,6 +76,9 @@ public sealed class RelayLink : ILink
 
     /// <summary>Resolved as soon as the relay has taken us in, otherwise a <see cref="JoinRefused"/>.</summary>
     public GameTask Ready { get; } = new();
+
+    /// <summary>The connection is closed, and the goodbye said.</summary>
+    internal Task Ended { get; }
 
     /// <summary>Packets that were too large and therefore not sent. Must stay 0.</summary>
     public int TooLarge { get; private set; }
@@ -149,15 +155,22 @@ public sealed class RelayLink : ILink
     /// <summary>Null = left by ourselves: nobody is told.</summary>
     private void End(LinkEnd? why, JoinFail fail = JoinFail.Lost)
     {
+        bool polite;
         lock (_in)
         {
             if (_over) return;
+            polite = why is null && _live;
             _over = true;
             _live = false;
             _in.Clear();
         }
-        // The connection says goodbye and then closes itself.
-        _stop.Cancel();
+        // The writer still sends the last state and says goodbye; then the relay closes the line.
+        if (polite)
+        {
+            _stop.CancelAfter(GoodbyeMs);
+            Wake();
+        }
+        else _stop.Cancel();
         _game.Post(() =>
         {
             if (!Ready.IsDone) Ready.Reject(new JoinRefused(fail));
@@ -172,12 +185,12 @@ public sealed class RelayLink : ILink
     {
         var deadline = Environment.TickCount64 + FirstMs;
         var tries = 0;
-        while (!_stop.IsCancellationRequested)
+        while (!Over)
         {
             tries++;
             var known = Me.Length > 0;
             var code = await Connect(known ? Answer : (int)Math.Clamp(deadline - Environment.TickCount64, 1, Answer), () => tries = 0);
-            if (_stop.IsCancellationRequested) return;
+            if (Over) return;
             known = Me.Length > 0;
             switch (code)
             {
@@ -256,7 +269,6 @@ public sealed class RelayLink : ILink
             }
             await gone.CancelAsync();
             await writing;
-            if (_stop.IsCancellationRequested) await Goodbye(ws);
         }
     }
 
@@ -268,21 +280,15 @@ public sealed class RelayLink : ILink
         }
     }
 
-    private static async Task Goodbye(ClientWebSocket ws)
+    private bool Over
     {
-        if (ws.State != WebSocketState.Open) return;
-        using var limit = new CancellationTokenSource(1000);
-        try
+        get
         {
-            await ws.SendAsync("{\"l\":1}"u8.ToArray(), WebSocketMessageType.Text, true, limit.Token);
-        }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException or InvalidOperationException)
-        {
-            // Then the relay notices it by the closed line.
+            lock (_in) return _over;
         }
     }
 
-    /// <summary>Sends the newest own state, at most 30 times a second. If the line is jammed, only the last one follows.</summary>
+    /// <summary>Sends the newest own state, at most 30 times a second, and at the end the goodbye. If the line is jammed, only the last state follows.</summary>
     private async Task Write(ClientWebSocket ws, CancellationToken stop)
     {
         try
@@ -290,15 +296,24 @@ public sealed class RelayLink : ILink
             while (true)
             {
                 byte[]? next = null;
+                bool last;
                 lock (_in)
                 {
                     if (_dirty) next = _out;
                     _dirty = false;
+                    last = _over;
                 }
                 if (next is not null)
                 {
                     await ws.SendAsync(next, WebSocketMessageType.Text, true, stop);
-                    await Task.Delay(Every, stop);
+                    if (!last) await Task.Delay(Every, stop);
+                }
+                if (last)
+                {
+                    // The relay only passes on what is newest: without a pause the others would see the leaving, but not the last state.
+                    await Task.Delay(FlushMs, stop);
+                    await ws.SendAsync("{\"l\":1}"u8.ToArray(), WebSocketMessageType.Text, true, stop);
+                    return;
                 }
                 await _work.WaitAsync(stop);
             }
@@ -309,30 +324,32 @@ public sealed class RelayLink : ILink
         }
     }
 
-    /// <summary>One message of the relay. True = this was the welcome.</summary>
-    private bool Take(ReadOnlyMemory<byte> text)
+    /// <summary>One message of the relay: the own id if it is the welcome, and the states in it. Null = not one.</summary>
+    internal static (string? Me, List<(string Id, JsonObject? Data)> States)? Split(ReadOnlyMemory<byte> text)
     {
         try
         {
-            using var doc = JsonDocument.Parse(text);
-            return Take(doc);
+            using var doc = JsonDocument.Parse(text, AnyDepth);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+            var me = doc.RootElement.TryGetProperty("w", out var w) && w.ValueKind == JsonValueKind.String ? w.GetString() : null;
+            var states = new List<(string Id, JsonObject? Data)>();
+            if (doc.RootElement.TryGetProperty("s", out var s) && s.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var p in s.EnumerateObject()) states.Add((p.Name, p.Value.ValueKind == JsonValueKind.Object ? Read(p.Value) : null));
+            }
+            return (me, states);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
             // Not JSON, or the relay itself writes half characters.
-            return false;
+            return null;
         }
     }
 
-    private bool Take(JsonDocument doc)
+    /// <summary>Takes over a message. True = this was the welcome.</summary>
+    private bool Take(ReadOnlyMemory<byte> text)
     {
-        if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
-        var me = doc.RootElement.TryGetProperty("w", out var w) && w.ValueKind == JsonValueKind.String ? w.GetString() : null;
-        var states = new List<(string Id, JsonObject? Data)>();
-        if (doc.RootElement.TryGetProperty("s", out var s) && s.ValueKind == JsonValueKind.Object)
-        {
-            foreach (var p in s.EnumerateObject()) states.Add((p.Name, p.Value.ValueKind == JsonValueKind.Object ? Read(p.Value) : null));
-        }
+        if (Split(text) is not var (me, states)) return false;
         var now = Environment.TickCount64;
         lock (_in)
         {

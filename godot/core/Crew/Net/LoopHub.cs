@@ -75,7 +75,7 @@ public sealed class LoopHub(LoopOptions? options = null)
             else hub._open[this] = ship;
         }
 
-        public void Close() => hub._open.Remove(this);
+        public void Close(int wait = 0) => hub._open.Remove(this);
     }
 
     private readonly List<Peer> _all = [];

@@ -12,6 +12,9 @@ public sealed partial class Relay
     [GeneratedRegex("^crew-[a-z0-9]{5}\\z")] private static partial Regex RoomName { get; }
     [GeneratedRegex("^[A-Za-z0-9_-]{16,64}\\z")] private static partial Regex KeyName { get; }
 
+    /// <summary>The game needs far less. Without a limit of its own a state could be too deep for those who get it, wrapped once more.</summary>
+    private static readonly JsonReaderOptions NotTooDeep = new() { MaxDepth = 32 };
+
     private static readonly byte[] BeatFrame = Frame(1, "{}"u8);
     private static readonly byte[] PingFrame = Frame(9, []);
 
@@ -53,7 +56,7 @@ public sealed partial class Relay
     /// One connection. Read runs in one task, Write in another; at most one send is under way, and what changes meanwhile is only
     /// remembered as "changed", so a slow reader costs no memory. Everything but the two loops is called inside the gate.
     /// </summary>
-    private sealed class Client(Relay relay, Socket socket, string from, bool mine)
+    private sealed class Client(Relay relay, Socket socket, string from, string? wide, bool mine)
     {
         private readonly SemaphoreSlim _work = new(0, 1);
         private readonly HashSet<string> _changed = [];
@@ -65,6 +68,7 @@ public sealed partial class Relay
         private long _last = Now, _sent;
 
         public string From => from;
+        public string? Wide => wide;
         /// <summary>From this computer.</summary>
         public bool Mine => mine;
         public string Id = "";
@@ -320,7 +324,7 @@ public sealed partial class Relay
         {
             try
             {
-                var json = new Utf8JsonReader(text);
+                var json = new Utf8JsonReader(text, NotTooDeep);
                 json.Read();
                 if (json.TokenType != JsonTokenType.StartObject)
                 {
@@ -365,7 +369,8 @@ public sealed partial class Relay
                 else return leaves ? 1000 : 1008;
                 return null;
             }
-            catch (JsonException)
+            // The second one: a key with half a character.
+            catch (Exception e) when (e is JsonException or InvalidOperationException)
             {
                 return 1007;
             }

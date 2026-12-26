@@ -37,10 +37,12 @@ public sealed class CrewMemory
     public void Forget() => Berth = null;
 
     /// <summary>The crew has been left: closes what nobody comes back to. A ship at home stops listening.</summary>
-    public void Close(bool forGood = false)
+    /// <param name="forGood">Also if there is a berth: a journey alone begins, or the program ends.</param>
+    /// <param name="wait">See <see cref="INet.Close"/>.</param>
+    public void Close(bool forGood = false, int wait = 0)
     {
         if (!forGood && Berth is not null) return;
-        Net?.Close();
+        Net?.Close(wait);
         Net = null;
         _way = null;
     }

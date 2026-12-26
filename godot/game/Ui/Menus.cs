@@ -135,6 +135,8 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
     private void Begin(Func<GameTask>? start)
     {
         if (flow.Leaving) return;
+        // Alone no port stays open, even if this game still has a berth in a ship at home.
+        actions.Memory.Close(forGood: true);
         // At once, as in the browser version: no mouse pointer over the first picture, and nobody has to click before steering.
         ui.CaptureMouse?.Invoke(true);
         _ = flow.Leave(start, ui.PopAll);

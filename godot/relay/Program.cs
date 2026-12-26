@@ -60,7 +60,11 @@ return 0;
 // Health check of the container, without curl in the image.
 static async Task<bool> Healthy()
 {
-    var host = Env("LISTEN") is { } l && l != "0.0.0.0" ? l : "127.0.0.1";
+    // "Everywhere" is no address one could ask.
+    var ip = IPAddress.TryParse(Env("LISTEN"), out var l) ? l : IPAddress.Loopback;
+    if (ip.Equals(IPAddress.Any)) ip = IPAddress.Loopback;
+    if (ip.Equals(IPAddress.IPv6Any)) ip = IPAddress.IPv6Loopback;
+    var host = ip.AddressFamily == AddressFamily.InterNetworkV6 ? $"[{ip}]" : ip.ToString();
     try
     {
         using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(3) };

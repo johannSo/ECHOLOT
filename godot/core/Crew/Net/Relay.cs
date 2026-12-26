@@ -25,7 +25,7 @@ public sealed partial class Relay : IDisposable
     public const int RoomFull = 4001, Replaced = 4002, TooMany = 4029;
 
     private const int Rate = 60, Burst = 300, FlushMs = 33, PulseMs = 5000, SilentMs = 40000, NeverJoinedMs = 10000, HandshakeMs = 10000;
-    private const int MaxAttemptEntries = 10000;
+    private const int MaxAttemptEntries = 10000, WideFactor = 4;
 
     private readonly RelayOptions _options;
     private readonly Lock _gate = new();
@@ -34,7 +34,10 @@ public sealed partial class Relay : IDisposable
     private readonly Dictionary<string, Attempts> _attempts = [];
     private readonly List<TcpListener> _listeners = [];
     private readonly Timer _pulse;
-    private int _handshakes, _beats;
+    /// <summary>Connections that have not said yet what they want: of this computer, of others, and of others by address.</summary>
+    private int _waitingHere, _waitingThere;
+    private readonly Dictionary<string, int> _waiting = [];
+    private int _beats;
     private volatile bool _closed;
 
     private readonly record struct Attempts(long Since, int Count);
@@ -80,7 +83,7 @@ public sealed partial class Relay : IDisposable
             var listener = new TcpListener(at);
             try
             {
-                if (!OperatingSystem.IsWindows()) listener.Server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+                // Never with ReuseAddress: on Linux two games would then share the port, and every other friend would end up at the wrong ship.
                 listener.Start(64);
             }
             catch (SocketException e)
@@ -92,7 +95,8 @@ public sealed partial class Relay : IDisposable
             }
             relay._listeners.Add(listener);
             open.Add((IPEndPoint)listener.LocalEndpoint);
-            _ = relay.Accept(listener);
+            // On the thread pool: in the game this is the thread of the game, and a long load would silence the whole crew.
+            _ = Task.Run(() => relay.Accept(listener));
         }
         relay.Endpoints = open;
         if (open.Count > 0) return relay;
@@ -130,19 +134,72 @@ public sealed partial class Relay : IDisposable
                 await Task.Delay(200);
                 continue;
             }
-            // Connections that have not said yet what they want count as well, otherwise they could take everything.
-            if (Interlocked.Increment(ref _handshakes) > _options.MaxConnections)
+            if (Enter(socket) is { } from) _ = Serve(socket, from);
+            else socket.Dispose();
+        }
+    }
+
+    /// <summary>Where a waiting connection comes from.</summary>
+    /// <param name="Address">Null = from a proxy, behind which there are many.</param>
+    private readonly record struct Waiting(bool Here, string? Address);
+
+    /// <summary>
+    /// Connections that have not said yet what they want have the same limits as the others, otherwise one silent computer could keep
+    /// everybody out, even the host out of its own ship. Null = too many.
+    /// </summary>
+    private Waiting? Enter(Socket socket)
+    {
+        IPAddress remote;
+        try
+        {
+            remote = Plain(((IPEndPoint)socket.RemoteEndPoint!).Address);
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            return null;
+        }
+        var here = _options.PublicUrl is null && IPAddress.IsLoopback(remote);
+        var address = here || Trusted(remote) ? null : Group(remote);
+        lock (_gate)
+        {
+            if (here)
             {
-                Interlocked.Decrement(ref _handshakes);
-                socket.Dispose();
-                continue;
+                if (_waitingHere >= _options.MaxConnections) return null;
+                _waitingHere++;
             }
-            _ = Serve(socket);
+            else
+            {
+                if (_waitingThere >= _options.MaxConnections - _options.KeptForMyself) return null;
+                if (address is not null)
+                {
+                    var same = _waiting.GetValueOrDefault(address);
+                    if (same >= _options.MaxPerAddress) return null;
+                    _waiting[address] = same + 1;
+                }
+                _waitingThere++;
+            }
+        }
+        return new Waiting(here, address);
+    }
+
+    private void NoLongerWaiting(Waiting from)
+    {
+        lock (_gate)
+        {
+            if (from.Here)
+            {
+                _waitingHere--;
+                return;
+            }
+            _waitingThere--;
+            if (from.Address is null) return;
+            if (_waiting[from.Address] > 1) _waiting[from.Address]--;
+            else _waiting.Remove(from.Address);
         }
     }
 
     /// <summary>One connection from the first to the last byte. Never throws.</summary>
-    private async Task Serve(Socket socket)
+    private async Task Serve(Socket socket, Waiting from)
     {
         Client? client = null;
         var waiting = true;
@@ -160,7 +217,7 @@ public sealed partial class Relay : IDisposable
                 return;
             }
             await SendAll(socket, Encoding.ASCII.GetBytes(status), limit.Token);
-            Interlocked.Decrement(ref _handshakes);
+            NoLongerWaiting(from);
             waiting = false;
             var writing = client.Write();
             await client.Read(request.Rest);
@@ -173,7 +230,7 @@ public sealed partial class Relay : IDisposable
         }
         finally
         {
-            if (waiting) Interlocked.Decrement(ref _handshakes);
+            if (waiting) NoLongerWaiting(from);
             if (client is not null)
             {
                 lock (_gate)
@@ -202,20 +259,22 @@ public sealed partial class Relay : IDisposable
         var from = Sender(q, remote);
         var mine = _options.PublicUrl is null && IPAddress.IsLoopback(from);
         var address = Group(from);
+        var wide = Wide(from);
         lock (_gate)
         {
             if (_closed || _clients.Count >= _options.MaxConnections) return Reply("503 Service Unavailable");
             if (!mine)
             {
-                int strangers = 0, same = 0;
+                int strangers = 0, same = 0, near = 0;
                 foreach (var c in _clients)
                 {
                     if (!c.Mine) strangers++;
                     if (c.From == address) same++;
+                    if (wide is not null && c.Wide == wide) near++;
                 }
-                if (strangers >= _options.MaxConnections - _options.KeptForMyself || same >= _options.MaxPerAddress) return Reply("503 Service Unavailable");
+                if (strangers >= _options.MaxConnections - _options.KeptForMyself || same >= _options.MaxPerAddress || near >= WideFactor * _options.MaxPerAddress) return Reply("503 Service Unavailable");
             }
-            client = new Client(this, socket, address, mine);
+            client = new Client(this, socket, address, wide, mine);
             _clients.Add(client);
         }
         var accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(q["Sec-WebSocket-Key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
@@ -273,6 +332,12 @@ public sealed partial class Relay : IDisposable
         return Convert.ToHexString(bytes, 0, 8);
     }
 
+    /// <summary>
+    /// Many providers give one customer a /48, that is 65,536 of these households: together they have <see cref="WideFactor"/> times the
+    /// limits of one. Null = IPv4.
+    /// </summary>
+    private static string? Wide(IPAddress address) => address.AddressFamily == AddressFamily.InterNetworkV6 ? Convert.ToHexString(address.GetAddressBytes(), 0, 6) : null;
+
     private static bool IsKey(string? key)
     {
         if (key is not { Length: 24 }) return false;
@@ -282,16 +347,15 @@ public sealed partial class Relay : IDisposable
 
     // ---------- Guessing codes ----------
 
-    private bool Exhausted(string address) =>
-        _options.EmptyJoinsPerMinute > 0 && _attempts.TryGetValue(address, out var a) && Now - a.Since < 60000 && a.Count >= _options.EmptyJoinsPerMinute;
+    private bool Exhausted(Client c) => Exhausted(c.From, _options.EmptyJoinsPerMinute) || (c.Wide is not null && Exhausted(c.Wide, WideFactor * _options.EmptyJoinsPerMinute));
 
-    /// <summary>Somebody joined a room that did not exist. False = too often.</summary>
-    private bool CountEmptyJoin(string address)
+    private bool Exhausted(string address, int limit) => _attempts.TryGetValue(address, out var a) && Now - a.Since < 60000 && a.Count >= limit;
+
+    /// <summary>Somebody joined a room that did not exist.</summary>
+    private void CountEmptyJoin(string address)
     {
-        if (Exhausted(address)) return false;
         if (_attempts.Count >= MaxAttemptEntries && !_attempts.ContainsKey(address)) Forget(everything: true);
         _attempts[address] = _attempts.TryGetValue(address, out var a) && Now - a.Since < 60000 ? a with { Count = a.Count + 1 } : new Attempts(Now, 1);
-        return true;
     }
 
     private void Forget(bool everything = false)
@@ -316,7 +380,15 @@ public sealed partial class Relay : IDisposable
             var r = _rooms.GetValueOrDefault(room);
             var old = r?.GetValueOrDefault(id);
             // After too many misses a hit is refused as well, otherwise guessing would go on. Whoever comes back to a seat may.
-            if (old is null && !c.Mine && _options.EmptyJoinsPerMinute > 0 && (Exhausted(c.From) || (r is null && !CountEmptyJoin(c.From)))) return TooMany;
+            if (old is null && !c.Mine && _options.EmptyJoinsPerMinute > 0)
+            {
+                if (Exhausted(c)) return TooMany;
+                if (r is null)
+                {
+                    CountEmptyJoin(c.From);
+                    if (c.Wide is not null) CountEmptyJoin(c.Wide);
+                }
+            }
             r ??= [];
             if (old is null && r.Count >= MaxRoom) return RoomFull;
             c.Id = id;

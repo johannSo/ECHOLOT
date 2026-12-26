@@ -35,7 +35,8 @@ public interface INet
     GameTask<ILink> Join(string code);
     IReadOnlyList<OpenShip> Ships => [];
     void Announce(OpenShip? ship) { }
-    void Close();
+    /// <param name="wait">For at most so many ms the goodbye may still be sent. Only when the program ends, because the game stands still meanwhile.</param>
+    void Close(int wait = 0);
 }
 
 public enum JoinFail

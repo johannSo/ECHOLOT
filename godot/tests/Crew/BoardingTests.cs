@@ -80,7 +80,7 @@ public sealed class BoardingTests : RelayBench
         while (!done())
         {
             var now = clock.Elapsed.TotalSeconds;
-            Assert.True(now < seconds, $"Took too long: {what}");
+            Assert.True(now < seconds, $"Took too long: {what} ({string.Join("; ", _desks.Select(d => $"{d.Boarding.Notice.Say}, stopped: {d.Boarding.Stopped}, lobby: {d.Lobby is not null}"))})");
             foreach (var d in _desks) d.Step(Math.Clamp(now - last, 0.001, 0.1));
             last = now;
             Thread.Sleep(10);

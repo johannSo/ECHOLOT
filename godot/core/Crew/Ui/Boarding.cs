@@ -336,6 +336,8 @@ public sealed class Boarding
                 other = version;
                 continue;
             }
+            // Just leaving. It may even be this game itself, before it started anew.
+            if (Check.Hello(p.Data) is { Bye: true }) continue;
             crew = true;
             if (Check.Claim(p.Data) is not { } claim || Array.IndexOf(claim.Peers, p.Id) < 0) continue;
             if (host is null || (claim.Started != host.Started ? claim.Started : claim.Epoch > host.Epoch)) host = claim;

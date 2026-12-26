@@ -248,7 +248,7 @@ public sealed partial class GameSession : Node
     public void Goodbye()
     {
         (G.Crew as CrewSystem)?.Gone();
-        Memory.Close(forGood: true);
+        Memory.Close(forGood: true, wait: 500);
     }
 
     public override void _ExitTree() => _sound.Dispose();

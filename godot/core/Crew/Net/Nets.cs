@@ -167,9 +167,11 @@ public sealed class RelayNet(Uri? address) : INet
         }
     }
 
-    public void Close()
+    public void Close(int wait = 0)
     {
         foreach (var l in _open.ToArray()) l.Leave();
+        // WhenAny throws nothing, whatever has happened to a link.
+        if (wait > 0 && _open.Count > 0) Task.WhenAny(Task.WhenAll(_open.Select(l => l.Ended)), Task.Delay(wait)).Wait();
         _open.Clear();
     }
 }
@@ -229,9 +231,9 @@ public sealed class HomeNet : INet
         return false;
     }
 
-    public void Close()
+    public void Close(int wait = 0)
     {
-        _net?.Close();
+        _net?.Close(wait);
         _net = null;
         Addresses = [];
         _relay?.Dispose();
