@@ -4,6 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 out=$(mktemp -d); bad=0
 dotnet build Echolot.sln > "$out/build" 2>&1 || { grep -E "error" "$out/build" | sort -u | head -20; echo "BAD   build"; exit 1; }
+dotnet build relay > "$out/relay" 2>&1 || { grep -E "error" "$out/relay" | sort -u | head -20; echo "BAD   build of the relay"; exit 1; }
 echo "ok    build"
 # Files made from the browser version. After a pull new ones may be missing; if all are there, this takes 2 s.
 node tools/assets.mjs > "$out/assets" 2>&1 || { echo "BAD   assets"; tail -20 "$out/assets"; exit 1; }
