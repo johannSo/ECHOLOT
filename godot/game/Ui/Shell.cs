@@ -52,6 +52,8 @@ public partial class Shell : MenuScreen
     protected float HeadTop => (M.Height <= 620 ? 0.08f : 0.12f) * M.Height;
     /// <summary>The entries are a list that may be longer than the window (logbook).</summary>
     protected virtual bool Listed => false;
+    /// <summary>Behind the main menu the picture lives on, and its music is not to sound as muffled as in a pause.</summary>
+    public override bool Pauses => !_title;
     public override bool Repeats => _pane is { Repeats: true };
 
     public void SetItems(IEnumerable<MenuItem> items, SegmentRow? extra = null, int select = 0)

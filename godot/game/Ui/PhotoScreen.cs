@@ -18,7 +18,7 @@ public sealed partial class PhotoScreen : MenuScreen
     private readonly PhotoCamera _camera;
     private readonly CanvasLayer _layer;
     private readonly PhotoBar _bar;
-    private bool _held, _saving;
+    private bool _held, _saving, _closing;
     private float _flash, _news;
     private string _saved = "";
     private Letters _text = null!;
@@ -49,6 +49,12 @@ public sealed partial class PhotoScreen : MenuScreen
 
     public override bool Key(string code)
     {
+        if (_saving)
+        {
+            // First the picture is taken; until then this screen has to stay.
+            _closing |= code is "KeyP" or "Escape";
+            return true;
+        }
         switch (code)
         {
             case "KeyP":
@@ -80,6 +86,11 @@ public sealed partial class PhotoScreen : MenuScreen
 
     public override bool Back()
     {
+        if (_saving)
+        {
+            _closing = true;
+            return true;
+        }
         if (_bar.Visible) return false;
         _bar.Visible = true;
         return true;
@@ -117,7 +128,11 @@ public sealed partial class PhotoScreen : MenuScreen
         QueueRedraw();
     }
 
-    public override void Closed() => _camera.Close();
+    public override void Closed()
+    {
+        _camera.Close();
+        if (_saving) ShowAll();
+    }
 
     public override void _Draw()
     {
@@ -141,15 +156,15 @@ public sealed partial class PhotoScreen : MenuScreen
             g.Pipeline.FullSize = true;
             // One frame changes the size, the next one is drawn with it.
             for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            picture = GetViewport().GetTexture()?.GetImage();
+            // Without a display there is no picture that could be saved.
+            picture = DisplayServer.GetName() == "headless" ? null : GetViewport().GetTexture()?.GetImage();
         }
         finally
         {
-            g.Pipeline.FullSize = false;
-            _layer.Visible = true;
-            _saving = false;
+            ShowAll();
         }
         _flash = 1;
+        if (_closing) CloseSelf?.Invoke();
         if (picture is null || picture.IsEmpty())
         {
             Tell(null);
@@ -166,6 +181,13 @@ public sealed partial class PhotoScreen : MenuScreen
         });
         if (size > 0) g.Events.Emit("photo", new PhotoTaken(size));
         if (IsInstanceValid(this)) Tell(size > 0 ? path : null);
+    }
+
+    private void ShowAll()
+    {
+        g.Pipeline.FullSize = false;
+        _layer.Visible = true;
+        _saving = false;
     }
 
     /// <summary>The browser shows its downloads itself; here nobody would know where the picture is.</summary>

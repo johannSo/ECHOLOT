@@ -50,8 +50,11 @@ public static class KeyCodes
         {
             if (name != code || DisplayServer.GetName() == "headless") continue;
             var label = DisplayServer.KeyboardGetLabelFromPhysical(key);
-            return label == Key.None ? null : OS.GetKeycodeString(label);
+            return label == Key.None ? null : Print(label);
         }
         return null;
     }
+
+    /// <summary>The engine would call a comma "Comma"; in the browser version the character itself stands on the key.</summary>
+    public static string Print(Key label) => label > Key.Space && (label & Key.Special) == 0 ? char.ConvertFromUtf32((int)label) : OS.GetKeycodeString(label);
 }
