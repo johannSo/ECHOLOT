@@ -155,24 +155,40 @@ internal static class JsJson
     public static double Precise(double x, int digits)
     {
         if (x == 0 || !double.IsFinite(x)) return x;
-        // JavaScript rounds exact ties away from zero, .NET to the even digit. The next number away from zero is no tie any more.
         Span<char> text = stackalloc char[80];
         x.TryFormat(text, out var length, "E60", CultureInfo.InvariantCulture);
-        var tail = text[..length][(text.IndexOf('.') + digits)..];
-        if (tail[0] == '5' && tail[1..tail.IndexOf('E')].TrimStart('0').IsEmpty) x = x > 0 ? Math.BitIncrement(x) : Math.BitDecrement(x);
-        x.TryFormat(text, out length, "E" + (digits - 1), CultureInfo.InvariantCulture);
-        return double.Parse(text[..length], NumberStyles.Float, CultureInfo.InvariantCulture);
+        return Rounded(text[..length], text.IndexOf('.') + digits, text[text.IndexOf('E')..length]);
     }
 
-    /// <summary>JavaScript's +x.toFixed(digits) (session.ts rounds its times and places so).</summary>
+    /// <summary>JavaScript's +x.toFixed(digits) (session.ts rounds its times and places so). digits > 0.</summary>
     public static double Fixed(double x, int digits)
     {
         if (!double.IsFinite(x) || Math.Abs(x) >= 1e21) return x;
         Span<char> text = stackalloc char[96];
         x.TryFormat(text, out var length, "F" + (digits + 40), CultureInfo.InvariantCulture);
-        var tail = text[..length][(text.IndexOf('.') + 1 + digits)..];
-        if (tail[0] == '5' && tail[1..].TrimStart('0').IsEmpty) x = x > 0 ? Math.BitIncrement(x) : Math.BitDecrement(x);
-        x.TryFormat(text, out length, "F" + digits, CultureInfo.InvariantCulture);
-        return double.Parse(text[..length], NumberStyles.Float, CultureInfo.InvariantCulture);
+        return Rounded(text[..length], text.IndexOf('.') + 1 + digits, []);
+    }
+
+    /// <summary>
+    /// Number of which only the first characters are kept. An exact half is rounded away from zero as in JavaScript; .NET would take
+    /// the even digit.
+    /// </summary>
+    private static double Rounded(ReadOnlySpan<char> text, int keep, ReadOnlySpan<char> exponent)
+    {
+        // One more in front for a 9 that becomes 10.
+        Span<char> kept = stackalloc char[keep + 1 + exponent.Length];
+        var negative = text[0] == '-';
+        text[..keep].CopyTo(kept[1..]);
+        exponent.CopyTo(kept[(keep + 1)..]);
+        kept[0] = '0';
+        if (negative) kept[1] = '0';
+        if (text[keep] >= '5')
+        {
+            var i = keep;
+            for (; kept[i] is '9' or '.'; i--) if (kept[i] == '9') kept[i] = '0';
+            kept[i]++;
+        }
+        var rounded = double.Parse(kept, NumberStyles.Float, CultureInfo.InvariantCulture);
+        return negative ? -rounded : rounded;
     }
 }
