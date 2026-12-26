@@ -754,7 +754,7 @@ The review of C2 named a gap: the bot's comparison with the browser version runs
 
 Software rendering at "mittel", 1280 x 720, against `goldens/shots` with `compare.py`; ratios are Godot / web, structure 1 = same shapes in the same places. All were drawn with the limits of the repository, after the last change to the pictures of the game (d5a0001).
 
-In that run `io_orbit` was not ready within 90 s. Cause: the plumes shift their samples in every picture, as in the browser version, so the exposure never stands still to 1 in 10,000 (largest step seen 2.5 in 10,000), and `Shot` got through only by luck; in later repeats 2 of 6 runs failed. **Loosened:** with plumes `Shot` now allows 5 in 10,000 (clouds already had 20). After that `io_orbit` was drawn 10 times out of 10, and the other six views of Io, Enceladus and Triton gave the same numbers as before. A view that does not get ready now says which part was missing.
+In that run `io_orbit` was not ready within 90 s. Cause: the plumes shift their samples in every picture, as in the browser version, so the exposure never stands still to 1 in 10,000 (largest step seen 2.5 in 10,000), and `Shot` got through only by luck; of ten repeats eight passed, one failed, and one was stopped by hand after 112 pictures, still not steady. **Loosened:** with plumes `Shot` now allows 5 in 10,000 (clouds already had 20). After that `io_orbit` was drawn 10 times out of 10, and the other six views of Io, Enceladus and Triton gave the same numbers as before. A view that does not get ready now says which part was missing.
 
 | View | Luminance ratio | Mean difference (of 255) | Structure |
 |---|---|---|---|
