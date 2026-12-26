@@ -147,6 +147,9 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
     private bool _changed = true;
     private readonly int _generation = Gpu.Generation;
 
+    /// <summary>How many uniform sets were made so far. Stands still while the picture is steady.</summary>
+    internal static long SetsMade { get; private set; }
+
     /// <summary>Its picture is closed, and its shader freed.</summary>
     private bool Gone => _generation != Gpu.Generation;
 
@@ -186,6 +189,7 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
             uniforms.Add(uniform);
         }
         _set = rd.UniformSetCreate(uniforms, _shader, 0);
+        SetsMade++;
         _changed = false;
     }
 

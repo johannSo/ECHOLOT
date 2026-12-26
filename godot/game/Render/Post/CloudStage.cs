@@ -24,8 +24,9 @@ public sealed class CloudStage : IPostStage, IRenderPart, IDisposable
     private readonly Clouds _clouds;
     private readonly CloudNumbers _numbers;
     private readonly GpuPass[] _march = [.. Versions.Select(v => new GpuPass("clouds_march", PassBlend.Replace, v))];
-    private readonly GpuPass _resolve = new("clouds_resolve");
-    private readonly GpuPass _over = new("clouds_over", PassBlend.Veil, "single"), _overEqual = new("clouds_over", PassBlend.Veil, "multisampled"), _overOutlines = new("clouds_over", PassBlend.Veil, "outlines");
+    // One of each for either sum: they change places in every picture, and a pass whose texture changes makes a new uniform set.
+    private readonly GpuPass[] _resolve = [new("clouds_resolve"), new("clouds_resolve")];
+    private readonly GpuPass[] _over = Overs("single"), _overEqual = Overs("multisampled"), _overOutlines = Overs("outlines");
     private readonly RetryLoad _load = new(4);
     private readonly Queue<(int Frame, Rid Texture)> _old = [];
     private readonly Rid[] _sum = new Rid[2];
@@ -135,13 +136,15 @@ public sealed class CloudStage : IPostStage, IRenderPart, IDisposable
         var now = _sum[_last];
         var before = _carried.IsValid ? _carried : _sum[1 - _last];
         _carried = default;
-        _resolve.Uniforms(0, f.Uniforms).Uniforms(1, _buffer).Texture(2, Gpu.Nearest, _light).Texture(3, Gpu.Nearest, _distance).Texture(4, Gpu.Linear, before).Draw(f.Framebuffer(now));
+        _resolve[_last].Uniforms(0, f.Uniforms).Uniforms(1, _buffer).Texture(2, Gpu.Nearest, _light).Texture(3, Gpu.Nearest, _distance).Texture(4, Gpu.Linear, before).Draw(f.Framebuffer(now));
         PostProfile.Mark("clouds over");
         Over(f, now, _distance, null);
         _drawn = true;
     }
 
     private static Rid Texture(Texture texture) => RenderingServer.TextureGetRdTexture(texture.GetRid());
+
+    private static GpuPass[] Overs(string version) => [new("clouds_over", PassBlend.Veil, version), new("clouds_over", PassBlend.Veil, version)];
 
     private GpuPass March(PostFrame f, GpuPass pass, Rid turbulence, Rid cells, Rid noise, Rid map, Rid light, Rid distance)
     {
@@ -164,11 +167,11 @@ public sealed class CloudStage : IPostStage, IRenderPart, IDisposable
     {
         if (!f.DepthMultisampled)
         {
-            Over(_over, f, sum, distance, part);
+            Over(_over[_last], f, sum, distance, part);
             return;
         }
-        Over(_overEqual, f, sum, distance, part);
-        Over(_overOutlines, f, sum, distance, part);
+        Over(_overEqual[_last], f, sum, distance, part);
+        Over(_overOutlines[_last], f, sum, distance, part);
     }
 
     private void Over(GpuPass pass, PostFrame f, Rid sum, Rid distance, Rect2? part) => pass

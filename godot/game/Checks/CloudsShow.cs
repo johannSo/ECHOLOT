@@ -139,6 +139,21 @@ public sealed class CloudsShow : Check
         Expect(Changed(with, await Picture(name + " without")) > 0.1, "nothing to be seen of the clouds of " + id);
         _host.Post.Without = null;
         _host.Post.FixedExposure = 0;
+        await Steady(name);
+    }
+
+    /// <summary>The sum changes places with the last one in every picture; that must not make new objects each time.</summary>
+    private async Task Steady(string name)
+    {
+        const int pictures = 6;
+        long before = 0;
+        for (var i = -pictures; i < pictures; i++)
+        {
+            if (i == 0) before = GpuPass.SetsMade;
+            g.Step(1 / 60.0);
+            await NextFrame();
+        }
+        Expect(GpuPass.SetsMade == before, $"{name}: {GpuPass.SetsMade - before} uniform sets made in {pictures} steady pictures");
     }
 
     /// <summary>
