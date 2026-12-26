@@ -106,6 +106,47 @@ public sealed partial class SessionTests
         t.AssertClean();
     }
 
+    /// <summary>
+    /// The host does not hear that somebody with a smaller slot claims the same number. Everybody else hears both and keeps following the one
+    /// they already follow, instead of changing over although nothing is wrong with the host.
+    /// </summary>
+    [Fact]
+    public void Two_claim_the_same_number_and_all_keep_following_the_host_they_hear()
+    {
+        var t = new Table(12).Start(4);
+        var (a, b, c, d) = (t.All[0], t.All[1], t.All[2], t.All[3]);
+        c.Run(() => c.Session.Lift(a.Session.Top + 1));
+        Assert.True(t.Run(10, () => t.Leads.Count == 1 && t.All.TrueForAll(x => x.Session.HostId == c.Id)), "The others do not follow the new host");
+        Assert.True(b.Crew.Me < c.Crew.Me);
+        t.Run(2);
+
+        c.Link.Bend = all => [.. all.Select(p => p.Id == b.Id && p.Data.ContainsKey("r") ? p with { Data = Without(p.Data, "r") } : p)];
+        b.Link.Forge = p =>
+        {
+            p["r"] = c.Link.Peers().Single(x => x.Me).Data["r"]!.DeepClone();
+            return p;
+        };
+        var changes = 0;
+        t.Run(15, () =>
+        {
+            if (a.Session.HostId != c.Id || d.Session.HostId != c.Id) changes++;
+            return false;
+        });
+        // Both really claim it, and d hears both.
+        var claims = d.Link.Peers().Where(x => x.Data.ContainsKey("r")).ToList();
+        Assert.Equal(new[] { b.Id, c.Id }.Order(), claims.Select(x => x.Id).Order());
+        Assert.Single(claims.Select(x => x.Data["r"]![0]!.GetValue<double>()).Distinct());
+        Assert.Equal(0, changes);
+        t.AssertClean();
+    }
+
+    private static JsonObject Without(JsonObject data, string key)
+    {
+        var copy = (JsonObject)data.DeepClone();
+        copy.Remove(key);
+        return copy;
+    }
+
     [Theory]
     [InlineData(8, "frozen", 25)]
     [InlineData(9, "off", 13)]
