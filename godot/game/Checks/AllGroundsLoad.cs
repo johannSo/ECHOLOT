@@ -138,6 +138,22 @@ public sealed class AllGroundsLoad : Check
         return _rocks[glb] = $"{glb}: {fine} rocks, mean {mean:0.0000}";
     }
 
+    /// <summary>Mean linear brightness of every nth point.</summary>
+    private static double Light(Image image, int every)
+    {
+        double sum = 0;
+        var points = 0;
+        for (var y = every / 2; y < image.GetHeight(); y += every)
+        {
+            for (var x = every / 2; x < image.GetWidth(); x += every, points++)
+            {
+                var c = image.GetPixel(x, y).SrgbToLinear();
+                sum += c.R + c.G + c.B;
+            }
+        }
+        return sum / points;
+    }
+
     private void GapsAreFilled(string glb, Texture2D colour)
     {
         using var image = colour.GetImage();
@@ -157,5 +173,12 @@ public sealed class AllGroundsLoad : Check
             }
         }
         Expect(black < points / 100, $"{glb}: {black} of {points} points of the colour are black");
+        // Averaged as light, not as stored values: a rock keeps its brightness in the distance.
+        const int level = 5;
+        using var coarse = Image.CreateFromData(image.GetWidth() >> level, image.GetHeight() >> level, false, image.GetFormat(),
+            image.GetData()[(int)image.GetMipmapOffset(level)..(int)image.GetMipmapOffset(level + 1)]);
+        double near = Light(image, 7), far = Light(coarse, 1);
+        GD.Print($"info {glb}: level {level} of the colour has {far / near:0.000} of the brightness of level 0");
+        Expect(Math.Abs(far / near - 1) < 0.015, $"{glb}: level {level} of the colour has {far / near:0.000} of the brightness of level 0");
     }
 }

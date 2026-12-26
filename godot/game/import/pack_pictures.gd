@@ -107,7 +107,10 @@ func packed(t: ImageTexture, param: int, m: BaseMaterial3D) -> Texture2D:
 		elif param == BaseMaterial3D.TEXTURE_ALBEDO or param == BaseMaterial3D.TEXTURE_EMISSION:
 			source = Image.COMPRESS_SOURCE_SRGB
 		var label := both_languages(img, t.resource_name, normal, source)
-		img.generate_mipmaps(normal)
+		if rocks and source == Image.COMPRESS_SOURCE_SRGB:
+			RockPictures.linear_mipmaps(img)
+		else:
+			img.generate_mipmaps(normal)
 		img.compress(Image.COMPRESS_S3TC, source)
 		var r := ImageTexture.create_from_image(img)
 		r.resource_name = t.resource_name

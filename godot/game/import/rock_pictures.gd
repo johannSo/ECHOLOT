@@ -55,3 +55,50 @@ static func replace(img: Image, mask: int, filler: PackedInt32Array) -> void:
 			if px[row + x] & mask == 0:
 				px[row + x] = filler[blocks + (x >> 2)]
 	img.set_data(w, img.get_height(), false, Image.FORMAT_RGBA8, px.to_byte_array())
+
+## Mip levels of a colour picture (RGB8, edges divisible by two down to the last ones) as the graphics card of the browser
+## version makes them: averaged as light. Image.generate_mipmaps averages the stored values, which makes rocks up to 5 % darker
+## in the coarse levels.
+static func linear_mipmaps(img: Image) -> void:
+	var linear := PackedInt32Array()
+	linear.resize(256)
+	for i in 256:
+		linear[i] = roundi(65535 * Color(i / 255.0, 0, 0).srgb_to_linear().r)
+	# By a quarter of the light, so the darkest tones keep their steps.
+	var stored := PackedByteArray()
+	stored.resize(16385)
+	for i in 16385:
+		stored[i] = roundi(255 * Color(minf(1, i * 4 / 65535.0), 0, 0).linear_to_srgb().r)
+	var w := img.get_width()
+	var h := img.get_height()
+	var all := img.get_data()
+	var bytes := all
+	var level := PackedInt32Array()
+	level.resize(bytes.size())
+	for i in bytes.size():
+		level[i] = linear[bytes[i]]
+	while w > 1 or h > 1:
+		var nw := maxi(1, w / 2)
+		var nh := maxi(1, h / 2)
+		var right := 3 if w > 1 else 0
+		var below := w * 3 if h > 1 else 0
+		var next := PackedInt32Array()
+		next.resize(nw * nh * 3)
+		bytes = PackedByteArray()
+		bytes.resize(next.size())
+		var o := 0
+		for y in nh:
+			var i := y * 2 * w * 3
+			for x in nw:
+				for c in 3:
+					var mean := (level[i] + level[i + right] + level[i + below] + level[i + right + below] + 2) >> 2
+					next[o] = mean
+					bytes[o] = stored[(mean + 2) >> 2]
+					o += 1
+					i += 1
+				i += 3
+		all.append_array(bytes)
+		level = next
+		w = nw
+		h = nh
+	img.set_data(img.get_width(), img.get_height(), true, Image.FORMAT_RGB8, all)
