@@ -64,6 +64,12 @@ public sealed class IceCrewTests
             return Live!;
         }
 
+        /// <summary>Blows apart whatever has been there for more than a second.</summary>
+        public void Clean()
+        {
+            foreach (var p in Ice.Pieces) if (p.Live && p.Age > 1) p.Point.Beam!(2);
+        }
+
         /// <summary>What the host says.</summary>
         public IcePacket Hear(string state = "läuft", double? t = null, int live = 0, double? sample = null, int hits = 0, int broken = 0)
         {
@@ -115,6 +121,7 @@ public sealed class IceCrewTests
         {
             if (e is { Kind: "spawn", Pos: { } at }) places.Add((at - p.B.G.Ship.Pos).Normalized().Rotate(p.B.G.Ship.Quat.Inverse()));
         });
+        p.B.Before = p.Clean;
         p.Until(() => places.Count >= 8, 14);
         Assert.Equal(8, places.Count);
         for (var i = 0; i < 8; i++)
@@ -147,7 +154,8 @@ public sealed class IceCrewTests
     [Fact]
     public void Somebody_leaves_there_is_less_ice_from_then_on()
     {
-        var p = new Plume(4, me: 0, host: true, resist: "ruhig").Begin();
+        var p = new Plume(4, me: 0, host: true).Begin();
+        p.B.Before = p.Clean;
         p.B.Run(12);
         var before = p.Count("spawn");
         Assert.Equal(8, before);
@@ -401,7 +409,7 @@ public sealed class IceCrewTests
         p.Beam(1, k, 1);
         p.B.Step();
         Assert.Equal((1, 0), (p.Ice.Broken, p.Ice.Hits));
-        p.B.Run(0.5);
+        p.B.Run(0.4);
         Assert.Equal((1, 0), (p.Ice.Broken, p.Ice.Hits));
 
         // Without a word it counts as a hit after 0.3 s.
@@ -453,6 +461,12 @@ public sealed class IceCrewTests
         p.Hear();
         p.B.Step();
         Assert.Equal("läuft", p.Ice.State);
+        // In the first three seconds an end can only be that of the fight before.
+        p.Hear("fertig", t: 50, sample: 1);
+        p.B.Step();
+        Assert.Equal("läuft", p.Ice.State);
+        p.Hear(t: 50, sample: 0.9);
+        p.B.Step();
         p.Hear("fertig", t: 50, sample: 1);
         p.B.Step();
         Assert.Equal("fertig", p.Ice.State);

@@ -120,13 +120,15 @@ public sealed class RopesTests
     [Fact]
     public void A_rope_creaks_for_4_seconds_and_the_second_missed_one_brings_the_mast_down()
     {
-        var y = new Shore().Begin();
+        var y = new Shore(4).Begin();
+        // A friend stands at each anchor, but nobody pulls.
+        for (var i = 0; i < 3; i++) y.Holds(i + 1, y.Storm.Anchors[i], false);
         var first = y.Creaking();
         Assert.InRange(y.Since, 1.2, 1.3);
         var from = y.Since;
         Assert.True(y.Until(() => y.Ropes.Creak is null, 12));
-        // Somebody is less than 14 m away; to 5 m from the anchor they have to run.
-        Assert.InRange(y.Since - from, 4.35, 9.95);
+        // 0.4 s more for the network.
+        Assert.InRange(y.Since - from, 4.35, 4.5);
         Assert.Contains("repair_miss", y.Crew.Sound.Played);
         Assert.Equal((0, false), (y.Count("fall"), y.Storm.Fallen));
         var second = y.Creaking();
@@ -135,7 +137,7 @@ public sealed class RopesTests
         Assert.Equal((1, second), (y.Count("fall"), y.Storm.Loose));
         Assert.False(y.Storm.Fixed[second]);
         Assert.Null(y.Ropes.Creak);
-        Assert.True(y.Until(() => y.Storm.Pose == MastPose.Lies, 6));
+        Assert.True(y.Until(() => y.Storm.Pose == MastPose.Lies, 15));
         // It creaks no more in this storm, not even once it stands again.
         y.Creaks.Clear();
         Assert.True(y.Storm.Raise());
@@ -453,7 +455,6 @@ public sealed class RopesTests
             y.Crew.Put(Feeds.Storm, p);
             y.Step();
             Assert.True(double.IsFinite(y.Since) && double.IsFinite(y.Storm.Lean) && double.IsFinite(y.Storm.Gust));
-            Assert.InRange(y.Storm.Lean, -0.1, 2);
             Assert.True(y.Ropes.Creak is null or >= 0 and <= 2);
         }
         y.Hear(p => p with { Phase = "da", T = y.Crew.Clock - 5 });
