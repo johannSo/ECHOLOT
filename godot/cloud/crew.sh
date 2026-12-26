@@ -6,8 +6,8 @@
 # RUN="command" is put before every run, for example a script that waits until the computer has room.
 cd "$(dirname "$0")/.." || exit 1
 # Seconds that each suite takes on four cores while another one runs, the longest first.
-order=(trouble idle who story faelle sturm eis missions kampf wire takt tor sitz relay geruest)
-declare -A seconds=([trouble]=1 [idle]=1 [who]=1 [story]=1 [faelle]=1 [sturm]=1 [eis]=1 [missions]=1 [kampf]=1 [wire]=1 [takt]=1 [tor]=1 [sitz]=1 [relay]=1 [geruest]=1)
+order=(trouble idle who missions story relay faelle sturm eis kampf wire takt sitz tor geruest)
+declare -A seconds=([trouble]=365 [idle]=325 [who]=221 [missions]=126 [story]=107 [relay]=79 [faelle]=62 [sturm]=51 [eis]=49 [kampf]=36 [wire]=30 [takt]=25 [sitz]=25 [tor]=20 [geruest]=4)
 
 chosen=()
 for name in "$@"; do
