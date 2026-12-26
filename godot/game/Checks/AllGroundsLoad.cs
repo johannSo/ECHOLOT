@@ -22,6 +22,13 @@ public sealed class AllGroundsLoad : Check
     {
         var landable = Bodies.All.Where(b => b.Landable).ToArray();
         Expect(landable.Length == 11, $"{landable.Length} bodies to land on");
+        // The map of a world ends at the poles, but its sampler repeats: every read goes through world_map.gdshaderinc.
+        foreach (var file in (string[])["terrain.gdshaderinc", "rocks.gdshader", "site_rock.gdshaderinc"])
+        {
+            var code = Godot.FileAccess.GetFileAsString("res://shaders/" + file);
+            Expect(code.Contains("worldMap(uMap,") || code.Contains("worldMapLod(uMap,"), $"{file}: no read of uMap found");
+            foreach (var read in (string[])["texture", "textureLod", "textureGrad"]) Expect(!code.Contains($"{read}(uMap,"), $"{file}: {read} of uMap reaches across the poles");
+        }
         // The browser version reads its pictures with 8 samples along the view (src/render/assets.ts), Godot's own default is 4.
         var samples = ((SceneTree)Engine.GetMainLoop()).Root.AnisotropicFilteringLevel;
         Expect(samples == Viewport.AnisotropicFiltering.Anisotropy8X, $"pictures are read with {samples} along the view");

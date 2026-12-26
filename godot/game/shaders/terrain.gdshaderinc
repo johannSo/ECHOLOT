@@ -1,6 +1,7 @@
 // VERT and FRAG of src/render/terrain.ts. The fields of the look are described at SurfaceLook there.
 #include "surf.gdshaderinc"
 #include "noise.gdshaderinc"
+#include "world_map.gdshaderinc"
 #ifndef PATCH
 #include "tile.gdshaderinc"
 #endif
@@ -241,14 +242,14 @@ void fragment() {
 	if (facing < .06) Ng = normalize(Ng + V * (.06 - facing));
 
 	// Map of the world
-	vec2 uv = vec2(atan(-up.z, up.x) / 6.28318530718 + .5, clamp(.5 - asin(clamp(up.y, -1., 1.)) / ECHO_PI, .0002, .9998));
+	vec2 uv = vec2(atan(-up.z, up.x) / 6.28318530718 + .5, .5 - asin(clamp(up.y, -1., 1.)) / ECHO_PI);
 	vec2 dx = dFdx(uv), dy = dFdy(uv);
 	dx.x -= floor(dx.x + .5);
 	dy.x -= floor(dy.x + .5);
-	vec3 macro = textureGrad(uMap, uv, dx, dy).rgb * uMapGain;
+	vec3 macro = worldMap(uMap, uv, dx, dy, mapRow(textureQueryLod(uMap, uv).x, dx, dy, textureSize(uMap, 0))).rgb * uMapGain;
 	// From a height: hue of the soft map (the sharp one shows its compression blocks), drawing from the brightness against its surroundings.
 	if (uFern2.y > 0.) {
-		vec3 mb = textureLod(uMap, uv, 3. + max(0., log2(float(textureSize(uMap, 0).x) * max(length(dx), length(dy)) + 1e-6))).rgb * uMapGain;
+		vec3 mb = worldMapLod(uMap, uv, 3. + max(0., log2(float(textureSize(uMap, 0).x) * max(length(dx), length(dy)) + 1e-6))).rgb * uMapGain;
 		mb = max(mix(vec3(dot(mb, LUMA)), mb, 1. + uFern2.z), 0.) * uFernC;
 		macro = mix(macro, mb * pow(clamp(dot(macro, LUMA) / max(dot(mb, LUMA), .004), .35, 2.), 1. + uFern.z), uFern2.y);
 	}

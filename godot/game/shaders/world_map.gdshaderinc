@@ -1,10 +1,12 @@
 // Maps of a whole world repeat around the equator but end at the poles. A sampler of the engine repeats in both directions or
 // in none, so the poles have to be kept apart here: otherwise the blurred levels mix the south pole with the north pole.
 
-// A given level
+// A given level. Near a pole each of the two levels that are mixed ends at the middle of its own last row, as a clamping sampler
+// does it; one margin for both would jump where the level changes and draw an edge around the pole.
 vec4 worldMapLod(sampler2D map, vec2 uv, float lod) {
-	float edge = min(.5, .5 * exp2(ceil(lod)) / float(textureSize(map, 0).y));
-	return textureLod(map, vec2(uv.x, clamp(uv.y, edge, 1. - edge)), lod);
+	float level = floor(max(lod, 0.)), rows = float(textureSize(map, 0).y), a = min(.5, .5 * exp2(level) / rows), b = min(.5, a * 2.);
+	if (min(uv.y, 1. - uv.y) >= b) return textureLod(map, uv, lod);
+	return mix(textureLod(map, vec2(uv.x, clamp(uv.y, a, 1. - a)), level), textureLod(map, vec2(uv.x, clamp(uv.y, b, 1. - b)), level + 1.), max(lod, 0.) - level);
 }
 // Height of a row of the level that the sampler takes, as logarithm and in units of the map; one answer serves maps of every
 // size. lod: from textureQueryLod for the map with this size, because only the graphics card knows what its anisotropic

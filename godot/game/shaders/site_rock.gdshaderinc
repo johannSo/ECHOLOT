@@ -6,6 +6,7 @@
 //   SEEP     a place where water seeps out             DOUBLE  both sides are seen (with cull_disabled)
 #include "surf.gdshaderinc"
 #include "noise.gdshaderinc"
+#include "world_map.gdshaderinc"
 #ifdef VOLUME
 #include "site_volume.gdshaderinc"
 #endif
@@ -107,7 +108,7 @@ void fragment() {
 	// Colour of the ground here, as the terrain has it
 	const vec3 third = vec3(.3333);
 	vec2 uv = vec2(atan(-up.z, up.x) / 6.28318530718 + .5, .5 - asin(clamp(up.y, -1., 1.)) / ECHO_PI);
-	vec3 g = textureLod(uMap, uv, 0.).rgb * uMapGain;
+	vec3 g = worldMapLod(uMap, uv, 0.).rgb * uMapGain;
 	g = mix(g, uTint.rgb * (.6 + .4 * dot(g, third) / max(.02, dot(uTint.rgb, third))), uTint.a * sstep(6000., 60., dist));
 	g *= brightness(clamp(vG.z, -1., 1.), uBright, uDark) * mix(uTintA, uTintB, .5);
 	vec3 alb = mix(t * uR.z, g * (dot(t, third) / uR2.x * uR.z), uR.x);
