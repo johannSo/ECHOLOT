@@ -60,14 +60,16 @@ public sealed partial class MarkerNode(MarkerView view) : Control
     private string _nameText = "", _distanceText = "";
     private MarkerEdge _edge;
     private double _up, _radius, _opacity = -1;
-    private bool _quiet, _target;
+    private bool _quiet, _target, _below;
+    /// <summary>A mark of a player: a ring closes in on it when it is new.</summary>
+    private float _fresh;
 
     public MarkerView View { get; } = view;
 
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        _arrow.Color = View.Kind is "goal" or "target" or "gauge" ? Style.Sig : Style.Ink;
+        _arrow.Color = View.Kind is "goal" or "target" or "gauge" ? Style.Sig : View.Color is { } color ? new Color(color) : Style.Ink;
         AddChild(_arrow);
         if (View.Kind == "gauge") AddChild(_gauge = new GaugeRing());
     }
@@ -93,6 +95,11 @@ public sealed partial class MarkerNode(MarkerView view) : Control
             Modulate = new Color(1, 1, 1, (float)_opacity);
         }
         if (!Visible) return;
+        if (View.Kind == "crew" && _fresh < CloseIn)
+        {
+            _fresh = Mathf.Min(CloseIn, _fresh + real);
+            QueueRedraw();
+        }
         if (_gauge is not null)
         {
             // What comes back from the edge of the picture stands there as it is, without fading.
@@ -103,8 +110,8 @@ public sealed partial class MarkerNode(MarkerView view) : Control
         var at = new Vector2(MathF.Round((float)v.X, 1), MathF.Round((float)v.Y, 1));
         if (at != Position) Position = at;
         if (v.Edge != MarkerEdge.None && Mathf.Abs(_arrow.Rotation - (float)v.Turn) > 0.004f) _arrow.Rotation = (float)v.Turn;
-        if (ReferenceEquals(v.Name, _nameText) && ReferenceEquals(v.Distance.Text, _distanceText) && v.Edge == _edge && v.Up == _up && v.Radius == _radius && v.Quiet == _quiet && v.Target == _target) return;
-        (_nameText, _distanceText, _edge, _up, _radius, _quiet, _target) = (v.Name, v.Distance.Text, v.Edge, v.Up, v.Radius, v.Quiet, v.Target);
+        if (ReferenceEquals(v.Name, _nameText) && ReferenceEquals(v.Distance.Text, _distanceText) && v.Edge == _edge && v.Up == _up && v.Radius == _radius && v.Quiet == _quiet && v.Target == _target && v.Below == _below) return;
+        (_nameText, _distanceText, _edge, _up, _radius, _quiet, _target, _below) = (v.Name, v.Distance.Text, v.Edge, v.Up, v.Radius, v.Quiet, v.Target, v.Below);
         _arrow.Visible = _edge != MarkerEdge.None;
         if (View.Kind == "body") _arrow.Color = _target ? Style.Sig : Style.Ink;
         QueueRedraw();
@@ -118,7 +125,11 @@ public sealed partial class MarkerNode(MarkerView view) : Control
         var r = _m.Rem;
         var body = View.Kind == "body";
         // In the picture a gauge has only its ring, see GaugeRing.
-        if (View.Kind == "gauge" && _edge == MarkerEdge.None) return;
+        if (View.Kind == "gauge" && _edge == MarkerEdge.None)
+        {
+            if (View.Titled) Pen.Text(this, _name, Mathf.Round(-_name.Width(_nameText) / 2), _name.Baseline(-2.2f * (float)_radius - 1.35f * r - NameHeight, NameHeight), _nameText, Style.Ink, Halo.Marker);
+            return;
+        }
         if (_edge == MarkerEdge.None)
         {
             if (body) DrawArc(Vector2.Zero, (float)_radius, 0, Mathf.Tau, Mathf.Clamp((int)_radius * 2, 24, 128), _target ? Style.Sig : Style.Faint, _m.Line, true);
@@ -133,18 +144,30 @@ public sealed partial class MarkerNode(MarkerView view) : Control
             case MarkerEdge.Top: Label(0, r, 0.5f); break;
             case MarkerEdge.Bottom: Label(0, -r - height, 0.5f); break;
             case MarkerEdge.None when body: Label((float)_radius + 0.55f * r, -0.62f * r, 0); break;
+            case MarkerEdge.None when _below: Label(0, 3.1f * r + (float)_up, 0.5f); break;
             default: Label(0, -3.1f * r - (float)_up - height, 0.5f); break;
         }
     }
 
+    private const float CloseIn = 0.5f;
+
     private void DrawPoint()
     {
         var r = _m.Rem;
-        var color = View.Kind switch { "goal" => Style.Sig, "life" => Style.Ear, _ => Style.Ink };
+        var color = View.Kind switch { "goal" => Style.Sig, "life" => Style.Ear, "crew" when View.Color is { } own => new Color(own), _ => Style.Ink };
         var length = 2.9f * r + (float)_up;
         var line = _m.Line;
-        DrawRect(new Rect2(-line / 2 - 1, -length, line + 2, length), new Color(0, 0, 0, 0.22f));
-        DrawRect(new Rect2(-line / 2, -length, line, length), new Color(color, 0.8f));
+        var top = _below ? 0 : -length;
+        DrawRect(new Rect2(-line / 2 - 1, top, line + 2, length), new Color(0, 0, 0, 0.22f));
+        DrawRect(new Rect2(-line / 2, top, line, length), new Color(color, 0.8f));
+        if (View.Kind == "crew")
+        {
+            DrawCircle(Vector2.Zero, 0.35f * r, new Color(Style.Shade, 0.45f));
+            DrawArc(Vector2.Zero, 0.3f * r, 0, Mathf.Tau, 24, color, Mathf.Max(1.5f, 0.11f * r), true);
+            var left = 1 - _fresh / CloseIn;
+            if (left > 0) DrawArc(Vector2.Zero, (0.35f + 1.6f * left * left) * r, 0, Mathf.Tau, 40, color, Mathf.Max(1, 0.15f * r * left), true);
+            return;
+        }
         if (View.Kind == "life")
         {
             DrawArc(Vector2.Zero, 0.34f * r, 0, Mathf.Tau, 24, new Color(0, 0, 0, 0.3f), line + 2, true);

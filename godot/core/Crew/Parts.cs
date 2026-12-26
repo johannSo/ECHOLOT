@@ -77,6 +77,8 @@ public interface IFigures : IGameSystem
     DVec3? At(int slot);
     /// <summary>Plays an animation once (kneel, use).</summary>
     void Play(int slot, string clip);
+    /// <summary>How much of it is to be seen, 0…1: it fades out in front of the camera.</summary>
+    double Clear(int slot) => 1;
 }
 
 /// <summary>The others in the cabin (system "cabincrew").</summary>
@@ -84,6 +86,8 @@ public interface ICabinCrew : IGameSystem
 {
     /// <summary>Eye point of this slot in the axes of the ship.</summary>
     DVec3 Eye(int slot);
+    /// <summary>Head of a friend in the cabin, true position; null = not to be seen now.</summary>
+    DVec3? HeadOf(int slot) => null;
 }
 
 /// <summary>Name labels (system "tags").</summary>

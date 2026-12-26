@@ -14,6 +14,18 @@ public sealed partial class GoalPart : Part
     private Letters _big = null!, _small = null!;
     private List<FlowLine> _titleLines = [], _hintLines = [];
 
+    /// <summary>Lower edge in px; without an objective a little above where it would begin.</summary>
+    public float Bottom => On ? Position.Y + Tall : Position.Y - 10;
+
+    private float Tall
+    {
+        get
+        {
+            var height = Pen.Height(_big, _titleLines, 1.12f * 1.3f * M.Rem, M.Line);
+            return _hintLines.Count > 0 ? height + 0.2f * M.Rem + Pen.Height(_small, _hintLines, 0.94f * 1.38f * M.Rem, M.Line) : height;
+        }
+    }
+
     public void Refresh(string? title, string hint, int fresh)
     {
         On = title is not null;
@@ -54,8 +66,7 @@ public sealed partial class GoalPart : Part
     public override void _Draw()
     {
         float r = M.Rem, titleHeight = 1.12f * 1.3f * r, hintHeight = 0.94f * 1.38f * r;
-        var height = Pen.Height(_big, _titleLines, titleHeight, M.Line);
-        if (_hintLines.Count > 0) height += 0.2f * r + Pen.Height(_small, _hintLines, hintHeight, M.Line);
+        var height = Tall;
         var width = r + Mathf.Max(Pen.Width(_titleLines), Pen.Width(_hintLines));
         Pen.Shadow(this, Pen.CornerTopLeft, -1.2f * M.Edge, -1.2f * M.Edge, width + 9 * r, height + 4.5f * r);
         var line = Mathf.Max(1, Mathf.Round(0.125f * r));
@@ -76,6 +87,8 @@ public sealed partial class NoteBox(NoteView note) : Control
 
     public NoteView Note { get; } = note;
     public float Height { get; private set; }
+    /// <summary>A text that needs several lines fills the box, as in the browser.</summary>
+    public float Wide => _lines.Count > 1 ? 20 * _m.Rem : Mathf.Max(Pen.Width(_lines), Note.Kind == "log" ? _small.Width(LogTitle) : 0) + 1.7f * _m.Rem + Border;
 
     public void Fit(in Metrics m)
     {
@@ -108,10 +121,7 @@ public sealed partial class NoteBox(NoteView note) : Control
     public override void _Draw()
     {
         var r = _m.Rem;
-        var text = Pen.Width(_lines);
-        if (Note.Kind == "log") text = Mathf.Max(text, _small.Width(LogTitle));
-        // A text that needs several lines fills the box, as in the browser.
-        var width = _lines.Count > 1 ? 20 * r : text + 1.7f * r + Border;
+        var width = Wide;
         var box = new Rect2(-width, 0, width, Height);
         DrawRect(box, Style.Shade);
         if (Border > 0) DrawRect(new Rect2(-Border, 0, Border, Height), Note.Kind == "log" ? Style.Ear : Style.Sig);
@@ -132,10 +142,26 @@ public sealed partial class NotesPart : Part
 {
     private readonly List<NoteBox> _boxes = [];
     private int _version;
+    private float _down;
+
+    /// <summary>So far the column stands lower, because the list of the crew is above it, px.</summary>
+    public float Down
+    {
+        set
+        {
+            if (_down == value) return;
+            _down = value;
+            MoveTo(M.Width - M.Edge, M.Edge * 0.9f + _down);
+        }
+    }
+
+    public bool Any => _boxes.Count > 0;
+    public float Left => Position.X - (_boxes.Count > 0 ? _boxes.Max(b => b.Wide) : 0);
+    public float Bottom => Position.Y + (_boxes.Count > 0 ? _boxes.Sum(b => b.Height + 0.5f * M.Rem) - 0.5f * M.Rem : 0);
 
     protected override void Arrange()
     {
-        MoveTo(M.Width - M.Edge, M.Edge * 0.9f);
+        MoveTo(M.Width - M.Edge, M.Edge * 0.9f + _down);
         foreach (var box in _boxes) box.Fit(M);
     }
 
@@ -180,7 +206,23 @@ public sealed partial class PromptsPart : Part
     private readonly List<Row> _rows = [];
     private int _version = -1;
     private float _bottom = -1;
+    private bool _filmOnly;
     private Letters _text = null!, _cap = null!, _hotText = null!, _hotCap = null!;
+
+    /// <summary>Upper edge and half of the width in px; for whatever has to stay beside it.</summary>
+    public (float Top, float Half) Extent
+    {
+        get
+        {
+            float height = 0, half = 0;
+            foreach (var row in _rows)
+            {
+                height += RowHeight(row) + 0.5f * M.Rem;
+                half = Mathf.Max(half, ((row.Hot ? _hotText : _text).Width(row.Text) + 6 * M.Rem) / 2);
+            }
+            return (Position.Y - height, half);
+        }
+    }
 
     protected override void Arrange()
     {
@@ -192,9 +234,18 @@ public sealed partial class PromptsPart : Part
     }
 
     /// <param name="bottom">Distance of the lower edge from the bottom of the picture; the column glides there.</param>
-    public void Refresh(UiState state, float bottom, float real)
+    /// <param name="filmOnly">Only what belongs to a scene: the displays are off.</param>
+    public void Refresh(UiState state, float bottom, float real, bool filmOnly = false)
     {
-        On = state.Prompts.Count > 0;
+        if (filmOnly != _filmOnly || state.PromptVersion != _version)
+        {
+            _filmOnly = filmOnly;
+            _version = state.PromptVersion;
+            _rows.Clear();
+            foreach (var p in state.Prompts) if (p.Film || !filmOnly) _rows.Add(new Row(p.Key, p.Text, p.Progress, p.Bare, p.Hot));
+            QueueRedraw();
+        }
+        On = _rows.Count > 0;
         if (_bottom < 0 || !On) _bottom = bottom;
         else if (_bottom != bottom)
         {
@@ -202,11 +253,6 @@ public sealed partial class PromptsPart : Part
             if (Mathf.Abs(_bottom - bottom) < 0.5f) _bottom = bottom;
         }
         MoveTo(M.Width / 2, M.Height - _bottom);
-        if (state.PromptVersion == _version) return;
-        _version = state.PromptVersion;
-        _rows.Clear();
-        foreach (var p in state.Prompts) _rows.Add(new Row(p.Key, p.Text, p.Progress, p.Bare, p.Hot));
-        QueueRedraw();
     }
 
     private float RowHeight(in Row row) => Mathf.Round(row.Bare ? (0.56f + (row.Hot ? 1.32f : 1.08f) * 1.45f) * M.Rem : (row.Hot ? 2.3f : 2) * M.Rem);
@@ -263,8 +309,14 @@ public sealed partial class SubtitlePart : Part
 {
     private static readonly Color Falk = new("f0b98f"), Recording = new("dfe9ec");
     private Letters _who = null!, _say = null!, _skip = null!;
+    private string? _votes;
     private List<FlowLine> _lines = [];
-    private string _spoken = "", _speaker = "", _skipKey = "";
+    private string _spoken = "", _speaker = "", _skipKey = "", _skipText = "";
+    /// <summary>With a crew nobody skips alone: votes stand there instead of the hint about holding the key.</summary>
+    public bool Crewed { get; set; }
+
+    private string SkipText(string? votes) => !Crewed ? Loc.L("\u00a0weiter · halten: Gespräch überspringen", "\u00a0next · hold: skip conversation")
+        : Loc.L("\u00a0weiter", "\u00a0next") + (votes is null ? "" : $"   ·   {votes}");
 
     protected override void Arrange()
     {
@@ -281,8 +333,9 @@ public sealed partial class SubtitlePart : Part
         On = state.SubtitleShown;
         if (state.Spoken is not { } spoken) return;
         MoveTo(M.Width / 2, M.Height - bottom);
-        if (spoken == _spoken && state.Speaker == _speaker && state.SkipKey == _skipKey) return;
-        (_spoken, _speaker, _skipKey) = (spoken, state.Speaker, state.SkipKey);
+        if (spoken == _spoken && state.Speaker == _speaker && state.SkipKey == _skipKey && ReferenceEquals(state.SkipVotes, _votes)) return;
+        (_spoken, _speaker, _skipKey, _votes) = (spoken, state.Speaker, state.SkipKey, state.SkipVotes);
+        _skipText = SkipText(_votes);
         Break();
         QueueRedraw();
     }
@@ -291,7 +344,7 @@ public sealed partial class SubtitlePart : Part
     {
         float r = M.Rem, whoHeight = 0.88f * 1.3f * r, sayHeight = 1.32f * 1.36f * r, skipHeight = Mathf.Max(0.8f * 1.5f * r, Mathf.Round(_skip.KeySize * 1.4f) + 2 * M.Line);
         var who = UiState.SpeakerName(_speaker);
-        var skip = Loc.L("\u00a0weiter · halten: Gespräch überspringen", "\u00a0next · hold: skip conversation");
+        var skip = _skipText;
         var skipWidth = (float)_skip.Key(_skipKey) + _skip.Width(skip);
         // A text of two lines fills the whole width, as in the browser.
         var text = _lines.Count > 1 ? (float)HudLayout.SubtitleWidth(M.Width, r) : Pen.Width(_lines);
@@ -318,25 +371,35 @@ public sealed partial class TitlePart : Part
     private Letters _big = null!, _small = null!;
     private List<FlowLine> _lines = [];
     private string _title = "", _above = "";
+    /// <summary>A whole sentence of the crew's journey (.card.satz): smaller, and at the top.</summary>
+    private bool _sentence;
     private int _version;
     private float _t, _gone = 1;
     private bool _shown;
 
     protected override void Arrange()
     {
-        _big = new Letters(Style.Big, M.Font(5.4f));
         _small = new Letters(Style.Text, M.Font(1.15f));
         Break();
     }
 
-    private void Break() => _lines = RichText.Layout(_title, 0.8f * M.Width, _big, rich: false, balanced: true);
+    private float BigSize => _sentence ? M.Width <= 760 ? 2 : 2.9f : 5.4f;
+    private float BigHeight => (_sentence ? 1.05f : 0.95f) * BigSize * M.Rem;
+    private float SmallHeight => 1.15f * 1.45f * M.Rem;
+    private float Tall => (_above.Length > 0 ? SmallHeight + 0.5f * M.Rem : 0) + _lines.Count * BigHeight;
+
+    private void Break()
+    {
+        _big = new Letters(Style.Big, M.Font(BigSize));
+        _lines = RichText.Layout(_title, (_sentence ? M.Width <= 760 ? 0.46f : 0.6f : 0.8f) * M.Width, _big, rich: false, balanced: true);
+    }
 
     public void Refresh(UiState state, float bottom, float real)
     {
         if (state.TitleVersion != _version)
         {
             _version = state.TitleVersion;
-            (_title, _above) = (state.TitleBig, state.TitleSmall);
+            (_title, _above, _sentence) = (state.TitleBig, state.TitleSmall, state.TitleIsSentence);
             _t = 0;
             Break();
             QueueRedraw();
@@ -345,7 +408,7 @@ public sealed partial class TitlePart : Part
         _gone = _shown ? 0 : Mathf.Min(1, _gone + real / 0.9f);
         Visible = _gone < 1 && !state.Covered;
         if (!Visible) return;
-        MoveTo(0.07f * M.Width, M.Height - bottom);
+        MoveTo(0.07f * M.Width, _sentence ? 0.24f * M.Height + Tall : M.Height - bottom);
         if (_t < 2)
         {
             _t += real;
@@ -356,7 +419,7 @@ public sealed partial class TitlePart : Part
 
     public override void _Draw()
     {
-        float r = M.Rem, bigHeight = 5.4f * 0.95f * r, smallHeight = 1.15f * 1.45f * r;
+        float r = M.Rem, bigHeight = BigHeight, smallHeight = SmallHeight;
         var above = _above.Length > 0 ? smallHeight + 0.5f * r : 0;
         var top = -(above + _lines.Count * bigHeight);
         // The line drops down first, then the letters appear.

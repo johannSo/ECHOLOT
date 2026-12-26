@@ -429,8 +429,14 @@ public sealed partial class ListenerPart(Readouts r) : Part
         MoveTo(M.Width - M.Edge - 15.5f * M.Rem, 0.34f * M.Height);
     }
 
-    public void Refresh(ListenerSource? source)
+    /// <summary>What it covers, with a little space around, px: left, upper and lower edge.</summary>
+    public (float Left, float Top, float Bottom) Extent => (Position.X, Position.Y, Position.Y + (0.92f * 1.45f + 4.6f) * M.Rem);
+
+    /// <param name="top">With a crew: notes and names stand above it, so its place changes; null = the usual one.</param>
+    /// <param name="real">Real seconds, for gliding there.</param>
+    public void Refresh(ListenerSource? source, float? top = null, float real = 0)
     {
+        if (top is { } goal && Position.Y != goal) MoveTo(Position.X, On && Mathf.Abs(goal - Position.Y) > 1 ? Mathf.Lerp(Position.Y, goal, 1 - Mathf.Exp(-real * 10)) : goal);
         On = r.ListenerOn && source is not null;
         if (!On) return;
         _source = source!.Wave;

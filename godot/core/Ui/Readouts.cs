@@ -161,8 +161,7 @@ public sealed class Readouts
         Diving = g.Mode == "dive";
         Cruising = g.Mode == "cruise";
         var texts = _frame++ % TextEvery == 0;
-        // Phase G: in co-op the Listener is also seen from a sensor head during the cruise.
-        ListenerOn = g.Mode is "flight" or "eva" or "dive" && _sources.Listener?.Shown() == true;
+        ListenerOn = (g.Mode is "flight" or "eva" or "dive" || (g.Mode == "cruise" && g.Crew?.Heads.On == true)) && _sources.Listener?.Shown() == true;
         if (ListenerOn) UpdateListener(_sources.Listener!, texts);
         if (texts) UpdateWarnings();
         if (Outside)

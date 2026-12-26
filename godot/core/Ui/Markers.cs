@@ -50,6 +50,8 @@ public sealed class MarkerView
     /// <summary>Gauge: hits that are needed, and how many of them have been made.</summary>
     public int Pips { get; internal set; }
     public int PipsOn { get; internal set; }
+    /// <summary>Gauge: with a crew its name stands above the pips.</summary>
+    public bool Titled { get; internal set; }
     /// <summary>Without its label.</summary>
     public bool Quiet { get; internal set; }
 }
@@ -293,6 +295,7 @@ public sealed partial class Markers
         v.Radius = MathX.Round(Math.Max(_rem * 1.5, Math.Min(_height * 0.2, gauge.R / Math.Max(d, 0.3) * _scale)));
         v.Fill = MathX.Round(gauge.P * 100) / 100;
         v.Open = gauge.On;
+        v.Titled = g.Crew is not null;
         (v.Pips, v.PipsOn) = (gauge.Of, gauge.N);
     }
 
