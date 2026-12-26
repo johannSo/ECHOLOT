@@ -22,6 +22,85 @@ public sealed class BodyViewsLoad : Check
         await Views();
     }
 
+    /// <summary>
+    /// What glows in the distance is drawn after haze and clouds, so its shader has to weaken it by both (AirVeil). Without
+    /// that, the corona of the sun shines through the closed clouds of Venus.
+    /// </summary>
+    private void BehindTheAir(RenderHost host)
+    {
+        var seen = 0;
+        foreach (var node in host.FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>())
+        {
+            if (node.MaterialOverride is not ShaderMaterial { RenderPriority: < 0 } material) continue;
+            seen++;
+            Expect(material.Shader.Code.Contains("behind_air.gdshaderinc") || material.Shader.Code.Contains("rings.gdshaderinc"), $"{node.Name} does not know what stands in front of it");
+            foreach (var picture in (string[])["uAirT", "uAirL", "uCloudL"])
+                Expect(material.GetShaderParameter(picture).As<Texture2Drd>() is not null, $"{node.Name} has no picture {picture}");
+        }
+        Expect(seen == 9, $"{seen} transparent things in the distance: corona, airglow, 2 of polar light, 5 of rings expected");
+    }
+
+    /// <summary>What the views hand to their shaders, against GasView.update of the browser version (bodies.json, "views").</summary>
+    private void SameAsWeb(GameCore g, RenderHost host, GasSystem gas, JsonElement rows)
+    {
+        foreach (var e in rows.EnumerateArray())
+        {
+            var id = e.GetProperty("id").GetString()!;
+            var what = $"{id} at {e.GetProperty("h").GetDouble():0} m";
+            g.World.SetRef(id);
+            g.World.Jd = WorldModel.JdStart + e.GetProperty("days").GetDouble();
+            g.World.Update(0);
+            var camera = e.GetProperty("camera");
+            g.World.Camera = new Core.Maths.DVec3(camera[0].GetDouble(), camera[1].GetDouble(), camera[2].GetDouble());
+            g.Atmos = new Atmosphere(Bodies.Get(id));
+            g.Pipeline.SceneGain = e.GetProperty("gain").GetDouble();
+            host.Seconds = e.GetProperty("time").GetDouble();
+            var view = gas.View(id)!;
+            view.Update(false);
+            var globe = view.Node.GetNode<MeshInstance3D>("globe_" + id);
+            var material = (ShaderMaterial)globe.MaterialOverride;
+            Expect(globe.Visible == e.GetProperty("visible").GetBoolean(), what + ": visible " + globe.Visible);
+            Near(e.GetProperty("h").GetDouble(), view.Height, 1e-3 + 1e-9 * g.World.Camera.Length, what + ": height");
+            Near(e.GetProperty("strength").GetDouble(), host.Post.Air.Strength, 1e-9, what + ": strength of the air");
+            foreach (var name in (string[])["uAir", "uNight", "uT"])
+            {
+                var expected = e.GetProperty(name).GetDouble();
+                Near(expected, material.GetShaderParameter(name).AsSingle(), 1e-9 + 1e-6 * Math.Abs(expected), $"{what}: {name}");
+            }
+            for (var i = 0; i < 4; i++)
+            {
+                var m = e.GetProperty("moons")[i];
+                var given = material.GetShaderParameter("uMoon" + i);
+                // Places without a moon hold a ball of 1 m in the browser version, here nothing.
+                if (m[3].GetDouble() <= 1) Expect(given.VariantType == Variant.Type.Nil, $"{what}: moon {i} without a moon");
+                else for (var k = 0; k < 4; k++) Near(m[k].GetDouble(), given.AsVector4()[k], 200, $"{what}: moon {i}, part {k}");
+            }
+        }
+        g.Pipeline.SceneGain = 1;
+    }
+
+    /// <summary>Nothing on the heap per frame. The smallest of many frames counts, because the runtime itself allocates now and then.</summary>
+    private void Allocations(GameCore g, RenderHost host, FarBodies bodies)
+    {
+        var sun = host.Part<SunView>();
+        foreach (var id in (string[])["jupiter", "saturn", "earth", "io", "mercury"])
+        {
+            g.World.SetRef(id);
+            g.World.Camera = new Core.Maths.DVec3(0.3, 0.4, 0.86).Normalized() * (Bodies.Get(id).R * 2);
+            g.World.Update(0);
+            var least = long.MaxValue;
+            for (var i = 0; i < 60; i++)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                bodies.FrameDone(1 / 60.0);
+                sun.FrameDone(1 / 60.0);
+                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+            }
+            GD.Print($"info near {id}: {least} bytes per frame");
+            Expect(least == 0, $"near {id}: {least} bytes per frame");
+        }
+    }
+
     private void Tiles()
     {
         using var turned = Render.Tiles.ReadTurbulence();
@@ -41,9 +120,7 @@ public sealed class BodyViewsLoad : Check
     private void Rings()
     {
         var profile = GasView.Saturn();
-        var file = Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "goldens", "bodies.json.gz");
-        using var zipped = new GZipStream(File.OpenRead(file), CompressionMode.Decompress);
-        using var data = JsonDocument.Parse(zipped);
+        using var data = Golden();
         var saturn = data.RootElement.GetProperty("rings").EnumerateArray().First(r => r.GetProperty("id").GetString() == "saturn");
         var different = 0;
         foreach (var row in saturn.GetProperty("samples").EnumerateArray())
@@ -61,6 +138,7 @@ public sealed class BodyViewsLoad : Check
         Root.AddChild(host);
         host.Setup(g);
         host.Add(new AirVeil(host));
+        host.Add(new SunView(g, host));
         var bodies = new FarBodies(g, host);
         var earth = new EarthView(g, host);
         bodies.SetView("earth", earth);
@@ -110,7 +188,20 @@ public sealed class BodyViewsLoad : Check
             view.Update(false);
             Expect(globe.Visible, look.Id + ": hidden without clouds");
         }
+        earth.Want(2000);
+        for (var start = Time.GetTicksMsec(); !earth.Ready && Time.GetTicksMsec() - start < 60000; g.Tasks.Run()) await NextFrame();
+        Expect(earth.Ready, "the Earth does not get ready");
+        BehindTheAir(host);
+        using var data = Golden();
+        SameAsWeb(g, host, gas, data.RootElement.GetProperty("views"));
+        Allocations(g, host, bodies);
         Root.RemoveChild(host);
         host.Free();
+    }
+
+    private static JsonDocument Golden()
+    {
+        using var zipped = new GZipStream(File.OpenRead(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "goldens", "bodies.json.gz")), CompressionMode.Decompress);
+        return JsonDocument.Parse(zipped);
     }
 }

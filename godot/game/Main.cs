@@ -126,12 +126,12 @@ public partial class Main : Node
         var stars = new StarSky(g);
         host.Add(stars);
         host.Post.AddStage(-10, stars);
-        host.Add(new SunView(g, host));
         var clouds = g.Add(new Clouds(g, Tiles.ForProcessor, () => host.Seconds));
         var cloudStage = new CloudStage(g, host, clouds);
         host.Add(cloudStage);
         host.Post.AddStage(CloudStage.Order, cloudStage);
         host.Add(new AirVeil(host));
+        host.Add(new SunView(g, host));
         var bodies = new FarBodies(g, host);
         bodies.SetView("earth", new EarthView(g, host));
         g.Add(new GasSystem(g, host, bodies));
