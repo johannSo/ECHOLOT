@@ -188,6 +188,18 @@ public sealed class WeatherLoads : Check
             Draw(host, view);
         });
         foreach (var name in (string[])["ice_pieces", "ice_splinters", "ice_mist", "ice_ray"]) Asked(host, name);
+        Expect(host.FindChild("ice_ray_2", true, false) is null, "a beam of a friend, but nobody is there");
+        ref var ray = ref fight.Debris.Others[2];
+        (ray.From, ray.To, ray.Strength) = (new DVec3(0, 6, 4), new DVec3(0, 0, -60), 0.5);
+        Draw(host, view);
+        Expect(Find(host, "ice_ray_2").Visible, "no beam of the friend");
+        var own = (ShaderMaterial)((MeshInstance3D)Find(host, "ice_ray")).MaterialOverride;
+        var theirs = (ShaderMaterial)((MeshInstance3D)Find(host, "ice_ray_2")).MaterialOverride;
+        Expect(own != theirs && own.Shader == theirs.Shader, "the beam of the friend needs its own values and the same shader");
+        Steady("beam of a friend", () => Draw(host, view));
+        fight.Debris.Others[2].Strength = 0.01;
+        Draw(host, view);
+        Expect(!Find(host, "ice_ray_2").Visible, "the beam of the friend stays");
         await Warm(g, host, view.Samples());
     }
 

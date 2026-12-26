@@ -20,7 +20,7 @@ public sealed class Sparks(GameCore g)
     private readonly double[] _born = [Never, Never, Never];
     private double _jam, _power;
 
-    /// <summary>Strength of the beam (phase G: weaker for friends).</summary>
+    /// <summary>Strength of the beam, weaker for friends.</summary>
     public double K { get; set; } = 1;
     public bool Visible { get; private set; }
     /// <summary>Clock of the sparks in s (uT).</summary>

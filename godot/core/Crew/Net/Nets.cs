@@ -187,6 +187,8 @@ public sealed class HomeNet : INet
 
     public string Kind => "lan";
     public bool Listening => _relay is not null;
+    /// <summary>Null = nothing is open.</summary>
+    public int? Port => _relay?.Endpoints[0].Port;
 
     /// <summary>Empty = no address found that friends could use, or nothing is open yet.</summary>
     public IReadOnlyList<(string Name, HomeAddress Address)> Addresses { get; private set; } = [];

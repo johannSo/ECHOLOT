@@ -312,66 +312,80 @@ public sealed class RelayLink : ILink
     /// <summary>One message of the relay. True = this was the welcome.</summary>
     private bool Take(ReadOnlyMemory<byte> text)
     {
-        JsonDocument doc;
         try
         {
-            doc = JsonDocument.Parse(text);
+            using var doc = JsonDocument.Parse(text);
+            return Take(doc);
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
+            // Not JSON, or the relay itself writes half characters.
             return false;
-        }
-        using (doc)
-        {
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
-            var me = doc.RootElement.TryGetProperty("w", out var w) && w.ValueKind == JsonValueKind.String ? w.GetString() : null;
-            var states = new List<(string Id, JsonObject? Data)>();
-            if (doc.RootElement.TryGetProperty("s", out var s) && s.ValueKind == JsonValueKind.Object)
-            {
-                foreach (var p in s.EnumerateObject()) states.Add((p.Name, p.Value.ValueKind == JsonValueKind.Object ? Read(p.Value) : null));
-            }
-            var now = Environment.TickCount64;
-            lock (_in)
-            {
-                if (_over) return false;
-                if (me is not null)
-                {
-                    _me = me;
-                    _in.Clear();
-                    _live = _changed = true;
-                    // The relay may have been started anew and know nothing of us.
-                    _dirty = _out is not null;
-                }
-                if (!_live) return false;
-                foreach (var (id, data) in states)
-                {
-                    if (id == _me) continue;
-                    if (data is null) _changed |= _in.Remove(id);
-                    else if (_in.ContainsKey(id) || _in.Count < MaxPeers)
-                    {
-                        _in[id] = new PeerInfo(id, false, data, now);
-                        _changed = true;
-                    }
-                }
-            }
-            if (me is not null) _game.Post(() =>
-            {
-                if (!Ready.IsDone) Ready.Resolve();
-            });
-            return me is not null;
         }
     }
 
-    /// <summary>An object with the same key twice is nonsense from a manipulated game: it counts as "is there, but shows nothing".</summary>
-    private static JsonObject Read(JsonElement state)
+    private bool Take(JsonDocument doc)
+    {
+        if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
+        var me = doc.RootElement.TryGetProperty("w", out var w) && w.ValueKind == JsonValueKind.String ? w.GetString() : null;
+        var states = new List<(string Id, JsonObject? Data)>();
+        if (doc.RootElement.TryGetProperty("s", out var s) && s.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var p in s.EnumerateObject()) states.Add((p.Name, p.Value.ValueKind == JsonValueKind.Object ? Read(p.Value) : null));
+        }
+        var now = Environment.TickCount64;
+        lock (_in)
+        {
+            if (_over) return false;
+            if (me is not null)
+            {
+                _me = me;
+                _in.Clear();
+                _live = _changed = true;
+                // The relay may have been started anew and know nothing of us.
+                _dirty = _out is not null;
+            }
+            if (!_live) return false;
+            foreach (var (id, data) in states)
+            {
+                if (id == _me) continue;
+                if (data is null) _changed |= _in.Remove(id);
+                else if (_in.ContainsKey(id) || _in.Count < MaxPeers)
+                {
+                    _in[id] = new PeerInfo(id, false, data, now);
+                    _changed = true;
+                }
+            }
+        }
+        if (me is not null) _game.Post(() =>
+        {
+            if (!Ready.IsDone) Ready.Resolve();
+        });
+        return me is not null;
+    }
+
+    /// <summary>
+    /// An object with the same key twice or with half a character is nonsense from a manipulated game: it counts as "is there, but shows
+    /// nothing". Such a text would otherwise throw only later, when the game reads it.
+    /// </summary>
+    internal static JsonObject Read(JsonElement state)
     {
         try
         {
-            return JsonNode.Parse(state.GetRawText(), documentOptions: NoDuplicates) as JsonObject ?? [];
+            if (JsonNode.Parse(state.GetRawText(), documentOptions: NoDuplicates) is not JsonObject data) return [];
+            Touch(data);
+            return data;
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException)
         {
             return [];
         }
+    }
+
+    private static void Touch(JsonNode? node)
+    {
+        if (node is JsonObject o) foreach (var (_, value) in o) Touch(value);
+        else if (node is JsonArray a) foreach (var value in a) Touch(value);
+        else if (node is JsonValue v && v.GetValueKind() == JsonValueKind.String) _ = v.GetValue<string>();
     }
 }

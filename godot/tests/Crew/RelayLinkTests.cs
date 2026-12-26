@@ -208,6 +208,17 @@ public sealed class RelayLinkTests : LinkBench
     }
 }
 
+/// <summary>
+/// Tests that look at the real clock run while no other test does: many of them at once hold up the threads of the whole program, and then
+/// a timer of the connection goes off seconds late.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class RealClock
+{
+    public const string Name = "Real clock";
+}
+
+[Collection(RealClock.Name)]
 public sealed class RelayUnreachableTests : LinkBench
 {
     /// <summary>Somebody takes the call and says nothing, as behind many firewalls: the longest way to notice it.</summary>
@@ -222,6 +233,7 @@ public sealed class RelayUnreachableTests : LinkBench
     }
 }
 
+[Collection(RealClock.Name)]
 public sealed class RelayRestartTests : LinkBench
 {
     /// <summary>The relay is gone for 5 s and starts anew, without any memory of the crew: everybody is the same again, with the whole state.</summary>
@@ -254,7 +266,8 @@ public sealed class RelayRestartTests : LinkBench
         Assert.All(links, l => Assert.Equal(3, Others(l).Count));
         relay = Keep(New());
         var back = Clock.ElapsedMilliseconds;
-        Until(() => links.All(l => l.Up && LinkBench.Turn(l) > back), "everybody back", 15000, Turn);
+        // Who is back first sees the others only as they come in one after the other.
+        Until(() => links.All(l => l.Up && Others(l).Count == 3 && LinkBench.Turn(l) > back), "everybody back", 15000, Turn);
         Assert.Equal(ids, links.Select(l => l.Me));
         Assert.Equal(0, ended);
         Assert.All(links, l => Assert.Equal(3, Others(l).Select(p => p.Id).Intersect(ids).Count()));
@@ -282,6 +295,21 @@ public sealed class RelayRestartTests : LinkBench
         var back = Clock.ElapsedMilliseconds;
         Until(() => a.Up && LinkBench.Turn(a) > back && LinkBench.Turn(b) > back, "back", 12000, Turn);
         Assert.Equal((ids[0], ids[1]), (a.Me, b.Me));
+    }
+
+    /// <summary>A manipulated game sends what no text may contain: noticed when it arrives, not when the game reads it.</summary>
+    [Theory]
+    [InlineData("""{"v":[2,"fda046"],"h":1}""", 2)]
+    [InlineData("""{"\ud800":1}""", 0)]
+    [InlineData("""{"h":[2,"\ud800x"]}""", 0)]
+    [InlineData("""{"m":[1,{"a":{"\udc00":1}}]}""", 0)]
+    [InlineData("""{"a":1,"a":2}""", 0)]
+    [InlineData("""{"m":[{"a":1,"a":2}]}""", 0)]
+    [InlineData("[1]", 0)]
+    public void Broken_text_counts_as_nothing(string state, int fields)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(state);
+        Assert.Equal(fields, RelayLink.Read(doc.RootElement).Count);
     }
 }
 

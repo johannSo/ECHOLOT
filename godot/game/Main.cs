@@ -3,6 +3,7 @@ using Echolot.Core;
 using Echolot.Core.Game;
 using Echolot.Core.Story;
 using Echolot.Game.Checks;
+using Echolot.Game.Dev;
 using Echolot.Game.Entities;
 using Echolot.Game.Entities.Crew;
 using Echolot.Game.Entities.Gear;
@@ -21,6 +22,7 @@ namespace Echolot.Game;
 /// Arguments after "--": --check Name (test, exit code 0 or 1), --shot view out.png (see Shot),
 /// --autoplay normal|auto|ruhig|eilig [--from m1/anflug] [--until m2] [--speed 4] [--watch] [--pictures folder] (the bot plays, exit code 0 = without
 /// errors; --watch lists long frames and compiled pipelines),
+/// --crew folder [--seat 0…3] [--from stage] (one of several games on this computer, goes aboard by itself; see tools/crew.sh and CrewWindow),
 /// --perf (frame times, see Perf), --quit-after seconds (closes the window like Alt+F4, see tools/quit.sh).
 /// </summary>
 public partial class Main : Node
@@ -42,6 +44,7 @@ public partial class Main : Node
         else if (Option(args, "--shot") is not null) TakeShots(args);
         else if (Option(args, "--autoplay") is { } style) RunBot(style, args);
         else if (Array.IndexOf(args, "--perf") >= 0) RunPerf(args);
+        else if (CrewWindowOptions.Parse(name => Option(args, name)) is { } crew) RunCrew(crew);
         else if (Option(args, "--quit-after") is { } seconds) QuitAfter(double.Parse(seconds, CultureInfo.InvariantCulture));
         else Start(new FileStorage(OS.GetUserDataDir()));
     }
@@ -223,6 +226,12 @@ public partial class Main : Node
             Memory = _memory,
         };
         AddChild(_session);
+    }
+
+    private void RunCrew(CrewWindowOptions options)
+    {
+        Start(options.Storage());
+        AddChild(new CrewWindow(() => _session!, options));
     }
 
     private async void RunPerf(string[] args)
