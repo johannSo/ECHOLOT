@@ -204,7 +204,7 @@ class Part:
             time.sleep(1)
             states = self.states()
             if all(states):
-                found = differences(states)
+                found = differences(states) + [f'the picture is dark (seat {i})' for i, s in enumerate(states) if s['fade'] < 1]
                 if not found:
                     break
         self.errors += found
