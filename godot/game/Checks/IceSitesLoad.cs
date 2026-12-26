@@ -15,11 +15,19 @@ public sealed class IceSitesLoad : SitesCheck
     protected override async Task Run()
     {
         await Start("conamara");
-        await Twice("conamara", ["landing", "capsule", "crack", "dicht_0"], Camp);
+        await Twice("conamara", ["landing", "capsule", "crack", "dicht_0"], Camp, away: site => site.Call("capsuleGone"), back: () =>
+        {
+            Expect(!Part("Dome").IsVisibleInTree() && Part("Rope").Visible, "the capsule is back after loading again");
+            Expect(Eva.Colliders.Count == _obstacles - 1, "the capsule that has gone is an obstacle after loading again");
+        });
         await Twice("damascus", ["landing", "crack", "fans"], Crevice);
         await Twice("verona", ["landing", "edge"], Cliff);
-        await Twice("triton_feld", ["landing", "klareis", "klopfer", "geyser"], Lake, reach: 600);   // the geyser is half a kilometre away
+        await Twice("triton_feld", ["landing", "klareis", "klopfer", "geyser"], Lake, reach: 600,   // the geyser is half a kilometre away
+            back: () => Expect(!Part("knocker").IsVisibleInTree(), "the knocker that was packed away is there after loading again"));
     }
+
+    /// <summary>At the camp while the capsule hangs there.</summary>
+    private int _obstacles;
 
     private Node3D Part(string name) => (Node3D)_host.FindChild(name, true, false);
 
@@ -34,17 +42,17 @@ public sealed class IceSitesLoad : SitesCheck
         site.Call("capsuleGone", false);
         await Frames(10);
         Expect(Part("Dome").Rotation.X == 0, "the dome is open before anybody opened it");
-        var obstacles = Eva.Colliders.Count;
+        _obstacles = Eva.Colliders.Count;
         site.Call("openCapsule");
         await Frames(200);
         Expect(Math.Abs(Part("Dome").Rotation.X - 1.25f) < 1e-4, $"the dome stands at {Part("Dome").Rotation.X}");
         AllocatesNothing("conamara");
         site.Call("capsuleGone");
         Expect(!Part("Dome").IsVisibleInTree() && Part("Rope").Visible, "the capsule is still there");
-        Expect(Eva.Colliders.Count == obstacles - 1, "the capsule that has gone is still an obstacle");
+        Expect(Eva.Colliders.Count == _obstacles - 1, "the capsule that has gone is still an obstacle");
         site.Call("capsuleGone", false);
         Expect(Part("Dome").IsVisibleInTree() && !Part("Rope").Visible, "the capsule does not come back");
-        Expect(Eva.Colliders.Count == obstacles, "the capsule that came back is no obstacle");
+        Expect(Eva.Colliders.Count == _obstacles, "the capsule that came back is no obstacle");
     }
 
     private async Task Crevice(ISite site)

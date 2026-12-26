@@ -108,7 +108,13 @@ public abstract class SitesCheck : Check
         for (var i = 0; i < 20; i++) await Frame(1e-9);
     }
 
-    protected async Task Twice(string id, string[] anchors, Func<ISite, Task> look, double reach = 200)
+    /// <param name="id">The place.</param>
+    /// <param name="anchors">Points it must have.</param>
+    /// <param name="look">What to look at up close.</param>
+    /// <param name="reach">All anchors are nearer to the origin than this, in m.</param>
+    /// <param name="away">What the story does while the place is taken down between the two visits.</param>
+    /// <param name="back">What has to be seen of that as soon as it stands again.</param>
+    protected async Task Twice(string id, string[] anchors, Func<ISite, Task> look, double reach = 200, Action<ISite>? away = null, Action? back = null)
     {
         Aim(id);
         await Until(() => g.SurfaceReady, "ground of " + g.World.Ref.Id, 60);
@@ -133,6 +139,7 @@ public abstract class SitesCheck : Check
             Expect(Eva.Colliders.Count > 0, id + " has no obstacles");
             if (round == 1) foreach (var kind in AllKinds(root).Distinct().Where(k => !_warmed.Contains(k))) Fail($"{id}: not drawn behind the loading screen: {kind}");
             foreach (var name in anchors) Expect(site.Anchor(name) is { } at && at.DistanceTo(site.Origin) < reach, $"{id}: anchor {name}");
+            if (round == 2) back?.Invoke();
             await look(site);
 
             View(70000);
@@ -148,6 +155,7 @@ public abstract class SitesCheck : Check
             GD.Print($"     {id}, round {round}: {left} resources afterwards");
             if (round == 2) Expect(left <= resources + 5, $"{id}: {left - resources} resources more than after the first time");
             resources = left;
+            if (round == 1) away?.Invoke(site);
         }
     }
 
