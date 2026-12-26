@@ -22,6 +22,7 @@ layout(set = 0, binding = 3, std140) uniform Lamps {
 	vec4 uGround;      // colour of the ground, haze
 	vec4 uTintSkip;    // colour of the light, nearer than this nothing is lit
 	vec4 uAbsT;        // weakening per m, number that changes with every picture
+	vec4 uSpread;      // cosines: edge of the cone, full light
 };
 #define uAlb uGround.rgb
 #define uAirK uGround.w
@@ -29,7 +30,7 @@ layout(set = 0, binding = 3, std140) uniform Lamps {
 #define uSkip uTintSkip.w
 #define uAbs uAbsT.rgb
 #define uT uAbsT.w
-const vec2 uCone = vec2(.868, .991);
+#define uCone uSpread.xy
 
 vec3 at(vec2 u, out float s) {
 	vec3 r = rayDir(u);

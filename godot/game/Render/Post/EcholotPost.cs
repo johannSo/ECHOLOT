@@ -60,6 +60,8 @@ public sealed class EcholotPost
     /// browser version turns the other passes off in every frame).
     /// </summary>
     public IPostStage? Only { get; set; }
+    /// <summary>With <see cref="Only"/>: this one runs as well.</summary>
+    public IPostStage? AndThen { get; set; }
     /// <summary>What the meter found last: exposure without protection of the highlights, and their luminance.</summary>
     public ExposureMeter Measured => _meter;
 
@@ -103,7 +105,7 @@ public sealed class EcholotPost
     private void RunStages(bool before)
     {
         foreach (var (order, stage) in _stages)
-            if (order < AfterTransparent == before && order != Without && (Only is null || Only == stage) && stage.Enabled) stage.Render(_frame);
+            if (order < AfterTransparent == before && order != Without && (Only is null || Only == stage || AndThen == stage) && stage.Enabled) stage.Render(_frame);
     }
 
     private void BeforeTransparent(RenderSceneBuffersRD buffers)
