@@ -35,7 +35,8 @@ public sealed class EnvSky : IRenderPart
 
     public void FrameDone(double real)
     {
-        if (_environment.AmbientLightEnergy != (float)Intensity) _environment.AmbientLightEnergy = (float)Intensity;
+        // AmbientLightEnergy only weighs AmbientLightColor; light that comes from the sky follows the energy of the background.
+        if (_environment.BackgroundEnergyMultiplier != (float)Intensity) _environment.BackgroundEnergyMultiplier = (float)Intensity;
         var l = g.Light;
         _since += real;
         var sum = l.AmbientGround.X + l.AmbientGround.Y * 2 + l.AmbientSky.Z * 3 + l.AmbientSky.X;
