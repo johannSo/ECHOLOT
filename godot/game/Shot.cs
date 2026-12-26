@@ -24,8 +24,8 @@ public sealed class Shot(Node root, string[] args)
     private const int Width = 1280, Height = 720;
     private const double Dt = 1 / 60.0, SecondsToWait = 90;
 
-    /// <summary>How much the exposure may change from picture to picture. Clouds are shaken samples that never stand still.</summary>
-    private double Tolerance => g.Get<Clouds>("clouds") is { Enabled: true } ? 2e-3 : 1e-4;
+    /// <summary>How much the exposure may change from picture to picture. Clouds and plumes are shaken samples that never stand still.</summary>
+    private double Tolerance => g.Get<Clouds>("clouds") is { Enabled: true } ? 2e-3 : g.Get<Plumes>("plumes") is { Body: not null } ? 5e-4 : 1e-4;
 
     private readonly JsonElement _views = JsonDocument.Parse(File.ReadAllBytes(ProjectSettings.GlobalizePath("res://") + "../goldens/views.json")).RootElement.GetProperty("views");
     private readonly ErrorCounter _errors = new();
