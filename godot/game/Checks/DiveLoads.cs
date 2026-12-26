@@ -119,7 +119,10 @@ public sealed class DiveLoads : Check
                 await Wait(3, Dt);
                 Loc.Lang = language;
             }
+            // A save may also have been made elsewhere: it changes the body first (StorySystem.ContinueGame).
+            if (frames == 30) g.SetRef("moon");
             g.SetMode("eva");
+            Expect(_dive.Ready == (frames != 30), $"{where}: the lake is {(_dive.Ready ? "still" : "no longer")} loaded");
             Expect(Now() == before, $"{where}: {Now()} instead of {before}");
             Expect(!Shown("lake") && !Shown("lake_at_camera") && !Shown("cabin") && !Shown("capsule"), where + ": something of the lake is still drawn");
             Expect(g.Lamps.All(l => l.Intensity == 0 && l.Color == DVec3.One), where + ": the headlights are still on");
