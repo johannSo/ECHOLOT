@@ -62,11 +62,21 @@ public sealed partial class GameUi : CanvasLayer, IUi
     private readonly CrewSidePart _side = new();
     private readonly CountPart _count = new();
     private readonly PromptsPart _filmPrompts = new();
+    private readonly HeadLidPart _lid = new();
+    private readonly PhraseWheelPart _wheel = new();
+    private readonly PhraseLinePart _phrase = new();
+    private readonly DownPart _down = new();
+    // Only with a crew, from the first frame on: see BuildHead.
+    private HeadDisplay? _head;
+    private HeadPart? _headPart;
+    private HeadKeysPart? _headKeys;
+    private HeadWayPart? _headWay;
+    private HullRollPart? _roll;
     private readonly CoverPart _cover = new();
 
     private Metrics _m;
     private float _hudAlpha;
-    private double _real;
+    private double _real, _dt;
     private ulong _last;
     private int _padBefore;
 
@@ -119,7 +129,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
         AddChild(_hud);
         AddChild(_film);
         AddChild(_top);
-        foreach (var p in (Part[])[_tags, _visor, _markersPart, _sight, _lock, _sample, _warnings, _landing, _speed, _horizon, _altitude, _suit, _suitRight, _dive, _diveRight, _trip, _listener, _goal, _prompts, _strip, _side]) AddPart(_hud, p);
+        foreach (var p in (Part[])[_lid, _down, _tags, _visor, _markersPart, _sight, _lock, _sample, _warnings, _landing, _speed, _horizon, _altitude, _suit, _suitRight, _dive, _diveRight, _trip, _listener, _goal, _prompts, _strip, _side, _phrase, _wheel]) AddPart(_hud, p);
         foreach (var p in (Part[])[_bars, _title, _filmPrompts, _notes, _subtitle, _count]) AddPart(_film, p);
         AddPart(this, _cover);
         _hud.Visible = false;
@@ -448,6 +458,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
     public void Step(double dt, double real)
     {
         _real = real;
+        _dt = dt;
         State.Update(dt, real);
         if (State.Clock > _autolandEnded)
         {
@@ -500,7 +511,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
 
     /// <summary>Fight with a prospector.</summary>
     private bool Duel => g.Mode == "eva" && g.Get<Scan>("scan")?.Fight == true;
-    private bool LandingAid => State.HudShown && _readouts.Landing;
+    private bool LandingAid => State.HudShown && _readouts.Landing && !AtHead;
 
     /// <summary>With a crew the way for others is measured: names, notes and Listener move, and markers step aside (rooms() in src/ui/markers.ts).</summary>
     private void MeasureCrew(bool hud)
@@ -513,6 +524,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
         var (ear, top, end) = _listener.Extent;
         _markers.Ear = _readouts.ListenerOn ? (ear - middleX, top - middleY, end - middleY) : null;
         var (high, half) = _prompts.Extent;
+        var (right, highKeys, lowKeys) = _headKeys?.Extent ?? default;
+        _markers.HeadKeys = _headKeys?.On == true ? (right - middleX, highKeys - middleY, lowKeys - middleY) : null;
         _markers.Asking = _prompts.On ? (half, high - middleY, _prompts.Position.Y - middleY) : null;
     }
 
@@ -530,13 +543,47 @@ public sealed partial class GameUi : CanvasLayer, IUi
         tags.Screen = (_m.Width, _m.Height, _m.Rem);
         tags.Markers = _markers;
         _tags.Refresh(tags);
+        ShowHead();
+        if (g.Crew.Pings is Pings pings)
+        {
+            _wheel.Refresh(pings);
+            _phrase.Refresh(pings, _prompts.On ? _prompts.Extent.Top : _m.Height - PromptBottom);
+        }
+        if (g.Crew.Help is Help help) _down.Refresh(help);
     }
+
+    private void ShowHead()
+    {
+        if (g.Crew!.Heads is not Heads heads) return;
+        if (_head is null) BuildHead(heads);
+        _head!.Update(_dt, true, _m.Width / _m.Height);
+        _lid.Refresh(_head);
+        _headPart!.Refresh(_readouts.Cruising);
+        _headKeys!.Refresh(_readouts.Cruising);
+        _headWay!.Refresh();
+        _roll!.Refresh();
+    }
+
+    private void BuildHead(Heads heads)
+    {
+        _head = new HeadDisplay(g, heads);
+        AddPart(_hud, _headPart = new HeadPart(_head, () => g.Crew?.Members ?? []));
+        _hud.MoveChild(_headPart, _lid.GetIndex() + 1);
+        AddPart(_hud, _headKeys = new HeadKeysPart(_head));
+        AddPart(_hud, _headWay = new HeadWayPart(_head));
+        AddPart(_hud, _roll = new HullRollPart(_head));
+        foreach (var part in (Part[])[_headPart, _headKeys, _headWay, _roll]) part.Fit(_m);
+    }
+
+    /// <summary>The picture comes from a sensor head: the instruments of the pilot are not in it, only the height (.headon).</summary>
+    private bool AtHead => _head?.On == true;
 
     private void ShowHud(float real)
     {
         _markers.Update(_m.Width, _m.Height, _m.Rem, State.Talking);
         _readouts.Update();
         _ice.Update(g.Get<IIce>("ice") as IIceDisplay, _readouts.Outside, _m.Width, _m.Height, _m.Rem);
+        _markersPart.HideFlight = AtHead;
         _markersPart.Refresh(real);
         _sight.Refresh();
         _lock.Refresh();
@@ -545,10 +592,12 @@ public sealed partial class GameUi : CanvasLayer, IUi
         if (g.Crew?.Ui is CrewHud crew) ShowCrew(crew);
         _prompts.Refresh(State, PromptBottom, real);
         _warnings.Refresh(_readouts, real);
-        _speed.Refresh(_readouts.Outside, _readouts.FlightVersion);
+        if (AtHead) _warnings.On = false;
+        _speed.Refresh(_readouts.Outside && !AtHead, _readouts.FlightVersion);
         _horizon.Refresh();
         _altitude.Refresh(_readouts.Outside, _readouts.FlightVersion);
         _landing.Refresh();
+        if (AtHead) _landing.On = false;
         _visor.On = _readouts.Helmet;
         _suit.Refresh(_readouts.OnFoot, _readouts.SuitVersion);
         _suitRight.Refresh(_readouts.OnFoot, _readouts.SuitVersion);
@@ -574,6 +623,6 @@ public sealed partial class GameUi : CanvasLayer, IUi
         _bars.Refresh(State.Boxed, real);
         _title.Refresh(State, (float)HudLayout.TitleBottom(_m.Height, State.Talking), real);
         _notes.Refresh(State);
-        _subtitle.Refresh(State, (float)HudLayout.SubtitleBottom(_m.Height, _m.Rem, State.Boxed, hud && _readouts.Cruising, LandingAid));
+        _subtitle.Refresh(State, AtHead && _readouts.Landing ? 4.2f * _m.Rem : (float)HudLayout.SubtitleBottom(_m.Height, _m.Rem, State.Boxed, hud && _readouts.Cruising, LandingAid));
     }
 }

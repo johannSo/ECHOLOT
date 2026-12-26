@@ -10,6 +10,9 @@ public sealed partial class MarkersPart(Markers markers) : Part
     private readonly ProgradeRing _ring = new();
     private int _version = -1;
 
+    /// <summary>Without the ring that shows where the ship is flying: it belongs to the pilot.</summary>
+    public bool HideFlight { get; set; }
+
     public override void _Ready() => AddChild(_ring);
 
     protected override void Arrange()
@@ -47,6 +50,7 @@ public sealed partial class MarkersPart(Markers markers) : Part
         }
         foreach (var node in _nodes) node.Follow(real);
         _ring.Follow(markers);
+        if (HideFlight) _ring.On = false;
     }
 }
 
