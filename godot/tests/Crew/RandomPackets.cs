@@ -97,7 +97,8 @@ internal sealed class RandomPackets(uint seed)
         return new Card
         {
             Id = "abcd2345",
-            Posts = Some(Wire.Posts, full).ToDictionary(k => k, _ => Yes() ? new CardPost(Int(3)) { Lat = Lat(), Lon = Lon(), H = Next() * 5, Y = Yes() ? Next() * 99 : null } : new CardPost(Int(3))),
+            Posts = Some(Wire.Posts, full).ToDictionary(k => k, _ => Yes()
+                ? new CardPost(Int(3)) { Lat = Lat(), Lon = Lon(), H = Next() * 5, Y = Yes() ? Next() * 99 : null } : new CardPost(Int(3))),
             Machines = Some(CrewTables.Machines, full).ToDictionary(k => k, _ => new CardMachine(Lat(), Lon(), Next() * 6, Int(9), Bit(), Bit())),
             Props = Some(Wire.Props, full).ToDictionary(k => k, _ => new CardProp(Lat(), Lon(), Next() * 3, Bit())),
             Storm = Yes() ? new StormSave("titan", m, [.. Enumerable.Range(0, 3).Select(_ => m.Select(x => x + Next() * 40 - 20).ToArray())], [1, 0, 1], Int(2)) : null,
@@ -108,8 +109,9 @@ internal sealed class RandomPackets(uint seed)
 
     private JsonObject Recs(int n)
     {
+        double Number() => JsJson.Precise(Next() * 1e3, 11);
         var recs = new JsonObject();
-        for (var i = 0; i < n; i++) recs["schluessel_" + i] = new JsonArray(Int(4), JsJson.Precise(Next() * 1e3, 11), JsJson.Precise(Next() * 1e3, 11), JsJson.Precise(Next() * 1e3, 11));
+        for (var i = 0; i < n; i++) recs["schluessel_" + i] = new JsonArray(Int(4), Number(), Number(), Number());
         return recs;
     }
 

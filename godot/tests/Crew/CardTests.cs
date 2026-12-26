@@ -52,9 +52,12 @@ public class CardTests
     [Fact]
     public void CoopSaves_HaveTheFormOfTheWeb()
     {
-        const string text = """
-            {"v":1,"id":"abcd2345","at":1700000000000,"key":"k","save":{"v":1,"step":"m8","stage":"brief","title":"Stille","date":"","done":false,"flags":{"x":1.5},"log":["a"],"scanned":[],"heard":[],"jd":2461000.5,"playTime":12.25,"receiver":true,"ship":{"ref":"moon","pos":[10000000,0,0],"quat":[0,0,0,1],"fuel":1,"gear":1,"landed":false,"lights":false},"crew":{"who":"robin","names":{"mika":"Lea","robin":"Jo"},"hands":{"robin":"listen"},"shared":["m8_05","m8_k2"]}}}
-            """;
+        var text = """
+            {"v":1,"id":"abcd2345","at":1700000000000,"key":"k","save":{"v":1,"step":"m8","stage":"brief","title":"Stille","date":"","done":false,
+            "flags":{"x":1.5},"log":["a"],"scanned":[],"heard":[],"jd":2461000.5,"playTime":12.25,"receiver":true,
+            "ship":{"ref":"moon","pos":[10000000,0,0],"quat":[0,0,0,1],"fuel":1,"gear":1,"landed":false,"lights":false},
+            "crew":{"who":"robin","names":{"mika":"Lea","robin":"Jo"},"hands":{"robin":"listen"},"shared":["m8_05","m8_k2"]}}}
+            """.ReplaceLineEndings("");
         var storage = new MemoryStorage();
         storage.Set(CoopSaves.NewestKey, text);
         var saves = new CoopSaves(storage);
@@ -64,7 +67,8 @@ public class CardTests
         Assert.True(saves.Store(file));
         Assert.Equal(text, storage.Get(CoopSaves.NewestKey));
         // Hostile content: names are cleaned, unknown answers and letters left out.
-        storage.Set(CoopSaves.NewestKey, text.Replace("\"Lea\"", "\"\\u202eL\\u0007ea  x\"").Replace("listen", "both").Replace("m8_k2", "m8_xx").Replace("\"who\":\"robin\"", "\"who\":7"));
+        storage.Set(CoopSaves.NewestKey, text.Replace("\"Lea\"", "\"\\u202eL\\u0007ea  x\"").Replace("listen", "both")
+            .Replace("m8_k2", "m8_xx").Replace("\"who\":\"robin\"", "\"who\":7"));
         var crew = saves.Load()!.Save.Crew!;
         Assert.Equal("Lea x", crew.Names[Who.Mika]);
         Assert.Empty(crew.Hands);
@@ -231,7 +235,8 @@ public class CardTests
         Assert.False(flags["posts"]!.AsObject().ContainsKey("io"));
         Assert.Equal("{\"body\":\"mars\",\"k\":\"posten\"}", JsJson.Write(flags["posts"]!["mars"]));
         var machine = flags["machines"]!["mars"]!;
-        Assert.Equal((1.5, 3.0, 2.0, 3.0, true, false), ((double)machine["lat"]!, (double)machine["hits"]!, (double)machine["struck"]!, (double)machine["home"]![0]!, (bool)machine["off"]!, (bool)machine["battery"]!));
+        Assert.Equal((1.5, 3.0, 2.0, 3.0, true, false),
+            ((double)machine["lat"]!, (double)machine["hits"]!, (double)machine["struck"]!, (double)machine["home"]![0]!, (bool)machine["off"]!, (bool)machine["battery"]!));
         Assert.Equal((5.0, "listen", true, "x"), ((double)flags["ring_ok"]!, (string)flags["branch"]!, (bool)flags["done_m0"]!, (string)flags["unknown"]!));
         Assert.False(flags.ContainsKey("voices"));
         Assert.False(flags.ContainsKey("silent"));

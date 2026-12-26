@@ -33,7 +33,8 @@ public class WireTests
                 var what = $"{scene} {index}";
                 var data = e.GetProperty("data").Node()!;
                 var from = e.GetProperty("from");
-                var decoded = Check.Packet(data, new From((int?)from.GetProperty("slot").Maybe(), from.GetProperty("host").GetBoolean(), (int?)from.GetProperty("seat").Maybe(), _ => true));
+                var decoded = Check.Packet(data, new From((int?)from.GetProperty("slot").Maybe(), from.GetProperty("host").GetBoolean(),
+                    (int?)from.GetProperty("seat").Maybe(), _ => true));
                 CrewJson.Same(e.GetProperty("decoded").Node(), decoded is null ? null : CrewJson.Of(decoded), Bits, what);
                 void Again(string part, int i, string text, string next)
                 {
@@ -82,7 +83,8 @@ public class WireTests
         foreach (var e in records.Items("fight"))
         {
             JsonElement value = e.GetProperty("in"), storm = value.GetProperty("storm"), ice = value.GetProperty("ice");
-            Assert.Equal(e.S("text"), Wire.EncodeFight(storm.ValueKind == JsonValueKind.Null ? null : CrewJson.Read<StormPacket>(storm), ice.ValueKind == JsonValueKind.Null ? null : CrewJson.Read<IcePacket>(ice)));
+            Assert.Equal(e.S("text"), Wire.EncodeFight(storm.ValueKind == JsonValueKind.Null ? null : CrewJson.Read<StormPacket>(storm),
+                ice.ValueKind == JsonValueKind.Null ? null : CrewJson.Read<IcePacket>(ice)));
             var decoded = Wire.DecodeFight(e.S("text"))!.Value;
             CrewJson.Same(e.GetProperty("out").Node(), new JsonObject { ["storm"] = CrewJson.Of(decoded.Storm), ["ice"] = CrewJson.Of(decoded.Ice) }, Bits, "fight");
         }
@@ -197,7 +199,8 @@ public class WireTests
         };
         var figures = Within(0.002, ("t", 0.00051), ("pos", 0), ("vel", 0.0051), ("fwd", 1e-4), ("face", 1e-4), ("pitch", 6e-5), ("speed", 0.026), ("stride", 0.011), ("footH", 0.011),
             ("clipT", 0.051), ("fill", 1e-5));
-        var ships = Within(0.002, ("t", 0.00051), ("pos", 0), ("vel", 1e-3), ("rate", 6e-5), ("fuel", 1e-5), ("shake", 0.004), ("rcs", 0.004), ("rcsRot", 0.004), ("autoDist", 0.01), ("quat", 5e-5));
+        var ships = Within(0.002, ("t", 0.00051), ("pos", 0), ("vel", 1e-3), ("rate", 6e-5), ("fuel", 1e-5), ("shake", 0.004),
+            ("rcs", 0.004), ("rcsRot", 0.004), ("autoDist", 0.01), ("quat", 5e-5));
         var machines = Within(0.002, ("t", 0.00051), ("ring", 0.00051), ("pos", 0), ("fwd", 1e-4), ("horn", 6e-5), ("speed", 0.0051), ("listen", 0.00051));
         var fights = Within(0.002, ("t", 0.0051), ("lean", 1e-6), ("fall", 4e-5), ("creakT", 0.0051));
         var ices = Within(0.002, ("t0", 0.00051), ("off", 2e-4), ("vel", 0.0051), ("r", 0.0051));
@@ -279,8 +282,11 @@ public class WireTests
         var p = mk.Packet();
         var keys = new JsonObject();
         for (var i = 0; i < Check.Claims; i++) keys["sehr_langer_name_" + i] = new JsonArray(1.5, 2.5);
-        p["m"] = new JsonArray(200, keys, new JsonObject { ["skip"] = 123, ["cruise"] = 123, ["rot"] = 123, ["ready"] = 123, ["course"] = new JsonArray(3, 11) });
-        p["e"] = new JsonArray([.. Enumerable.Range(0, 6).Select(i => { var e = Numbers(4); e.Insert(0, 3); e.Insert(0, 90 + i); return (JsonNode)e; })]);
+        p["m"] = new JsonArray(200, keys, new JsonObject
+        {
+            ["skip"] = 123, ["cruise"] = 123, ["rot"] = 123, ["ready"] = 123, ["course"] = new JsonArray(3, 11),
+        });
+        p["e"] = new JsonArray([.. Enumerable.Range(0, 6).Select(i => new JsonArray([90 + i, 3, .. Numbers(4).Select(x => x!.DeepClone())]))]);
         p["i"] = Wire.EncodePieces([.. Enumerable.Range(0, 6).Select(i => new IcePacketPiece(i, true, 9, 5, new DVec3(1, 2, 3), new DVec3(4, 5, 6), 2))]);
         p["w"] = Wire.EncodeFight(mk.Storm(), mk.Ice());
         p["o"] = new JsonArray(Wire.EncodeMachine(mk.Machine()), Wire.EncodeMachine(mk.Machine()));
