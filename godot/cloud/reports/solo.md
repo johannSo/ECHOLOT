@@ -505,6 +505,18 @@ check.sh after the fixes: all passed.
 - Interface sounds with mouse, keyboard and gamepad: not too many, not too loud.
 - `KeysPlayTheMenus` on a real graphics card.
 
+**Review**
+
+- Compared statement by statement: `src/audio/director.ts`, `score.ts`, `foley.ts`, `action.ts`, `heart.ts` with `Sound`, `Score`, `Foley`, `ActionSounds`, `Heart`, `Rhythm`, `GameEar`; besides every place that emits an event the sound listens to (name and type of what it carries). No difference was found in these files.
+- One fault found and fixed, in how the interface works together with the sound. `GameUi.Pop`/`UiState.Pop`: a screen was told that it is closed only after the pause had ended, in `src/ui/ui.ts` before. Whoever paused in the middle of a line, played a recording in the logbook and closed the logbook meanwhile lost the rest of the line: it went on and was cut at once. Shown by two tests that fail with the old order (`Pause_LineSurvivesARecordingOfTheLogbook` with the real audio engine, `Screens_CloseBeforeThePauseEnds`).
+- Looked at with temporary recordings of every call to the audio engine (not committed), all in the real session without a graphics card:
+  - The whole story, played by the bot: fans of Damascus, film of Ligeia, herd and lightning in the clouds, plumes and the lake start, change and end with their places. No loop of a place stayed on after it had been left.
+  - 66 saves from that run, each loaded in a new session of the same process: music and loops fit the place; after a crash the ship falls silent and comes back.
+  - Pause, pause behind a minimised window and photo mode, in a new game, a continued game (two places) and free exploration. Where a line was being spoken, it went on each time.
+- Left as it is, because by reading the browser version does the same: after "Continue" (seen at `m0/boot`, `m8/horchen` and `m9/folge`, among others) the direction of the stage (sound of the womb; silence at Uranus) is dropped one frame later, when loading ends, so music plays there. During a cruise the wind of a world with air can be at full strength, because it is calculated from the travelling speed and an old pressure.
+- Not checked: how it sounds on a real sound card; the volume settings and skipping a conversation with a held key were only read, not played.
+- Run: `check.sh`: all passed. `KeysPlayTheMenus` passed as well, before the rebase onto the newest state.
+
 ## D6: Sites in ice
 
 **Built**
