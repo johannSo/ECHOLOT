@@ -3,6 +3,9 @@ using Echolot.Core.Maths;
 
 namespace Echolot.Core.World.Sites;
 
+/// <summary>Place in one of the diving capsules, seat(i): where the eye is, and a point it looks at (true positions).</summary>
+public sealed record CapsuleSeat(DVec3 Pos, DVec3 Look);
+
 /// <summary>
 /// Port of the api and of update() in src/entities/sites/conamara.ts: the dome of the capsule opens and its lights come on;
 /// later the capsule is gone and only the rope runs into the shaft.

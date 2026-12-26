@@ -168,11 +168,25 @@ public interface IDive : IGameSystem
     DVec3 Pos { get; }
     DVec3 Vel => DVec3.Zero;
     DQuat Quat => DQuat.Identity;
-    bool Lamp => false;
+    bool Lamp
+    {
+        get => false;
+        set { }
+    }
     /// <summary>The capsule is on its way or in the water.</summary>
     bool Active => false;
     /// <summary>The descent; completes when the capsule can be steered.</summary>
     GameTask Begin() => GameTask.Completed;
+    /// <summary>Co-op: the same, and afterwards the player stands there; null = where they are now.</summary>
+    GameTask Begin(DVec3? from) => Begin();
+    /// <summary>Is just melting its way down.</summary>
+    bool Descends => false;
+    /// <summary>Water below the capsule, in m.</summary>
+    double FloorDistance => 0;
+    /// <summary>Middle of a singer, in the axes of the dive.</summary>
+    DVec3? SingerAt(int i) => null;
+    /// <summary>The singers answer with light, after so many seconds.</summary>
+    void Answer(double delay) { }
     /// <summary>The way back up; completes when the player stands on the ice again.</summary>
     GameTask End() => GameTask.Completed;
     /// <summary>Places in the axes of the dive: graze, singer, nereus, shaft. Some of them move.</summary>
