@@ -447,7 +447,22 @@ All 41 views taken with the graphics card, compared with the browser version and
 - **Shadows on open ground differ in Miranda, Ganymede and Europa, and the port is right.** The true shadows, calculated from the heights by following a ray from each pixel to the ground and on to the sun, agree with Godot. The browser version shows dark streaks on Ganymede and Europa that nothing casts, and patches of sun on Miranda inside the shadow of a ridge. So do not "correct" the port there.
 - Ligeia: the drawn-out glitter and the dark lower edge came from the software renderer. With a graphics card the view is at 0.998.
 - Open: a faint patch of fine stripes on the ground at the lower right of `enceladus_ground`. Cause not examined.
-- Not measured yet: frame times of the new places. Nobody has listened to the sound yet.
+- Nobody has listened to the sound yet.
+
+Frame times of the exported package on pc, measured as at Gate 1 (median / 95th percentile in ms; browser version from `web-perf.json`):
+
+| Scene | Godot "mittel" | Browser "mittel" | Godot "niedrig" |
+|---|---|---|---|
+| Cockpit in orbit | 2.0 / 2.1 | 4.2 / 10.5 | 0.9 / 1.0 |
+| Moon landing | 2.2 / 2.5 | 3.9 / 10.1 | 1.1 / 1.3 |
+| Moon on foot | 2.8 / 2.9 | 3.5 / 4.3 | 1.2 / 1.3 |
+| Daedalus station | 2.7 / 2.8 | 3.4 / 4.1 | 1.1 / 1.3 |
+| Mars cave | 3.3 / 3.6 | 3.9 / 4.9 | 1.4 / 1.6 |
+| Jupiter clouds | 2.2 / 2.3 | 2.5 / 3.5 | 1.0 / 1.1 |
+| Europa dive | 2.5 / 2.7 | 3.0 / 3.9 | 1.5 / 1.6 |
+| Triton ice | 3.8 / 4.0 | 4.5 / 5.6 | 1.6 / 1.7 |
+
+The four scenes of Gate 1 take 0.1 to 0.3 ms longer than then at "mittel". The laptop decides, as before.
 
 ### Gate 1: frame times on pc
 
