@@ -198,6 +198,24 @@ Open: `terrain.gdshaderinc` reads its map of the world (`uMap`, twice) with the 
 - Flight through Enceladus' plumes; Titan with the mast: wall, rain veils, cloud collar, spray, level drops, and GPU time of the stages "squall" and "rain" on the weakest computer.
 - Saturn's ring: facets and glow of the ice, beam from the bow. Jupiter: two bolts beside the middle. Prospector: beam, sparks, tracks; no stutter when they first appear.
 
+**Review** (D3, weather and particles)
+
+Compared statement by statement with the browser version: `plumes.ts`, `icechunks.ts`, `bolt.ts`, `sparks.ts`, `tracks.ts`, `flurry.ts`, `squall.ts` with all their shaders, the use of sparks and tracks in `schuerfer.ts`, the part of `storm.ts` that drives the front, and the places where the sea of Ligeia reads the front (`uSqW` …). By reading also: order and blending of transparent things, picture rows, reversed depth, precision of time, freeing of resources.
+
+Faults found, all fixed:
+- `MachineSparks.cs`: after the scanner was switched off or broke down, the beam that still glows (or flickers red) began at a fixed place before the camera and no longer at the scanner's mouth. In the browser version it stays at the mouth. A new test failed before and passes now; no picture was made of it.
+- `Footprints.cs` (`InstanceRing`, used by tracks, prints and dust): if the ring began anew while rows still waited for the graphics card, the new first rows were not copied. A new test (two machines more than 300 m apart in one frame) failed before and passes now. Whether this ever happened in the game was not examined.
+- `MachineSparksView.cs`, `sparks.gdshader`: handing over three arrays allocated 336 bytes in every frame with sparks. Now they are single values. `WeatherLoads` failed before, 0 bytes now.
+
+New measurements: `WeatherLoads` measures the memory per frame of plumes, ice, sparks and gust front (0 bytes), a unit test that of the machines' effects (0 bytes). `WeatherShows` counts uniform sets: none made in 4 steady pictures of each scene, at "niedrig" and at "hoch" (with several samples per pixel). This count never failed, so it guards against a later fault and did not find one.
+
+`WeatherShows` passes at "niedrig" and "hoch", and I looked at the pictures: software rendering, not compared with recordings of the browser version.
+
+Not D3, not changed: the ropes of the mast on Titan (`MastRigView.cs`) are handed over as two arrays of 75 points in the same way while they move; what that allocates was not measured.
+
+Not checked: a real graphics card, speed (also on an Intel UHD 620), and hours of running time, which was judged by reading only.
+
+check.sh: the first run after the rebase failed because generated files of other tasks were missing; after `node godot/tools/assets.mjs` all passed.
 
 ## C1: Remaining systems
 
