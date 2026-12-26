@@ -15,7 +15,8 @@ public sealed class SunView : IRenderPart
     private readonly RenderHost _host;
     private readonly ShaderMaterial _material = FarMesh.Material("sun"), _haloMaterial = FarMesh.Material("sun_halo");
     private readonly MeshInstance3D _disc, _halo;
-    private bool _loading, _surface, _biased;
+    private readonly RetryLoad _surfaceMaps = new(8);
+    private bool _surface, _biased;
 
     public SunView(GameCore game, RenderHost host)
     {
@@ -28,7 +29,7 @@ public sealed class SunView : IRenderPart
         host.AddChild(_halo);
     }
 
-    public bool Ready => _surface || !_loading;
+    public bool Ready => _surfaceMaps.Quiet;
 
     public void FrameDone(double real)
     {
@@ -39,11 +40,7 @@ public sealed class SunView : IRenderPart
         _disc.Transform = new Transform3D(w.BodyQuat("sun").ToGodotBasis().Scaled(Vector3.One * (float)6.957e8), at.ToGodot());
         var brightness = Math.Min(6e4, g.Pipeline.RefLum * 9000);
         _material.SetShaderParameter(B, (float)brightness);
-        if (px > 14 && !_loading)
-        {
-            _loading = true;
-            Load();
-        }
+        if (px > 14 && _surfaceMaps.Begin()) Load();
         if (!_surface) return;
 
         // Large disc: bring its luminance back to what a picture can show, like a filter for the sun
@@ -86,9 +83,11 @@ public sealed class SunView : IRenderPart
             _material.SetShaderParameter("uSurface", true);
             _disc.Mesh = FarMesh.Ball(192, 96);
             _surface = true;
+            _surfaceMaps.End(true);
         }
         catch (Exception e)
         {
+            _surfaceMaps.End(false);
             g.Warn("surface of the sun", e);
         }
     }
