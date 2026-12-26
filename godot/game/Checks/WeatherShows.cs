@@ -235,6 +235,7 @@ public sealed class WeatherShows : Check
     {
         begin();
         var with = await Picture(name, everyFrame);
+        await Steady(name, everyFrame);
         end();
         _host.Post.FixedExposure = g.Pipeline.Exposure;
         var without = await Picture(name + " without");
@@ -242,6 +243,21 @@ public sealed class WeatherShows : Check
         var changed = with.Zip(without).Count(p => Math.Abs(p.First - p.Second) > 0.02);
         GD.Print($"info {name}: changes {100.0 * changed / Math.Max(1, with.Count):0.0} % of the picture");
         Expect(changed > with.Count / 500, $"nothing to be seen of: {name}");
+    }
+
+    /// <summary>A picture in which nothing new appears must not make new objects on the graphics card.</summary>
+    private async Task Steady(string name, Action everyFrame)
+    {
+        const int pictures = 4;
+        long before = 0;
+        for (var i = -pictures; i < pictures; i++)
+        {
+            if (i == 0) before = GpuPass.SetsMade;
+            everyFrame();
+            g.Step(1 / 60.0);
+            await NextFrame();
+        }
+        Expect(GpuPass.SetsMade == before, $"{name}: {GpuPass.SetsMade - before} uniform sets made in {pictures} steady pictures");
     }
 
     /// <summary>Brightness of every ninth pixel once everything is there; empty after a failure.</summary>
