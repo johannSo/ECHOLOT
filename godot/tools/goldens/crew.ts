@@ -5,7 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { Quaternion, Vector3 } from 'three';
 import * as CARD from '../../../src/crew/card';
-import { check, cleanName, contentHash } from '../../../src/crew/check';
+import { cleanName, contentHash } from '../../../src/crew/check';
 import { Clock } from '../../../src/crew/clock';
 import { markOf } from '../../../src/crew/hash';
 import { Keys, tidy } from '../../../src/crew/keys';
@@ -13,6 +13,7 @@ import { newBody, figureSample, shipSample, showFigure, showShip, takeShip } fro
 import { newSample, Track } from '../../../src/crew/track';
 import * as TYPES from '../../../src/crew/types';
 import * as WIRE from '../../../src/crew/wire';
+import { Game } from '../../../src/core/game';
 import { ShipState } from '../../../src/game/shipState';
 import { CREW } from '../../../src/story/crew/index';
 import { FREE_POSTS, goodPost } from '../../../src/story/crew/posts';
@@ -40,7 +41,7 @@ export default async function (c: Context, me: Instance) {
 }
 
 const ABOUT = {
-  numbers: '[x as the 64 bits in hex, JSON.stringify(x), +x.toPrecision(11), +x.toFixed(3), +x.toFixed(7)]',
+  numbers: '[x as the 64 bits in hex, JSON.stringify(x), +x.toPrecision(11), +x.toFixed(3), +x.toFixed(7)]; null = infinite',
   texts: '[text as UTF-16 units, JSON.stringify(text)]',
   hash: 'value of contentHash() and the text it is taken from',
   names: '[text as UTF-16 units, cleanName(text)]',
@@ -147,7 +148,7 @@ function ships(random: () => number) {
   const plain = (s: any) => ({ ref: s.g.world.ref.id, pos: s.pos.toArray(), vel: s.vel.toArray(), quat: s.quat.toArray(), rate: s.rate.toArray(), fuel: s.fuel, throttle: s.throttle, gear: s.gear, gearTarget: s.gearTarget, landed: s.landed, lights: s.lights, decoupled: s.decoupled, thrMain: s.thrMain, thrLift: s.thrLift, rcs: s.rcs.toArray(), rcsRot: s.rcsRot.toArray(), alt: s.alt });
   for (let n = 0; n < 12; n++) {
     // like GameCore without terrain, close to the Moon; every fourth pilot is already at the Earth
-    const world: any = new World(), ship: any = new ShipState(), g: any = { world, ship, mode: n % 3 === 2 ? 'eva' : 'flight', terrain: null, get: () => undefined, altitude: (p: Vector3) => p.length() - world.ref.R, setRef: (id: string) => world.setRef(id) };
+    const world: any = new World(), ship: any = new ShipState(), g: any = { world, ship, mode: n % 3 === 2 ? 'eva' : 'flight', terrain: null, get: () => undefined, altitude: Game.prototype.altitude, ellR: Game.prototype.ellR, setRef: (id: string) => world.setRef(id) };
     world.setRef('moon');
     const tr = new Track<any>(), pushes: unknown[] = [], ref = n % 4 === 3 ? 'mars' : 'moon', base = dir().multiplyScalar(3.5e6), v = dir().multiplyScalar(40), landing = n % 4 === 1;
     for (let i = 0; i < 5; i++) {
@@ -201,7 +202,6 @@ function again(golden: (name: string) => any) {
     if (d.z) put('z', 0, d.z, WIRE.encCard(WIRE.decCard(d.z)!));
     if (d.m?.[4]) { const m = WIRE.decMore(d.m[4])!; put('m', 4, d.m[4], WIRE.encMore(m.scanned, m.log)); }
   });
-  void check;
   return list;
 }
 
@@ -233,4 +233,3 @@ async function cards(c: Context, story: any) {
   }
   return list;
 }
-void CARD;

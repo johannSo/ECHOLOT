@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Echolot.Core;
 using Echolot.Core.Crew;
+using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
 
@@ -122,5 +123,131 @@ public class CardTests
         var ids = Enumerable.Range(0, 200).Select(_ => Cards.NewId()).ToHashSet();
         Assert.Equal(200, ids.Count);
         Assert.All(ids, id => Assert.Matches("^[a-z2-7]{8}$", id));
+    }
+
+    /// <summary>Game that stands at a saved state of the solo story, without playing on.</summary>
+    private static StoryBench GameAt(JsonElement save, params string[] without)
+    {
+        var b = new StoryBench(without: without);
+        b.Story.Flags.Clear();
+        foreach (var (name, value) in save.GetProperty("flags").Node()!.AsObject()) b.Story.Flags[name] = value?.DeepClone();
+        b.G.Get<Logbook>("log")!.Restore([.. save.Items("log").Select(e => e.GetString()!)]);
+        foreach (var e in save.Items("scanned")) b.Scan.Done.Add(e.GetString()!);
+        foreach (var e in save.Items("heard")) b.Story.Radio.Heard.Add(e.GetString()!);
+        b.Story.PlayTime = save.D("playTime");
+        return b;
+    }
+
+    /// <summary>The recording has no systems of the action either.</summary>
+    private static readonly string[] NoAction = ["machines", "posts", "ice", "jolts", "storm"];
+
+    private static double Exact(string at) => 1e-14;
+
+    /// <summary>
+    /// "Zustandskarte eines echten Spielstands" in tests/crewunit.mjs, with a save game of every stage of the solo story: the same
+    /// card, the same save game made of it, and the same state after a player of the stage before has taken it over.
+    /// </summary>
+    [Fact]
+    public void Card_OfRealSaveGamesMatchesWeb()
+    {
+        var saves = Golden.Load("story-normal-answer-de").GetProperty("runs")[0].GetProperty("saves");
+        JsonElement? before = null;
+        int n = 0, largest = 0;
+        foreach (var e in CrewGolden.Part("cards").EnumerateArray())
+        {
+            var what = e.S("stage");
+            var saved = saves[e.GetProperty("index").GetInt32()][2];
+            var text = Wire.EncodeCard(Cards.Read(GameAt(saved, NoAction).G, "abcd2345"));
+            Assert.True(e.S("card") == text, $"{what}: {text} instead of {e.S("card")}");
+            largest = Math.Max(largest, Convert.FromBase64String(text).Length);
+            var card = Wire.DecodeCard(text)!;
+            var ship = saved.GetProperty("ship");
+            var made = Cards.SaveOf(card, new StagePacket { No = 3, I = 2, J = 0, Jd = saved.D("jd") },
+                new ShipPacket { Ref = ship.S("ref"), Pos = ship.V("pos"), Quat = ship.Q("quat"), Fuel = 1, Gear = 1, Landed = true });
+            CrewJson.Same(e.GetProperty("save").Node(), made.ToJson(), Exact, what);
+            NothingLost(saved, made, what);
+            if (before is { } previous)
+            {
+                var b = GameAt(previous, NoAction);
+                Cards.Apply(b.G, card);
+                CrewJson.Same(e.GetProperty("applied").Node(), new JsonObject
+                {
+                    ["flags"] = b.Story.Flags.DeepClone(), ["log"] = CrewJson.Of(b.G.Get<Logbook>("log")!.List), ["scanned"] = CrewJson.Of(b.Scan.Done.ToArray()),
+                    ["heard"] = CrewJson.Of(b.Story.Radio.Heard.ToArray()), ["playTime"] = b.Story.PlayTime,
+                }, Exact, what);
+            }
+            before = saved;
+            n++;
+        }
+        Assert.Equal(39, n);
+        Assert.InRange(largest, 100, Wire.CardBytes);
+    }
+
+    private static void NothingLost(JsonElement saved, SaveFile made, string what)
+    {
+        string[] Lost(string list, IEnumerable<string> have) => [.. saved.Items(list).Select(e => e.GetString()!).Except(have)];
+        // The letter only stands in the log of the crew once it was shared.
+        Assert.All(Lost("log", made.Log), i => Assert.Equal(Cards.Letter, i));
+        Assert.DoesNotContain(Cards.Letter, made.Log);
+        Assert.Empty(Lost("scanned", made.Scanned));
+        Assert.Empty(Lost("heard", made.Heard));
+        foreach (var flag in saved.GetProperty("flags").EnumerateObject())
+        {
+            if (flag.Name is "machines" or "posts" or "props")
+            {
+                foreach (var thing in flag.Value.EnumerateObject()) Assert.True(made.Flags[flag.Name]?[thing.Name] is JsonObject, $"{what}: {flag.Name}.{thing.Name}");
+            }
+            else if (flag.Name != "storm" && Wire.Truthy(flag.Value.Node())) Assert.True(Wire.Truthy(made.Flags[flag.Name]), $"{what}: {flag.Name}");
+        }
+    }
+
+    /// <summary>What is known here already stays the same object, and what the host no longer has goes away.</summary>
+    [Fact]
+    public void Card_KeepsWhatStands()
+    {
+        var b = new StoryBench(without: NoAction);
+        var flags = b.Story.Flags;
+        flags["posts"] = new JsonObject
+        {
+            ["moon"] = new JsonObject { ["body"] = "moon", ["k"] = "antenne", ["lat"] = 1.00000001, ["lon"] = 2.0, ["h"] = 0.5 },
+            ["io"] = new JsonObject { ["body"] = "io", ["k"] = "posten", ["lat"] = 1.0, ["lon"] = 2.0, ["h"] = 0.5 },
+        };
+        flags["machines"] = new JsonObject { ["mars"] = new JsonObject { ["body"] = "mars", ["lat"] = 1.0, ["lon"] = 2.0, ["struck"] = 2.0, ["home"] = new JsonArray(3.0, 4.0) } };
+        flags["ring_ok"] = 5.0;
+        flags["voices"] = 3.0;
+        flags["unknown"] = "x";
+        flags["silent"] = 1.0;
+        var moon = flags["posts"]!["moon"];
+        var card = new Card
+        {
+            Id = "abcd2345",
+            Posts = { ["moon"] = new CardPost(0) { Lat = 1, Lon = 2, H = 0.5 }, ["mars"] = new CardPost(1) },
+            Machines = { ["mars"] = new CardMachine(1.5, 2.5, 0.5, 3, true, false) },
+            Flags = { ["ring_ok"] = 2.0, ["done_m0"] = 1.0, ["branch"] = "listen" },
+        };
+        var book = new CrewSave { Who = Who.Kim, Names = { [Who.Mika] = "A" }, Shared = { "m8_05" } };
+        Cards.Apply(b.G, card with { Crew = new CrewSave { Names = { [Who.Mika] = "B", [Who.Robin] = "C" }, Hands = { [Who.Robin] = "answer" }, Shared = { "m8_05", "m8_k2" } } }, book);
+        Assert.Same(moon, flags["posts"]!["moon"]);
+        Assert.False(flags["posts"]!.AsObject().ContainsKey("io"));
+        Assert.Equal("{\"body\":\"mars\",\"k\":\"posten\"}", JsJson.Write(flags["posts"]!["mars"]));
+        var machine = flags["machines"]!["mars"]!;
+        Assert.Equal((1.5, 3.0, 2.0, 3.0, true, false), ((double)machine["lat"]!, (double)machine["hits"]!, (double)machine["struck"]!, (double)machine["home"]![0]!, (bool)machine["off"]!, (bool)machine["battery"]!));
+        Assert.Equal((5.0, "listen", true, "x"), ((double)flags["ring_ok"]!, (string)flags["branch"]!, (bool)flags["done_m0"]!, (string)flags["unknown"]!));
+        Assert.False(flags.ContainsKey("voices"));
+        Assert.False(flags.ContainsKey("silent"));
+        Assert.Equal((Who.Kim, "B", "C", "answer"), (book.Who!.Value, book.Names[Who.Mika], book.Names[Who.Robin], book.Hands[Who.Robin]));
+        Assert.Equal(["m8_05", "m8_k2"], book.Shared);
+    }
+
+    /// <summary>A machine that the card brings and that is not known here yet stands there afterwards.</summary>
+    [Fact]
+    public void Card_BringsMachines()
+    {
+        var b = new StoryBench();
+        Cards.Apply(b.G, new Card { Id = "abcd2345", Machines = { ["mars"] = new CardMachine(1.5, 2.5, 0.5, 3, true, true) } });
+        var machine = b.G.Get<IMachines>("machines")!.Get("mars");
+        Assert.True(machine is Prospector { Off: true, Hits: 3 });
+        Cards.Apply(b.G, new Card { Id = "abcd2345", Machines = { ["mars"] = new CardMachine(1.5, 2.5, 0.5, 3, true, true) } });
+        Assert.Same(machine, b.G.Get<IMachines>("machines")!.Get("mars"));
     }
 }
