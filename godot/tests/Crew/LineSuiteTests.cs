@@ -84,7 +84,7 @@ public sealed class LineSuiteTests(ITestOutputHelper output)
         {
             foreach (var id in ids)
             {
-                var starts = r.All.ConvertAll(c => c.Watch.Starts.GetValueOrDefault(id, double.NaN));
+                var starts = r.All.ConvertAll(c => c.Starts.GetValueOrDefault(id, double.NaN));
                 var apart = starts.Max() - starts.Min();
                 r.Note($"{id} {apart:F1} s apart");
                 r.Must(apart < 1.2, $"{id} does not begin at the same time: {string.Join(' ', starts.Select(x => x.ToString("F1")))}");

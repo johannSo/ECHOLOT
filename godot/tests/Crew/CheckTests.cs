@@ -101,12 +101,15 @@ public class CheckTests
         Assert.True(worst < 2000, $"{worst} ms");
     }
 
-    private static void AssertFinite(JsonNode? node, string packet)
+    private static void AssertFinite(JsonNode? node, string packet) => Assert.True(IsFinite(node), packet);
+
+    /// <summary>No number without end anywhere in it.</summary>
+    internal static bool IsFinite(JsonNode? node) => node switch
     {
-        if (node is JsonObject o) foreach (var (_, v) in o) AssertFinite(v, packet);
-        else if (node is JsonArray a) foreach (var v in a) AssertFinite(v, packet);
-        else if (JsJson.Number(node) is { } x) Assert.True(double.IsFinite(x), packet);
-    }
+        JsonObject o => o.All(x => IsFinite(x.Value)),
+        JsonArray a => a.All(IsFinite),
+        _ => JsJson.Number(node) is not { } x || double.IsFinite(x),
+    };
 
     /// <summary>What only text can hold: the same field twice, half characters, numbers without end, deep nesting.</summary>
     [Fact]

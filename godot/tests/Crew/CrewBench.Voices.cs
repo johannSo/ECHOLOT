@@ -123,7 +123,6 @@ internal sealed class Watch : IGameSystem
         g.Events.On<SayStart>("say", e =>
         {
             Spoken.Add(new Said(g.Time, e.Id, BaseOf(e.Id), $"{_story.Step}/{_story.Stage?.Id}", e.Text));
-            Starts.TryAdd(e.Id, g.Time);
         });
         g.Events.On<StoryStep>("story", _ =>
         {
@@ -143,7 +142,6 @@ internal sealed class Watch : IGameSystem
     /// <summary>A bot that strolls about presses F without meaning an offer (in the browser version no bot answers by key).</summary>
     public bool Wanders { get; init; }
     public List<Said> Spoken { get; } = [];
-    public Dictionary<string, double> Starts { get; } = [];
     public List<Played> Plays { get; } = [];
     public string? Role { get; private set; }
     public IReadOnlyList<CrewTask> Tasks { get; private set; } = [];
