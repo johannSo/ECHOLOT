@@ -37,7 +37,7 @@ void fragment() {
 	vec3 layer = stdMirrored(vec3(.04), stdDFG(ROUGHNESS, nv));
 	vec3 mirror = stdBounce(stdSpecularOcclusion(nv, s.ao, ROUGHNESS), mix(vec3(.04), s.albedo, s.metal));
 	ALBEDO = s.albedo * mix((1. - layer) * stdBounce(s.ao, s.albedo * (1. - s.metal)), mirror, s.metal);
-	SPECULAR = .5 * sqrt(mirror.g * uMirrorGain);
+	SPECULAR = .5 * sqrt(mirror.g);
 	mat3 toScene = mat3(INV_VIEW_MATRIX);
 	EMISSION = s.emissive + stdLamps(s.albedo, ROUGHNESS, s.metal, vRel, toScene * NORMAL, normalize(-vRel));
 }

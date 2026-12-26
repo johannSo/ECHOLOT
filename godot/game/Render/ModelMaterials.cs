@@ -16,7 +16,7 @@ public static class ModelMaterials
 {
     /// <summary>Names of the uniforms, for code that changes a material while the game runs.</summary>
     public static readonly StringName Color = "uColor", AlbedoMap = "uAlbedoMap", OrmMap = "uOrmMap", NormalMap = "uNormalMap", EmissiveMap = "uEmissiveMap",
-        Emissive = "uEmissive", Roughness = "uRoughness", Metalness = "uMetalness", NormalScale = "uNormalScale", AoStrength = "uAoStrength", MirrorGain = "uMirrorGain", Cut = "uCut";
+        Emissive = "uEmissive", Roughness = "uRoughness", Metalness = "uMetalness", NormalScale = "uNormalScale", AoStrength = "uAoStrength", Cut = "uCut";
 
     /// <summary>Occlusion that does not share the picture with roughness and metal. Only own shaders read it.</summary>
     public static readonly StringName OcclusionMap = "uOcclusionMap";

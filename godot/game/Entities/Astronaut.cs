@@ -135,7 +135,6 @@ public sealed class Astronaut : IRenderPart
         _gold = Node<Node3D>("visor_gold");
         var pane = Node<MeshInstance3D>("visor_clear");
         ((ShaderMaterial)pane.GetActiveMaterial(0)).RenderPriority = 12;
-        ModelMaterials.Find(model, "visor_gold")[0].SetShaderParameter(ModelMaterials.MirrorGain, 1.25f);
         _head.AddRange([Node<Node3D>("face"), Node<Node3D>("eyes"), pane, Node<Node3D>("visor_gold_mesh")]);
         _display = new Glow(ModelMaterials.Find(model, "suit_display")[0]);
         _lamps = new Glow(ModelMaterials.Find(model, "suit_hard")[0]);

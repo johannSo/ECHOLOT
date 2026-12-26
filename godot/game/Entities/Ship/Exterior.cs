@@ -81,7 +81,6 @@ public sealed class Exterior
     {
         var model = new ShipModel(root);
         Root.AddChild(root);
-        foreach (var m in ModelMaterials.Find(root, "canopy_glass")) m.SetShaderParameter(ModelMaterials.MirrorGain, 1.6f);
         _skin.AddRange(ModelMaterials.Find(root, "hull"));
         _skin.AddRange(ModelMaterials.Find(root, "mech"));
         foreach (var m in ModelMaterials.Find(root, "light_land")) _land.Add(new Glow(m, new Vector3(1, 0.96f, 0.88f)));

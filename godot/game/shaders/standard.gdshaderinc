@@ -16,7 +16,6 @@ uniform float uRoughness = 1.;
 uniform float uMetalness = 0.;
 uniform float uNormalScale = 1.;
 uniform float uAoStrength = 1.;
-uniform float uMirrorGain = 1.;     // envMapIntensity: brighter reflections of the surroundings
 
 varying vec3 vRel;      // position in scene axes, camera at 0
 varying vec3 vAlbedo;   // true colour of the surface for light(); ALBEDO carries the occlusion for the light from the surroundings

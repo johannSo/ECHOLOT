@@ -527,7 +527,7 @@ Open or not checked:
 
 **Decisions and deviations**
 - Lamp shadows: the lamps are no lights of the engine, so each gets a 1024² view that draws distances; `lake_shadow.gdshaderinc` compares like three.js (5 samples on a turned disc, same bias). Lamp 0 always, both at `hoch`. Only the materials of the lake receive them; capsule, cabin and animals do not cast, as in the browser version.
-- `envMapIntensity` of the browser version is not ported: with light from `scene.environment` three.js ignores it. This may also concern `uMirrorGain` of B5.
+- `envMapIntensity` of the browser version is not ported: with light from `scene.environment` three.js ignores it. The same was wrong in the ship and the suit since phase B: the cockpit glass seen from outside mirrored 60 % and the gold visor 25 % more than in the browser version, where the factors have no effect. Both factors (`uMirrorGain`) are gone. No recorded picture shows either of them, so this rests on the source of three.js (`WebGLRenderer.js`, `envMap === null`).
 - The ceiling is bent in the vertex shader from a small picture instead of on the processor; `IceTile` has the same in C# and is tested.
 - The pictures of the two displays stay for the whole session, because their mip levels are only freed with the graphics device.
 - The materials of D6 (`site_*`) are lit by sun and sky, those here by lamps through water. Shared are `standard`, `noise` and `MeshData`; nothing was written twice.
