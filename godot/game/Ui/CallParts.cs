@@ -1,5 +1,6 @@
 using Echolot.Core;
 using Echolot.Core.Crew;
+using Echolot.Game.Render;
 using Godot;
 
 namespace Echolot.Game.Ui;
