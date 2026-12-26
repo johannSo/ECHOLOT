@@ -10,7 +10,8 @@ namespace Echolot.Game.Checks;
 /// <summary>
 /// Two dives under the ice of Europa on each of two quality levels: down through the shaft, along singers and grazers, to the
 /// wreck and its choir, back to the surface. Everything is there when it is needed, a frame allocates nothing, and after
-/// leaving Europa no node and no resource is left. Works with --headless.
+/// leaving Europa no node and no resource is left. The same holds for a dive that is cut off at any moment, by a loaded
+/// save or by the way to the main menu. Works with --headless.
 /// </summary>
 public sealed class DiveLoads : Check
 {
@@ -22,20 +23,7 @@ public sealed class DiveLoads : Check
 
     protected override async Task Run()
     {
-        g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => Fail($"{text}: {error}") };
-        g.Settings.DynamicRes = false;
-        _host = new RenderHost();
-        Root.AddChild(_host);
-        _host.Setup(g);
-        TaskQueue.Current = g.Tasks;
-        _host.Add(_host.Sky = new EnvSky(g, _host.Environment));
-        g.Add(new Eva(g));
-        _dive = GameSession.AddDive(g, _host);
-        g.SetRef("europa");
-        g.SetMode("eva");
-        g.View.Pos = new DVec3(0, g.World.Ref.R + 2, 0);
-        var init = g.Init();
-        await Until(() => init.IsDone, "start");
+        await Start();
 
         var nodes = _host.GetChildCount();
         double resources = 0;
@@ -64,8 +52,109 @@ public sealed class DiveLoads : Check
                 await Wait(3);
             }
         }
+        g.Settings.Quality = "niedrig";
+        await CutOff();
+        await Close();
+        await Sessions();
+    }
+
+    /// <summary>A session that stands on Europa.</summary>
+    private async Task Start()
+    {
+        g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => Fail($"{text}: {error}") };
+        g.Settings.DynamicRes = false;
+        _host = new RenderHost();
+        Root.AddChild(_host);
+        _host.Setup(g);
+        TaskQueue.Current = g.Tasks;
+        _host.Add(_host.Sky = new EnvSky(g, _host.Environment));
+        g.Add(new Eva(g));
+        _dive = GameSession.AddDive(g, _host);
+        g.SetRef("europa");
+        g.SetMode("eva");
+        g.View.Pos = new DVec3(0, g.World.Ref.R + 2, 0);
+        var init = g.Init();
+        await Until(() => init.IsDone, "start");
+    }
+
+    /// <summary>The session ends, as on the way to the main menu.</summary>
+    private async Task Close()
+    {
+        Root.RemoveChild(_host);
         _host.QueueFree();
-        await NextFrame(2);
+        for (var i = 0; i < 600 && !Assets.Idle; i++) await NextFrame();
+        await NextFrame(3);
+    }
+
+    /// <summary>A save is loaded in the middle of a dive: everything the dive has changed is as before, and the next dive is whole.</summary>
+    private async Task CutOff()
+    {
+        var p = g.Pipeline;
+        (uint, double, double, double, double, double, double, double, bool) Now() =>
+            (_host.Camera.CullMask, p.ExpMin, p.ExpMax, p.Vignette, p.Saturation, p.BloomK, p.ExposureBias, p.AdaptRate, _host.Post.Only is null);
+        var before = Now();
+        foreach (var (phase, frames) in ((DivePhase, int)[])[(DivePhase.Descent, 0), (DivePhase.Descent, 2), (DivePhase.Descent, 40), (DivePhase.Water, 30), (DivePhase.Ascent, 10)])
+        {
+            var where = $"cut off {frames} frames into {phase}";
+            g.SetRef("europa");
+            g.SetMode("eva");
+            var begin = _dive.Begin();
+            await Until(() => _dive.Phase == (phase == DivePhase.Ascent ? DivePhase.Water : phase), where, Dt);
+            if (phase == DivePhase.Ascent)
+            {
+                _ = _dive.End();
+                await Until(() => _dive.Phase == phase, where, Dt);
+            }
+            await Wait(frames, Dt);
+            if (phase == DivePhase.Water)
+            {
+                // Settings changed on the way take effect or wait, but break nothing.
+                foreach (var quality in (string[])["hoch", "mittel", "niedrig"])
+                {
+                    g.Settings.Quality = quality;
+                    await Wait(3, Dt);
+                }
+                var language = Loc.Lang;
+                Loc.Lang = Loc.En ? Lang.De : Lang.En;
+                await Wait(3, Dt);
+                Loc.Lang = language;
+            }
+            g.SetMode("eva");
+            Expect(Now() == before, $"{where}: {Now()} instead of {before}");
+            Expect(!Shown("lake") && !Shown("lake_at_camera") && !Shown("cabin") && !Shown("capsule"), where + ": something of the lake is still drawn");
+            Expect(g.Lamps.All(l => l.Intensity == 0 && l.Color == DVec3.One), where + ": the headlights are still on");
+            await Wait(3, Dt);
+            Expect(begin.IsDone && !begin.IsFailed, where + ": the way down did not end");
+            Expect(_host.Camera.CullMask == before.Item1 && !Shown("lake"), where + ": the lake comes back");
+        }
+        await Once("after five cut off", 1);
+    }
+
+    /// <summary>To the main menu while the lake is loading, being prepared or being visited: the next session starts from nothing.</summary>
+    private async Task Sessions()
+    {
+        double resources = 0;
+        foreach (var (diving, frames) in ((bool, int)[])[(false, 0), (false, 0), (false, 1), (false, 3), (false, 8), (false, 20), (true, 0), (true, 2), (true, 60)])
+        {
+            var where = $"menu {frames} frames after the start of {(diving ? "the dive" : "loading")}";
+            await Start();
+            var load = _dive.Preload();
+            if (diving) _ = _dive.Begin();
+            if (diving) await Until(() => _dive.Phase == DivePhase.Descent, where, Dt);
+            else if (frames == 0 && resources == 0) await Until(() => load.IsDone, where);
+            await Wait(frames, Dt);
+            await Close();
+            for (var i = 0; i < 3; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                await NextFrame(3);
+            }
+            var left = Performance.GetMonitor(Performance.Monitor.ObjectResourceCount);
+            GD.Print($"     {where}: {left} resources, {Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount)} nodes without a parent afterwards");
+            if (resources > 0) Expect(left <= resources + 5, $"{where}: {left - resources} resources more than after a whole load");
+            else resources = left;
+        }
     }
 
     private async Task Wait(int frames, double dt = 1e-9)

@@ -124,6 +124,8 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
         _warming = false;
         // Tiles are only laid anew when the phase changes: those shown for the warm-up alone have to go again.
         _phase = DivePhase.Off;
+        // The meter has seen everything at once until now.
+        if (_shown) g.Pipeline.ResetExposure = true;
     }
 
     private IEnumerable<GeometryInstance3D> Things()

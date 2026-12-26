@@ -61,6 +61,17 @@ public sealed class DiveShows : Check
         var begin = _dive.Begin();
         await Until(() => _dive.Phase == DivePhase.Descent && ((IRenderPart)_dive.Scene!).Ready, Dt);
         _compiled = Compiled();
+        // The exposure belongs to the shaft, not to the crowd that was drawn behind the black picture.
+        // The answer comes a frame or two later, and the headlights are still getting brighter: hence soon, and not exactly.
+        await Steps(3);
+        var first = g.Pipeline.Exposure;
+        for (var i = 0; i < 4; i++)
+        {
+            g.Pipeline.ResetExposure = true;
+            await Steps(1);
+        }
+        GD.Print($"info exposure at the start {first:0.000}, measured afresh {g.Pipeline.Exposure:0.000}");
+        Expect(Math.Abs(first / g.Pipeline.Exposure - 1) < 0.1, "the way down begins with the wrong exposure");
         NothingCompiled("in the shaft");
         await Until(() => begin.IsDone, Dt);
         NothingCompiled("on the way down");
