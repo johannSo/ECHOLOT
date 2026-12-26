@@ -165,3 +165,103 @@ public class ConamaraTests
     [InlineData("back from the crack")]
     public void WalkThroughTheCamp_ArrivesAsInTheWeb(string name) => RockSites.Walk(Web, Plan, IceSites.Europa, name);
 }
+
+/// <summary>What stands there only for a crew: a capsule for everybody. Against goldens/conamaracrew.json.gz.</summary>
+public class ConamaraCrewTests
+{
+    private static readonly JsonElement Web = Load("conamaracrew");
+    private static readonly ConamaraPlan Alone = Build(false), Plan = Build(true);
+
+    private static ConamaraPlan Build(bool crew)
+    {
+        using GlbFile camp = IceSites.Model("props/lot_camp.glb"), capsule = IceSites.Model("props/capsule.glb");
+        return new ConamaraPlan(Places.Get("conamara"), new HeightField(IceSites.Europa), camp, capsule, crew);
+    }
+
+    [Fact]
+    public void Row_StandsAsInTheWeb()
+    {
+        RockSites.SameAnchorsAndCircles(Web, Plan);
+        var solids = Web.Items("solids").ToArray();
+        Assert.Equal(3, solids.Length);
+        for (var i = 0; i < solids.Length; i++)
+        {
+            var ours = Plan.Row[i].Solid;
+            Assert.Contains(ours, Plan.Solids);
+            Assert.Equal(solids[i].GetProperty("triangles").GetInt32(), ours.Mesh.Count);
+            RockSites.SameValues(solids[i], "position", ours.Mesh.Vertices.ToArray(), 3, 0, "capsule " + (i + 1));
+        }
+        Assert.Same(Plan.Solids[^1], Plan.Capsule);
+    }
+
+    [Fact]
+    public void Alone_ThereIsOnlyTheOneInTheDerrick()
+    {
+        Assert.Empty(Alone.Row);
+        Assert.Equal(4, Alone.Anchors.Count);
+        Assert.Equal(Plan.Solids.Count - 3, Alone.Solids.Count);
+        Assert.Null(Alone.Seat(1));
+    }
+
+    [Fact]
+    public void Seats_AreWhereTheWebHasThem()
+    {
+        var seats = Web.Items("seats").ToArray();
+        for (var i = 0; i < seats.Length; i++)
+        {
+            var ours = Plan.Seat(i);
+            if (seats[i].ValueKind == JsonValueKind.Null)
+            {
+                Assert.Null(ours);
+                continue;
+            }
+            Assert.True(ours!.Pos.DistanceTo(seats[i].V("pos")) < 1e-3, $"seat {i}: {ours.Pos}");
+            Assert.True(ours.Look.DistanceTo(seats[i].V("look")) < 1e-3, $"seat {i} looks to {ours.Look}");
+        }
+        Assert.Null(Plan.Seat(-1));
+    }
+
+    [Fact]
+    public void EverybodyClosesTheirOwnDome_AsInTheWeb()
+    {
+        var g = new GameCore(new MemoryStorage(), 1);
+        _ = new Crew.FakeCrew(g);
+        var life = new ConamaraLife(g);
+        life.Start();
+        var before = "alone";
+        foreach (var note in Web.Items("notes"))
+        {
+            var what = note.S("what");
+            if (what != before) Do(what);
+            before = what;
+            for (var i = 0; i < 5; i++) life.Update(Web.D("frame"));
+            var domes = note.Items("domes").ToArray();
+            for (var i = 0; i < 4; i++) Near(domes[i].D(), life.Domes[i], 1e-9, 1, $"{what}: dome {i}");
+            var shown = note.Items("shown").ToArray();
+            for (var i = 0; i < 3; i++) Assert.Equal(shown[i].GetBoolean(), life.Stands(i + 1));
+        }
+
+        void Do(string what)
+        {
+            if (what == "open")
+            {
+                life.Spare(2);
+                life.OpenCapsule();
+            }
+            else if (what.StartsWith("shut")) life.Shut(what[^1] - '0');
+            else life.SetGone(what == "gone");
+        }
+    }
+
+    [Fact]
+    public void Alone_NoDomeCloses()
+    {
+        var life = new ConamaraLife(new GameCore(new MemoryStorage(), 1));
+        life.Start();
+        life.OpenCapsule();
+        life.Shut(0);
+        life.Shut(17);
+        for (var i = 0; i < 300; i++) life.Update(1 / 60.0);
+        Near(1.25, life.Dome, 1e-9);
+    }
+}
