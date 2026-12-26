@@ -145,10 +145,7 @@ public sealed class RoundTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal("free/", r.Stage);
     }
 
-    /// <summary>
-    /// Every minute somebody else goes, hangs or is cut off. Kinds "differs" and "catching up" do not count yet: until the stages for crews are
-    /// ported (Echolot.Core.Story.Coop.CrewStages), each player decides alone what is decided together later.
-    /// </summary>
+    /// <summary>Every minute somebody else goes, hangs or is cut off.</summary>
     [Fact]
     [Trait("Category", "Slow")]
     public void Crews_sail_to_Mars_with_trouble_every_minute()
@@ -172,7 +169,6 @@ public sealed class RoundTests(Xunit.Abstractions.ITestOutputHelper output)
         foreach (var r in rounds)
         {
             output.WriteLine(r.Cause() + string.Join("\n", r.Notes));
-            r.Fail.RemoveAll(f => f.Kind is "differs" or "catching up");
             r.AssertClean();
             Assert.StartsWith("m3/", r.Stage);
         }

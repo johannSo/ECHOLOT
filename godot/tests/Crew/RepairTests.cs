@@ -299,19 +299,23 @@ public sealed class RepairTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
+    [Trait("Suite", "takt")]
     public void Two_repair_everything() => Offered(2);
 
     [Theory]
+    [Trait("Suite", "takt")]
     [Trait("Category", "Long")]
     [InlineData(3)]
     [InlineData(4)]
     public void Crew_repairs_everything(int n) => Offered(n);
 
     [Fact]
+    [Trait("Suite", "takt")]
     [Trait("Category", "Long")]
     public void Nobody_helps_and_it_goes_away_by_itself() => Offered(3, "idle");
 
     [Fact]
+    [Trait("Suite", "takt")]
     [Trait("Category", "Long")]
     public void Twice_beside_the_beat_then_right() => Offered(3, "slip");
 
@@ -334,7 +338,6 @@ public sealed class RepairTests(ITestOutputHelper output) : IDisposable
             r.Trouble = true;
             r.OnAdd = c =>
             {
-                c.Story.StandIn = StandIns.Of;
                 var real = parts[c] = (Repair)c.Crew.Repair;
                 told[c] = 0;
                 c.Crew.OnEvent((_, kind, _) =>
@@ -372,6 +375,7 @@ public sealed class RepairTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>The pilot crashes, afterwards it rattles for the others and not for them; the same after a hard landing.</summary>
     [Fact]
+    [Trait("Suite", "takt")]
     [Trait("Category", "Long")]
     public void Crash_and_hard_landing_rattle_for_the_passengers()
     {
@@ -383,11 +387,7 @@ public sealed class RepairTests(ITestOutputHelper output) : IDisposable
         var round = Round.Play(new RoundOptions
         {
             From = "m4/wolken", Until = "m5/anflug", Limit = 400, Crew = [.. CrewTables.Everybody.Take(3)],
-        }, r =>
-        {
-            r.Trouble = true;
-            r.OnAdd = c => c.Story.StandIn = StandIns.Of;
-        }, r =>
+        }, r => r.Trouble = true, r =>
         {
             foreach (var c in r.Here)
                 if (((Repair)c.Crew.Repair).Kind is { } kind and (RepairKind.Crash or RepairKind.Landung) && got.Add((c.I, kind))) first.Add($"{kind} slot {c.I} after {r.T - hit:F1} s");

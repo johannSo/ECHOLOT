@@ -181,6 +181,7 @@ public sealed class StormSuiteTests(ITestOutputHelper output) : StormSuite(outpu
     public void Two_hold_the_mast() => Play(2, "seed 1");
 }
 
+[Trait("Suite", "sturm")]
 [Trait("Category", "Long")]
 public sealed class StormSuiteOfTwoTests(ITestOutputHelper output) : StormSuite(output)
 {
@@ -189,6 +190,7 @@ public sealed class StormSuiteOfTwoTests(ITestOutputHelper output) : StormSuite(
     public void Case_of_the_suite(string name) => Play(2, name);
 }
 
+[Trait("Suite", "sturm")]
 [Trait("Category", "Long")]
 public sealed class StormSuiteOfThreeTests(ITestOutputHelper output) : StormSuite(output)
 {
@@ -197,6 +199,7 @@ public sealed class StormSuiteOfThreeTests(ITestOutputHelper output) : StormSuit
     public void Case_of_the_suite(string name) => Play(3, name);
 }
 
+[Trait("Suite", "sturm")]
 [Trait("Category", "Long")]
 public sealed class StormSuiteOfFourTests(ITestOutputHelper output) : StormSuite(output)
 {

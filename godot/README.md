@@ -57,6 +57,7 @@ godot/tools/gpu-lock.sh godot/tools/offscreen.sh godot --display-driver wayland 
 - Places of the story: `Entities/Sites`. What is calculated from the ground (`core/World/Sites`, on a thread) is separate from what is drawn; how to add one is described at `SiteBase`.
 - Systems that belong to the picture are added in `Main.AddPictureSystems`. `dev/site.tscn` rebuilds the scenes of `tools/site_scenes.json` that `tools/siteweb.mjs` has taken in the browser version.
 - `godot/cloud/check.sh` runs everything that needs no graphics card, among it the checks that work with `godot --headless` (shaders, models, ship geometry, sound). How cloud sessions work: `godot/cloud/README.md`.
+- `godot/cloud/crew.sh` runs the long tests of the co-op part (whole games with two to four players), suite by suite; `crew.sh kampf eis` runs only these.
 - Measured patterns and traps: `game/spikes/RESULTS.md`.
 
 ## Rules for code

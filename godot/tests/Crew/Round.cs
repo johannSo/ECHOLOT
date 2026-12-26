@@ -92,6 +92,9 @@ internal sealed class Mate(CrewClient client, Player player)
     /// <summary>Line cut until then.</summary>
     public double CutTill { get; set; }
 
+    /// <summary>When each line began, on the clock of the round: the games do not all count from the same moment.</summary>
+    public Dictionary<string, double> Starts { get; } = [];
+
     // Notes of the checks
     public double Pending, Clock, Astray;
     public int Errors, Plays;
@@ -208,13 +211,14 @@ internal sealed partial class Round
         IGameSystem bot = null!;
         c.Run(() =>
         {
-            watch = new Watch(c);
+            watch = new Watch(c) { Wanders = p.Style == Style.Wanderer };
             bot = Bots.Add(c, p.Style, p.Choice ?? O.Choice, O.Brave);
         });
         var mate = new Mate(c, p)
         {
             Watch = watch, Hand = (bot as Hand)!, Fps = p.Fps ?? O.Fps[i % O.Fps.Count], Joined = T, Key = key, Pending = _random.Next() * 0.03,
         };
+        c.G.Events.On<SayStart>("say", e => mate.Starts.TryAdd(e.Id, T));
         c.Told += e =>
         {
             if (e.Kind is "host" or "pilot_lost" or "out" or "end") Note($"{mate.Describe()} reports {e.Kind} {e.Slot}");

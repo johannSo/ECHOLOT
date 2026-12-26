@@ -167,7 +167,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
     {
         var r = Round.Play(o, each: each, judge: r =>
         {
-            Voices(r, o.Choice, o.Choices.Count > 0);
+            r.Voices(o.Choice);
             r.Uncut();
             judge?.Invoke(r);
         });
@@ -175,48 +175,6 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
         r.AssertClean();
         return r;
     }
-
-    /// <summary>A line about somebody who is not here, twice, or for somebody else (voices() in tests/crewsim.mjs).</summary>
-    private static void Voices(Round r, string choice, bool split)
-    {
-        var there = r.All.Select(c => c.Who).ToHashSet();
-        var crew = Lines.OfCrew.Select(l => l.Id).ToHashSet();
-        string[] other = choice == "answer" ? ["m10_b"] : ["m10_a", "m9_a1"];
-        // A crew that disagrees may end otherwise than the wish of the first.
-        var once = Lines.OfCrew.Select(l => l.For).OfType<string>().Distinct().Where(id => (split || !other.Contains(id)) && id != "m8_06").ToList();
-        string[] shared = ["m8_r2", "m8_k2", "m8_s2", "m8_05"];
-        foreach (var c in r.All)
-        {
-            var p = c.Describe();
-            if (c.Who != Who.Mika && !c.Crew.Book.Shared.Contains("m8_05") && c.G.Get<Logbook>("log")!.Has("pers_johanna_brief"))
-                r.Bad("lines", $"{p} has Johanna's letter in the logbook, Mika has kept it");
-            foreach (var s in c.Watch.Spoken)
-            {
-                var about = crew.Contains(s.Id) ? PersonOf(s.Id) : null;
-                if (about is not null && !there.Contains(about)) r.Bad("lines", $"{p} hears {s.Id}, {about} is not on board");
-                if (about is not null && Watch.Private.Contains(s.Id) && c.Who != about && !shared.Contains(s.Id)) r.Bad("lines", $"{p} hears the personal line {s.Id}");
-                if (s.Base is "m8_04" or "m8_06" && c.Who != Who.Mika) r.Bad("lines", $"{p} hears {s.Id}, that is only for Mika");
-                // An own calculation, not Radio.Pick: that is what shall be checked.
-                var want = Lines.OfCrew.FirstOrDefault(l => l.For == s.Base && (l.To is null || l.To == c.Who) && l.Not != c.Who)
-                    ?? Lines.FindCrew(s.Base) ?? Lines.Find(s.Base);
-                var text = c.Player.Lang == Lang.En ? want?.Text.En : want?.Text.De;
-                if (s.Text is null) r.Bad("lines", $"{p}: event say without text ({s.Id})");
-                else if (want is not null && s.Text != text) r.Bad("lines", $"{p}: {s.Id} in the wrong wording");
-            }
-            foreach (var id in once) if (c.Watch.Spoken.Count(s => s.Base == id) is > 1 and var n) r.Bad("lines", $"{p}: {id} {n} times");
-        }
-    }
-
-    [GeneratedRegex(@"_([rks])\d?$")]
-    private static partial Regex PersonPattern();
-
-    private static Who? PersonOf(string id) => PersonPattern().Match(id).Groups[1].Value switch
-    {
-        "r" => Who.Robin,
-        "k" => Who.Kim,
-        "s" => Who.Sascha,
-        _ => null,
-    };
 
     /// <summary>Records what the host has decided for these keys, as each one sees it.</summary>
     private sealed class Decided(params string[] keys)
@@ -260,6 +218,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
         Play(new RoundOptions { Seed = 61, From = from, Until = until, Crew = People(n) });
 
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("m6", "m7", 2)]
     [InlineData("m6", "m7", 3)]
@@ -274,6 +233,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
         Play(new RoundOptions { Seed = 62 + (uint)n, From = from, Until = until, Crew = People(n) });
 
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("answer", 2)]
     [InlineData("answer", 3)]
@@ -288,6 +248,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
     }
 
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("answer", 2)]
     [InlineData("answer", 3)]
@@ -323,6 +284,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
     /// (as the suite "trouble" of tests/crewsim.mjs does).
     /// </summary>
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("m6")]
     [InlineData("m7")]
@@ -346,6 +308,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
 
     /// <summary>In the second stage the pilot leaves for good; the two others get on without them.</summary>
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("m6")]
     [InlineData("m7")]
@@ -406,24 +369,30 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
     }
 
     [Fact]
+    [Trait("Suite", "faelle")]
     public void Choice_everybody_wants_the_same() => Choose("m9/wahl", ["listen", "listen", "listen"], [Style.Normal], "listen", "m9_c1");
 
     [Fact]
+    [Trait("Suite", "faelle")]
     public void Choice_disagreeing_and_Mika_decides() => Choose("m9/wahl", ["listen", "answer", "answer"], [Style.Normal], "listen", "m9_c2");
 
     [Fact]
+    [Trait("Suite", "faelle")]
     public void Choice_somebody_else_decides_while_Mika_sleeps() =>
         Choose("m9/wahl", ["answer", "listen", "answer"], [Style.Faul, Style.Normal, Style.Normal], "listen", "m9_c2");
 
     [Fact]
+    [Trait("Suite", "faelle")]
     public void Choice_somebody_else_decides_if_Mika_only_watches() =>
         Choose("m9/wahl", ["answer", "listen", "answer"], [Style.Stumm, Style.Normal, Style.Normal], "listen", "m9_c2");
 
     [Fact]
+    [Trait("Suite", "faelle")]
     public void Choice_who_touches_nothing_does_not_count() =>
         Choose("m9/wahl", ["answer", "answer", "answer"], [Style.Normal, Style.Normal, Style.Faul], "answer", "m9_c1");
 
     [Fact]
+    [Trait("Suite", "faelle")]
     public void Choice_the_third_decides_if_nobody_else_does() =>
         Choose("m9/landung", ["answer", "answer", "listen"], [Style.Stumm, Style.Wanderer, Style.Normal], "listen", null);
 }

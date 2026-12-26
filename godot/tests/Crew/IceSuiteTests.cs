@@ -201,6 +201,7 @@ public sealed class IceSuiteTests(ITestOutputHelper output) : IceSuite(output)
     public void Two_keep_the_ice_away() => Play(2, "seed 1");
 }
 
+[Trait("Suite", "eis")]
 [Trait("Category", "Long")]
 public sealed class IceSuiteOfTwoTests(ITestOutputHelper output) : IceSuite(output)
 {
@@ -209,6 +210,7 @@ public sealed class IceSuiteOfTwoTests(ITestOutputHelper output) : IceSuite(outp
     public void Case_of_the_suite(string name) => Play(2, name);
 }
 
+[Trait("Suite", "eis")]
 [Trait("Category", "Long")]
 public sealed class IceSuiteOfThreeTests(ITestOutputHelper output) : IceSuite(output)
 {
@@ -217,6 +219,7 @@ public sealed class IceSuiteOfThreeTests(ITestOutputHelper output) : IceSuite(ou
     public void Case_of_the_suite(string name) => Play(3, name);
 }
 
+[Trait("Suite", "eis")]
 [Trait("Category", "Long")]
 public sealed class IceSuiteOfFourTests(ITestOutputHelper output) : IceSuite(output)
 {
