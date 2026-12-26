@@ -16,7 +16,7 @@ public partial class HudLab
 {
     private static readonly string[] CrewStates =
     [
-        "together", "togetherno", "togetherhome", "lobby", "lobbyguest", "crewhud", "crewask", "crewhead", "crewcruise", "crewice", "crewflash", "crewout", "crewdown", "crewwheel",
+        "together", "togetherno", "togetherhome", "togetherhub", "togetherfriend", "lobby", "lobbyguest", "crewhud", "crewask", "crewhead", "crewcruise", "crewice", "crewflash", "crewout", "crewdown", "crewwheel",
         "crewcover", "crewpause", "crewpage", "crewleave", "crewcontrols", "crewmap", "crewlog", "crewcredits", "crewend",
     ];
     private const string Code = "KRMRN";
@@ -103,6 +103,17 @@ public partial class HudLab
                     _ui.Boarding.Open();
                 }
                 break;
+            case "togetherhub" or "togetherfriend":
+                // For the check without a mouse: there is a net, and with "friend" somebody has already opened a ship.
+                _hub = new LoopHub();
+                _ui.OpenMainMenu();
+                if (state == "togetherhub") break;
+                AddFriend("Ilse", true);
+                Frames(20);
+                _friends[0].Crew!.Lobby.Pick(Who.Mika);
+                Choose("crew");
+                _ui.Boarding.Name.Put("Johanna");
+                break;
             case "lobby" or "lobbyguest":
                 _hub = new LoopHub();
                 _ui.OpenMainMenu();
@@ -120,7 +131,11 @@ public partial class HudLab
                     _ui.Boarding.Join();
                 }
                 Frames(60);
-                if (state == "lobby") JoinLobby();
+                if (state == "lobby")
+                {
+                    JoinLobby();
+                    g.Crew?.Lobby.Pick(Who.Mika);
+                }
                 else _friends[0].Crew!.Lobby.Pick(Who.Mika);
                 Frames(60);
                 break;
@@ -131,7 +146,7 @@ public partial class HudLab
     }
 
     /// <summary>Two friends come into the lobby that has been opened here.</summary>
-    private void JoinLobby()
+    internal void JoinLobby()
     {
         if (g.Crew is null)
         {
@@ -154,9 +169,19 @@ public partial class HudLab
             _friends.Add(friend);
         }
         Frames(60);
-        g.Crew.Lobby.Pick(Who.Mika);
         _friends[0].Crew!.Lobby.Pick(CrewTables.Everybody.First(w => w != Who.Mika));
         _friends[0].Crew!.Lobby.Ready(true);
+    }
+
+    /// <summary>The friends in the lobby take what is left, and are ready.</summary>
+    internal void ReadyAll()
+    {
+        foreach (var friend in _friends)
+        {
+            if (!friend.Crew!.My.Picked) friend.Crew.Lobby.Pick(CrewTables.Everybody.First(w => g.Crew!.Members.All(m => !m.Picked || m.Who != w)));
+            friend.Crew.Lobby.Ready(true);
+            Frames(20);
+        }
     }
 
     private void Aboard(string state, CrewHud hud, Func<string, string, string> L)

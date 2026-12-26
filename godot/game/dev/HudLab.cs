@@ -487,6 +487,8 @@ public partial class HudLab : Node
         }
     }
 
+    internal void Send(InputEvent e) => GetViewport().PushInput(e);
+
     private void Press(Key key, bool down, bool echo = false) =>
         GetViewport().PushInput(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = down, Echo = echo });
 

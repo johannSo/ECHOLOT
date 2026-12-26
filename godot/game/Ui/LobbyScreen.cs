@@ -81,6 +81,8 @@ public sealed partial class LobbyScreen : MenuScreen
     /// <summary>The others fly on, and the menu picture behind it must live.</summary>
     public override bool Pauses => false;
     public LobbyModel Model => _model;
+    /// <summary>What the keys are on (tests).</summary>
+    internal string Current => _on switch { UiButton b => b.Label, CardButton c => $"card {Array.IndexOf(_cards, c)}", null => "", _ => _on.GetType().Name };
     private bool Stopped => _model.Over is not null;
 
     /// <summary>What the player has just done is to be seen at once.</summary>
