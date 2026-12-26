@@ -15,6 +15,7 @@ internal sealed class FakeCrew : ICrew
 {
     private readonly GameCore g;
     private readonly Dictionary<Signal, Dictionary<int, double[]>> _signals = [];
+    private static readonly Dictionary<int, double[]> None = [];
     private readonly Dictionary<string, object?> _feeds = [];
     private readonly Dictionary<string, List<(int Slot, double[] V)>> _claims = [];
     private readonly Dictionary<string, Rec> _recs = [];
@@ -112,7 +113,17 @@ internal sealed class FakeCrew : ICrew
     public bool Pilot => My.Station == Station.Pilot;
     public int N => Math.Max(1, Active.Count);
     public IReadOnlyList<Member> Members => _members;
-    public IReadOnlyList<Member> Active => [.. _members.Where(m => !m.Lost && !m.Away)];
+    private readonly List<Member> _active = [];
+    public IReadOnlyList<Member> Active
+    {
+        get
+        {
+            _active.Clear();
+            foreach (var m in _members) if (!m.Lost && !m.Away) _active.Add(m);
+            return _active;
+        }
+    }
+
     public Member? Who(Who who) => _members.Find(m => m.Who == who);
     public Member My => this[Me];
     public ILobby Lobby => throw new NotSupportedException();
@@ -139,7 +150,7 @@ internal sealed class FakeCrew : ICrew
     public void Settle(string key, Rec rec) => _recs[key] = rec;
     public void Revoke(string key) => _recs.Remove(key);
     public void Signal(Signal name, params double[]? v) => Say(Me, name, v);
-    public IReadOnlyDictionary<int, double[]> Signals(Signal name) => _signals.TryGetValue(name, out var of) ? of : [];
+    public IReadOnlyDictionary<int, double[]> Signals(Signal name) => _signals.TryGetValue(name, out var of) ? of : None;
 
     public void Event(EventKind kind, params double[] v)
     {
