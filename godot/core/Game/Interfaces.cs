@@ -231,6 +231,8 @@ public interface IIce : IGameSystem
     string Hint => "";
     /// <summary>How full the collector is, 0…1.</summary>
     double Sample => 0;
+    /// <summary>How often the hull was hit.</summary>
+    int Hits => 0;
     /// <summary>The ice comes. center: middle of the plume (true position).</summary>
     /// <param name="center">Whoever leaves its surroundings gets a break.</param>
     /// <param name="shield">Only protect the hull for so many seconds, 0 = fill the collector.</param>
@@ -257,6 +259,8 @@ public interface IStorm : IGameSystem
     double Left { get; }
     /// <summary>The mast lies on the ground.</summary>
     bool Fallen { get; }
+    /// <summary>Anchor that has to be set again after the mast has fallen.</summary>
+    int? Loose => null;
     /// <summary>The storm is over, the mast stands and no anchor is loose.</summary>
     bool Done { get; }
     /// <summary>Points on the ground of the three anchors (true positions); empty before the storm.</summary>
@@ -479,8 +483,8 @@ public interface ISound : IGameSystem
 /// <summary>Something that can be used with F. Pos gives the true position, or null while it does not exist.</summary>
 public sealed record Interactable(string Id, Func<DVec3?> Pos, double Radius, Func<string> Label, Action Use)
 {
-    /// <summary>Seconds the key has to be held, 0 = a press is enough.</summary>
-    public double Hold { get; init; }
+    /// <summary>Seconds the key has to be held, 0 = a press is enough. May change while it is held: together it goes faster.</summary>
+    public double Hold { get; set; }
     public IReadOnlyList<string> Modes { get; init; } = ["eva"];
     /// <summary>Works without looking at it.</summary>
     public bool Anywhere { get; init; }

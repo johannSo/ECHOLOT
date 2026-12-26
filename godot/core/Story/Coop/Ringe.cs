@@ -82,9 +82,9 @@ public sealed class LightRing : IDisposable
     }
 
     /// <summary>Per frame.</summary>
-    /// <param name="n">So many stand in it.</param>
+    /// <param name="n">So many stand in it; a little more for whoever has claimed it for good.</param>
     /// <param name="on">Shown at all.</param>
-    public void Update(double dt, int n, bool on = true)
+    public void Update(double dt, double n, bool on = true)
     {
         if (!Made)
         {
