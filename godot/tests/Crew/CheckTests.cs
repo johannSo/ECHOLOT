@@ -61,7 +61,10 @@ public class CheckTests
     {
         var mk = new RandomPackets(1);
         List<JsonNode> real = [.. Enumerable.Range(0, 60).Select(_ => mk.Packet())];
-        foreach (var scene in new[] { "start", "machine", "dive", "ice", "storm", "vote" }) real.AddRange(Golden.Load("wire-" + scene).Items("packets").Select(e => e.GetProperty("data").Node()!));
+        foreach (var scene in new[] { "start", "machine", "dive", "ice", "storm", "vote" })
+        {
+            real.AddRange(Golden.Load("wire-" + scene).Items("packets").Select(e => e.GetProperty("data").Node()!));
+        }
         From[] senders = [Stranger, Member, Pilot, RandomPackets.Host];
         int good = 0, refused = 0;
         double worst = 0;
