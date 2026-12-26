@@ -86,8 +86,8 @@ public class ScreensTests : IDisposable
 
     private static void SameEntries(JsonElement web, List<MenuEntry> ours)
     {
-        // "Fly together" comes in phase G; "Quit" exists only here. Its id is that of the way to the main menu there.
-        var expected = web.EnumerateArray().Where(i => Text(i, "id") != "crew").Select(i => (Text(i, "label"), Text(i, "hint"), Flag(i, "disabled"))).ToList();
+        // "Quit" exists only here. Its id is that of the way to the main menu there.
+        var expected = web.EnumerateArray().Select(i => (Text(i, "label"), Text(i, "hint"), Flag(i, "disabled"))).ToList();
         Assert.Equal(expected, ours.Where(i => i.Id != "quit").Select(i => ((string?)i.Label, i.Hint, i.Disabled)));
         Assert.Equal("quit", ours[^1].Id);
     }
@@ -314,7 +314,7 @@ public class ScreensTests : IDisposable
                 var i = map.Info;
                 IEnumerable<string?> ours =
                 [
-                    i.Name, i.Kind, i.About, i.Landing, i.Post, .. i.Destinations.SelectMany(d => (string[])[d.Name, d.Where]), .. i.Readings.SelectMany(r => (string[])[r.Label, r.Value]), MapInfo.Go, i.Advice,
+                    i.Name, i.Kind, i.About, i.Landing, i.Post, .. i.Destinations.SelectMany(d => (string[])[d.Name, d.Where]), .. i.Readings.SelectMany(r => (string[])[r.Label, r.Value]), i.Go, i.Advice,
                 ];
                 Assert.Equal(string.Join(" ", Strings(web.Value.GetProperty("all"))), string.Join(" ", Seen(ours)));
                 var choices = web.Value.Items("choices").ToList();
