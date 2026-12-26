@@ -24,6 +24,8 @@ public static class Gpu
     private static Rid _nearest, _linear, _repeat, _white, _black;
 
     public static RenderingDevice Rd => RenderingServer.GetRenderingDevice();
+    /// <summary>False with --headless: everything runs, but nothing is drawn.</summary>
+    public static bool Present { get; } = RenderingServer.GetRenderingDevice() is not null;
 
     public static Rid Nearest => _nearest.IsValid ? _nearest : _nearest = Keep(Rd.SamplerCreate(new RDSamplerState()));
 
@@ -97,7 +99,7 @@ public static class Gpu
 
     private static Rid Pixel(ref Rid pixel, Color colour)
     {
-        if (pixel.IsValid) return pixel;
+        if (pixel.IsValid || !Present) return pixel;
         pixel = Texture(1, 1, RenderingDevice.DataFormat.R8G8B8A8Unorm, RenderingDevice.TextureUsageBits.SamplingBit | RenderingDevice.TextureUsageBits.CanCopyToBit);
         Rd.TextureClear(pixel, colour, 0, 1, 0, 1);
         return pixel;
