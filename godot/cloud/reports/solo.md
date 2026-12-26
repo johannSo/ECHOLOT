@@ -27,7 +27,7 @@ That merges the branch into the newest `godot-port` in a checkout of its own and
 6. `godot --path godot/game -- --autoplay auto --until free --pictures <folder>` gives a picture every 6 s of play through the whole story.
 
 **Known differences that are left**
-- Ligeia: glitter of the wet shore drawn out and the lowest part of the picture 3 to 6 % too dark; most of the glitter comes from the software renderer (D4, review). A bright strip two pixels high at the horizon in the storm, and no disc of the sun in Titan's haze (D5).
+- Ligeia: the glitter of the wet shore is drawn out and the lowest part of the picture is up to 9 % too dark in software rendering. Most of that probably comes from the software renderer; 3 to 6 % too dark stayed in a trial without that effect, cause not found (D4, review). A bright strip two pixels high at the horizon in the storm, and no disc of the sun in Titan's haze (D5).
 - Shadows begin a little farther from their objects than in the browser version (D6): offsets of the engine's shadow maps, chosen in phase B.
 - The panes of the dome at Conamara receive shadows (D6).
 - After "Continue" at some stages music plays where silence was meant; the browser version does the same (E3, review).
