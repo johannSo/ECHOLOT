@@ -168,11 +168,25 @@ public interface IDive : IGameSystem
     DVec3 Pos { get; }
     DVec3 Vel => DVec3.Zero;
     DQuat Quat => DQuat.Identity;
-    bool Lamp => false;
+    bool Lamp
+    {
+        get => false;
+        set { }
+    }
     /// <summary>The capsule is on its way or in the water.</summary>
     bool Active => false;
     /// <summary>The descent; completes when the capsule can be steered.</summary>
     GameTask Begin() => GameTask.Completed;
+    /// <summary>Co-op: the same, and afterwards the player stands there; null = where they are now.</summary>
+    GameTask Begin(DVec3? from) => Begin();
+    /// <summary>Is just melting its way down.</summary>
+    bool Descends => false;
+    /// <summary>Water below the capsule, in m.</summary>
+    double FloorDistance => 0;
+    /// <summary>Middle of a singer, in the axes of the dive.</summary>
+    DVec3? SingerAt(int i) => null;
+    /// <summary>The singers answer with light, after so many seconds.</summary>
+    void Answer(double delay) { }
     /// <summary>The way back up; completes when the player stands on the ice again.</summary>
     GameTask End() => GameTask.Completed;
     /// <summary>Places in the axes of the dive: graze, singer, nereus, shaft. Some of them move.</summary>
@@ -248,6 +262,8 @@ public interface IJolts : IGameSystem
     void Disarm();
     /// <summary>Co-op: somebody has changed the fuse, the power comes back so many seconds sooner.</summary>
     void Sooner(double seconds) { }
+    /// <summary>Co-op: a stroke at this place (true position), for the whole crew at once; the cockpit stays dark for so many seconds.</summary>
+    void Hit(in DVec3 at, double dark = 1.5) { }
 }
 
 /// <summary>What the story needs of the system "storm" (src/game/storm.ts): the gust front on Titan and a mast with three anchors.</summary>
@@ -441,6 +457,8 @@ public interface IVenusStreaks
 {
     /// <summary>Middle of the nearest streak, or null.</summary>
     DVec3? Nearest(in DVec3 pos);
+    /// <summary>Middles of the nearest streaks, the nearest one first, at most so many.</summary>
+    IReadOnlyList<DVec3> Nearest(in DVec3 pos, int count);
     /// <summary>So many metres further along the streak at pos.</summary>
     DVec3 Along(in DVec3 pos, double metres);
     /// <summary>0…1.</summary>

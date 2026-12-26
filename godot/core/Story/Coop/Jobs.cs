@@ -82,6 +82,8 @@ internal sealed class JobMemory
     /// <summary>How often each star has been found.</summary>
     public Dictionary<int, int> Stars { get; } = [];
     public int LastStar { get; set; } = -1;
+    /// <summary>What has been measured in the clouds of Venus; what somebody did not manage in one stage is offered again in the next.</summary>
+    public HashSet<string> Measured { get; } = [];
 }
 
 /// <summary>

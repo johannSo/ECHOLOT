@@ -63,7 +63,7 @@ public sealed partial class Dive : IDive
     public DVec3 Vel => _v;
     public DQuat Quat { get; private set; } = DQuat.Identity;
     /// <summary>The player has switched the headlights on.</summary>
-    public bool Lamp { get; private set; } = true;
+    public bool Lamp { get; set; } = true;
     /// <summary>"inside" or "chase".</summary>
     public string View { get; private set; } = "inside";
     /// <summary>Depth below the surface of the ice, thickness of the ice, depth of the lake bed (m).</summary>
@@ -421,6 +421,14 @@ public sealed partial class Dive : IDive
             case "shaft": return new DVec3(0, RY - 3, 0);
             default: return null;
         }
+    }
+
+    public bool Descends => Phase == DivePhase.Descent;
+    public DVec3? SingerAt(int i) => Ready ? ToTrue(Singers.Middle(i)) : null;
+
+    public void Answer(double delay)
+    {
+        if (Ready) Singers.Ping(delay);
     }
 
     private static DVec3 ToTrue(DVec3 local)

@@ -70,6 +70,41 @@ public class JoltTests
         Assert.Equal(0, j.Crashes);
     }
 
+    [Fact(DisplayName = "Mannschaft: Einschlag auf Ansage, die Sicherung bringt den Strom früher")]
+    public void HitForTheCrew()
+    {
+        Assert.Equal(6, Night(0), 0.05);
+        Assert.Equal(3.5, Night(2.5), 0.05);
+
+        // Seconds until the screens start again; after one second somebody changes the fuse.
+        static double Night(double sooner)
+        {
+            var j = new Jupiter();
+            j.Bench.Flight.Place(MathX.LatLonToDir(10, 20), 30e3);
+            var at = j.Bench.G.Ship.Pos * 1.0001;
+            j.Jolts.Hit(at, 6);
+            Assert.Single(j.Strokes);
+            Assert.Equal(0, j.Power.Value);
+            Assert.NotNull(j.Jolts.Bolt);
+            double dark = 0;
+            var fuse = false;
+            j.Bench.Tick(12, () =>
+            {
+                if (j.Power.Value > 0) return true;
+                dark += Dt;
+                if (dark >= 1 && !fuse)
+                {
+                    fuse = true;
+                    if (sooner > 0) j.Jolts.Sooner(sooner);
+                }
+                return false;
+            });
+            j.Bench.Tick(3);
+            Assert.Equal(1, j.Power.Value);
+            return dark;
+        }
+    }
+
     [Theory(DisplayName = "Echter Sturzflug mit vollem Schub und Tempo der Automatik: beide vor dem Funkspruch bei 14 km")]
     [InlineData(1)]
     [InlineData(0.25)]

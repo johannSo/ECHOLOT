@@ -325,6 +325,9 @@ internal sealed class StoryBench
         public DVec3 Pos => _pos + Shift;
         public DVec3 Vel => _vel;
         public DQuat Quat => _quat;
+        /// <summary>Only in a crew: the headlights, as in the game, and the descent.</summary>
+        public bool Lamp { get; set; }
+        public bool Descends => Deep && _left > 0;
         public DVec3? Anchor(string name) => _anchors.TryGetValue(name, out var p) ? p + Shift : null;
 
         public object? Call(string api, params object?[] args)
@@ -339,7 +342,7 @@ internal sealed class StoryBench
             _descent = new GameTask();
             if (Deep)
             {
-                Active = true;
+                Active = Lamp = true;
                 _pos = new DVec3(0, 22, 0);
                 _vel = DVec3.Zero;
                 g.SetMode("dive");
@@ -367,6 +370,7 @@ internal sealed class StoryBench
             }
             if (g.Mode != "dive") return;
             var i = g.Input;
+            if (Deep && i.Pressed("lights")) Lamp = !Lamp;
             var forward = i.Axis("back", "forward");
             if (g.Get<Guide>("guide") is { Auto: true } guide)
             {

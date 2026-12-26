@@ -110,7 +110,7 @@ public sealed partial class Eva : IEva
     /// <summary>The head follows later: moves the rim of the helmet, rad.</summary>
     public double HeadLagX, HeadLagY;
     /// <summary>Clip that is playing once, or null.</summary>
-    public string? Clip { get; private set; }
+    public string? Clip { get; internal set; }
     /// <summary>Springy sinking of the camera after landings, and offset in height that smooths steps, m.</summary>
     public double Dip, VisOff;
     /// <summary>Turning rate of the body, rad/s.</summary>
