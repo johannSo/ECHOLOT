@@ -30,9 +30,11 @@ public static class Schuerfer
     }
 
     /// <summary>Sentence for the line of keys. If the horn is open but out of reach of the beam: closer first.</summary>
-    // Phase G: g.crew.brawl.hint.
-    public static string Hint(GameCore g, IMachine m) =>
-        m.Open && !m.Rolling && g.Get<IEva>("eva") is { } eva && m.Horn.DistanceTo(eva.Eye) > 8
+    public static string Hint(GameCore g, IMachine m)
+    {
+        if (g.Crew is { } crew) return crew.Brawl.Hint(m);
+        return m.Open && !m.Rolling && g.Get<IEva>("eva") is { } eva && m.Horn.DistanceTo(eva.Eye) > 8
             ? Loc.L("Bis auf 8 m heran, der Trichter ist offen", "Get within 8 m, the horn is open")
             : m.Hint;
+    }
 }
