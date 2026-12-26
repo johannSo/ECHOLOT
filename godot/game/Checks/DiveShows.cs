@@ -86,7 +86,10 @@ public sealed class DiveShows : Check
         // The lamps dim when the wreck wakes, and their shadows with them.
         await Compare("reef", ("shadow", 0.001));
         _dive.Call("reveal");
-        await Steps(420);
+        await Steps(400);
+        var sets = GpuPass.SetsMade;
+        await Steps(20);
+        Expect(GpuPass.SetsMade == sets, $"{GpuPass.SetsMade - sets} uniform sets made in 20 steady pictures");
         await Compare("wreck", ("nereus", 0.01), ("reef_colony", 0.001), ("choir", 0.005));
         g.Input.Press("view");
         await Steps(30);
