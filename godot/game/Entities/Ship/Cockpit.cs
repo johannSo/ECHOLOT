@@ -35,6 +35,8 @@ public sealed class Cockpit
     public DVec3 Felt { get; private set; }
     public ShipTelemetry Telemetry => _telemetry;
     public CockpitScreens Screens => _screens;
+    /// <summary>Light and moving parts; null while loading.</summary>
+    internal CockpitRig? Rig => Ready ? _rig : null;
     /// <summary>Displays and exposure have settled after a cut.</summary>
     public bool Settled => !_dark && _screens.Settled;
 
@@ -76,6 +78,32 @@ public sealed class Cockpit
         _rig = new CockpitRig(model, _screens);
         Root.AddChild(model);
         Ready = true;
+    }
+
+    /// <summary>Takes everything of canvas out of the cabin that lies inside this box, in axes of the cabin. The mesh of the model stays whole.</summary>
+    internal void Clear(Aabb box)
+    {
+        if (Root.FindChild("cabin_canvas", true, false) is not MeshInstance3D { Mesh: ArrayMesh whole } node) return;
+        var left = new ArrayMesh();
+        for (var i = 0; i < whole.GetSurfaceCount(); i++)
+        {
+            var arrays = whole.SurfaceGetArrays(i);
+            var points = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+            var kept = new List<int>(indices.Length);
+            for (var t = 0; t + 2 < indices.Length; t += 3)
+            {
+                if (Inside(indices[t]) && Inside(indices[t + 1]) && Inside(indices[t + 2])) continue;
+                kept.AddRange([indices[t], indices[t + 1], indices[t + 2]]);
+            }
+            arrays[(int)Mesh.ArrayType.Index] = kept.ToArray();
+            left.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            left.SurfaceSetMaterial(i, whole.SurfaceGetMaterial(i));
+            GC.KeepAlive(arrays);   // see MeshArrays
+
+            bool Inside(int p) => box.HasPoint(node.Transform * points[p]);
+        }
+        node.Mesh = left;
     }
 
     /// <summary>Simulation: displays only while they are seen.</summary>

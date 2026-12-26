@@ -21,7 +21,8 @@ public sealed class Things : IRenderPart, IDisposable
     /// <summary>Time in s the antenna takes to fold when it is picked up.</summary>
     private const double FoldTime = 0.8;
     private const double Near = 700;
-    private static readonly StringName Fold = "uFold";
+    /// <summary>uFold of the antenna: 0 = open, 1 = folded.</summary>
+    public static readonly StringName Fold = "uFold";
 
     /// <summary>Something that stands in the terrain.</summary>
     private sealed class Standing
@@ -131,20 +132,27 @@ public sealed class Things : IRenderPart, IDisposable
         _held?.QueueFree();
         _held = null;
         _folding = null;
-        if (kind is null || !Carry.Holds.TryGetValue(kind, out var hold) || Copy(kind) is not { } thing) return;
+        if (kind is null || InHand(kind, out _folding) is not { } held) return;
+        _held = held;
+        _fold = 0;
+        _astronaut.Cargo = held;
+        _pose.Cargo = new Cargo(Carry.HalfWidth(kind));
+    }
+
+    /// <summary>A thing as it hangs in a hand, with its handle at the origin; null = there is none, or the model is not loaded.</summary>
+    /// <param name="folding">Material of the antenna, which folds with uFold from 0 to 1.</param>
+    public Node3D? InHand(string kind, out ShaderMaterial? folding)
+    {
+        folding = null;
+        if (_source is null || !Carry.Holds.TryGetValue(kind, out var hold) || Copy(kind) is not { } thing) return null;
         // The handle becomes the origin; the antenna hangs at its bow, head forward and a little lower.
         var turned = new Node3D { Quaternion = DQuat.FromEuler(hold.PitchX, hold.TurnY, 0).ToGodot() };
         thing.Position = (-hold.Grip).ToGodot();
         turned.AddChild(thing);
-        _held = new Node3D { Name = "Held_" + kind };
-        _held.AddChild(turned);
-        if (kind == "antenne" && thing is MeshInstance3D mesh)
-        {
-            mesh.MaterialOverride = _folding = Folding(mesh);
-            _fold = 0;
-        }
-        _astronaut.Cargo = _held;
-        _pose.Cargo = new Cargo(Carry.HalfWidth(kind));
+        var held = new Node3D { Name = "Held_" + kind };
+        held.AddChild(turned);
+        if (kind == "antenne" && thing is MeshInstance3D mesh) mesh.MaterialOverride = folding = Folding(mesh);
+        return held;
     }
 
     private static ShaderMaterial Folding(MeshInstance3D antenna)

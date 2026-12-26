@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dyal5wv6dg4bp"
+path="res://.godot/imported/friend_lamps.glsl-a1bd92cc6b8244d60b094ae657048d1f.res"
+
+[deps]
+
+source_file="res://shaders/post/friend_lamps.glsl"
+dest_files=["res://.godot/imported/friend_lamps.glsl-a1bd92cc6b8244d60b094ae657048d1f.res"]
+
+[params]
+

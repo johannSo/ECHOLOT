@@ -47,7 +47,17 @@ public sealed class CockpitRig
         }
     }
 
+    /// <summary>The same light for the people in the cabin and their seats (person() of the browser version), who do get flood light and screens.</summary>
+    private sealed class PersonLight(ShaderMaterial[] materials)
+    {
+        public readonly ShaderMaterial[] Materials = materials;
+        public readonly Shared Place = new(CockpitRig.Place, materials), Sun = new(CockpitRig.Sun, materials), Flood = new(CockpitRig.Flood, materials),
+            Screen = new(CockpitRig.Screen, materials), Bounce = new(CockpitRig.Bounce, materials), Sky = new(SkyLight, materials);
+        public Quaternion Turned;
+    }
+
     private readonly ShaderMaterial[] _walls;
+    private readonly List<PersonLight> _people = [];
     private Quaternion _turn;
     private readonly Shared _place, _sun, _flood, _screen, _legend, _bounce, _sky, _heat;
     private readonly Glow _floodLamps;
@@ -60,6 +70,13 @@ public sealed class CockpitRig
     public readonly double[] Lamp = new double[Lamps];
     /// <summary>Brightness of the flood lights, the lettering and the buttons.</summary>
     public double FloodLevel = 0.08, LegendLevel = 0.22, LampLevel = 0.55;
+
+    /// <summary>What glows on the suits in here by itself, as a share of its value outside.</summary>
+    public double ScreenShare { get; private set; } = 1;
+
+    /// <summary>Lights materials of the crew (crew_cabin_*.gdshader) like the cabin.</summary>
+    public void AddPerson(IEnumerable<ShaderMaterial> materials) => _people.Add(new PersonLight([.. materials]));
+    public void RemovePerson(IReadOnlyList<ShaderMaterial> materials) => _people.RemoveAll(p => p.Materials.Contains(materials[0]));
 
     /// <summary>Shader for a material name of cockpit.glb.</summary>
     public static string? ShaderFor(string material) => WallMaterials.Contains(material) ? "cockpit_wall"
@@ -133,8 +150,10 @@ public sealed class CockpitRig
         double open = 0;
         foreach (var (outwards, size) in Panes) open += Math.Max(0, outwards.Dot(sun)) * size;
         var L = g.Pipeline.RefLum;
-        _bounce.Set(light.Sun * (0.075 * open) + new DVec3(0.5, 0.19, 0.06) * (heat * L));
-        _sky.Set(SurroundingLight.Irradiance(light, new DVec3(0, 0.55, -0.83).Rotate(g.Ship.Quat).Normalized()));
+        var bounce = light.Sun * (0.075 * open);
+        var sky = SurroundingLight.Irradiance(light, new DVec3(0, 0.55, -0.83).Rotate(g.Ship.Quat).Normalized());
+        _bounce.Set(bounce + new DVec3(0.5, 0.19, 0.06) * (heat * L));
+        _sky.Set(sky);
         _heat.Set(HeatColor * (heat * L * 2));
 
         // Without sun at the ship the displays are slightly dimmer.
@@ -147,6 +166,13 @@ public sealed class CockpitRig
         _floodLamps.Set(FloodColor * (FloodLevel * 0.13 * eye.Luminance(1)));
         _legend.Set(LegendColor * (WallLights * LegendLevel * eye.Luminance(0.4)));
         _screen.Set(ScreenColor * (WallLights * brightness * dim * 0.32 * MathX.Clamp(power * 1.2, 0, 1) * eye.Luminance(1)));
+        if (_people.Count > 0)
+        {
+            ScreenShare = eye.Luminance(1) / Math.Max(L, 1e-6);
+            var flood = FloodColor * (FloodLevel * eye.Luminance(0.01));
+            var screens = ScreenColor * (brightness * dim * 0.32 * MathX.Clamp(power * 1.2, 0, 1) * eye.Luminance(1));
+            foreach (var p in _people) Light(p, place, turn, sun, flood, screens, bounce, sky);
+        }
         foreach (var display in _screens) display.Set(power > 0 ? dim * brightness * eye.Luminance(4) : 0);
         for (var i = 0; i < Lamps; i++) _buttons[i].Set(Lamp[i] * LampLevel * dim * eye.Luminance(1));
 
@@ -156,6 +182,19 @@ public sealed class CockpitRig
         _throttleAt += (throttle - _throttleAt) * e;
         _throttle.Quaternion = DQuat.FromAxisAngle(DVec3.UnitX, -0.42 * _throttleAt + 0.1).ToGodot();
         Swing(dt, felt);
+    }
+
+    private static void Light(PersonLight p, in DVec3 place, Quaternion turn, in DVec3 sun, in DVec3 flood, in DVec3 screens, in DVec3 bounce, in DVec3 sky)
+    {
+        p.Place.Set(place);
+        p.Sun.Set(sun);
+        p.Flood.Set(flood);
+        p.Screen.Set(screens);
+        p.Bounce.Set(bounce);
+        p.Sky.Set(sky);
+        if (turn == p.Turned) return;
+        p.Turned = turn;
+        foreach (var m in p.Materials) m.SetShaderParameter(Turn, new Vector4(turn.X, turn.Y, turn.Z, turn.W));
     }
 
     /// <summary>For cuts: the bob comes to rest, daylight is taken afresh.</summary>

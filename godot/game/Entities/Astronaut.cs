@@ -1,6 +1,9 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.World;
+using Echolot.Core.World.Sites;
+using Echolot.Game.Entities.Crew;
 using Echolot.Game.Entities.Ship;
 using Echolot.Game.Render;
 using Godot;
@@ -16,14 +19,12 @@ public sealed class Astronaut : IRenderPart
     /// <summary>In first person nothing above this height of the rest pose is drawn.</summary>
     private const float NeckCut = 1.45f, NoCut = 99;
     private static readonly StringName CutHeight = "uCutHeight";
-    private static readonly StringName[] Spot = ["uSpot0", "uSpot1", "uSpot2"], SpotNormal = ["uNormal0", "uNormal1", "uNormal2"];
 
     private readonly GameCore g;
     private readonly RenderHost _host;
     private readonly AstronautPose _pose;
     private readonly Node3D _root = new() { Name = "Astronaut", Visible = false };
-    private readonly ShaderMaterial _contact = new() { Shader = ModelMaterials.Shader("contact"), RenderPriority = 7 };
-    private readonly MeshInstance3D _spots;
+    private readonly ContactShadow _spots = new();
     private readonly List<(MeshInstance3D Node, int Shape)> _lids = [];
     /// <summary>Face, eyes and pane: not drawn in first person.</summary>
     private readonly List<Node3D> _head = [];
@@ -34,18 +35,19 @@ public sealed class Astronaut : IRenderPart
     private int[] _bones = [];
     private Glow? _display, _screen, _lamps;
     private bool _loading, _first;
-    private double _blink = -1;
+    private double _blink = -1, _line = -1;
+    private string _path = "";
+    // Marks of the crew
+    private static readonly StringName Line = "crLine";
+    private GameTask<(ArrayMesh Soft, ArrayMesh Hard)>? _marks;
+    private bool _marked;
+    private Who? _who;
 
     public Astronaut(GameCore game, RenderHost host, AstronautPose pose)
     {
         (g, _host, _pose) = (game, host, pose);
         host.AddChild(_root);
-        _spots = new MeshInstance3D
-        {
-            Name = "ContactShadow", Mesh = SpotQuads(), MaterialOverride = _contact, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            CustomAabb = new Aabb(-2, -2, -2, 4, 4, 4),
-        };
-        _root.AddChild(_spots);
+        _root.AddChild(_spots.Node);
         // Now and not only after landing, as the browser version does to save downloads: the large textures would make the
         // picture stop. If it fails, the next landing tries again.
         Load();
@@ -89,7 +91,7 @@ public sealed class Astronaut : IRenderPart
         _loading = true;
         try
         {
-            var path = g.Settings.Quality == "niedrig" ? "astronaut/astronaut_lod1.glb" : "astronaut/astronaut.glb";
+            var path = _path = g.Settings.Quality == "niedrig" ? "astronaut/astronaut_lod1.glb" : "astronaut/astronaut.glb";
             var model = ModelMaterials.Load(path, name => name.StartsWith("suit_soft") || name.StartsWith("suit_hard") ? "suit" : null);
             var scanner = ModelMaterials.Load("astronaut/scanner.glb");
             var parts = await Assets.Run(() => Make(path));
@@ -109,7 +111,7 @@ public sealed class Astronaut : IRenderPart
     {
         var model = (Node3D)_model!.Duplicate();
         foreach (var node in model.FindChildren("*", nameof(Node3D), true, false).Cast<Node3D>()) node.Visible = true;
-        return WarmUp.Draw(_host, model, (Node3D)_spots.Duplicate());
+        return WarmUp.Draw(_host, model, (Node3D)_spots.Node.Duplicate());
     }
 
     private void Take(Node3D model, Parts parts)
@@ -159,22 +161,60 @@ public sealed class Astronaut : IRenderPart
         _pose.HasScanner = true;
     }
 
-    private static ArrayMesh SpotQuads()
+    // ---------- Marks of the crew ----------
+
+    /// <summary>
+    /// The same bands and the same line at the helmet as on the others (mine() in src/crew/figures.ts). Only called with a crew: alone the
+    /// suit keeps its own meshes and shader.
+    /// </summary>
+    /// <param name="line">Luminance of the line.</param>
+    internal void Wear(Who who, double line)
     {
-        var corners = new Vector3[12];
-        var indices = new int[18];
-        for (var i = 0; i < 3; i++)
+        if (_model is null) return;
+        if (_marks is null) Paint();
+        if (!_marked) return;
+        if (_who != who)
         {
-            (corners[i * 4], corners[i * 4 + 1], corners[i * 4 + 2], corners[i * 4 + 3]) = (new(-1, -1, i), new(1, -1, i), new(1, 1, i), new(-1, 1, i));
-            new[] { 0, 1, 2, 0, 2, 3 }.Select(k => i * 4 + k).ToArray().CopyTo(indices, i * 6);
+            _who = who;
+            foreach (var m in _suit)
+            {
+                m.SetShaderParameter("crColor", CrewModels.Linear(CrewTables.ColorOf(who)));
+                m.SetShaderParameter("crRings", (float)((int)who + 1));
+            }
+            foreach (var m in ModelMaterials.Find(_model, "skin")) m.SetShaderParameter(ModelMaterials.Color, CrewModels.SkinOf(who));
         }
-        var arrays = new Godot.Collections.Array();
-        arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = corners;
-        arrays[(int)Mesh.ArrayType.Index] = indices;
-        var mesh = new ArrayMesh();
-        mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return mesh;
+        if (line == _line) return;
+        _line = line;
+        foreach (var m in _suit) RenderingServer.MaterialSetParam(m.GetRid(), Line, (float)line);
+    }
+
+    private async void Paint()
+    {
+        try
+        {
+            var path = _path;
+            var parts = await (_marks = Assets.Run(() => MarkedParts(path)));
+            foreach (var (name, mesh, shader) in new[] { ("suit_soft", parts.Soft, "crew_soft"), ("suit_hard", parts.Hard, "crew_hard") })
+            {
+                var node = (MeshInstance3D)_model!.FindChild(name, true, false);
+                var material = (ShaderMaterial)node.Mesh.SurfaceGetMaterial(0);
+                mesh.SurfaceSetMaterial(0, material);
+                material.Shader = ModelMaterials.Shader(shader);
+                node.Mesh = mesh;
+            }
+            _marked = true;
+        }
+        catch (Exception e)
+        {
+            g.Warn("marks on the suit", e);
+        }
+    }
+
+    private static (ArrayMesh Soft, ArrayMesh Hard) MarkedParts(string path)
+    {
+        using var file = new GlbFile(Assets.Bytes(path));
+        MeshData soft = file.Mesh("suit_soft"), hard = file.Mesh("suit_hard");
+        return (soft.ToGodot(tangents: true, custom0: CrewModels.RestPlaces(soft)), hard.ToGodot(tangents: true, custom0: CrewModels.RestPlaces(hard)));
     }
 
     // ---------- Frame ----------
@@ -221,7 +261,7 @@ public sealed class Astronaut : IRenderPart
         _display!.Set(luminance * 0.35);
         _screen?.Set(luminance * 0.45);
         _lamps!.Set(g.Get<Eva>("eva")?.Lamp == true ? luminance * 9 : 0);
-        ContactShadow();
+        _spots.Show(_pose.SpotsVisible, _pose.Spots);
     }
 
     private void Switch(bool first)
@@ -235,19 +275,5 @@ public sealed class Astronaut : IRenderPart
     {
         if (_gold!.Visible != _pose.GoldVisible) _gold.Visible = _pose.GoldVisible;
         if (_pose.GoldVisible) _gold.Quaternion = new Quaternion(Vector3.Right, (float)_pose.GoldAngle);
-    }
-
-    private void ContactShadow()
-    {
-        if (_spots.Visible != _pose.SpotsVisible) _spots.Visible = _pose.SpotsVisible;
-        if (!_pose.SpotsVisible) return;
-        var material = _contact.GetRid();
-        for (var i = 0; i < Spot.Length; i++)
-        {
-            ref readonly var s = ref _pose.Spots[i];
-            var p = s.Pos.ToGodot();
-            RenderingServer.MaterialSetParam(material, Spot[i], new Vector4(p.X, p.Y, p.Z, (float)s.Strength));
-            RenderingServer.MaterialSetParam(material, SpotNormal[i], s.Normal.ToGodot());
-        }
     }
 }

@@ -18,6 +18,8 @@ public sealed class MeshData
     /// <summary>Four joints and weights per point, for bodies with a skeleton; Rest = height of the point in the rest pose.</summary>
     public readonly List<int> Joints = [];
     public readonly List<float> Weights = [], Rest = [];
+    /// <summary>What turns a point of a body with a skeleton into its place in the rest pose, m: point * Scale + Offset.</summary>
+    public (DVec3 Scale, DVec3 Offset) Bind { get; set; } = (new DVec3(1, 1, 1), DVec3.Zero);
 
     public int Points => Positions.Count / 3;
 

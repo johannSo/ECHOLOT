@@ -1,6 +1,6 @@
 // The same for all variants of standard.gdshader: STD_BLEND = transparent, STD_CUT = holes where alpha is below uCut.
 // For shaders that only move points or leave some out: STD_VERTEX = has a vertex() of its own (which sets vRel),
-// STD_SKIP = condition under which a pixel is left out. STD_EMIT = light that comes on top, may read s.
+// STD_SKIP = condition under which a pixel is left out, STD_PAINT = changes the surface s before it is lit. STD_EMIT = light that comes on top, may read s.
 #include "standard.gdshaderinc"
 
 #ifdef STD_CUT
@@ -20,6 +20,9 @@ void fragment() {
 	StdSurface s = stdRead(UV);
 	s.albedo *= COLOR.rgb;
 	s.alpha *= COLOR.a;
+#ifdef STD_PAINT
+	STD_PAINT;
+#endif
 #ifdef STD_CUT
 	if (s.alpha < uCut) discard;
 #endif

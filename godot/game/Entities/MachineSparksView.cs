@@ -11,81 +11,36 @@ namespace Echolot.Game.Entities;
 /// </summary>
 public sealed class MachineSparksView : IRenderPart, IDisposable
 {
-    private static readonly StringName S = "uS", A = "uA", E = "uE", Beam = "uBeam", BeamColour = "uBC", Age = "uAge", UpAxis = "uUpA", Spark = "uSpark",
-        Gravity = "uGrav", Pixel = "uPix";
-    private static readonly StringName[] P = ["uP0", "uP1", "uP2"], C = ["uC0", "uC1", "uC2"], O = ["uO0", "uO1", "uO2"];
     /// <summary>Order among the transparent marks: tracks 5, prints 6, contact shadow 7.</summary>
-    private const int TrackPriority = 5, SparkPriority = 40;
+    private const int TrackPriority = 5;
 
     private readonly RenderHost _host;
     private readonly MachineSparks _machines;
     private readonly Astronaut? _astronaut;
-    private readonly ShaderMaterial _sparks = FarMesh.Material("sparks");
-    private readonly MeshInstance3D _node;
+    private readonly SparksMesh _sparks = new();
     private readonly RowInstances _tracks;
 
     /// <param name="astronaut">Knows where the scanner is; null in checks.</param>
     public MachineSparksView(RenderHost host, MachineSparks machines, Astronaut? astronaut)
     {
         (_host, _machines, _astronaut) = (host, machines, astronaut);
-        _sparks.RenderPriority = SparkPriority;
-        _node = FarMesh.Create("sparks", Squares(), _sparks);
-        host.AddChild(_node);
+        host.AddChild(_sparks.Node);
         var material = FarMesh.Material("tracks");
         material.RenderPriority = TrackPriority;
         _tracks = new RowInstances("tracks", RowInstances.Quad(1), material, Tracks.Most);
         host.AddChild(_tracks.Node);
     }
 
-    /// <summary>One square per glow, piece of the beam and spark.</summary>
-    private static ArrayMesh Squares()
-    {
-        var (numbers, kinds) = Sparks.Instances();
-        var points = new Vector3[kinds.Length * 4];
-        var custom = new float[kinds.Length * 16];
-        var indices = new int[kinds.Length * 6];
-        ReadOnlySpan<Vector2> corners = [new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)];
-        ReadOnlySpan<int> order = [0, 1, 2, 0, 2, 3];
-        for (var i = 0; i < kinds.Length; i++)
-        {
-            for (var c = 0; c < 4; c++)
-            {
-                points[i * 4 + c] = new Vector3(corners[c].X, corners[c].Y, kinds[i]);
-                numbers.AsSpan(i * 4, 4).CopyTo(custom.AsSpan((i * 4 + c) * 4));
-            }
-            for (var c = 0; c < 6; c++) indices[i * 6 + c] = i * 4 + order[c];
-        }
-        return DustRingView.Build(Mesh.PrimitiveType.Triangles, points, custom, null, indices);
-    }
-
     /// <summary>For drawing them behind the loading screen (see WarmUp).</summary>
-    public Node3D[] Samples() => [(Node3D)_node.Duplicate(), _tracks.Sample()];
+    public Node3D[] Samples() => [(Node3D)_sparks.Node.Duplicate(), _tracks.Sample()];
 
     void IRenderPart.FrameDone(double real)
     {
         DrawTracks();
         var s = _machines.Sparks;
-        if (_node.Visible != s.Visible) _node.Visible = s.Visible;
-        if (!s.Visible) return;
+        if (!_sparks.Show(s.Visible)) return;
         if (_machines.AtScanner && _astronaut?.Muzzle is { } muzzle) s.MoveMuzzle(muzzle);
-        var material = _sparks.GetRid();
-        for (var i = 0; i < Sparks.GlowCount; i++)
-        {
-            var colour = s.GlowColour[i].ToGodot();
-            RenderingServer.MaterialSetParam(material, P[i], s.GlowAt[i].ToGodot());
-            RenderingServer.MaterialSetParam(material, C[i], new Vector4(colour.X, colour.Y, colour.Z, (float)s.GlowLight[i]));
-        }
-        for (var i = 0; i < Sparks.BurstCount; i++) RenderingServer.MaterialSetParam(material, O[i], s.BurstAt[i].ToGodot());
-        RenderingServer.MaterialSetParam(material, S, new Vector3((float)s.GlowSize[0], (float)s.GlowSize[1], (float)s.GlowSize[2]));
-        RenderingServer.MaterialSetParam(material, A, s.From.ToGodot());
-        RenderingServer.MaterialSetParam(material, E, s.To.ToGodot());
-        RenderingServer.MaterialSetParam(material, Beam, new Vector4((float)s.BeamLight, (float)s.BeamClock, (float)s.Charge, s.Jammed ? 1 : 0));
-        RenderingServer.MaterialSetParam(material, BeamColour, s.Tint.ToGodot());
-        RenderingServer.MaterialSetParam(material, Age, new Vector3((float)s.Age(0), (float)s.Age(1), (float)s.Age(2)));
-        RenderingServer.MaterialSetParam(material, UpAxis, s.Up.ToGodot());
-        RenderingServer.MaterialSetParam(material, Spark, Vector3.One * (float)s.SparkLight);
-        RenderingServer.MaterialSetParam(material, Gravity, (float)s.Gravity);
-        RenderingServer.MaterialSetParam(material, Pixel, (float)s.Pixel);
+        _sparks.Write(s);
     }
 
     private void DrawTracks()
@@ -111,7 +66,6 @@ public sealed class MachineSparksView : IRenderPart, IDisposable
 
     public void Dispose()
     {
-        if (GodotObject.IsInstanceValid(_node)) _node.Free();
         _sparks.Dispose();
         _tracks.Dispose();
     }

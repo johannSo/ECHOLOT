@@ -47,7 +47,15 @@ public static class MeshConvert
             tool.CreateFromArrays(arrays);
             GC.KeepAlive(arrays);   // see MeshArrays
             tool.GenerateTangents();
-            tool.Commit(mesh);
+            if (flags == 0) tool.Commit(mesh);
+            else
+            {
+                // The tool does not carry the numbers of our own; the points keep their order.
+                var made = tool.CommitToArrays();
+                foreach (var slot in (Mesh.ArrayType[])[Mesh.ArrayType.Custom0, Mesh.ArrayType.Custom1]) made[(int)slot] = arrays[(int)slot];
+                mesh.AddArrays(Mesh.PrimitiveType.Triangles, made, flags: flags);
+                GC.KeepAlive(made);
+            }
         }
         else mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays, flags: flags);
         if (material is not null) mesh.SurfaceSetMaterial(0, material);

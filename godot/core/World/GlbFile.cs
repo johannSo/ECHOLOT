@@ -119,6 +119,7 @@ public sealed class GlbFile : IDisposable
             mesh.Weights.AddRange(Floats(attributes.GetProperty("WEIGHTS_0").GetInt32(), 4));
             // The points are scaled to -1…1; the matrix that binds the root, which stands at 0, undoes it.
             var bind = Floats(Root.GetProperty("skins")[skin.GetInt32()].GetProperty("inverseBindMatrices").GetInt32(), 16);
+            mesh.Bind = (new DVec3(bind[0], bind[5], bind[10]), new DVec3(bind[12], bind[13], bind[14]));
             for (var i = 0; i < mesh.Points; i++) mesh.Rest.Add(mesh.Positions[i * 3 + 1] * bind[5] + bind[13]);
         }
         mesh.Indices.AddRange(surface.TryGetProperty("indices", out var indices) ? Indices(indices.GetInt32()) : Enumerable.Range(0, mesh.Points));

@@ -4,6 +4,7 @@ using Echolot.Core.Game;
 using Echolot.Core.Story;
 using Echolot.Game.Checks;
 using Echolot.Game.Entities;
+using Echolot.Game.Entities.Crew;
 using Echolot.Game.Entities.Gear;
 using Echolot.Game.Entities.Scenery;
 using Echolot.Game.Render;
@@ -183,7 +184,8 @@ public partial class Main : Node
         g.Add(cloudLife.Life);
         host.Add(cloudLife);
         g.Add(new CreatureWarmUp(cloudLife));
-        host.Add(g.Add(new ShipView(g, host)));
+        var ship = g.Add(new ShipView(g, host));
+        host.Add(ship);
         var astronaut = new Astronaut(g, host, pose);
         host.Add(astronaut);
         host.Add(new FootprintsView(g, host, prints));
@@ -196,6 +198,8 @@ public partial class Main : Node
         host.Add(prospectors);
         g.Add(new GearWarmUp(host, things, prospectors));
         g.Add(new WeatherWarmUp(host, "machineWarmUp", machines.Samples));
+        host.Add(new FriendsView(g, host, astronaut, things, ship));
+        host.Post.AddStage(FriendLampStage.Order, new FriendLampStage(g));
         host.Post.AddStage(VisorStage.Order, new VisorStage(g));
         host.Add(new LabelsView(g));
     }

@@ -23,7 +23,7 @@ export const UNUSED = {
  * Models whose geometry, skeleton or clips our own code reads too (Assets.Geometry). An export only holds what Godot made of a
  * model, so these get a second file `<name>.geometry` without pictures.
  */
-export const GEOMETRY = ['astronaut/astronaut.glb', 'astronaut/astronaut_lod1.glb', 'creatures/enc_fan.glb', 'creatures/eur_grazer_hi.glb', 'creatures/eur_grazer_lo.glb', 'props/capsule.glb', 'props/daedalus_station.glb',
+export const GEOMETRY = ['astronaut/astronaut.glb', 'astronaut/astronaut_lod1.glb', 'astronaut/astronaut_seat.glb', 'creatures/enc_fan.glb', 'creatures/eur_grazer_hi.glb', 'creatures/eur_grazer_lo.glb', 'props/capsule.glb', 'props/daedalus_station.glb',
   'props/enc_crevice.glb', 'props/ice_ceiling_a.glb', 'props/ice_ceiling_b.glb', 'props/knocker.glb', 'props/lot_camp.glb', 'props/mars_overhang.glb',
   'props/nereus_reef.glb', 'props/rocks_ice.glb', 'props/rocks_mars.glb', 'props/titan_cobbles.glb'];
 
