@@ -290,7 +290,12 @@ public sealed class Ropes : IRopes
     {
         if (!Ready) return null;
         var pad = g.Input.OnPad;
-        if (_creak is not null) return pad ? Loc.L("A  am knarrenden Seil halten", "A  hold at the creaking rope") : Loc.L("F  am knarrenden Seil halten", "F  hold at the creaking rope");
+        if (_creak is not null)
+        {
+            return pad
+                ? Loc.L("A  am knarrenden Seil halten", "A  hold at the creaking rope")
+                : Loc.L("F  am knarrenden Seil halten", "F  hold at the creaking rope");
+        }
         if (Post() == 3) return pad ? Loc.L("A  gedrückt halten", "A  keep holding") : Loc.L("F  gedrückt halten", "F  keep holding");
         return pad
             ? Loc.L("Wenn es knarrt: hin und A halten", "When it creaks: go there and hold A")
