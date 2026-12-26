@@ -14,6 +14,9 @@ namespace Echolot.Core.Story;
 /// </remarks>
 public sealed class Goal
 {
+    private readonly string? _id;
+    private readonly double? _min;
+
     public required string Kind { get; init; }
     /// <summary>True position, or null while not at that place.</summary>
     [JsonIgnore] public Func<DVec3?>? Pos { get; init; }
@@ -21,9 +24,21 @@ public sealed class Goal
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? R { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Body { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Place { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Id { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Id
+    {
+        get => LiveId is { } live ? live() : _id;
+        init => _id = value;
+    }
+    /// <summary>Own work of the crew: the action changes while the goal stays the same (which way to roll).</summary>
+    [JsonIgnore] public Func<string>? LiveId { get; init; }
     /// <summary>Range of heights in m for the kind alt.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Min { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Min
+    {
+        get => LiveMin is { } live ? live() : _min;
+        init => _min = value;
+    }
+    /// <summary>Own work of the crew: the height counts from where the work began.</summary>
+    [JsonIgnore] public Func<double>? LiveMin { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Max { get; init; }
     /// <summary>The autopilot leads all the way to the goal, not only near it.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Close { get; init; }

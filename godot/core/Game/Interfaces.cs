@@ -439,6 +439,8 @@ public interface IVenusStreaks
 {
     /// <summary>Middle of the nearest streak, or null.</summary>
     DVec3? Nearest(in DVec3 pos);
+    /// <summary>Middles of the nearest streaks, the nearest one first, at most so many.</summary>
+    IReadOnlyList<DVec3> Nearest(in DVec3 pos, int count);
     /// <summary>So many metres further along the streak at pos.</summary>
     DVec3 Along(in DVec3 pos, double metres);
     /// <summary>0…1.</summary>
