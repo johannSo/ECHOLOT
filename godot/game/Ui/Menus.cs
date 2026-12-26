@@ -88,7 +88,9 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
         Pane pane = null!;
         var fresh = false;
         void Changed() => fresh = true;
+        void Wants(TextInput field) => pane.Go(block.Of(field));
         boarding.Changed += Changed;
+        boarding.Wants += Wants;
         pane = new Pane(CrewTexts.Title, wide: true)
         {
             Ticked = () =>
@@ -101,6 +103,7 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
             Left = () =>
             {
                 boarding.Changed -= Changed;
+                boarding.Wants -= Wants;
                 boarding.Close();
             },
         };

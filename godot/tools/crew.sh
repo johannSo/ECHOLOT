@@ -21,24 +21,23 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-size=${SIZE:-960x540}; folder=${FOLDER:-/tmp/echolot-crew}; w=${size%x*}; h=${size#*x}
+size=${SIZE:-960x540}; folder=$(realpath -m -- "${FOLDER:-/tmp/echolot-crew}"); w=${size%x*}; h=${size#*x}
 mkdir -p "$folder"; rm -f "$folder/ship"
 # Only what this script has made there itself.
 [ -n "$keep" ] || for i in 0 1 2 3; do rm -f "$folder/$i"/echolot.*.json "$folder/$i"/quit "$folder/$i"/state; done
-if [ -n "${PROGRAM:-}" ]; then program=$PROGRAM; else
+if [ -n "${PROGRAM:-}" ]; then program=("$PROGRAM"); else
   dotnet build "$here/game/Echolot.csproj" -v q --nologo >"$folder/build.log" 2>&1 || { grep -E "error" "$folder/build.log" | sort -u | head; exit 1; }
-  program="godot --path $here/game"
+  program=(godot --path "$here/game")
 fi
 pids=()
 trap 'kill "${pids[@]}" 2>/dev/null' INT TERM
 for ((i = 0; i < n; i++)); do
   sound=(); [ $i = 0 ] || [ "${SOUND:-}" = all ] || sound=(--audio-driver Dummy)
-  # shellcheck disable=SC2086
-  $program --windowed --resolution "$size" --position "$((i % 2 * (w + 10) + 20)),$((i / 2 * (h + 50) + 50))" "${sound[@]}" "$@" -- \
+  "${program[@]}" --windowed --resolution "$size" --position "$((i % 2 * (w + 10) + 20)),$((i / 2 * (h + 50) + 50))" "${sound[@]}" "$@" -- \
     --crew "$folder" --seat "$i" "${from[@]}" >"$folder/window-$i.log" 2>&1 &
   pids+=($!)
 done
 echo "$n windows, logs and save games in $folder"
 bad=0
-for i in "${!pids[@]}"; do wait "${pids[$i]}"; code=$?; [ $code = 0 ] || [ $code -gt 128 ] || { bad=1; echo "window $((i + 1)) ended with an error:"; grep -E "ERROR|WARNING" -A3 "$folder/window-$i.log" | head -12; }; done
+for i in "${!pids[@]}"; do wait "${pids[$i]}"; code=$?; [ $code = 0 ] || [[ $code =~ ^(130|137|143)$ ]] || { bad=1; echo "window $((i + 1)) ended with an error:"; grep -E "ERROR|WARNING" -A3 "$folder/window-$i.log" | head -12; }; done
 exit $bad

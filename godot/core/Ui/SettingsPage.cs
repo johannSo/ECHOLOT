@@ -46,7 +46,7 @@ public static class SettingsPage
     /// <summary>For playing together; the browser version had no such setting.</summary>
     public static SettingGroup Together(Settings s, Action changed)
     {
-        var input = new TextInput(s.Relay, Settings.MaxRelay, t => t.Trim());
+        var input = new TextInput(s.Relay, Settings.MaxRelay, t => t.Trim(), "abcdefghijklmnopqrstuvwxyz0123456789.-:/_");
         input.Changed += () =>
         {
             s.Relay = input.Text;

@@ -80,6 +80,8 @@ public sealed class Boarding
     public event Action? Changed;
     /// <summary>The player is in the room: the lobby follows.</summary>
     public event Action<CrewSystem>? Aboard;
+    /// <summary>This field is missing: the keys belong there.</summary>
+    public event Action<TextInput>? Wants;
     public CrewSystem? Crew { get; private set; }
 
     // ---------- Texts ----------
@@ -160,7 +162,11 @@ public sealed class Boarding
     {
         var name = Check.CleanName(Name.Text);
         if (name is null && g.Input.OnPad) Name.Put(name = Loc.L("Gast ", "Guest ") + (2 + (int)(g.Rng.Next() * 98)));
-        if (name is null) Say(new Notice(Loc.L("Wie heißt du? Ein Vorname reicht.", "What is your name? A first name will do.")), true);
+        if (name is null)
+        {
+            Say(new Notice(Loc.L("Wie heißt du? Ein Vorname reicht.", "What is your name? A first name will do.")), true);
+            Wants?.Invoke(Name);
+        }
         return name;
     }
 
@@ -198,7 +204,7 @@ public sealed class Boarding
         var way = Way(true);
         var link = await Dial(run, way, code);
         if (link is null) return;
-        await Enter(link, new Berth(code, way, Host: true), name, true);
+        await Enter(link, _memory.Berth is { } old && old.Code == code ? old with { Way = way, Host = true } : new Berth(code, way, Host: true), name, true);
     }
 
     /// <summary>Goes aboard. First it looks whether somebody waits there.</summary>
@@ -210,6 +216,7 @@ public sealed class Boarding
         if (!Nets.IsCode(Code.Text))
         {
             Say(new Notice(Loc.L("Ein Code hat fünf Zeichen, zum Beispiel AB3CD.", "A code has five characters, for example AB3CD.")), true);
+            Wants?.Invoke(Code);
             return;
         }
         var way = own > 0 && _memory.Berth is { } berth ? berth.Way : Way(false);

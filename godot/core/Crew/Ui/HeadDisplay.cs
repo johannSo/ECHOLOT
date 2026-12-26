@@ -180,7 +180,7 @@ public sealed class HeadDisplay(GameCore g, Heads heads)
         }
         if (_low > 0) _low = head == Head.Mast && _low - dt > 0 ? _low - dt : -1;
 
-        if (!_told && !Crew.Quiet)
+        if (!_told && !Crew.Quiet && !Crew.Fast)
         {
             _told = true;
             g.Ui?.Notify(Loc.L("Du schaust jetzt durch eine Kamera auf dem Rumpf. Es gibt drei: Mast, Bauch und Heck.", "You are now looking through a camera on the hull. There are three: mast, belly and stern."));

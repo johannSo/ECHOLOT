@@ -83,19 +83,19 @@ public sealed partial class PhraseLinePart : Part
 public sealed partial class DownPart : Part
 {
     private Letters _text = null!, _number = null!;
-    private readonly GradientTexture2D _veil = new()
-    {
-        Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.46f), FillTo = new Vector2(1.21f, 0.46f),
-        Gradient = new Gradient { Offsets = [0.2f, 0.58f, 0.88f], Colors = [new Color(0.008f, 0.012f, 0.016f, 0), new Color(0.008f, 0.012f, 0.016f, 0.62f), new Color(0.008f, 0.012f, 0.016f, 0.95f)] },
-    };
+    private static readonly StringName Inner = "uInner";
+    private readonly ColorRect _veil = new() { MouseFilter = MouseFilterEnum.Ignore, ShowBehindParent = true, Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/canvas_down.gdshader") } };
+    private float _inner = -1;
     private string _notice = "", _seconds = "";
     private int _left = -1;
 
     protected override float FadeIn => 1.4f;
 
+    public DownPart() => AddChild(_veil);
+
     protected override void Arrange()
     {
-        Size = new Vector2(M.Width, M.Height);
+        _veil.Size = Size = new Vector2(M.Width, M.Height);
         _text = new Letters(Style.Text, M.Font(1.32f));
         _number = new Letters(Style.Mono, M.Font(1.6f));
     }
@@ -104,7 +104,8 @@ public sealed partial class DownPart : Part
     {
         On = help.Down;
         if (!On) return;
-        _veil.Gradient.SetOffset(0, 0.2f + 0.07f * (float)help.Breath);
+        var inner = 0.2f + 0.07f * (float)help.Breath;
+        if (inner != _inner) ((ShaderMaterial)_veil.Material).SetShaderParameter(Inner, _inner = inner);
         if (help.Seconds == _left && ReferenceEquals(help.Notice, _notice)) return;
         (_left, _notice) = (help.Seconds, help.Notice ?? "");
         _seconds = $"{_left} s";
@@ -114,7 +115,6 @@ public sealed partial class DownPart : Part
     public override void _Draw()
     {
         var r = M.Rem;
-        DrawTextureRect(_veil, new Rect2(Vector2.Zero, Size), false);
         float x = M.Width / 2, y = 0.19f * M.Height;
         Pen.Text(this, _text, Mathf.Round(x - _text.Width(_notice) / 2), _text.Baseline(y, 1.9f * r), _notice, Style.Ink);
         Pen.Text(this, _number, Mathf.Round(x - _number.Width(_seconds) / 2), _number.Baseline(y + 2.2f * r, 1.9f * r), _seconds, Style.Ink);

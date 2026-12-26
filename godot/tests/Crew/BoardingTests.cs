@@ -23,7 +23,9 @@ internal sealed class Desk
         var here = Loc.Here;
         Loc.Here = lang;
         bench = new StoryBench(storage, sound: null, seed: (uint)storage.GetHashCode(), record: false);
+        // As the main menu leaves it (MenuFlow.ToMenu).
         bench.G.SetMode("menu");
+        bench.G.Get<Flight>("flight")!.Cam = "chase";
         boarding = new Boarding(bench.G, memory, open);
         if (name.Length > 0) boarding.Name.Put(name);
         boarding.Aboard += _ => Lobby = new LobbyModel(bench.G, boarding, memory);
@@ -157,17 +159,22 @@ public sealed class BoardingTests : RelayBench
         Assert.Equal("m0", a.G.Get<Core.Story.StorySystem>("story")!.Step);
         Assert.True(a.Memory.Berth is { Host: true, Started: true, Slot: 0 });
         Until(() => b.Memory.Berth is { Host: false, Started: true, Slot: 1 }, "the berth of the guest");
+        Assert.Equal("cockpit", a.G.Get<Flight>("flight")!.Cam);
     }
 
     [Fact]
     public void Empty_fields_ask_for_what_is_missing()
     {
         var d = Sit("", "");
+        // The keys go to the field that is missing.
+        var asked = new List<Core.Ui.TextInput>();
+        d.Boarding.Wants += asked.Add;
         d.Do(d.Boarding.Open);
         Assert.Equal("What is your name? A first name will do.", d.Boarding.Notice.Say);
         d.Do(() => d.Boarding.Name.Put("Cy"));
         d.Do(d.Boarding.Join);
         Assert.StartsWith("A code has five characters", d.Boarding.Notice.Say);
+        Assert.Equal([d.Boarding.Name, d.Boarding.Code], asked);
         d.Do(() =>
         {
             d.Boarding.GoHome(true);

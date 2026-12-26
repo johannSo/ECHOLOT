@@ -120,6 +120,7 @@ public sealed class Ui_KeyboardCrew : Check
         Until(() => G.Crew.Lobby.Started, () => Keys("ArrowDown", "Enter"), $"casting off cannot be reached with the keys: {G.Crew.Lobby.Started}, {Lobby.Go}, {Lobby.Notice}, on {((LobbyScreen)Ui.TopScreen!).Current}");
         _bench.Frames(120);
         Expect(G.Mode == "flight" && !Ui.MenuOpen, $"after casting off: mode {G.Mode}, menu open {Ui.MenuOpen}");
+        Expect(G.Get<Flight>("flight")!.Cam == "cockpit", $"the journey begins in the view \"{G.Get<Flight>("flight")!.Cam}\"");
     }
 
     private void Refusals()
@@ -231,5 +232,24 @@ public sealed class Ui_KeyboardCrew : Check
         Until(() => G.Crew.Lobby.Locked != locked, () => Keys("ArrowDown", "Enter"), "the ship cannot be locked under way with the keys");
         Keys("Escape");
         Expect(Ui.MenuOpen, "Esc in the page closes the whole menu");
+
+        // The page changes while the keys are on "Remove": they stay with this person.
+        Set("crewpage");
+        Keys("ArrowRight", "ArrowDown");
+        var (stays, goes) = (G.Crew!.Members[1].Slot, G.Crew.Members[2].Slot);
+        G.Crew.Lobby.Lock(!G.Crew.Lobby.Locked);
+        _bench.Frames(20);
+        Keys("Enter");
+        _bench.Frames(60);
+        Expect(G.Crew.Members.Any(m => m.Slot == stays) && G.Crew.Members.All(m => m.Slot != goes), "the wrong person has been removed: " + string.Join(", ", G.Crew.Members.Select(m => m.Name)));
+
+        // The switches of the host vanish while the keys are on the last one.
+        Set("crewpage");
+        Keys("ArrowRight", "ArrowUp");
+        ((CrewSystem)G.Crew!).HandOver();
+        _bench.Frames(60);
+        Expect(!G.Crew.Host, "still the host");
+        Keys("ArrowDown", "Escape");
+        Expect(Ui.TopScreen is Shell { Open: null }, "the keys are lost once the host is somebody else");
     }
 }
