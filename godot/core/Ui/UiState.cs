@@ -17,6 +17,8 @@ public sealed class PromptView
     public double? Progress { get; internal set; }
     /// <summary>Now is the moment: large and orange.</summary>
     public bool Hot { get; internal set; }
+    /// <summary>Belongs to a scene and stays visible in it while the displays are off.</summary>
+    public bool Film { get; internal set; }
     /// <summary>Only a text, neither key nor progress.</summary>
     public bool Bare => Key.Length == 0 && Progress is null;
 }
@@ -50,8 +52,10 @@ public interface IScreen
 /// <remarks>The Godot side reads the properties once per frame and draws them; Versions count up on every change.</remarks>
 public sealed partial class UiState
 {
-    // Phase G: prompts that stay in a scene (film), votes for skipping, the end of the shared game, and no pause while the others fly on.
-    private const int MaxNotes = 4;
+    /// <summary>With a crew its strip needs the space of one.</summary>
+    private const int MaxNotes = 4, MaxNotesCrew = 3;
+    /// <summary>Longest title that still counts as the name of a place in a crew's journey; longer ones are whole sentences.</summary>
+    private const int LongestName = 16;
     private const double NoteFade = 0.6;
 
     private readonly GameCore g;
@@ -105,6 +109,8 @@ public sealed partial class UiState
     public string? Spoken { get; private set; }
     /// <summary>Key that skips the message.</summary>
     public string SkipKey { get; private set; } = "Enter";
+    /// <summary>With a crew: how many want to go on, "1 of 2"; null = nobody.</summary>
+    public string? SkipVotes { get; set; }
     public bool SubtitleShown => Spoken is not null && !Covered;
 
     public static string SpeakerName(string who) => who switch
@@ -183,6 +189,12 @@ public sealed partial class UiState
             p.RawName = match.Success ? match.Groups[1].Value : opts?.Key ?? "";
             PromptVersion++;
         }
+        var film = opts?.Film == true;
+        if (p.Film != film)
+        {
+            p.Film = film;
+            PromptVersion++;
+        }
         var hot = opts?.Hot == true;
         if (p.Hot != hot)
         {
@@ -213,7 +225,7 @@ public sealed partial class UiState
             return;
         }
         _notes.Add(new NoteView { Key = text, Text = text, Kind = kind, Until = Clock + Math.Max(5, text.Length / 13.0) });
-        if (_notes.Count > MaxNotes) _notes.RemoveAt(0);
+        if (_notes.Count > (g.Crew is null ? MaxNotes : MaxNotesCrew)) _notes.RemoveAt(0);
         NoteVersion++;
     }
 
@@ -222,6 +234,8 @@ public sealed partial class UiState
     public string TitleBig { get; private set; } = "";
     public string TitleSmall { get; private set; } = "";
     public bool TitleShown => _titleDone is not null;
+    /// <summary>A whole sentence of the crew's journey: smaller, and higher up.</summary>
+    public bool TitleIsSentence { get; private set; }
     /// <summary>Counts up with every new title.</summary>
     public int TitleVersion { get; private set; }
 
@@ -236,6 +250,7 @@ public sealed partial class UiState
         }
         TitleBig = big;
         TitleSmall = small;
+        TitleIsSentence = g.Crew is not null && big.Length > LongestName;
         TitleVersion++;
         _titleUntil = Clock + seconds;
         _titleDone = new GameTask();
@@ -299,6 +314,8 @@ public sealed partial class UiState
         if (_screens.Count == 0)
         {
             _pausedBefore = g.Paused;
+            // The ship does not fly on while nobody steers it. Autopilots go on.
+            if (g.Crew is { Pilot: true } && g.Mode == "flight") g.Get<Flight>("flight")?.Brake();
             g.Input.Enabled = false;
             g.Input.ReleaseAll();
         }
@@ -318,7 +335,8 @@ public sealed partial class UiState
 
     private void SyncPause()
     {
-        var paused = _screens.Count > 0 ? Covered : _pausedBefore;
+        // With a crew the others fly on.
+        var paused = g.Crew is null && (_screens.Count > 0 ? Covered : _pausedBefore);
         if (paused == g.Paused) return;
         g.Paused = paused;
         g.Events.Emit("paused", paused);
@@ -356,10 +374,12 @@ public sealed partial class UiState
     {
         var needed = Playing && !MenuOpen && !g.Input.Locked && g.Input.Enabled && g.Input.PadIdle > 4 && g.Get<Story.Bot>("bot") is not { Stopped: false };
         _freeTime = needed ? _freeTime + real : 0;
-        var ask = _freeTime > 1.6 && WindowFocused && !NeverAskForMouse;
+        // With a crew the pause menu does not open by itself when the mouse is lost: this line stands in for it.
+        var ask = _freeTime > (g.Crew is null ? 1.6 : 0.25) && WindowFocused && !NeverAskForMouse;
         if (ask == _asking) return;
         _asking = ask;
-        if (ask) Prompt("ui:maus", Loc.L("Maus übernehmen", "Capture mouse"), new PromptOpts(Loc.L("Klick ins Bild", "Click the view")));
+        if (ask && g.Crew is not null) Prompt("ui:maus", Loc.L("Klicken zum Weiterspielen   ·   Esc: Menü", "Click to continue   ·   Esc: menu"));
+        else if (ask) Prompt("ui:maus", Loc.L("Maus übernehmen", "Capture mouse"), new PromptOpts(Loc.L("Klick ins Bild", "Click the view")));
         else Prompt("ui:maus", null);
     }
 

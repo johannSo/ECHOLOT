@@ -71,6 +71,8 @@ public interface IUi : IGameSystem
     void Subtitle(string who, string text, double seconds);
     void Objective(string? text, string? hint = null);
     void Prompt(string id, string? text, PromptOpts? opts = null);
+    /// <summary>With a crew: how many want to hear the rest no longer, "1 of 2"; null = nobody.</summary>
+    void SkipVotes(string? votes) { }
     void Marker(string id, MarkerDef? marker);
     void Notify(string text, string kind = "info");
     GameTask Title(string big, string? small = null, double seconds = 5);

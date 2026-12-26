@@ -143,6 +143,17 @@ public sealed class GameInput
         }
     }
 
+    /// <summary>Any key or button has been pressed in this frame.</summary>
+    public bool AnyPress
+    {
+        get
+        {
+            if (_pressedKeys.Count > 0) return true;
+            if (Pad.Connected) for (var i = 0; i < 16; i++) if (ButtonDown(i) && !_padBefore[i]) return true;
+            return false;
+        }
+    }
+
     /// <summary>Pressed in this frame, on the gamepad only.</summary>
     public bool PadTap(string action) => Enabled && PadPressed(action);
 

@@ -73,6 +73,14 @@ public sealed partial class Flight
         return true;
     }
 
+    /// <summary>The pilot opens a menu while the others fly on: the ship stops. Autopilots go on.</summary>
+    public void Brake()
+    {
+        if (Auto is not null || g.Get<Guide>("guide")?.Auto == true) return;
+        _setSpeed = 0;
+        if (g.Ship.Decoupled) SetDecoupled(false);
+    }
+
     /// <summary>The pilot was lost in flight: stop, and land if the ground is close.</summary>
     public void Hold()
     {
