@@ -246,6 +246,10 @@ public interface IJolts : IGameSystem
     int Count { get; }
     void Arm();
     void Disarm();
+    /// <summary>Co-op: somebody has changed the fuse, the power comes back so many seconds sooner.</summary>
+    void Sooner(double seconds) { }
+    /// <summary>Co-op: a stroke at this place (true position), for the whole crew at once; the cockpit stays dark for so many seconds.</summary>
+    void Hit(in DVec3 at, double dark = 1.5) { }
 }
 
 /// <summary>What the story needs of the system "storm" (src/game/storm.ts): the gust front on Titan and a mast with three anchors.</summary>

@@ -77,8 +77,9 @@ public sealed partial class MissionsInnerTests(ITestOutputHelper output) : IDisp
     public void Keys_SpelledAsInTheBrowser(string mission)
     {
         var port = Port(mission);
-        var keys = KeyName().Matches(Original(mission)).Select(m => m.Groups[1].Value).Distinct().ToList();
-        Assert.DoesNotContain(keys, k => !port.Contains($"\"{k}\""));
+        // Those with a number at the end: only the beginning.
+        var keys = KeyName().Matches(Original(mission)).Select(m => $"\"{m.Groups[1].Value}{(m.Groups[2].Success ? "" : "\"")}").Distinct().ToList();
+        Assert.DoesNotContain(keys, k => !port.Contains(k));
     }
 
     private static List<string> LineIds(string source) => [.. LineId().Matches(source).Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal)];
@@ -98,13 +99,13 @@ public sealed partial class MissionsInnerTests(ITestOutputHelper output) : IDisp
     [GeneratedRegex(@"\bL\((?<de>'(?:[^'\\]|\\.)*'|""[^""]*""|`(?:[^`$]|\$\{[^{}`']*\})*`), (?<en>'(?:[^'\\]|\\.)*'|""[^""]*""|`(?:[^`$]|\$\{[^{}`']*\})*`)\)")]
     private static partial Regex Pair();
     [GeneratedRegex(@"\$\{[^{}`']*\}")] private static partial Regex Hole();
-    [GeneratedRegex(@"\b(?:once|aside|decide|keep|stamp|go|together|each|climb|gather|listen|rec|due|settle|claim)\('(\w+)'")] private static partial Regex KeyName();
+    [GeneratedRegex(@"\b(?:once|aside|decide|keep|stamp|go|together|each|climb|gather|listen|rec|due|settle|claim)\('(\w+)'( \+)?")] private static partial Regex KeyName();
 
     // ---------- Rounds ----------
 
     /// <summary>One stage or two of each mission, so that every run of the tests plays all of them for a moment.</summary>
     [Theory]
-    [InlineData(null, "m0/lage", 3)]
+    [InlineData(null, "m0/kurs", 3)]
     [InlineData("m1/station", "m1/signal", 3)]
     [InlineData("m2/wolken", "m2/probe", 3)]
     [InlineData("m3/hoehle", "m3/schuerfer", 3)]
