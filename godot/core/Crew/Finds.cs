@@ -272,20 +272,3 @@ public sealed class Finds(GameCore g) : IFinds
         return talk + 9 * finds + 9;
     }
 }
-
-/// <summary>
-/// Length of the recordings (src/story/durations.json). Stands here until the radio has a method of this name; that one is
-/// then taken by itself, and this class can go.
-/// </summary>
-internal static class RadioLength
-{
-    private static readonly Dictionary<string, double[]> Seconds = WorldData.Read<Dictionary<string, double[]>>("durations.json");
-
-    /// <summary>Longest recording of this line in both languages and all versions, s.</summary>
-    public static double Length(this Radio _, string id)
-    {
-        var most = Seconds.TryGetValue(id, out var own) ? own.Max() : 0;
-        foreach (var l in Lines.OfCrew) if (l.For == id && Seconds.TryGetValue(l.Id, out var other)) most = Math.Max(most, other.Max());
-        return Math.Max(0, most);
-    }
-}

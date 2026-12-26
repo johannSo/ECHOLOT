@@ -63,7 +63,7 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
         get
         {
             if (_boarding is not null) return _boarding;
-            _boarding = new Boarding(g, actions.Memory);
+            _boarding = new Boarding(g, actions.Memory, actions.OpenNet);
             _boarding.Aboard += crew =>
             {
                 crew.Left = () =>
@@ -73,6 +73,7 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
                     ui.PopAll();
                     actions.LeaveGame?.Invoke();
                 };
+                ui.PopAll();
                 ui.Push(new LobbyScreen(ui, new LobbyModel(g, _boarding, actions.Memory)));
             };
             return _boarding;

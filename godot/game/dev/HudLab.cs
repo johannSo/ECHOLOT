@@ -22,6 +22,7 @@ public partial class HudLab : Node
 {
     private static readonly string[] All =
     [
+        .. CrewStates,
         "hud", "white", "aid", "eva", "cruise", "choice", "title", "lone", "markers", "dark",
         "dive", "lot", "fight", "ice", "icein",
         "boot", "bootfail", "menu", "menu1", "settings", "controls", "sources", "confirm", "free",
@@ -111,6 +112,9 @@ public partial class HudLab : Node
             old.QueueFree();
         }
         (_listening, _saved, _bearing) = (false, false, null);
+        _hub = null;
+        _friends.Clear();
+        var crew = CrewStates.Contains(state);
         _nav = new TravelTarget("moon", "daedalus");
         _log.Clear();
         g = new GameCore(new MemoryStorage(), 1) { Warn = (what, e) => GD.PushError($"{what}: {e}") };
@@ -118,7 +122,8 @@ public partial class HudLab : Node
         g.Add(new Flight(g));
         g.Add(new Eva(g));
         _story = null;
-        if (StoryStates.Contains(state))
+        if (crew) AddRest(g);
+        if (crew || StoryStates.Contains(state))
         {
             g.Add(new Logbook(g));
             _story = g.Add(new StorySystem(g));
@@ -137,11 +142,13 @@ public partial class HudLab : Node
             Autosave = () => _log.Add("save"),
             LeaveGame = () => _log.Add("leave"),
             Quit = () => _log.Add("quit"),
+            OpenNet = OpenNet,
         };
         _back = new Backdrop { Pipeline = g.Pipeline, MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(_back);
         _ui = g.Add(new GameUi(g, sources, actions));
         _ui.State.NeverAskForMouse = true;
+        _ui.Stepped = true;
         AddChild(_ui);
         _bridge = new InputBridge(g, _ui);
         AddChild(_bridge);
@@ -162,6 +169,12 @@ public partial class HudLab : Node
     {
         Fresh(state);
         var s = g.Ship;
+        if (CrewStates.Contains(state))
+        {
+            if (state.StartsWith("crew", StringComparison.Ordinal)) Board();
+            CrewState(state);
+            return;
+        }
         var flight = g.Get<Flight>("flight")!;
         string L(string de, string en) => Loc.L(de, en);
         switch (state)
@@ -448,6 +461,14 @@ public partial class HudLab : Node
     internal void Frame(double real)
     {
         _bridge.Poll();
+        if (g.Crew is not null || _friends.Count > 0)
+        {
+            // With a crew all systems have to run, or nobody would hear of anybody.
+            CrewFrame(real);
+            g.Step(real);
+            _back.Follow();
+            return;
+        }
         g.Input.BeginFrame(real);
         _ui.Step(g.Paused ? 0 : real, real);
         _ui.Late(0);

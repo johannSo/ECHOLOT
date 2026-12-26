@@ -220,8 +220,10 @@ public sealed partial class CountPart : Part
         var scale = 1 + 0.14f * left * left;
         var text = _seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         float top = 1.15f * 1.45f * r, height = 8 * 0.95f * r;
-        DrawSetTransform(new Vector2(0, top + height / 2), 0, new Vector2(scale, scale));
-        Pen.Text(this, _number, -_number.Width(text) / 2, _number.Baseline(-height / 2, height), text, Style.Ink, Halo.Title);
+        var middle = top + height / 2;
+        // Grows around its middle; at rest it is drawn as it is.
+        if (scale > 1) DrawSetTransform(new Vector2(0, middle * (1 - scale)), 0, new Vector2(scale, scale));
+        Pen.Text(this, _number, -_number.Width(text) / 2, _number.Baseline(top, height), text, Style.Ink, Halo.Title);
         DrawSetTransform(Vector2.Zero);
     }
 }

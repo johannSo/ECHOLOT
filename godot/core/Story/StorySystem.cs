@@ -88,6 +88,8 @@ public sealed partial class StorySystem : IStoryGoal
     public HashSet<LightRing> Rings { get; } = [];
     /// <summary>Countdown, suggested courses, keeping pace: only in co-op.</summary>
     public Bord Bord => _bord ??= new Bord(this);
+    /// <summary>With a crew: so long nothing has gone on, s.</summary>
+    public double Stuck => Bord.Stuck;
     /// <summary>The next stage is entered to catch up (<see cref="Follow"/>).</summary>
     public bool Follows => _follows;
     /// <summary>What this player has found beside the story in this session.</summary>

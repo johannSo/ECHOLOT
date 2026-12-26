@@ -52,6 +52,8 @@ public sealed class MenuActions
     public Action? LeaveGame { get; set; }
     /// <summary>What outlives the way back to the main menu: the ship one belongs to.</summary>
     public Crew.CrewMemory Memory { get; init; } = new();
+    /// <summary>Another way to the net (tests).</summary>
+    public Func<Crew.Net.NetWay, Crew.Net.INet>? OpenNet { get; init; }
     /// <summary>Closes the program.</summary>
     public Action? Quit { get; set; }
 }

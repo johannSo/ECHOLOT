@@ -226,6 +226,7 @@ public sealed partial class GameSession : Node
     private void Behind(ICrew crew, bool unseen, double delta)
     {
         const double slow = 6;
+        (crew as CrewSystem)?.SetHidden(unseen);
         if (!unseen)
         {
             _hiddenFor = _hiddenFrames = 0;

@@ -27,6 +27,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
     private readonly List<MenuScreen> _screens = [];
     private readonly List<Part> _parts = [];
     private readonly Menus _menus;
+    /// <summary>How to get aboard a ship.</summary>
+    internal Boarding Boarding => _menus.Boarding;
     private readonly MenuFlow _flow;
     private BootScreen? _boot;
     private Func<double> _loaded = () => 1;
@@ -452,9 +454,12 @@ public sealed partial class GameUi : CanvasLayer, IUi
     public void Update(double dt)
     {
         var now = Time.GetTicksUsec();
-        Step(dt, Math.Min(0.1, (now - _last) / 1e6));
+        Step(dt, Stepped ? g.RealDt : Math.Min(0.1, (now - _last) / 1e6));
         _last = now;
     }
+
+    /// <summary>Tests draw their frames faster or slower than they last.</summary>
+    internal bool Stepped { get; set; }
 
     /// <summary>Update with a given real time, for tests.</summary>
     public void Step(double dt, double real)
