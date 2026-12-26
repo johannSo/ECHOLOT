@@ -95,8 +95,10 @@ public sealed partial class MarkerNode(MarkerView view) : Control
         if (!Visible) return;
         if (_gauge is not null)
         {
+            // What comes back from the edge of the picture stands there as it is, without fading.
+            var step = _gauge.Visible ? real : 1;
             _gauge.Visible = v.Edge == MarkerEdge.None;
-            if (_gauge.Visible) _gauge.Follow(v, real);
+            if (_gauge.Visible) _gauge.Follow(v, step);
         }
         var at = new Vector2(MathF.Round((float)v.X, 1), MathF.Round((float)v.Y, 1));
         if (at != Position) Position = at;

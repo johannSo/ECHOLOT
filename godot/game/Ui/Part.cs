@@ -8,10 +8,11 @@ namespace Echolot.Game.Ui;
 /// </summary>
 public abstract partial class Part : Control
 {
-    private const float FadeIn = 0.35f;
     private bool _on;
     private float _alpha;
 
+    /// <summary>Seconds until it is fully visible.</summary>
+    protected virtual float FadeIn => 0.35f;
     protected Metrics M { get; private set; }
 
     protected Part()

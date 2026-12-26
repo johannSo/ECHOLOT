@@ -76,19 +76,28 @@ public sealed partial class SightPart(IceReadout ice) : RingPart
 {
     /// <summary>An arc goes this far to both sides of its middle.</summary>
     private static readonly float Half = Mathf.Atan2(22.5f, 42.9f);
-    private bool _hit;
+    private const float Faint = 0.7f, HitTime = 0.15f;
+    private float _bright = Faint;
+
+    protected override float FadeIn => 0.25f;
+
+    public override void Tick(float real)
+    {
+        base.Tick(real);
+        var goal = ice.LockOn ? 1 : Faint;
+        if (!On || _bright == goal) return;
+        _bright = Mathf.MoveToward(_bright, goal, real * (1 - Faint) / HitTime);
+        SelfModulate = new Color(1, 1, 1, _bright);
+    }
 
     public void Refresh()
     {
         On = ice.SightOn;
         if (!On) return;
         Place(ice.SightX, ice.SightY, ice.SightRadius);
-        if (ice.LockOn == _hit) return;
-        _hit = ice.LockOn;
-        SelfModulate = new Color(1, 1, 1, _hit ? 1 : 0.7f);
     }
 
-    public override void _Ready() => SelfModulate = new Color(1, 1, 1, 0.7f);
+    public override void _Ready() => SelfModulate = new Color(1, 1, 1, Faint);
 
     public override void _Draw()
     {
@@ -104,6 +113,8 @@ public sealed partial class SightPart(IceReadout ice) : RingPart
 public sealed partial class LockPart(IceReadout ice) : RingPart
 {
     private float _crack;
+
+    protected override float FadeIn => 0.12f;
 
     public void Refresh()
     {
