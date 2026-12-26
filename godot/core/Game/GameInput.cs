@@ -132,6 +132,17 @@ public sealed class GameInput
     /// <summary>Seconds since the gamepad was used.</summary>
     public double PadIdle => _realTime - _padUsed;
 
+    /// <summary>The player does something right now, with whatever device (co-op: who is away?).</summary>
+    public bool Active
+    {
+        get
+        {
+            if (_down.Count > 0 || MouseDX != 0 || MouseDY != 0 || Wheel != 0 || _pressedVirtual.Count > 0 || _pressedKeys.Count > 0 || PadIdle < 0.3) return true;
+            foreach (var v in Virtual.Values) if (v != 0) return true;
+            return false;
+        }
+    }
+
     /// <summary>Pressed in this frame, on the gamepad only.</summary>
     public bool PadTap(string action) => Enabled && PadPressed(action);
 

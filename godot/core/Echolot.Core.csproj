@@ -12,6 +12,7 @@
     <EmbeddedResource Include="../../src/story/crew/log.json" LogicalName="crewlog.json" />
     <!-- Length of every recording in s, German and English. -->
     <EmbeddedResource Include="../../src/story/durations.json" LogicalName="durations.json" />
+    <EmbeddedResource Include="Crew/Data/nfc.txt" LogicalName="nfc.txt" />
     <!-- Sources and licences of all material, for "Sources and thanks". -->
     <EmbeddedResource Include="../../credits/*.md" LogicalName="credits/de/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../credits/en/*.md" LogicalName="credits/en/%(Filename)%(Extension)" />

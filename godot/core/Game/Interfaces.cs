@@ -161,6 +161,8 @@ public interface IDive : IGameSystem
     /// <summary>Position in the axes of the dive.</summary>
     DVec3 Pos { get; }
     DVec3 Vel => DVec3.Zero;
+    DQuat Quat => DQuat.Identity;
+    bool Lamp => false;
     /// <summary>The capsule is on its way or in the water.</summary>
     bool Active => false;
     /// <summary>The descent; completes when the capsule can be steered.</summary>

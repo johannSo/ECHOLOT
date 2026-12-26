@@ -19,7 +19,7 @@ internal sealed class StoryBench
     public const double Dt = 1 / 30.0;
 
     /// <summary>The bench of the browser version measures heights from the mean radius, also on flattened worlds.</summary>
-    private sealed class RoundWorlds(IStorage storage) : GameCore(storage, 12345)
+    private sealed class RoundWorlds(IStorage storage, uint seed) : GameCore(storage, seed)
     {
         public override double EllipsoidRadius(in DVec3 p) => World.Ref.R;
     }
@@ -31,6 +31,18 @@ internal sealed class StoryBench
     public FakeUi Ui { get; }
     public FakeDive Dive { get; }
     public int Tick { get; private set; }
+    /// <summary>False: the ground below takes its time to load.</summary>
+    public bool GroundReady
+    {
+        get => _groundReady;
+        set
+        {
+            _groundReady = value;
+            G.SurfaceReady = value && G.SurfaceId is not null;
+        }
+    }
+
+    private bool _groundReady = true;
     /// <summary>Every event except "step", the calls to the display and the save game at every "save".</summary>
     public List<Entry> Events { get; } = [];
     public List<Entry> UiCalls => Ui.Calls;
@@ -40,11 +52,13 @@ internal sealed class StoryBench
     /// <param name="storage">Holds the save game; null = empty.</param>
     /// <param name="without">Names of systems to leave out.</param>
     /// <param name="sound">Makes the sound; it runs in front of "interact" but hears every event last (godot/tools/goldens/score.ts).</param>
-    public StoryBench(IStorage? storage = null, IReadOnlyList<string>? without = null, Func<GameCore, ISound>? sound = null)
+    /// <param name="record">Keeps every event; without it a long game of a crew needs far less memory.</param>
+    public StoryBench(
+        IStorage? storage = null, IReadOnlyList<string>? without = null, Func<GameCore, ISound>? sound = null, uint seed = 12345, bool record = true)
     {
-        G = new RoundWorlds(storage ?? new MemoryStorage());
+        G = new RoundWorlds(storage ?? new MemoryStorage(), seed);
         G.Warn = (text, e) => Warnings.Add($"{text}: {e}");
-        G.Host = new Ground(G);
+        G.Host = new Ground(this);
         Ui = new FakeUi(this);
         G.Add(new Cruise(G) { Now = () => G.Time * 1000 });
         G.Add(new Guide(G));
@@ -69,7 +83,7 @@ internal sealed class StoryBench
         _ = G.Init();
         G.Tasks.Run();
         G.SetMode("flight");
-        G.Events.Tap = Record;
+        if (record) G.Events.Tap = Record;
 
         void Add(IGameSystem system)
         {
@@ -174,8 +188,10 @@ internal sealed class StoryBench
     // ---------- Stand-ins ----------
 
     /// <summary>Waves as in the "terrain" entry of the reference data; it appears where the renderer would load it.</summary>
-    private sealed class Ground(GameCore g) : IFrameHost
+    private sealed class Ground(StoryBench bench) : IFrameHost
     {
+        private readonly GameCore g = bench.G;
+
         public void CameraFixed(double real)
         {
             var b = g.World.Ref;
@@ -184,7 +200,7 @@ internal sealed class StoryBench
                 if (g.SurfaceId == b.Id) return;
                 g.Terrain = new Waves(b.R);
                 g.SurfaceId = b.Id;
-                g.SurfaceReady = true;
+                g.SurfaceReady = bench.GroundReady;
                 g.Events.Emit("surface", b.Id);
                 g.Events.Emit("surfaceReady", b.Id);
             }

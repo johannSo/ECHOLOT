@@ -60,6 +60,8 @@ public sealed class StorySystem : IStoryGoal
     private DVec3 _lastDir = new(0, 0, -1);
     /// <summary>Body on which autoland is wanted while the terrain still loads.</summary>
     private string? _wantAuto;
+    /// <summary>The next gate is entered to catch up.</summary>
+    private bool _follows;
 
     public StorySystem(GameCore game)
     {
@@ -98,7 +100,7 @@ public sealed class StorySystem : IStoryGoal
     public bool Choosing { get; set; }
     public bool Recovering { get; private set; }
     /// <summary>In s.</summary>
-    public double PlayTime { get; private set; }
+    public double PlayTime { get; internal set; }
     public double Dt { get; private set; }
     /// <summary>Changes whenever everything running is given up.</summary>
     public int Token { get; private set; }
@@ -151,7 +153,7 @@ public sealed class StorySystem : IStoryGoal
 
     public void NewGame()
     {
-        SaveGame.Clear(G.Storage);
+        if (G.Crew is null) SaveGame.Clear(G.Storage);
         Reset();
         Flags = [];
         Done = false;
@@ -170,10 +172,10 @@ public sealed class StorySystem : IStoryGoal
         _ = Play("m0");
     }
 
-    public async GameTask ContinueGame()
+    /// <summary>from: save game of the crew; alone the own one counts.</summary>
+    public async GameTask ContinueGame(SaveFile? from = null)
     {
-        // Phase G: the save game of the crew.
-        if (SaveFile.Load(G.Storage) is not { } d)
+        if ((G.Crew is null ? SaveFile.Load(G.Storage) : from) is not { } d)
         {
             NewGame();
             return;
@@ -275,7 +277,8 @@ public sealed class StorySystem : IStoryGoal
             Log = G.Get<Logbook>("log")?.List ?? [], Scanned = G.Get<Scan>("scan")?.Done ?? (IReadOnlyCollection<string>)[], Heard = Radio.Heard,
             Jd = G.World.Jd, PlayTime = PlayTime, Receiver = G.Get<Receiver>("receiver")?.On == true, Ship = ship,
         };
-        if (!file.Store(G.Storage)) NotSaved();
+        if (G.Crew is { } crew) crew.Keep(file);
+        else if (!file.Store(G.Storage)) NotSaved();
         G.Events.Emit("save", new SaveEvent(file.Step, stage));
     }
 
@@ -364,7 +367,22 @@ public sealed class StorySystem : IStoryGoal
             stage = null;
             for (var j = first; j < m.Stages.Length; j++)
             {
-                // Phase G: the gate in front of every stage.
+                if (G.Crew is not null)
+                {
+                    if (await Gate(i, j, token) is not { } at) return;
+                    while (i < at.I) Flags["done_" + MissionList.All[i++].Id] = true;
+                    if (at.I >= MissionList.All.Count)
+                    {
+                        Free(true);
+                        return;
+                    }
+                    (i, j) = at;
+                    if (m != MissionList.All[i])
+                    {
+                        _sites.Clear();
+                        Mission = m = MissionList.All[i];
+                    }
+                }
                 var st = m.Stages[j];
                 Stage = st;
                 if (st.Saves) Save(st.Save ?? st.Id);
@@ -403,8 +421,53 @@ public sealed class StorySystem : IStoryGoal
         return true;
     }
 
-    private void Free()
+    /// <summary>The gate in front of every stage: the host counts on, all others take over their stage. Null = broken off.</summary>
+    private async GameTask<(int I, int J)?> Gate(int i, int j, int token)
     {
+        var crew = G.Crew!;
+        var follows = _follows;
+        _follows = false;
+        crew.Fast = false;
+        if (await crew.Gate(i, j) is not { } at || token != Token) return null;
+        if (follows && !crew.Host && at.I < MissionList.All.Count) crew.Fast = true;
+        return at;
+    }
+
+    /// <summary>Jumps to where the host is right now, and catches up there (getting in, coming back, too far behind).</summary>
+    public void Follow()
+    {
+        if (G.Crew is not { } crew) return;
+        var (i, j) = (crew.At.I, crew.At.J);
+        if (i >= MissionList.All.Count)
+        {
+            Reset();
+            _follows = true;
+            Free();
+        }
+        else
+        {
+            _follows = true;
+            var m = MissionList.All[i];
+            _ = Play(m.Id, m.Stages[Math.Min(j, m.Stages.Length - 1)].Id);
+        }
+        if (G.Pipeline.Fade < 1) _ = Fade(1, 1);
+    }
+
+    /// <summary>Free exploration is the last "stage" of a crew (mission 11).</summary>
+    private async GameTask FreeCrew()
+    {
+        if (await Gate(MissionList.All.Count, 0, Token) is not { } at) return;
+        if (at.I < MissionList.All.Count) _ = Play(MissionList.All[at.I].Id, MissionList.All[at.I].Stages[at.J].Id);
+        else Free(true);
+    }
+
+    private void Free(bool entered = false)
+    {
+        if (G.Crew is not null && !entered)
+        {
+            _ = FreeCrew();
+            return;
+        }
         GrantBuilt("free");
         Done = true;
         Running = false;
