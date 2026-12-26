@@ -31,7 +31,7 @@ public sealed class HeadDisplay(GameCore g, Heads heads)
     private double _seen, _sat, _gone = 1e3, _low, _time;
     private bool _told;
     private Head? _from;
-    private string _keyState = "";
+    private int _keyState = -1;
 
     /// <summary>The picture comes from a head.</summary>
     public bool On { get; private set; }
@@ -175,7 +175,7 @@ public sealed class HeadDisplay(GameCore g, Heads heads)
         var fresh = _sat < 12;
         _sat += dt;
         // Building the lines is work: only when something in them has changed.
-        var state = $"{_low > 0}{pad}{fresh}{_seen < Learn}{Used()}";
+        var state = Used() << 4 | (_low > 0 ? 8 : 0) | (pad ? 4 : 0) | (fresh ? 2 : 0) | (_seen < Learn ? 1 : 0);
         if (state != _keyState)
         {
             _keyState = state;

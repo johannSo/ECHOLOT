@@ -54,11 +54,26 @@ public abstract class RelayBench : IDisposable
         return r;
     }
 
+    /// <summary>
+    /// A port that is free now and stays so: not from the range from which the system serves connections, or a test running at the same time
+    /// could get it while the relay of this one is down.
+    /// </summary>
     protected static int FreePort()
     {
-        using var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        s.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-        return ((IPEndPoint)s.LocalEndPoint!).Port;
+        while (true)
+        {
+            var port = Random.Shared.Next(20000, 30000);
+            using var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            try
+            {
+                s.Bind(new IPEndPoint(IPAddress.Loopback, port));
+                return port;
+            }
+            catch (SocketException)
+            {
+                // Taken: another one.
+            }
+        }
     }
 
     protected static Dictionary<string, string?> Via(string from, string host = Site, string origin = $"https://{Site}") => new()

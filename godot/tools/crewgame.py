@@ -100,7 +100,7 @@ class Part:
         shutil.rmtree(self.folder, ignore_errors=True)
         self.folder.mkdir(parents=True)
         env = dict(os.environ, PUBLIC_URL=f'http://127.0.0.1:{port}', PORT=str(port), LISTEN='127.0.0.1')
-        dll = next((HERE / 'relay/bin').rglob('Echolot.Relay.dll'))
+        dll = HERE / 'relay/bin/Debug/net10.0/echolot-relay.dll'
         self.relay = subprocess.Popen(['dotnet', str(dll)], env=env, stdout=open(self.folder / 'relay.log', 'w'), stderr=subprocess.STDOUT)
         self.games = [Game(self.folder, seat, port, self.start) for seat in range(3)]
 

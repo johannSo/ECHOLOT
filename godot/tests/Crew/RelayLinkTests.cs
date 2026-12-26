@@ -254,7 +254,8 @@ public sealed class RelayRestartTests : LinkBench
         Assert.All(links, l => Assert.Equal(3, Others(l).Count));
         relay = Keep(New());
         var back = Clock.ElapsedMilliseconds;
-        Until(() => links.All(l => l.Up && LinkBench.Turn(l) > back), "everybody back", 15000, Turn);
+        // Who is back first sees the others only as they come in one after the other.
+        Until(() => links.All(l => l.Up && Others(l).Count == 3 && LinkBench.Turn(l) > back), "everybody back", 15000, Turn);
         Assert.Equal(ids, links.Select(l => l.Me));
         Assert.Equal(0, ended);
         Assert.All(links, l => Assert.Equal(3, Others(l).Select(p => p.Id).Intersect(ids).Count()));
