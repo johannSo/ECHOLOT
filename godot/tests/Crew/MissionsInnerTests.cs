@@ -122,6 +122,70 @@ public sealed partial class MissionsInnerTests(ITestOutputHelper output) : IDisp
         Play(no == 0 ? null : mission, $"m{no + 1}", n, (uint)(60 + 10 * no + n));
     }
 
+    /// <summary>
+    /// 15 s into every stage somebody is gone without a word, in turn the host and a passenger, and comes back 25 s later with the old key
+    /// (as the suite "trouble" of tests/crewsim.mjs does).
+    /// </summary>
+    [Theory]
+    [Trait("Category", "Long")]
+    [InlineData("m0")]
+    [InlineData("m1")]
+    [InlineData("m2")]
+    [InlineData("m3")]
+    [InlineData("m4")]
+    [InlineData("m5")]
+    public void Mission_WithSomebodyGoneInEveryStage(string mission)
+    {
+        var gone = new List<string>();
+        var r = Disturbed(mission, 200, (r, stage) => r.Plan.Add((r.T + 15, () =>
+        {
+            var who = gone.Count % 2 == 0 ? r.Host : r.Here.Find(c => !c.Crew.Host && !c.Crew.Pilot);
+            if (who is null || r.Here.Count < 3) return;
+            gone.Add(stage);
+            r.Drop(who, Going.Silent);
+            r.Back(who, 25);
+        })));
+        Assert.True(gone.Count >= 2, $"Only {gone.Count} disturbances");
+        output.WriteLine("Somebody gone in " + string.Join(", ", gone));
+    }
+
+    /// <summary>In the second stage the pilot leaves for good; the two others get on without them.</summary>
+    [Theory]
+    [Trait("Category", "Long")]
+    [InlineData("m0")]
+    [InlineData("m1")]
+    [InlineData("m2")]
+    [InlineData("m3")]
+    [InlineData("m4")]
+    [InlineData("m5")]
+    public void Mission_AfterThePilotHasLeft(string mission)
+    {
+        var stages = 0;
+        var r = Disturbed(mission, 300, (r, _) =>
+        {
+            if (++stages == 2) r.Plan.Add((r.T + 12, () => r.Drop(r.Pilot ?? r.Here[^1])));
+        });
+        Assert.Equal(2, r.Here.Count);
+    }
+
+    /// <summary>A mission with three players to the next one, with something to go wrong whenever a stage of it begins.</summary>
+    private Round Disturbed(string mission, uint seed, Action<Round, string> begins)
+    {
+        var no = mission[1] - '0';
+        var r = Round.Play(new RoundOptions { Seed = seed + (uint)no, From = no == 0 ? null : mission, Until = $"m{no + 1}", Crew = [.. CrewTables.Everybody.Take(3)] }, r =>
+        {
+            r.Trouble = true;
+            r.OnStage = (stage, _) =>
+            {
+                if (stage.StartsWith(mission + "/", StringComparison.Ordinal)) begins(r, stage);
+            };
+        });
+        output.WriteLine(r.Cause() + string.Join("\n", r.Notes));
+        r.AssertClean();
+        Assert.StartsWith($"m{no + 1}/", r.Stage);
+        return r;
+    }
+
     public static TheoryData<string, int> Whole
     {
         get
