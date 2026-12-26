@@ -21,6 +21,8 @@ public sealed class Jolts : IJolts
 
     private readonly GameCore g;
     private double _quiet, _since = 99, _clear, _t = 99, _amp, _drift;
+    /// <summary>Length of the darkness this time.</summary>
+    private double _dark = Dark;
     private bool _power;
     private DVec3 _pos;
     private int _slot = -1;
@@ -55,7 +57,20 @@ public sealed class Jolts : IJolts
         Armed = false;
     }
 
-    // Phase G: hit (a stroke for the whole crew at the same place, with its own darkness) and sooner (somebody changed the fuse).
+    /// <summary>Crew: a stroke at this place (true position), for everybody at the same time.</summary>
+    /// <param name="at">Where it strikes.</param>
+    /// <param name="dark">So long the cockpit is dark, s.</param>
+    public void Hit(in DVec3 at, double dark = Dark)
+    {
+        _dark = dark;
+        Strike(at);
+    }
+
+    /// <summary>Crew: somebody has changed the fuse, the power comes back so many seconds sooner.</summary>
+    public void Sooner(double seconds)
+    {
+        if (_power && _t < _dark) _t = Math.Min(_dark, _t + seconds);
+    }
 
     public void OnRef(string from, string to) => Restore();
 
@@ -91,7 +106,7 @@ public sealed class Jolts : IJolts
         Click(dt);
         _since += dt;
         _clear = g.Pipeline.Fade > 0.98 ? _clear + dt : 0;
-        if (_t < Dark + Back) Darkness(dt);
+        if (_t < _dark + Back) Darkness(dt);
         if (!Armed) return;
         _quiet = Free() ? _quiet + dt : 0;
         var altitude = g.Ship.Alt;
@@ -106,7 +121,7 @@ public sealed class Jolts : IJolts
         Strike();
     }
 
-    private void Strike()
+    private void Strike(DVec3? at = null)
     {
         var ship = g.Ship;
         var d = 900 + 500 * g.Rng.Next();
@@ -121,6 +136,7 @@ public sealed class Jolts : IJolts
         ahead = ahead.AddScaled(up, -ahead.Dot(up)).Normalized();
         var right = ahead.Cross(up);
         _pos = ship.Pos.AddScaled(ahead, d * 0.97).AddScaled(right, d * 0.25 * (Count % 2 != 0 ? 1 : -1)).AddScaled(up, 250);
+        if (at is { } place) _pos = place;
         Bolt = new BoltPath(g.Rng, _pos, up);
         if (Flashes is { } flashes)
         {
@@ -139,9 +155,9 @@ public sealed class Jolts : IJolts
     private void Darkness(double dt)
     {
         _t += dt;
-        if (_t < Dark) return;
-        SetPower(MathX.Smoothstep(0, 1, (_t - Dark) / Back));
-        if (_t < Dark + Back) return;
+        if (_t < _dark) return;
+        SetPower(MathX.Smoothstep(0, 1, (_t - _dark) / Back));
+        if (_t < _dark + Back) return;
         _power = false;
         SetPower(1);
     }

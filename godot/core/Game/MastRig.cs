@@ -116,8 +116,9 @@ public sealed class MastRig
         var tip = _eyes[w].Rotate(s.MastTurn).AddScaled(_up, s.Lift());
         var foot = _rel[w].AddScaled(_up, 0.1 + 0.25 * e).AddScaled(_out[w], 0.35 - 0.28 * e);
         var chord = foot.DistanceTo(tip);
-        // Phase G: a rope that creaks flaps.
-        var length = Math.Max(chord * 1.0004, e > 0.99 && s.Lean < 0.05 ? chord * 1.0006 : MathX.Hypot(_rel[w].Length, StormRules.Eye) * _slack[w]);
+        // A rope that creaks flaps.
+        var flap = g.Crew?.Ropes.Stir(w) ?? 0;
+        var length = Math.Max(chord * 1.0004, e > 0.99 && s.Lean < 0.05 ? chord * (1.0006 + 0.006 * flap) : MathX.Hypot(_rel[w].Length, StormRules.Eye) * _slack[w]);
         var sag = Math.Sqrt(0.375 * chord * (length - chord));
         var loose = MathX.Smoothstep(0.35, 1.4, sag);
         double swing = s.Stir * (0.022 + 0.32 * loose), f = 9.5 - 6.8 * loose, t = g.Time;
