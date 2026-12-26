@@ -82,6 +82,20 @@ public sealed class LakeKit : IDisposable
         return node;
     }
 
+    /// <summary>A box larger than the lake.</summary>
+    public static readonly Aabb Around = new(-Vector3.One * 1e4f, Vector3.One * 2e4f);
+
+    /// <summary>
+    /// For things that stand around the camera wherever it looks. Their box is large enough; were they never culled, the lamps
+    /// would draw them into their shadow pictures.
+    /// </summary>
+    public static void Surround(GeometryInstance3D node)
+    {
+        node.RemoveFromGroup(FarMesh.Unculled);
+        RenderingServer.InstanceSetIgnoreCulling(node.GetInstance(), false);
+        node.CustomAabb = Around;
+    }
+
     public static T Settle<T>(T node) where T : GeometryInstance3D
     {
         node.Layers = Layer;

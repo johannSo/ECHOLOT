@@ -33,7 +33,7 @@ public sealed class SnowView
 
     /// <summary>They stand around the camera wherever it looks.</summary>
     private static void Show(LakeKit kit, Node3D root, string name, ArrayMesh mesh, ShaderMaterial material) =>
-        RenderingServer.InstanceSetIgnoreCulling(LakeKit.Show(root, name, kit.Keep(mesh), material).GetInstance(), true);
+        LakeKit.Surround(LakeKit.Show(root, name, kit.Keep(mesh), material));
 
     private static ArrayMesh Mesh(Vector3[] points, Vector2[]? sizes)
     {

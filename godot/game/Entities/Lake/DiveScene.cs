@@ -93,6 +93,8 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
     {
         if (on == _shown || (on && _parts is null)) return;
         _shown = on;
+        // Or Jupiter would stand in the lake.
+        if (_host.IsInsideTree()) FarMesh.CullAll(_host.GetTree(), on);
         _phase = DivePhase.Off;
         _parts!.Lake.Visible = on;
         _parts.AtCamera.Visible = on;
@@ -140,12 +142,7 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
 
     private void Cull(bool on)
     {
-        foreach (var thing in Things())
-        {
-            // Points and distant animals have no box that means anything.
-            var always = thing.GetParent() == _parts!.AtCamera;
-            RenderingServer.InstanceSetIgnoreCulling(thing.GetInstance(), !on || always);
-        }
+        foreach (var thing in Things()) RenderingServer.InstanceSetIgnoreCulling(thing.GetInstance(), !on);
     }
 
     private void ShowAll()

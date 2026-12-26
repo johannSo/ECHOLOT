@@ -66,6 +66,7 @@ public sealed class SingersView
             made.Choir.B.AsSpan(i * 4, 4).CopyTo(row[4..]);
         }
         _choir.Rows.Upload();
+        LakeKit.Surround(_choir.Node);
         root.AddChild(LakeKit.Settle(_choir.Node));
     }
 

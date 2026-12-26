@@ -10,7 +10,7 @@ namespace Echolot.Game.Checks;
 /// <summary>
 /// Draws the lake at the grazers, at a singer, at the wreck and from outside the capsule. Each part once with and once without:
 /// it has to change the picture, also the light in the water and the shadows of the lamps. Small pictures, since only presence
-/// is tested. ECHOLOT_OUT=folder saves them, ECHOLOT_QUALITY=hoch draws with several samples per pixel. Needs a graphics card.
+/// is tested. Counts triangles, too. ECHOLOT_OUT=folder saves them, ECHOLOT_QUALITY=hoch draws with several samples per pixel. Needs a graphics card.
 /// </summary>
 public sealed class DiveShows : Check
 {
@@ -22,6 +22,8 @@ public sealed class DiveShows : Check
     private GameCore g = null!;
     private RenderHost _host = null!;
     private Dive _dive = null!;
+    private MeshInstance3D _planet = null!;
+    private bool _twoLamps;
 
     /// <summary>The last part of the picture: hides nodes against the will of their owner.</summary>
     private sealed class Hidden : IRenderPart
@@ -42,6 +44,7 @@ public sealed class DiveShows : Check
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         g = new GameCore(new MemoryStorage(), 1) { Warn = (text, error) => Fail($"{text}: {error}") };
         g.Settings.Quality = OS.GetEnvironment("ECHOLOT_QUALITY") is { Length: > 0 } quality ? quality : "niedrig";
+        _twoLamps = g.Settings.Quality == "hoch"; // as the dive began, a change on the way comes with the next one
         g.Settings.DynamicRes = false;
         _host = new RenderHost();
         Root.AddChild(_host);
@@ -51,6 +54,8 @@ public sealed class DiveShows : Check
         g.Add(new Eva(g));
         _dive = GameSession.AddDive(g, _host);
         _host.Add(_hidden);
+        _host.AddChild(_planet = FarMesh.Create("planet", FarMesh.Ball(96, 64), new StandardMaterial3D()));
+        (_planet.Position, _planet.Visible) = (new Vector3(0, 0, -5e4f), true);
         g.SetRef("europa");
         g.SetMode("eva");
         g.View.Pos = new DVec3(0, g.World.Ref.R + 2, 0);
@@ -61,17 +66,13 @@ public sealed class DiveShows : Check
         var begin = _dive.Begin();
         await Until(() => _dive.Phase == DivePhase.Descent && ((IRenderPart)_dive.Scene!).Ready, Dt);
         _compiled = Compiled();
-        // The exposure belongs to the shaft, not to the crowd that was drawn behind the black picture.
-        // The answer comes a frame or two later, and the headlights are still getting brighter: hence soon, and not exactly.
-        await Steps(3);
+        // The exposure belongs to the shaft, not to the crowd that was drawn behind the black picture. Time stands still
+        // meanwhile, so neither the headlights nor the eye change (only the shadows of the lamps are a frame late); the answer comes a frame or two later.
+        await Until(Frames(6), 1e-9);
         var first = g.Pipeline.Exposure;
-        for (var i = 0; i < 4; i++)
-        {
-            g.Pipeline.ResetExposure = true;
-            await Steps(1);
-        }
+        await Until(Frames(6, () => g.Pipeline.ResetExposure = true), 1e-9);
         GD.Print($"info exposure at the start {first:0.000}, measured afresh {g.Pipeline.Exposure:0.000}");
-        Expect(Math.Abs(first / g.Pipeline.Exposure - 1) < 0.1, "the way down begins with the wrong exposure");
+        Expect(Math.Abs(first / g.Pipeline.Exposure - 1) < 0.06, "the way down begins with the wrong exposure");
         NothingCompiled("in the shaft");
         await Until(() => begin.IsDone, Dt);
         NothingCompiled("on the way down");
@@ -91,13 +92,72 @@ public sealed class DiveShows : Check
         await Steps(20);
         Expect(GpuPass.SetsMade == sets, $"{GpuPass.SetsMade - sets} uniform sets made in 20 steady pictures");
         await Compare("wreck", ("nereus", 0.01), ("reef_colony", 0.001), ("choir", 0.005));
+        await LayersHold();
         g.Input.Press("view");
         await Steps(30);
         await Compare("outside", ("capsule", 0.01));
+        // Another window and another quality in the middle of the dive.
+        window.Size = new Vector2I(360, 300);
+        g.Settings.Quality = g.Settings.Quality == "hoch" ? "niedrig" : "hoch";
+        await Steps(5);
+        _compiled = Compiled(); // several samples per pixel need pipelines of their own
+        await Compare("other window", ("capsule", 0.01), ("ceiling", 0.05));
+        window.Size = new Vector2I(Width, Height);
+        g.Settings.Quality = "niedrig";
+        await Steps(5);
+        _compiled = Compiled(); // several samples per pixel need pipelines of their own
+        await Compare("first window", ("capsule", 0.01), ("ceiling", 0.05));
+
+        g.SetMode("eva");
+        await Steps(20);
+        var surface = Triangles;
+        _planet.Visible = false;
+        await Steps(20);
+        Expect(Triangles < surface, "the planet does not come back after the dive");
 
         Root.RemoveChild(_host);
         _host.QueueFree();
         await NextFrame(3);
+    }
+
+    /// <summary>
+    /// What the plan allows for the dive, shadow pictures included. On the highest level both lamps cast shadows; there the
+    /// browser version draws 1.09 million at the wreck and 1.16 million from outside, and this one a bit less.
+    /// </summary>
+    private ulong MostTriangles => _twoLamps ? 1_100_000ul : 1_000_000ul;
+
+    private static ulong Triangles => RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame);
+
+    private long InLamps => _host.FindChildren("lamp_*", nameof(SubViewport), true, false).Cast<SubViewport>().Where(v => v.RenderTargetUpdateMode == SubViewport.UpdateMode.Always)
+        .Sum(v => (long)v.GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.PrimitivesInFrame));
+
+    /// <summary>Things that are never culled appear in no layer but their own.</summary>
+    private async Task LayersHold()
+    {
+        g.Paused = true;
+        await Picture("layers");
+        var (all, lamps) = (Triangles, InLamps);
+        Expect(lamps > 0, "the lamps cast no shadows");
+        _planet.Visible = false;
+        await Picture("layers without planet");
+        Expect(Triangles == all, $"a planet is drawn in the lake: {all - Triangles} triangles");
+        _planet.Visible = true;
+        foreach (var name in (string[])["choir", "snow_*", "bubbles"]) _hidden.Nodes.AddRange(_host.FindChildren(name, nameof(Node3D), true, false).Cast<Node3D>().Where(n => n.IsVisibleInTree()));
+        Expect(_hidden.Nodes.Count > 2, "no choir, snow or bubbles");
+        await Picture("layers without small things");
+        Expect(InLamps == lamps, $"choir, snow or bubbles are drawn into the shadows of the lamps: {lamps - InLamps} triangles");
+        foreach (var node in _hidden.Nodes) node.Visible = true;
+        _hidden.Nodes.Clear();
+        g.Paused = false;
+    }
+
+    /// <summary>Triangles of the last picture. The engine counts each mesh once per view, so the pass that only writes depth is not in it.</summary>
+    private void CountTriangles(string where)
+    {
+        var all = Triangles;
+        var main = Root.GetViewport().GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.PrimitivesInFrame);
+        GD.Print($"info {where}: {all} triangles ({main} in the picture, {InLamps} in the shadows of the lamps)");
+        Expect(all > 0 && all <= MostTriangles, $"{where}: {all} triangles");
     }
 
     private ulong _compiled;
@@ -132,6 +192,13 @@ public sealed class DiveShows : Check
         }
     }
 
+    /// <summary>True after so many frames.</summary>
+    private static Func<bool> Frames(int count, Action? each = null) => () =>
+    {
+        each?.Invoke();
+        return count-- <= 0;
+    };
+
     private async Task Until(Func<bool> done, double dt)
     {
         var end = Time.GetTicksMsec() + 240e3;
@@ -149,6 +216,7 @@ public sealed class DiveShows : Check
         g.Paused = true;
         var with = await Picture(place);
         NothingCompiled(place);
+        CountTriangles(place);
         // The brightness stays, or a part that is missing would change everything.
         _host.Post.FixedExposure = g.Pipeline.Exposure;
         with = await Picture(place);

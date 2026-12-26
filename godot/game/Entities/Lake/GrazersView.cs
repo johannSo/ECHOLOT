@@ -55,6 +55,8 @@ public sealed class GrazersView
         public void ShowAll()
         {
             _multi.VisibleInstanceCount = _capacity;
+            // Without a box the engine draws nothing as long as all transforms are zero.
+            foreach (var node in _nodes) node.CustomAabb = LakeKit.Around;
         }
     }
 

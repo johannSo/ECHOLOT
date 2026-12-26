@@ -33,7 +33,7 @@ public sealed class FloatersView : IDisposable
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 GIMode = GeometryInstance3D.GIModeEnum.Disabled,
             };
-            RenderingServer.InstanceSetIgnoreCulling(Node.GetInstance(), true);
+            FarMesh.NeverCull(Node);
         }
 
         public void Update()

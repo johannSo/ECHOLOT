@@ -6,6 +6,24 @@ namespace Echolot.Game.Render;
 /// <summary>Meshes of distant things: no shadows, never culled by their box, which means nothing at such distances.</summary>
 public static class FarMesh
 {
+    internal static readonly StringName Unculled = "unculled";
+
+    /// <summary>
+    /// This thing is drawn whatever its box says. The engine then ignores the layers of the camera, too, so everything of this
+    /// kind has to be known here: see <see cref="CullAll"/>.
+    /// </summary>
+    public static void NeverCull(GeometryInstance3D node)
+    {
+        RenderingServer.InstanceSetIgnoreCulling(node.GetInstance(), true);
+        node.AddToGroup(Unculled);
+    }
+
+    /// <summary>While a camera looks into another layer, boxes and layers count for all these things again.</summary>
+    public static void CullAll(SceneTree tree, bool on)
+    {
+        foreach (var node in tree.GetNodesInGroup(Unculled)) RenderingServer.InstanceSetIgnoreCulling(((GeometryInstance3D)node).GetInstance(), !on);
+    }
+
     public static MeshInstance3D Create(string name, Mesh mesh, Material material)
     {
         var node = new MeshInstance3D
@@ -17,7 +35,7 @@ public static class FarMesh
             GIMode = GeometryInstance3D.GIModeEnum.Disabled,
             Visible = false,
         };
-        RenderingServer.InstanceSetIgnoreCulling(node.GetInstance(), true);
+        NeverCull(node);
         return node;
     }
 

@@ -47,7 +47,7 @@ public sealed class RowInstances : IDisposable
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             GIMode = GeometryInstance3D.GIModeEnum.Disabled,
         };
-        RenderingServer.InstanceSetIgnoreCulling(node.GetInstance(), true);
+        FarMesh.NeverCull(node);
         return node;
     }
 
