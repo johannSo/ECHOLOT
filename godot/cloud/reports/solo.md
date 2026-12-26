@@ -286,6 +286,22 @@ Open or not checked:
 **To look at with a graphics card**
 - `tools/review.sh`, `--check Ui_Flow`, `--check KeysPlayTheMenus`, `--check SessionsComeAndGo`; time per frame with `dev/hud.tscn -- --perf`; thin lines and small letters at 1920×1080 and above; gamepad in the hand.
 
+**Review**
+
+- Compared: `src/ui`, the menu part of `src/main.ts`, `src/core/input.ts` and `src/core/settings.ts` with `core/Ui`, `game/Ui`, `GameSession`, `InputBridge`. All 470 pairs of German and English text in these files were compared by a script: what is missing in the port belongs to the crew (phase G) or to the browser, or is put together differently. Read, not tested: each of the 13 settings is used by some system; hot prompts, gauge, ice and depth come from the real systems of C1.
+- Fixed, each seen failing in a test or check first (new check `Ui_Edges`, also in `check.sh`):
+  - `Shell.cs`: the main menu paused the game, so sound and music behind it were as muffled as in a pause.
+  - `PhotoScreen.cs`: closing the photo mode in the three frames in which it takes the picture left the whole interface invisible and the picture in full resolution. Now the picture is taken first, then the mode closes.
+  - `GameUi.cs`: whoever was on the choice of language when loading ended was moved to "Continue"/"New journey", and Enter began the game.
+  - `BootScreen.cs`: after a failed start the button kept its old language when the language was changed.
+  - `KeyCodes.cs`: keys that print a sign were called "COMMA" or "SEMICOLON" (key M on a French keyboard) instead of "," or ";".
+  - `PhotoCamera.cs`: with a field of view above about 83° the photo mode began below the 14 mm of its slider.
+- Fades of the style sheet that were missing: pips 0.25 s (with a check); sight 0.25 s, its hit 0.15 s and the ring around the ice 0.12 s (by reading, without a test).
+- `Ui_AllTextsFit` now also looks at 3840 × 2160 and 5120 × 1440. Tried once besides, without a problem: 3440 × 1440, 1366 × 768, 1600 × 1200, 1280 × 1024, 1024 × 600 and 2160 × 3840.
+- Left as it is: for a source without a direction in the background (chorus on Triton) the Listener shows no direction, while the browser version points to the middle of the moon.
+- Run: `check.sh`: all passed. In software rendering `Ui_Flow` passed (an earlier run ended without a result when the machine ran out of memory). `KeysPlayTheMenus` hit its 60 s limit for loading and passed with 900 s (not committed). `dev/hud.tscn -- --check` passed, with 0 bytes in 600 frames in all eight states.
+- Not checked: a real graphics card, a real gamepad, real keyboards of other layouts, how it sounds, time per frame. `SessionsComeAndGo` was not run.
+
 ## D5: Sites in rock
 
 **Built**
