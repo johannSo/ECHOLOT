@@ -117,6 +117,11 @@ public sealed partial class GameSession : Node
             Ui.Fail(e.Message);
             return;
         }
+        catch (Exception e) when (BotDone is not null)
+        {
+            BotDone(new BotResult($"FAIL while loading: {e}", 0, [], []));
+            return;
+        }
         _loaded = true;
         if (Autoplay is not null) G.Events.On<StoryStep>("story", e => GD.Print($"{G.Time,8:0.0}  {e.Step}/{e.Stage}"));
         if (Autoplay?.From is not null) G.SetMode("flight"); // a jump into the story starts from a running game

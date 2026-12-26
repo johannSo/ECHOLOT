@@ -500,3 +500,58 @@ Open or not checked:
 - `--shot site_conamara,site_verona,site_triton_feld` and `--shot site_damascus --exposure recorded`.
 - Conamara: dome opening, light behind the glass. Damascus: way down into the crevice, vapour in front of the fans, lamp on the nets. Verona: dust at the edge. Triton: wave to the horizon, change from distant rosettes to threads, lamp on the ice.
 - Costs of the clear ice at "niedrig" on a weak GPU.
+
+## D7: Pictures of the dive under the ice
+
+**Built**
+- Core: `World/Lake/` (`IceTile(s)`, `IceShaft`, `LakeBed`, `Chimneys`, `Reef`, `CapsuleBooms`, `LakeSnow`, `LakeRows`), `Creatures/` (`EuropaChoir`, `EuropaSinger`, `EuropaGrazers`), `Game/Displays/CapsulePages.cs` (both displays of the cabin). New in `Dive`: `Grazers`, `Put`.
+- Picture: `Entities/Lake/` (`DiveScene` implements `IDiveScene`; views of ceiling, bed, shaft, wreck, snow, singers, grazers, capsule and cabin; `LampShadows`), `Render/Post/WaterStage.cs` (half size, 9/7/5 steps per lamp), `Render/FloatPicture.cs`; shaders `lake_*`, `cabin_*`, `grazer*`, `water*`, `ice_tile`, `post/lake_march`, `post/lake_add`.
+- During the dive only things on layer 4 are drawn, `EcholotPost.Only` switches off all other stages, the sun is hidden. Everything is drawn once while the picture is black (`Warm`).
+- `Shot` can take the dive views (`ShotDive.cs`), `HudLab` has the state `lot` (both displays of the cabin).
+- Shared files changed: `GameSession.cs` (`AddDive`), `EcholotPost.cs` (`Only`), `ModelMaterials.cs` (`Copy`), `CreatureArt.cs` (attributes with fewer than 4 numbers are padded), `Shot.cs`, `HudLab.cs`, `HudLab.Fights.cs`, `Dive.cs`, `Dive.Life.cs`, `ICanvas.cs` and `Canvas2D.cs` (`OnBaseline`), `Sites/MeshData.cs`, `flesh.gdshaderinc`, `flesh_body.gdshaderinc`, `cloud/check.sh` (`DiveLoads`), `tools/assets/plan.mjs` (geometry of the grazers), `goldens/run.mjs`, `goldens/displays.ts`, `DisplayTests.cs`, `ListeningCanvas.cs`, `DiveTests.cs`.
+
+**Tests**
+- `LakeTests`, `LakeRowsTests` against `goldens/lake.json.gz`: ice, shaft, ground, chimneys, reef, snow, choir, singer, grazers, booms, recorded calls of both displays; the rows the shaders read; no allocation.
+- `DiveTests`: `Put_…`, `Grazers_…`, `Interface_ShowsDepthAndHeadingOfTheDive` (E1's display gets the real values), `ReferenceViews_EndWhereTheyWereRecorded` (capsule and eye within 1e-6 m of `views.json`; measured 2 to 3e-10 m).
+- `DiveLoads` (headless, in check.sh): two dives each at `niedrig` and `hoch`. 56 resources after every dive, no node left, 0 bytes per frame at grazers, singers, wreck and from outside.
+- `DiveShows` (needs a picture, not in check.sh): passes in software rendering at `niedrig` and `hoch`. Each part changes the picture; the shadows 0.23 % with one lamp, 0.68 % with two.
+- Reference views, software rendering, 1280 x 720:
+
+| view | exposure | luminance | mean difference | structure |
+|---|---|---|---|---|
+| dive_grazers | +0.0 % | 0.998 | 1.83 of 255 | 0.999 |
+| dive_reveal | +0.0 % | 0.999 | 2.68 of 255 | 0.971 |
+
+- At `hoch` (4 samples; the recording is `mittel`): 1.80 and 3.04 of 255.
+- `cloud/check.sh`: All passed.
+
+**Decisions and deviations**
+- Lamp shadows: the lamps are no lights of the engine, so each gets a 1024² view that draws distances; `lake_shadow.gdshaderinc` compares like three.js (5 samples on a turned disc, same bias). Lamp 0 always, both at `hoch`. Only the materials of the lake receive them; capsule, cabin and animals do not cast, as in the browser version.
+- `envMapIntensity` of the browser version is not ported: with light from `scene.environment` three.js ignores it. This may also concern `uMirrorGain` of B5.
+- The ceiling is bent in the vertex shader from a small picture instead of on the processor; `IceTile` has the same in C# and is tested.
+- The pictures of the two displays stay for the whole session, because their mip levels are only freed with the graphics device.
+- The materials of D6 (`site_*`) are lit by sun and sky, those here by lamps through water. Shared are `standard`, `noise` and `MeshData`; nothing was written twice.
+
+**Open points**
+- In `dive_reveal` the small animals of the choir swim in other places than in the recording, and the first singer is 0.08 m away (2.57 m in `dive_grazers`, out of sight). In the difference picture this is what stands out; the rest is glitter on the ice. Choir and singers match the browser version in `LakeTests`, so a different time since the start of the dive is likely, but that was not checked.
+- Speed was not measured: there was no graphics card. New costs: the half-size pass, and one or two shadow pictures of 1024² per frame.
+- The displays of the cabin were seen in the dive views only; the state `lot` was checked for texts that fit, not drawn.
+- The import was started once with `godot --import` by mistake; it was repeated with `import.sh`. Only the ignored cache was affected.
+
+**To look at with a graphics card**
+- `dive_grazers`, `dive_reveal`; `DiveShows` with `ECHOLOT_OUT`, at `niedrig` and `hoch`.
+- A whole dive: shaft, way to the wreck, reveal, way up. No jerk when tiles of the ceiling appear, none when a dive begins.
+- Shadows of the lamps on chimneys, ground and wreck while moving: no stripes, no flicker.
+- Snow and bubbles from close by, the view from outside, the displays of the cabin.
+- `--times` for the water pass on the slowest card, with one lamp shadow and with two.
+
+## The whole game in one piece
+
+The review of C2 named a gap: the bot's comparison with the browser version runs on smooth balls without places, dive or interface. New check `StoryPlays` (in `check.sh`): the bot plays the whole story in the real session, with the real ground, all places and creatures, dive, sound and interface, from the first line to the last page.
+
+- Passed without a graphics card (`--headless`), each with all 42 stages in order, credits and last page, no error of the engine and no failed system: style "auto", ending "answer" (42.7 min of play in 215 s); "normal", "listen" (46.2 min in 228 s); "eilig", "answer" (26.7 min in 140 s).
+- Memory of the process along the way: 1.2 to 1.9 GB, up and down with the places, no steady growth.
+- For this the session had to run without a graphics device. Stars, displays, dust and gas of the ship and the air around transparent things now do without one (`Gpu.Present`, `Gpu.Make`). With a device nothing changes.
+- If a system fails while loading, `--autoplay` now ends with that error. Before it waited for ever.
+- The check closes the credits as with Esc: they roll in real time, and the bot plays many times faster. `--autoplay … --until free` with `--speed` therefore still ends with "kein Fortschritt" in the last stage, if the roll takes longer than 300 s of play.
+- Not covered: the picture. `--autoplay auto --until free --pictures <folder>` with a graphics card gives a picture every 6 s of play; worth looking through once.

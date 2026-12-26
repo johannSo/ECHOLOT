@@ -129,7 +129,7 @@ public sealed class LandingDust
         }
         var image = Image.CreateFromData(w, h, false, Image.Format.Rgba8, data);
         image.GenerateMipmaps();
-        return Gpu.Keep(Gpu.Rd.TextureCreate(new RDTextureFormat
+        return Gpu.Make(rd => rd.TextureCreate(new RDTextureFormat
         {
             Width = w, Height = h, Mipmaps = (uint)image.GetMipmapCount() + 1, Format = RenderingDevice.DataFormat.R8G8B8A8Unorm,
             UsageBits = RenderingDevice.TextureUsageBits.SamplingBit,

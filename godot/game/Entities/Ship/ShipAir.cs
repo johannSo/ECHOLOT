@@ -25,12 +25,12 @@ public sealed class ShipAir : IPostStage
     public ShipAir(GameCore game, ShipSystems systems, GroundMark mark, EntryGlow entry)
     {
         g = game;
-        var repeat = Gpu.Keep(Gpu.Rd.SamplerCreate(new RDSamplerState
+        var repeat = Gpu.Make(rd => rd.SamplerCreate(new RDSamplerState
         {
             MagFilter = RenderingDevice.SamplerFilter.Linear, MinFilter = RenderingDevice.SamplerFilter.Linear, MipFilter = RenderingDevice.SamplerFilter.Linear,
             RepeatU = RenderingDevice.SamplerRepeatMode.Repeat, RepeatV = RenderingDevice.SamplerRepeatMode.Repeat, RepeatW = RenderingDevice.SamplerRepeatMode.Repeat, MaxLod = 8,
         }));
-        var noise = Gpu.Keep(Gpu.Rd.TextureCreate(new RDTextureFormat
+        var noise = Gpu.Make(rd => rd.TextureCreate(new RDTextureFormat
         {
             Width = TileNoise.Size, Height = TileNoise.Size, Depth = TileNoise.Size, TextureType = RenderingDevice.TextureType.Type3D,
             Format = RenderingDevice.DataFormat.R8G8Unorm, UsageBits = RenderingDevice.TextureUsageBits.SamplingBit,

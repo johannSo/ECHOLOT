@@ -12,8 +12,8 @@ tests() { # name, filter
   timeout 900 dotnet test tests --no-build --filter "$2" > "$out/$1" 2>&1 &
   jobs[$1]=$!
 }
-check() {
-  timeout 120 godot --headless --path game -- --check "$1" > "$out/$1" 2>&1 &
+check() { # name, limit in s
+  timeout "${2:-120}" godot --headless --path game -- --check "$1" > "$out/$1" 2>&1 &
   jobs[$1]=$!
 }
 finish() {
@@ -32,6 +32,7 @@ finish
 for name in ShadersCompile PostShadersCompile BodyViewsLoad GlobeMeetsTerrain ModelsConvert ShipGeometry AllGroundsLoad WeatherLoads GearLoads RockSitesLoad IceSitesLoad DiveLoads CockpitLoads CloudsLoad Ui_AllTextsFit Ui_KeyboardOnly Ui_Edges; do check $name; done
 finish
 check ModelsReload
+check StoryPlays 850 # the bot plays the whole story in the real session, 2 to 4 minutes
 finish
 check SoundPlays # runs in real time, so alone
 finish

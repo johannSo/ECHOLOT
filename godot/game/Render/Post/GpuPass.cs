@@ -114,9 +114,12 @@ public static class Gpu
         return made;
     }
 
+    /// <summary>Makes something that lives as long as the picture; an empty Rid without a device.</summary>
+    public static Rid Make(Func<RenderingDevice, Rid> make) => Present ? Keep(make(Rd)) : default;
+
     /// <summary>A texture that lives as long as the picture.</summary>
     public static Rid Texture(int width, int height, RenderingDevice.DataFormat format, RenderingDevice.TextureUsageBits usage) =>
-        Keep(Rd.TextureCreate(new RDTextureFormat { Width = (uint)width, Height = (uint)height, Format = format, UsageBits = usage }, new RDTextureView()));
+        Make(rd => rd.TextureCreate(new RDTextureFormat { Width = (uint)width, Height = (uint)height, Format = format, UsageBits = usage }, new RDTextureView()));
 }
 
 /// <summary>
