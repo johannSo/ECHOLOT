@@ -52,6 +52,8 @@ public sealed class LobbyModel
         Trips = FindTrips();
         Trip = Trips.FirstOrDefault(t => t.Id.StartsWith("crew:", StringComparison.Ordinal))?.Id ?? "new";
         if (Crew.Host) Pick(Who.Mika);
+        // The main menu showed the ship from outside.
+        if (g.Get<Flight>("flight") is { } flight) flight.Cam = "cockpit";
         Refresh();
     }
 

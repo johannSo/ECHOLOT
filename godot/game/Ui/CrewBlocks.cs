@@ -12,6 +12,7 @@ public sealed partial class PeopleBlock : Block
     public readonly record struct Row(string? Color, string Name, string Below, string Beside, UiButton? Button = null);
 
     private readonly List<ButtonRow> _stops = [];
+    private readonly Dictionary<UiButton, ButtonRow> _buttons = [];
     private IReadOnlyList<Row> _rows = [];
     private Letters _name = null!, _text = null!, _small = null!;
     private float _height;
@@ -19,17 +20,22 @@ public sealed partial class PeopleBlock : Block
     public override float Below => 1.4f;
     public override IReadOnlyList<IStop> Stops => _stops;
 
+    /// <summary>A row that comes again with the same button keeps it, and with it the keys.</summary>
     public void Show(IReadOnlyList<Row> rows)
     {
-        foreach (var old in _stops) old.QueueFree();
+        foreach (var old in _stops) old.Visible = false;
         _stops.Clear();
         _rows = rows;
         foreach (var row in rows)
         {
             if (row.Button is null) continue;
-            var stop = new ButtonRow([row.Button]);
+            if (!_buttons.TryGetValue(row.Button, out var stop))
+            {
+                _buttons.Add(row.Button, stop = new ButtonRow([row.Button]));
+                AddChild(stop);
+            }
+            stop.Visible = true;
             _stops.Add(stop);
-            AddChild(stop);
         }
         QueueRedraw();
     }
@@ -76,6 +82,8 @@ public sealed partial class CrewPageBlock : Block
 {
     private readonly CrewPage _page;
     private readonly PeopleBlock _people = new();
+    /// <summary>By slot: whoever has the keys on one of them does not suddenly remove somebody else.</summary>
+    private readonly UiButton?[] _remove = new UiButton?[CrewTables.Max];
     private readonly CopyButton _copyCode, _copyAddress;
     private readonly ToggleButton _room, _lock;
     private readonly ButtonRow _codeStop, _addressStop;
@@ -107,7 +115,7 @@ public sealed partial class CrewPageBlock : Block
     public void TakeOver()
     {
         _people.Show([.. _page.Lines.Select(l => new PeopleBlock.Row(l.Color, l.Name, l.Who, l.Where,
-            l.CanRemove ? new UiButton(UiButton.Look.Small, CrewTexts.Remove, () => _page.Kick(l.Slot)) : null))]);
+            l.CanRemove ? _remove[l.Slot] ??= new UiButton(UiButton.Look.Small, CrewTexts.Remove, () => _page.Kick(l.Slot)) : null))]);
         (_room.On, _lock.On) = (_page.SameRoom, _page.Locked);
         _addressStop.Visible = _page.Address is not null;
         _roomStop.Visible = _lockStop.Visible = _page.Leads;

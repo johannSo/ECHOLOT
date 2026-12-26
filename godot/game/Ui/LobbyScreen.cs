@@ -31,6 +31,7 @@ public sealed partial class LobbyScreen : MenuScreen
     public LobbyScreen(GameUi ui, LobbyModel model)
     {
         (_ui, _model) = (ui, model);
+        _ = ui.State.Fade(0, 0.5);
         AddChild(_back);
         AddChild(_scroll);
         AddChild(_help);

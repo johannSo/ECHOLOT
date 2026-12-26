@@ -97,8 +97,13 @@ class Part:
         self.name, (self.start, self.until, self.limit) = name, PARTS[name]
         self.errors, self.begin, self.at, self.events = [], time.time(), '', []
         self.folder = folder / name
+        # Only what this script has made itself.
+        mine = self.folder / 'made-by-crewgame'
+        if self.folder.exists() and not mine.exists():
+            sys.exit(f'{self.folder} is there already and was not made by this script. Choose another --folder.')
         shutil.rmtree(self.folder, ignore_errors=True)
         self.folder.mkdir(parents=True)
+        mine.touch()
         env = dict(os.environ, PUBLIC_URL=f'http://127.0.0.1:{port}', PORT=str(port), LISTEN='127.0.0.1')
         dll = HERE / 'relay/bin/Debug/net10.0/echolot-relay.dll'
         self.relay = subprocess.Popen(['dotnet', str(dll)], env=env, stdout=open(self.folder / 'relay.log', 'w'), stderr=subprocess.STDOUT)
@@ -213,7 +218,7 @@ class Part:
 def main():
     skip = {option('--folder', None), option('--port', None)}
     names = [a for a in sys.argv[1:] if a in PARTS and a not in skip] or list(PARTS)
-    folder, port = Path(option('--folder', '/tmp/echolot-crewgame')), int(option('--port', '4390'))
+    folder, port = Path(option('--folder', '/tmp/echolot-crewgame')).resolve(), int(option('--port', '4390'))
     for project in ('game/Echolot.csproj', 'relay/Echolot.Relay.csproj'):
         subprocess.run(['dotnet', 'build', str(HERE / project), '-v', 'q', '--nologo'], check=True, stdout=subprocess.DEVNULL)
     return 0 if all([Part(n, folder, port).run() for n in names]) else 1

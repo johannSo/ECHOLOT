@@ -541,7 +541,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
     /// <summary>Upper edge of the Listener below the notes.</summary>
     private float? ListenerTop => g.Crew is null ? null : Mathf.Max(0.42f * _m.Height, _notes.Any ? _notes.Bottom + 0.032f * _m.Height : 0);
 
-    private float PromptBottom => g.Crew is not null && _readouts.Cruising && State.Talking ? 17 * _m.Rem
+    private float PromptBottom => g.Crew is not null && State.Talking && Duel ? 11.6f * _m.Rem : g.Crew is not null && _readouts.Cruising && State.Talking ? 17 * _m.Rem
         : (float)HudLayout.PromptBottom(_m.Height, _m.Rem, State.Boxed, LandingAid, State.Talking, Duel);
 
     private void ShowCrew(CrewHud crew)
@@ -639,7 +639,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
         // Whole sentences on black stand alone, and in the credits there are only names.
         var notes = crew is null ? !State.Covered : !(State.TitleShown && State.TitleIsSentence) && TopScreen is not (RollScreen or PhotoScreen);
         if (_notes.Visible != notes) _notes.Visible = notes;
-        _notes.Low = crew is not null && State.Covered;
+        // On an open page there is room at the lower right.
+        _notes.Low = crew is not null && State.MenuOpen;
         _bars.Refresh(State.Boxed, real);
         _title.Refresh(State, (float)HudLayout.TitleBottom(_m.Height, State.Talking), real);
         _notes.Refresh(State);

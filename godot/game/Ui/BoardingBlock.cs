@@ -46,6 +46,8 @@ public sealed partial class BoardingBlock : Block
     /// <summary>Puts the keys on another line; set by whoever owns the page.</summary>
     public Action<IStop>? Next { get; set; }
 
+    public IStop Of(TextInput field) => field == _b.Name ? _name : field == _b.Code ? _code : _address;
+
     /// <summary>What to do first: the name, otherwise the matching button.</summary>
     public IStop First => _b.Name.Text.Length == 0 ? _name : _b.CanJoin ? _joinStop : _openStop;
 
