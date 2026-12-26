@@ -26,6 +26,8 @@ internal sealed record RoundOptions
     public IReadOnlyList<double> Fps { get; init; } = [30, 24, 27, 20];
     /// <summary>A net without delay and loss.</summary>
     public bool Calm { get; init; }
+    /// <summary>Another delay (s, from and to) and loss than usual.</summary>
+    public (double From, double To, double Loss)? Net { get; init; }
     public bool Brave { get; init; }
     /// <summary>More than 20 s with nothing to do is an error.</summary>
     public bool Idle { get; init; }
@@ -137,7 +139,8 @@ internal sealed partial class Round
         O = options;
         _random = new Rng(options.Seed * 77 + 5);
         var net = new LoopOptions { Seed = options.Seed };
-        Hub = new LoopHub(options.Calm ? net : net with { Delay = (0.05, 0.2), Loss = 0.03 }) { Warn = text => Bad("net", text) };
+        var (from, to, loss) = options.Net ?? (0.05, 0.2, 0.03);
+        Hub = new LoopHub(options.Calm ? net : net with { Delay = (from, to), Loss = loss }) { Warn = text => Bad("net", text) };
         Code = string.Concat(Enumerable.Range(0, Codes.Length).Select(_ => Codes.Alphabet[(int)(_random.Next() * Codes.Alphabet.Length)]));
     }
 
@@ -158,6 +161,8 @@ internal sealed partial class Round
     public List<(double T, string Stage)> Path { get; } = [];
     /// <summary>New stage, the one before.</summary>
     public Action<string, string>? OnStage { get; set; }
+    /// <summary>Somebody sits down at the table, before their game has taken its first step.</summary>
+    public Action<Mate>? OnAdd { get; set; }
     /// <summary>What shall happen later.</summary>
     public List<(double T, Action Run)> Plan { get; } = [];
 
@@ -213,6 +218,7 @@ internal sealed partial class Round
             if (e.Kind is "host" or "pilot_lost" or "out" or "end") Note($"{mate.Describe()} reports {e.Kind} {e.Slot}");
         };
         All.Add(mate);
+        OnAdd?.Invoke(mate);
         return mate;
     }
 

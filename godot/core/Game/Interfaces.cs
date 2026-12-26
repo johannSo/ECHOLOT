@@ -246,6 +246,8 @@ public interface IJolts : IGameSystem
     int Count { get; }
     void Arm();
     void Disarm();
+    /// <summary>Co-op: somebody has changed the fuse, the power comes back so many seconds sooner.</summary>
+    void Sooner(double seconds) { }
 }
 
 /// <summary>What the story needs of the system "storm" (src/game/storm.ts): the gust front on Titan and a mast with three anchors.</summary>

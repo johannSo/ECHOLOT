@@ -130,8 +130,11 @@ public sealed class MachineMotion
             s[i + 3] += ((_goal[i] - s[i]) * 260 - s[i + 3] * 17) * step;
             s[i] = MathX.Clamp(s[i] + s[i + 3] * step, -0.12, 0.12);
         }
-        // Phase G: somebody holds it from behind and it tugs.
-        var buzz = x.Lit ? 0.0035 * x.Fill : dead is >= 0 and < 1 ? 0.005 * (1 - dead) : 0;
+        double buzz = 0;
+        // Somebody holds it from behind: it tugs.
+        if (x is { Plus: > 0, Phase: MachinePhase.Listen }) buzz = 0.004 + 0.004 * Math.Sin(time * 7);
+        else if (x.Lit) buzz = 0.0035 * x.Fill;
+        else if (dead is >= 0 and < 1) buzz = 0.005 * (1 - dead);
         Rise = s[0] + buzz * Math.Sin(time * 211);
         Pitch = s[1];
         Roll = s[2] + buzz * Math.Sin(time * 173);

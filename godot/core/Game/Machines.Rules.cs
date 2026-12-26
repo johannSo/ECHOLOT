@@ -9,7 +9,8 @@ public sealed partial class Machines
     /// <summary>The measuring beam is on the horn (called by the scan system every frame).</summary>
     internal void Beam(Prospector x, double dt)
     {
-        x.Beamed = 2;
+        var brawl = g.Crew?.Brawl;
+        if (brawl is null) x.Beamed = 2;
         if (x.Phase == MachinePhase.Hammer)
         {
             x.Over += dt;
@@ -20,12 +21,17 @@ public sealed partial class Machines
             return;
         }
         if (!x.Open) return;
-        // Phase G: several beams (crew/brawl.ts).
+        if (brawl is not null)
+        {
+            // Several beams.
+            brawl.Shoot(x, dt);
+            return;
+        }
         x.Fill = Math.Min(1, x.Fill + dt / MachineRules.Beam);
         if (x.Fill >= 1) Hit(x);
     }
 
-    private void Shut(Prospector x)
+    internal void Shut(Prospector x)
     {
         x.Off = true;
         x.Awake = false;
@@ -36,7 +42,7 @@ public sealed partial class Machines
         Emit(x, "off", x.Hits);
     }
 
-    private void Hit(Prospector x)
+    internal void Hit(Prospector x)
     {
         x.Hits++;
         x.Fill = 0;
@@ -65,12 +71,13 @@ public sealed partial class Machines
         g.Pipeline.Hurt = Math.Min(1, g.Pipeline.Hurt + 0.55);
         if (Scan is { Active: true } scan) scan.Jam();
         x.Fill = 0;
+        g.Crew?.Brawl.Spill();
         Emit(x, "struck", x.Struck);
         Save(x);
     }
 
     /// <summary>Blows that are due by now; the last one sets off the ring.</summary>
-    private void Blows(Prospector x, Eva eva)
+    internal void Blows(Prospector x, Eva eva)
     {
         var d = x.Pos.DistanceTo(eva.Pos);
         var blows = MachineRules.Blows;
@@ -87,10 +94,9 @@ public sealed partial class Machines
         }
     }
 
-    private void Advance(Prospector x, double dt, Eva eva)
+    /// <param name="aim">Whom it hunts (with a crew <see cref="Crew.Brawl"/> says that); null = nobody.</param>
+    internal void Advance(Prospector x, double dt, Eva eva, DVec3? aim)
     {
-        // Phase G: which of the players it hunts.
-        var aim = eva.Pos;
         x.Mute = x.Phase == MachinePhase.Drive && x.T < 0 && x.Order.Wait?.Invoke() == true;
         if (!x.Mute) x.T += dt;
         if (x.Phase == MachinePhase.Drive)
@@ -128,7 +134,7 @@ public sealed partial class Machines
                 Save(x);
             }
         }
-        if (x.Phase != MachinePhase.Hammer) TurnHorn(x, dt, aim);
+        if (x.Phase != MachinePhase.Hammer && aim is { } hunted) TurnHorn(x, dt, hunted);
         if (x.Phase == MachinePhase.Listen && x.Beamed == 0) x.Fill = Math.Max(0, x.Fill - MachineRules.Fall * dt);
     }
 

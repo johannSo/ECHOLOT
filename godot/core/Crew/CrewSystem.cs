@@ -100,7 +100,8 @@ public sealed class CrewSystem : ICrew
     public IBrawl Brawl { get; }
     public IIceCrew IceCrew { get; }
     public IRopes Ropes { get; }
-    public IRepair Repair { get; }
+    /// <summary>Tests put a listener around it.</summary>
+    public IRepair Repair { get; internal set; }
     /// <summary>Tests put a listener around it.</summary>
     public ICrewUi Ui { get; internal set; }
     /// <summary>Tests put a listener around it.</summary>

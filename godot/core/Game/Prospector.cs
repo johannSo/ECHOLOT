@@ -12,7 +12,7 @@ public enum MachinePhase { Sleep, Drive, Anchor, Hammer, Listen, Off }
 /// </summary>
 /// <remarks>
 /// The picture needs, per frame: Pos, Quat, Nrm, Way, V, Turn, HornYaw, Phase, T, ListenTime, Fill, Lit, Hits, Need, Off,
-/// Dead, Battery, Mute, Held, Placed; for the ring of dust Ring (seconds, −1 = none; radius = Ring · RingSpeed) and RingAt.
+/// Dead, Battery, Mute, Held, Plus, Placed; for the ring of dust Ring (seconds, −1 = none; radius = Ring · RingSpeed) and RingAt.
 /// Blows and rings are also announced by the event "machine" (blow with N, ring), the overload by "scan:jam".
 /// </remarks>
 public sealed class Prospector(MachineOrder order) : IMachine
@@ -124,12 +124,17 @@ public sealed class Prospector(MachineOrder order) : IMachine
     internal DVec3 Probe = new(1e99, 0, 0);
     internal RockCircle? Rock;
 
-    /// <summary>Crew: somebody holds it from behind; so many seconds longer it listens, 0 = nobody.</summary>
+    // ---------- Only with a crew (Brawl) ----------
+
+    /// <summary>Hits needed by so many players; null = as ordered.</summary>
+    internal int? Many;
+    /// <summary>Length of the listening as whoever computes the machine announces it.</summary>
+    internal double? Told;
+    /// <summary>Somebody holds it from behind; so many seconds longer it listens, 0 = nobody.</summary>
     public double Plus { get; internal set; }
 
-    // Phase G: more players need more hits, the owner announces the length of the listening, somebody holds it from behind.
-    public int Need => Order.Need;
-    public double ListenTime => (Struck >= MachineRules.MercyAfter ? MachineRules.Mercy : MachineRules.Listen) + (Missed ? MachineRules.Miss : 0);
+    public int Need => Many ?? Order.Need;
+    public double ListenTime => Told ?? (Struck >= MachineRules.MercyAfter ? MachineRules.Mercy : MachineRules.Listen) + (Missed ? MachineRules.Miss : 0) + Plus;
 
     private static string Jump => Loc.L("Kurz vor dem Staubring springen oder mehr als 10 m Abstand halten", "Jump just before the dust ring, or stay more than 10 m away");
 
