@@ -31,11 +31,26 @@ public sealed record OpenShip(string Code, int N, int Step, string Hash);
 public interface INet
 {
     string Kind { get; }
-    /// <summary>Fails with <see cref="JoinRefused"/> if the room is full or the relay does not want us.</summary>
+    /// <summary>Fails with <see cref="JoinRefused"/>, which says why.</summary>
     GameTask<ILink> Join(string code);
     IReadOnlyList<OpenShip> Ships => [];
     void Announce(OpenShip? ship) { }
     void Close();
 }
 
-public sealed class JoinRefused(string reason) : Exception(reason);
+public enum JoinFail
+{
+    /// <summary>The room is full, or we are not wanted.</summary>
+    Refused,
+    /// <summary>No answer.</summary>
+    Lost,
+    /// <summary>Too many wrong codes from this address; it goes on after a minute.</summary>
+    TooOften,
+    /// <summary>There is no address of a relay.</summary>
+    NotSetUp,
+}
+
+public sealed class JoinRefused(JoinFail why) : Exception(why.ToString())
+{
+    public JoinFail Why => why;
+}

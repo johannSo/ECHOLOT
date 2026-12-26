@@ -27,8 +27,9 @@ finish() {
   jobs=()
 }
 # The speed tests are left out: they only mean something on a quiet computer (review.sh runs them).
-tests story "Category!=Slow&FullyQualifiedName~Story"
-tests others "Category!=Slow&FullyQualifiedName!~Story&FullyQualifiedName!~Under8ms&FullyQualifiedName!~Under2ms"
+# The long ones of the co-op part (Category=Long) have a script of their own: godot/cloud/crew.sh
+tests story "Category!=Slow&Category!=Long&FullyQualifiedName~Story"
+tests others "Category!=Slow&Category!=Long&FullyQualifiedName!~Story&FullyQualifiedName!~Under8ms&FullyQualifiedName!~Under2ms"
 tests slow "Category=Slow"
 finish
 for name in ShadersCompile PostShadersCompile BodyViewsLoad GlobeMeetsTerrain ModelsConvert MeshesOutliveCollections ShipGeometry ShipFrames AllGroundsLoad WeatherLoads GearLoads RockSitesLoad IceSitesLoad DiveLoads CockpitLoads CloudsLoad Ui_AllTextsFit Ui_KeyboardOnly Ui_Edges; do check $name; done
