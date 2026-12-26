@@ -144,7 +144,7 @@ public sealed class Things : IRenderPart, IDisposable
             _fold = 0;
         }
         _astronaut.Cargo = _held;
-        _pose.Cargo = new Cargo(kind switch { "quelle" => 0.24, "antenne" => 0.14, _ => 0.13 });
+        _pose.Cargo = new Cargo(Carry.HalfWidth(kind));
     }
 
     private static ShaderMaterial Folding(MeshInstance3D antenna)

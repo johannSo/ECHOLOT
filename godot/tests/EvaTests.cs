@@ -17,7 +17,7 @@ public class EvaTests(ITestOutputHelper output)
     // ---------- Stand-ins ----------
 
     /// <summary>The ground of the reference data (see "terrain" in eva.json.gz).</summary>
-    private sealed class Ground : ITerrain
+    internal sealed class Ground : ITerrain
     {
         private readonly HeightField _field;
         private readonly double _radius;
@@ -151,7 +151,7 @@ public class EvaTests(ITestOutputHelper output)
         }
     }
 
-    private static readonly Lazy<FigureModel> Model = new(() =>
+    internal static readonly Lazy<FigureModel> Model = new(() =>
     {
         var folder = PathOf("game", "assets", "astronaut");
         Assert.True(File.Exists(Path.Combine(folder, "astronaut.glb")), "godot/game/assets is missing, run node godot/tools/assets.mjs");

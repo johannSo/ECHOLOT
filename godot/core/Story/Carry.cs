@@ -43,6 +43,9 @@ public sealed class Carry
         ["batterie"] = new(new DVec3(0, 0.27, 0), 0, Math.PI / 2, 0.18, 0.28),
     };
 
+    /// <summary>Half the width of a thing in the hand, m: so far the arm keeps it away from the leg.</summary>
+    public static double HalfWidth(string kind) => kind switch { "quelle" => 0.24, "antenne" => 0.14, _ => 0.13 };
+
     private const double Near = 700, Far = 900, LongestWire = 40;
 
     private readonly GameCore g;
