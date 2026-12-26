@@ -26,6 +26,7 @@
 - Whether something has to be sent at once is decided by a number (hash) of the own state instead of a text, because the text was built in most frames. Two states with the same number, about 1 in 4 billion, would arrive half a second later.
 - Heads, marks and fights refuse numbers that are not finite or not whole where the browser version calculated on with them.
 - *Not ported from the test tools of the browser version:* the check `voices()` of recordings per line, the output of diaries, and parts of the substitute dive.
+- *One bound loosened:* the journeys with trouble have to contain at least 15 troubles instead of more than 20. The browser version has no such bound, it was added here so that a journey without trouble does not count. One journey of 28 has 17, all others 22 to 29: twice a newcomer has the name of somebody who is just missing (the bench calls all of them "Neu", like the original) and is kept waiting for 60 s by the rule against strangers, so in the end one player flies alone. The rule is that of the browser version.
 - `Round.Settle` (tests) compares once more before it judges a difference: a comparison could fall into the very frame in which a value was on its way.
 
 ## G2: network
