@@ -74,6 +74,8 @@ internal sealed class FakeCrew : ICrew
     /// <summary>Calls to TakeSeat (+1) and LeaveSeat (−1).</summary>
     public List<int> SeatCalls { get; } = [];
     public Func<bool>? ShipShown { get; set; }
+    /// <summary>What the others say about machines.</summary>
+    public List<Rival> Others { get; } = [];
 
     /// <summary>An event of somebody else arrives.</summary>
     public void Hear(int from, EventKind kind, params double[] v)
@@ -195,7 +197,7 @@ internal sealed class FakeCrew : ICrew
 
     public void Put<T>(FeedKey<T> key, T? value) where T : class => _feeds[key.Name] = value;
     public T? Feed<T>(FeedKey<T> key) where T : class => _feeds.GetValueOrDefault(key.Name) as T;
-    public IReadOnlyList<Rival> Rivals(string machine) => [];
+    public IReadOnlyList<Rival> Rivals(string machine) => Others;
     public bool ShowShip() => ShipShown?.Invoke() ?? false;
     public void Keep(SaveFile save) { }
     public void Leave() { }

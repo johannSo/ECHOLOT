@@ -425,12 +425,16 @@ public sealed class StorySystem : IStoryGoal
         }
     }
 
+    /// <summary>Tests only: a stage for a crew that is not in <see cref="CrewStages.All"/> yet.</summary>
+    internal Func<string, Func<CrewCtx, GameTask>?>? StandIn { get; set; }
+
     /// <summary>Plays a stage; one that fails gets a second try. False = given up.</summary>
     private async GameTask<bool> RunStage(Mission m, Stage st, int token)
     {
         for (var n = 0; n < 2; n++)
         {
-            var run = G.Crew is null ? null : CrewStages.All.GetValueOrDefault($"{m.Id}/{st.Id}");
+            var name = $"{m.Id}/{st.Id}";
+            var run = G.Crew is null ? null : CrewStages.All.GetValueOrDefault(name) ?? StandIn?.Invoke(name);
             var c = _ctx = run is null ? new Ctx(this, token) : new CrewCtx(this, token);
             try
             {
