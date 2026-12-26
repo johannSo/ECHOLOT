@@ -491,7 +491,10 @@ internal sealed partial class Round
     private void Settle()
     {
         var end = T + 20;
-        while (T < end || (_differences.Count > 0 && T < end + 40)) Step();
+        while (T < end) Step();
+        // Compared afresh: the last comparison may have met the very frame in which the players change over one after the other.
+        Even();
+        while (_differences.Count > 0 && T < end + 40) Step();
         Even(true);
         if (Stage != "free/" && O.Until is not null) return;
         foreach (var c in Here) if (!c.Story.Done) Bad("end", $"{c.Describe()} is not exploring freely but at {c.Story.Step}/{c.Story.Stage?.Id}");
