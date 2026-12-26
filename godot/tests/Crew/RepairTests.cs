@@ -334,7 +334,6 @@ public sealed class RepairTests(ITestOutputHelper output) : IDisposable
             r.Trouble = true;
             r.OnAdd = c =>
             {
-                c.Story.StandIn = StandIns.Of;
                 var real = parts[c] = (Repair)c.Crew.Repair;
                 told[c] = 0;
                 c.Crew.OnEvent((_, kind, _) =>
@@ -383,11 +382,7 @@ public sealed class RepairTests(ITestOutputHelper output) : IDisposable
         var round = Round.Play(new RoundOptions
         {
             From = "m4/wolken", Until = "m5/anflug", Limit = 400, Crew = [.. CrewTables.Everybody.Take(3)],
-        }, r =>
-        {
-            r.Trouble = true;
-            r.OnAdd = c => c.Story.StandIn = StandIns.Of;
-        }, r =>
+        }, r => r.Trouble = true, r =>
         {
             foreach (var c in r.Here)
                 if (((Repair)c.Crew.Repair).Kind is { } kind and (RepairKind.Crash or RepairKind.Landung) && got.Add((c.I, kind))) first.Add($"{kind} slot {c.I} after {r.T - hit:F1} s");

@@ -208,7 +208,7 @@ internal sealed partial class Round
         IGameSystem bot = null!;
         c.Run(() =>
         {
-            watch = new Watch(c);
+            watch = new Watch(c) { Wanders = p.Style == Style.Wanderer };
             bot = Bots.Add(c, p.Style, p.Choice ?? O.Choice, O.Brave);
         });
         var mate = new Mate(c, p)

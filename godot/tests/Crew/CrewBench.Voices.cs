@@ -140,6 +140,8 @@ internal sealed class Watch : IGameSystem
     public static string BaseOf(string id) => Bases.GetValueOrDefault(id, id);
 
     public string Name => "watch";
+    /// <summary>A bot that strolls about presses F without meaning an offer (in the browser version no bot answers by key).</summary>
+    public bool Wanders { get; init; }
     public List<Said> Spoken { get; } = [];
     public Dictionary<string, double> Starts { get; } = [];
     public List<Played> Plays { get; } = [];
@@ -193,11 +195,16 @@ internal sealed class Watch : IGameSystem
             inner.Tasks(list);
         }
 
+        public void Answer(bool yes) => inner.Answer(yes);
         public void Vote(CrewVote? vote) => inner.Vote(vote);
         public void Count(double? seconds) => inner.Count(seconds);
         public void Join(JoinStep? step) => inner.Join(step);
         public string? WhoDid(string key) => inner.WhoDid(key);
-        public void Keys(double dt) => inner.Keys(dt);
+
+        public void Keys(double dt)
+        {
+            if (!watch.Wanders) inner.Keys(dt);
+        }
     }
 
     private sealed class Sounds(Voices? voices, GameCore g, ICrewSound inner) : ICrewSound

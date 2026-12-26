@@ -149,7 +149,6 @@ public sealed class BrawlRoundTests(ITestOutputHelper output)
 
         void Listen(Round r, Mate c)
         {
-            c.Story.StandIn = StandIns.Of;
             c.G.Events.On<MachineEvent>("machine", e =>
             {
                 log.Add(new Entry(r.T, c, e.Kind, e.N, e.Pos));
