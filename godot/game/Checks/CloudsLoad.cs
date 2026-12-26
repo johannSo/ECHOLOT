@@ -137,6 +137,13 @@ public sealed class CloudsLoad : Check
         for (var i = 0; i < mesh.GetSurfaceCount(); i++) Asked((ShaderMaterial)mesh.SurfaceGetMaterial(i), $"{node} {i}");
     }
 
+    /// <summary>Places in the drawing order of the surfaces of a group of animals.</summary>
+    private static int[] Order(RenderHost host, string node)
+    {
+        var mesh = ((MultiMeshInstance3D)Find(host, node)!).Multimesh.Mesh;
+        return [.. Enumerable.Range(0, mesh.GetSurfaceCount()).Select(i => mesh.SurfaceGetMaterial(i).RenderPriority)];
+    }
+
     /// <summary>A globe with a map, all the clouds want to know of it.</summary>
     private sealed class Globes : IGas, IGasView, IGameSystem
     {
@@ -203,6 +210,9 @@ public sealed class CloudsLoad : Check
         var herd = g.Get<CloudLife>("cloudlife")!.Jupiter;
         await Until(g, host, Above(g, 7, 20, 7500), () => herd.Placed && Find(host, "floaters") is { Visible: true }, "the herd is not drawn");
         foreach (var name in (string[])["floaters_far", "floaters_near", "floater_arms", "sinkers"]) Asked(host, name);
+        // The skin hides what is drawn after it, and a calf in front of the lead animal is already "far": as in the browser version, the fine ones come first.
+        Expect(Order(host, "floaters_near").Max() < Order(host, "floaters_far").Min(), "the far animals are drawn before the near ones");
+        Expect(Order(host, "floaters_far").Max() < Order(host, "floater_arms").Min(), "the tentacles are drawn before the skins");
         // Beside the lead animal it gets the fine skin.
         await Until(g, host, herd.Origin + new DVec3(0, 0, 400).Rotate(herd.Quat), () => Find(host, "floaters_near") is { Visible: true }, "no animal has the fine skin");
         Change(g, "earth");

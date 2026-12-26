@@ -9,7 +9,7 @@ namespace Echolot.Game.Render.Creatures;
 /// Draws the floaters of Jupiter (<see cref="Floaters"/>): skin and siphon of the two nearest finely, of the others coarsely,
 /// then all tentacles, then the sinkers. They are drawn after the clouds and dim themselves (cloud_haze.gdshaderinc).
 /// </summary>
-/// <remarks>Six calls, in a fixed order: the coarse ones are further away, and the skin hides what is drawn after it.</remarks>
+/// <remarks>Six calls, in the order of the browser version: the skin hides what is drawn after it, and a calf in front of the lead animal is already coarse. Drawn first, it would cut a hole into the lead animal behind it.</remarks>
 public sealed class FloatersView : IDisposable
 {
     private static readonly StringName Time = "uCrTime", Beat = "uBeat", Voice = "uVoice", Player = "uPlayer", Haze = "uCloudHaze";
@@ -80,10 +80,10 @@ public sealed class FloatersView : IDisposable
         _coarse = new Group("floaters_far", made.Coarse, Floaters.CoarseRows);
         _fine = new Group("floaters_near", made.Fine, Floaters.FineRows);
         _arms = new Group("floater_arms", made.Strands, Floaters.ArmRows);
-        made.Coarse.SurfaceSetMaterial(0, _materials[0]);
-        made.Coarse.SurfaceSetMaterial(1, _materials[1]);
-        made.Fine.SurfaceSetMaterial(0, _materials[2]);
-        made.Fine.SurfaceSetMaterial(1, _materials[3]);
+        made.Coarse.SurfaceSetMaterial(0, _materials[2]);
+        made.Coarse.SurfaceSetMaterial(1, _materials[3]);
+        made.Fine.SurfaceSetMaterial(0, _materials[0]);
+        made.Fine.SurfaceSetMaterial(1, _materials[1]);
         made.Strands.SurfaceSetMaterial(0, _materials[4]);
         var count = Floaters.SinkerRows.Length / 4;
         _materials[5].SetShaderParameter("uBox", (float)Floaters.SinkerBox);
