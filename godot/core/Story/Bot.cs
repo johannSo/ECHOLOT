@@ -351,9 +351,17 @@ public sealed partial class Bot(GameCore g, StorySystem story) : IGameSystem
         if (g.Mode == "flight") Keys["brake"] = 1;
     }
 
+    /// <summary>Tests only: does this in the fight with the ice instead of aiming.</summary>
+    internal Action<IIce>? IceHand { get; set; }
+
     /// <summary>Fight with the ice: aims at the most urgent piece and keeps the beam on it.</summary>
     private void Defend(IIce ice, double dt)
     {
+        if (IceHand is { } hand)
+        {
+            hand(ice);
+            return;
+        }
         Keys["brake"] = 1;
         if (ice.Target is not { } target) return;
         // From outside the nose aims, not the view; at a sensor head the view.

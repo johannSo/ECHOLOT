@@ -146,32 +146,32 @@ public sealed record SpokenPacket(int Seq, string Id, double T0, bool Bark);
 public sealed record StormPacket
 {
     /// <summary>"aus", "zieht auf", "da" or "vorbei".</summary>
-    public string Phase { get; init; } = "aus";
-    public bool[] Fixed { get; init; } = [false, false, false];
-    public int? Loose { get; init; }
+    public string Phase { get; set; } = "aus";
+    public bool[] Fixed { get; set; } = [false, false, false];
+    public int? Loose { get; set; }
     /// <summary>Order of <see cref="MastPose"/>.</summary>
-    public int State { get; init; }
-    public double T { get; init; }
-    public double Lean { get; init; }
-    public double FallX { get; init; }
-    public double FallY { get; init; }
-    public int? Creak { get; init; }
-    public int Missed { get; init; }
-    public double CreakT { get; init; }
+    public int State { get; set; }
+    public double T { get; set; }
+    public double Lean { get; set; }
+    public double FallX { get; set; }
+    public double FallY { get; set; }
+    public int? Creak { get; set; }
+    public int Missed { get; set; }
+    public double CreakT { get; set; }
 }
 
-/// <summary>Part of `w`, 14 bytes</summary>
+/// <summary>Part of `w`, 14 bytes. The host fills in the same one every frame, therefore it can be changed.</summary>
 public sealed record IcePacket
 {
     /// <summary>"aus", "läuft", "pause" or "fertig".</summary>
-    public string State { get; init; } = "aus";
+    public string State { get; set; } = "aus";
     /// <summary>Bit mask of the pieces on their way.</summary>
-    public int Live { get; init; }
-    public double T { get; init; }
-    public double Sample { get; init; }
-    public int Hits { get; init; }
-    public double[] Crack { get; init; } = new double[6];
-    public int Broken { get; init; }
+    public int Live { get; set; }
+    public double T { get; set; }
+    public double Sample { get; set; }
+    public int Hits { get; set; }
+    public double[] Crack { get; set; } = new double[6];
+    public int Broken { get; set; }
 }
 
 /// <summary>One piece of `i`, 28 bytes (IcePiece in types.ts)</summary>
