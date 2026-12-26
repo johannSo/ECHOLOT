@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Echolot.Core.Crew;
 using Echolot.Core.Maths;
 using Echolot.Core.World;
 
@@ -55,6 +56,8 @@ public sealed record SaveFile
     public bool Receiver { get; init; }
     /// <summary>Null if the file does not say anything usable: the progress still counts.</summary>
     public SavedShip? Ship { get; init; }
+    /// <summary>Only in the save game of a crew (<see cref="CoopFile"/>).</summary>
+    public CrewSave? Crew { get; init; }
 
     public bool Store(IStorage storage) => SaveGame.Store(storage, ToJson());
 

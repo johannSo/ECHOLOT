@@ -8,7 +8,15 @@ public enum Lang { De, En }
 /// <summary>Port of src/core/i18n.ts: both languages stand side by side in the code. Unlike the browser version the language can change while running.</summary>
 public static class Loc
 {
-    public static Lang Lang { get; set; } = Lang.De;
+    [ThreadStatic] private static Lang? _here;
+    private static Lang _lang = Lang.De;
+
+    /// <summary>The language of the game.</summary>
+    public static Lang Lang { get => _here ?? _lang; set => _lang = value; }
+
+    /// <summary>Tests only: language on this thread instead of the one of the game. Several players with different languages run in one process there.</summary>
+    public static Lang? Here { get => _here; set => _here = value; }
+
     public static bool En => Lang == Lang.En;
 
     /// <summary>"de" or "en", as stored and as used in file names.</summary>

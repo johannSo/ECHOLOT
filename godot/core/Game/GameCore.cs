@@ -1,3 +1,4 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Maths;
 using Echolot.Core.World;
 
@@ -53,6 +54,8 @@ public class GameCore
     public TaskQueue Tasks { get; } = new();
     public IFrameHost? Host { get; set; }
     public IReadOnlyList<IGameSystem> Systems => _systems;
+    /// <summary>The crew, or null in solo play. Set once by <see cref="CrewSystem.Install"/>.</summary>
+    public ICrew? Crew { get; internal set; }
 
     public string Mode { get; private set; } = "boot";
     public bool Paused { get; set; }
@@ -100,6 +103,20 @@ public class GameCore
     {
         _systems.RemoveAll(s => s.Name == system.Name);
         _systems.Insert(0, system);
+    }
+
+    /// <summary>Puts systems in front of the one with this name, or at the end if there is none.</summary>
+    internal void InsertBefore(string name, params IGameSystem[] systems)
+    {
+        var i = _systems.FindIndex(s => s.Name == name);
+        _systems.InsertRange(i < 0 ? _systems.Count : i, systems);
+    }
+
+    /// <summary>Puts systems behind the one with this name, or at the end if there is none.</summary>
+    internal void InsertAfter(string name, params IGameSystem[] systems)
+    {
+        var i = _systems.FindIndex(s => s.Name == name);
+        _systems.InsertRange(i < 0 ? _systems.Count : i + 1, systems);
     }
 
     /// <summary>System by name, or null if it does not exist (yet) or is something else.</summary>
