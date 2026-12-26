@@ -21,7 +21,8 @@ public sealed class Sites : ISites, IRenderPart
         public readonly string Body = Places.Get(id).Body;
         public readonly DVec3 Dir = MathX.LatLonToDir(Places.Get(id).Lat, Places.Get(id).Lon);
         public readonly Func<SiteBase> Make = make;
-        public readonly GameTask<ISite> First = new();
+        /// <summary>For everybody who waits for it to stand; made anew after it was taken down.</summary>
+        public GameTask<ISite>? Wait;
         public SiteBase? Site;
         public bool Busy;
         /// <summary>Failures in a row, and when to try again.</summary>
@@ -93,7 +94,7 @@ public sealed class Sites : ISites, IRenderPart
             none.Reject(new ArgumentException("kein Schauplatz: " + placeId));
             return none;
         }
-        return s.Site is { Ready: true } site ? GameTask.FromResult<ISite>(site) : s.First;
+        return s.Site is { Ready: true } site ? GameTask.FromResult<ISite>(site) : s.Wait ??= new GameTask<ISite>();
     }
 
     public ISite? Site(string placeId) => Find(placeId)?.Site is { Ready: true } site ? site : null;
@@ -152,7 +153,9 @@ public sealed class Sites : ISites, IRenderPart
             site.Show();
             s.Fails = 0;
             g.Events.Emit("site", new IdEvent(s.Id));
-            s.First.Resolve(site);
+            var wait = s.Wait;
+            s.Wait = null;
+            wait?.Resolve(site);
         }
         catch (Exception e)
         {

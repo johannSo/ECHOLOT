@@ -95,8 +95,11 @@ public abstract class SitesCheck : Check
         for (var round = 1; round <= 2; round++)
         {
             _longest = 0;
+            var ready = Sites.WhenReady(id);
+            Expect(!ready.IsDone, $"{id}, round {round}: ready before it is there");
             View(25000);
             await Until(() => Sites.Site(id) is not null, id);
+            Expect(ready.IsDone && ready.Value == Sites.Site(id), $"{id}, round {round}: whoever waited for it does not get it");
             var site = Sites.Site(id)!;
             first ??= site;
             Expect(site == first, id + ": another object after loading again");
