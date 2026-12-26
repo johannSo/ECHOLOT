@@ -432,6 +432,24 @@ Open or not checked:
 - Lightning on the night side of Jupiter: glow inside the cloud, bolt in front of it.
 - Time of the three cloud passes at 1080p on the slowest card (`--times`).
 
+**Review** (D2, clouds and creatures)
+
+Compared statement by statement with the browser version: `clouds.ts`, `cloudlife.ts`, everything of `entities/creatures` that D2 ported, Venus streaks and life, with all their shaders; by reading also resources on a change of size, quality and body, and the two draws with several samples per pixel. All pictures below are software rendering.
+
+Faults found, both fixed:
+- `FloatersView.cs`: the far (coarse) floaters were drawn before the near (fine) ones, in the browser version it is the other way round. The skin writes depth, and a calf counts as far from seven diameters on, so a calf in front of the lead animal would have cut the lead animal out behind its translucent skin. Shown by the sorting order of three.js, not by a picture. `CloudsLoad` now tests the order (failed before, passes now).
+- `CloudStage.cs`: the two sums change places in every picture, and each change made new uniform sets: 12 in 6 steady pictures, 18 at "hoch". Now each sum has its own passes. `CloudsShow` counts them (failed before, 0 now).
+
+Shifted outlines on Jupiter and Saturn: not a fault of the port. The browser version itself, drawn in software, differs from its own recording as much as the port does (Saturn: structure 0.957, port 0.963). Port and browser version, both in software, are much closer: Saturn 0.993, mean difference 1.3 of 255. Jupiter 0.979 against 0.971 and 0.972, less certain: the browser version was drawn at 640 x 360 and the port scaled down to it. So the shift comes from what drew the recording. That the cause is rounding in the small mip levels is a guess.
+
+Stepped edge of Jupiter at "niedrig": the browser version has the same steps from the same place at 480 x 270 (roughness of the edge 0.38 pixels, port 0.39). At 1280 x 720 both are smooth. Nothing changed.
+
+Left as it is: `AirVeil` hands the engine another picture of the clouds in every frame. That makes no objects of ours; what it costs inside the engine was not measured.
+
+Not checked: a real graphics card, speed, and a picture of a calf in front of the lead animal.
+
+check.sh after the fixes: all passed.
+
 ## E3: Sound direction
 
 **Built**
