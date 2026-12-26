@@ -113,8 +113,8 @@ public sealed class CrewSystem : ICrew
     public int? Boss => Session.HostSlot;
     public bool Pilot => Session.Pilot;
     public int N => Math.Max(1, Active.Count);
-    public IReadOnlyList<Member> Members => Session.Members;
-    public IReadOnlyList<Member> Active => Session.Active;
+    public MemberList Members => Session.Members;
+    public MemberList Active => Session.Active;
     public Member My => Session.My;
     public ILobby Lobby => Session.Lobby;
     public Run At => Session.Run;

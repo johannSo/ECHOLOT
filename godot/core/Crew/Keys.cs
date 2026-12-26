@@ -85,6 +85,18 @@ public sealed class Keys
         return open;
     }
 
+    /// <summary>What <see cref="Open"/> contains, as part of a number that shows changes; allocates nothing.</summary>
+    public void AddOpen(int slot, ref HashCode h)
+    {
+        for (var i = 0; i < _claimed.Count; i++)
+        {
+            var (key, entry) = _claimed.GetAt(i);
+            if (!entry.Said.TryGetValue(slot, out var v) || _done.ContainsKey(key)) continue;
+            h.Add(key);
+            foreach (var x in v) h.Add(x);
+        }
+    }
+
     public Rec? Rec(string key) => _done.GetValueOrDefault(key);
 
     public void Settle(string key, Rec rec)

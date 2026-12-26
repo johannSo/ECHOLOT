@@ -140,7 +140,11 @@ public sealed record StagePacket : Run
 }
 
 /// <summary>`l`. Id: basic id of the line.</summary>
-public sealed record SpokenPacket(int Seq, string Id, double T0, bool Bark);
+/// <param name="Seq">1 to <see cref="MaxSeq"/>, then from the beginning; 0 = none.</param>
+public sealed record SpokenPacket(int Seq, string Id, double T0, bool Bark)
+{
+    public const int MaxSeq = 1_000_000_000;
+}
 
 /// <summary>Part of `w`, 20 bytes</summary>
 public sealed record StormPacket

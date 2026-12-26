@@ -219,7 +219,12 @@ public sealed partial class Session
     internal Rec? Rumor(string key)
     {
         if (!Host || _t >= _knownTill || _rumors.Count == 0 || _keys.Undone.Contains(key)) return null;
-        if (_rumors.GetValueOrDefault(key) is not { } q) return null;
+        return _rumors.GetValueOrDefault(key) is { } q ? Believe(key, q) : null;
+    }
+
+    // Asked for every open decision in every frame: only here may something be allocated.
+    private Rec? Believe(string key, IReadOnlyDictionary<int, Rec> q)
+    {
         var asked = 0;
         var say = new List<Rec>();
         foreach (var m in _members)

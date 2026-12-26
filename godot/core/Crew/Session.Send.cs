@@ -17,7 +17,7 @@ public sealed partial class Session
 
     private readonly List<EventRec> _ring = [];
     private int _seq, _seqU;
-    private string _sentKeys = "", _look = "";
+    private int _sentKeys, _look;
     private double _leaveIn;
     private Action? _afterLeave;
 
@@ -193,10 +193,12 @@ public sealed partial class Session
         _look = look;
     }
 
-    /// <summary>Where I look, as coarse as it matters.</summary>
-    private string Look() => My.Body is { } b
-        ? string.Create(CultureInfo.InvariantCulture, $"{b.Fwd.X:F2},{b.Fwd.Y:F2},{b.Fwd.Z:F2},{b.Pitch:F2}")
-        : string.Create(CultureInfo.InvariantCulture, $"{My.AimYaw:F2},{My.AimPitch:F2},{My.Station}");
+    /// <summary>Where I look, as coarse as it matters. Like <see cref="Stir"/> asked in most frames, therefore a number and not a text.</summary>
+    private int Look() => My.Body is { } b
+        ? HashCode.Combine(true, Coarse(b.Fwd.X), Coarse(b.Fwd.Y), Coarse(b.Fwd.Z), Coarse(b.Pitch))
+        : HashCode.Combine(false, Coarse(My.AimYaw), Coarse(My.AimPitch), (int)My.Station);
+
+    private static long Coarse(double v) => (long)Math.Round(v * 100);
 
     private bool Moves()
     {
@@ -204,23 +206,44 @@ public sealed partial class Session
         return _mine.Machines is { Count: > 0 } || _mine.Storm is not null || _mine.Ice is not null || _mine.Pieces is not null;
     }
 
-    /// <summary>Everything whose change has to be told at once.</summary>
-    private string Stir()
+    /// <summary>
+    /// Everything whose change has to be told at once. Should two states ever have the same number, the change is told half a second later.
+    /// </summary>
+    private int Stir()
     {
         var r = Roster;
-        var b = new StringBuilder(256);
-        b.Append(_keys.Rev).Append('|');
-        foreach (var (key, v) in _keys.Open(Me)) b.Append(key).Append(':').AppendJoin(',', v).Append(';');
-        b.Append('|');
-        for (var i = 0; i < _signals.Length; i++) if (_signals[i].TryGetValue(Me, out var v)) b.Append(i).Append(':').AppendJoin(',', v).Append(';');
-        b.Append('|').Append(_seq).Append('|').Append(r.Epoch).Append('|').Append(r.Seat);
-        b.Append('|').AppendJoin(',', r.Peers).Append('|').AppendJoin(',', r.Whos).Append('|').AppendJoin(',', r.Marks).Append('|').AppendJoin(',', r.Banned);
-        b.Append('|').Append(_prove).Append('|').Append(Truth?.No).Append('|').Append(_entered).Append('|').Append(_ready).Append(_wish);
-        b.Append(r.Locked).Append(r.Started).Append(_loading).Append(_mine.Spoken?.Seq).Append('|').Append(_mine.Cruise?.T0);
-        return b.Append('|').Append(Run.Launch).Append('|').Append(_more).ToString();
+        var h = new HashCode();
+        h.Add(_keys.Rev);
+        _keys.AddOpen(Me, ref h);
+        for (var i = 0; i < _signals.Length; i++)
+        {
+            if (!_signals[i].TryGetValue(Me, out var v)) continue;
+            h.Add(i);
+            foreach (var x in v) h.Add(x);
+        }
+        h.Add(_seq);
+        h.Add(r.Epoch);
+        h.Add(r.Seat);
+        foreach (var x in r.Peers) h.Add(x);
+        foreach (var x in r.Whos) h.Add(x is { } who ? (int)who : -1);
+        foreach (var x in r.Marks) h.Add(x);
+        foreach (var x in r.Banned) h.Add(x);
+        h.Add(_prove);
+        h.Add(Truth?.No ?? -1);
+        h.Add(_entered);
+        h.Add(_ready);
+        h.Add(_wish is { } w ? (int)w : -1);
+        h.Add(r.Locked);
+        h.Add(r.Started);
+        h.Add(_loading);
+        h.Add(_mine.Spoken?.Seq ?? -1);
+        h.Add(_mine.Cruise?.T0 ?? -1);
+        h.Add(Run.Launch ?? -1);
+        h.Add(_more);
+        return h.ToHashCode();
     }
 
-    internal void Send(string stir)
+    internal void Send(int stir)
     {
         SentAt = _t;
         _sentKeys = stir;
@@ -299,7 +322,7 @@ public sealed partial class Session
         _bye = true;
         try
         {
-            Send("");
+            Send(0);
         }
         catch (Exception e)
         {

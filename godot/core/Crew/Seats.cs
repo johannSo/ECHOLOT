@@ -151,7 +151,8 @@ public sealed partial class Seats(GameCore g) : ISeats
         {
             _asked = null;
             _no.Clear();
-            _wishes.Clear();
+            // Also here: whoever takes over the controls asks in the order in which the others wished.
+            Queue();
             _offerT = _keepT = 0;
             _rot = null;
             if (_wishT >= 0 && (_wishT += dt) > SeatRules.Ask + 1.5)

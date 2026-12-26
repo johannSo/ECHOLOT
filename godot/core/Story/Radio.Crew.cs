@@ -33,7 +33,7 @@ public sealed partial class Radio
     /// <summary>Number I gave last (host); last one seen; the one the current line belongs to, 0 = none yet.</summary>
     private int _seq, _seen = -1, _mine;
     /// <summary>Votes shown.</summary>
-    private int _have;
+    private int _have, _need;
     private bool _voted;
 
     /// <summary>Version of this line for me: the crew's stand-in whose To and Not fit, otherwise the line itself.</summary>
@@ -214,7 +214,8 @@ public sealed partial class Radio
         _voted = false;
         item.Firm = Always.Contains(item.Id) && !Heard.Contains(item.Id);
         if (!crew.Host || item.Own) return;
-        _seq = Math.Max(_seq, crew.Feed(Feeds.Spoken)?.Seq ?? 0) + 1;
+        // The number may come from another player: it goes round instead of overflowing. 0 means "none".
+        _seq = Math.Max(_seq, crew.Feed(Feeds.Spoken)?.Seq ?? 0) % SpokenPacket.MaxSeq + 1;
         _mine = _seq;
         crew.Put(Feeds.Spoken, new SpokenPacket(_seq, item.Id, crew.Now(), item.Bark));
     }
@@ -264,8 +265,9 @@ public sealed partial class Radio
         foreach (var m in crew.Active) if (votes.TryGetValue(m.Slot, out var v) && v.Length > 0 && v[0] == s) have++;
         var need = (crew.Active.Count >> 1) + 1;
         if (have >= need) return true;
-        if (_voted ? have == _have : have == 0) return false;
-        _have = have;
+        // Somebody may leave during the vote: then fewer are needed.
+        if (_voted ? have == _have && need == _need : have == 0) return false;
+        (_have, _need) = (have, need);
         _voted = have > 0;
         crew.Ui.Vote(have > 0 ? new CrewVote("skip", have, need, "Enter") : null);
         return false;

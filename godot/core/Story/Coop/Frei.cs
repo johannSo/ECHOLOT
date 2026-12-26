@@ -102,9 +102,18 @@ public static class Frei
             c.Bg(c.Until(Show));
         }
 
-        private string Label() => _now is { } now
-            ? Loc.L($"Vorschlagen: {Bodies.Get(now.Body).Name}", $"Suggest: {StorySystem.InText(now.Body)}")
-            : Loc.L("Vorschlagen: ", "Suggest: ");
+        private string _label = "";
+        private (string? Body, bool En) _labelled = (" ", false);
+
+        /// <summary>Asked in every frame, therefore built only when it changes.</summary>
+        private string Label()
+        {
+            if (_labelled == (_now?.Body, Loc.En)) return _label;
+            _labelled = (_now?.Body, Loc.En);
+            return _label = _now is { } now
+                ? Loc.L($"Vorschlagen: {Bodies.Get(now.Body).Name}", $"Suggest: {StorySystem.InText(now.Body)}")
+                : Loc.L("Vorschlagen: ", "Suggest: ");
+        }
 
         private void Use()
         {

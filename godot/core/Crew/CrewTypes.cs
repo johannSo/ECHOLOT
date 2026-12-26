@@ -276,6 +276,16 @@ public static class Feeds
     public static readonly FeedKey<IReadOnlyList<IcePacketPiece>> Pieces = new("i");
 }
 
+/// <summary>Members of a crew, read in every frame: foreach over an interface would allocate its enumerator each time.</summary>
+public readonly struct MemberList(List<Member> list) : IReadOnlyList<Member>
+{
+    public int Count => list.Count;
+    public Member this[int index] => list[index];
+    public List<Member>.Enumerator GetEnumerator() => list.GetEnumerator();
+    IEnumerator<Member> IEnumerable<Member>.GetEnumerator() => list.GetEnumerator();
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => list.GetEnumerator();
+}
+
 /// <summary>Port of the interface Crew in src/crew/types.ts: everything the game knows about its crew. Null in solo play (<see cref="GameCore.Crew"/>).</summary>
 public interface ICrew : IGameSystem
 {
@@ -288,8 +298,8 @@ public interface ICrew : IGameSystem
     bool Pilot { get; }
     /// <summary>Number of active players, at least 1.</summary>
     int N { get; }
-    IReadOnlyList<Member> Members { get; }
-    IReadOnlyList<Member> Active { get; }
+    MemberList Members { get; }
+    MemberList Active { get; }
     Member? Who(Who who);
     Member My { get; }
     ILobby Lobby { get; }

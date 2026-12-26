@@ -67,7 +67,7 @@ public sealed partial class SessionTests
             Fill(a, r, 12, false);
             (s.CardText, s.CardAt, s.SentAt) = (card, 1e9, -1e9);
             Assert.InRange(Size(s.Build(false)), 2500, Wire.Cap);
-            s.Send("x");
+            s.Send(1);
         });
         Assert.DoesNotContain(a.Errors, x => x.StartsWith("Packet"));
         var usual = Own(a);
@@ -80,7 +80,7 @@ public sealed partial class SessionTests
             Fill(a, r, 24, true);
             s.Old = Enumerable.Range(0, 24).ToDictionary(i => "voriger_schlue_" + i, _ => new Rec(1, [.. Enumerable.Range(0, 6).Select(_ => -r.Next() * 12345.678901)]));
             Assert.True(Size(s.Build(false)) > Wire.Cap);
-            s.Send("y");
+            s.Send(2);
         });
         var cut = Own(a);
         Assert.NotSame(usual, cut);

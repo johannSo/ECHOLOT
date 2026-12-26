@@ -63,8 +63,9 @@ public sealed partial class Cruise
         if (!crew.Pilot && !Active && c is not null && g.Mode == "flight" && Joins(crew, c, now)) Follow(c);
 
         // Flown off alone (no radio), and the others are not under way at all: the flight does not count.
-        var u = crew.Feed(Feeds.Ship);
-        var other = !crew.Pilot && Active && u is { Cruise: false } && c is null && Math.Abs(now - u.T) < 1.5;
+        // The pilot is asked nothing here: the own ship would be put together anew in every frame.
+        var u = crew.Pilot ? null : crew.Feed(Feeds.Ship);
+        var other = Active && u is { Cruise: false } && c is null && Math.Abs(now - u.T) < 1.5;
         _lone = other ? _lone + dt : 0;
         if (_lone > 1.2)
         {

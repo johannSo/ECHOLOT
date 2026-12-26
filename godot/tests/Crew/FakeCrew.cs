@@ -120,15 +120,15 @@ internal sealed class FakeCrew : ICrew
     public int? Boss => 0;
     public bool Pilot => My.Station == Station.Pilot;
     public int N => Math.Max(1, Active.Count);
-    public IReadOnlyList<Member> Members => _members;
+    public MemberList Members => new(_members);
     private readonly List<Member> _active = [];
-    public IReadOnlyList<Member> Active
+    public MemberList Active
     {
         get
         {
             _active.Clear();
             foreach (var m in _members) if (!m.Lost && !m.Away) _active.Add(m);
-            return _active;
+            return new MemberList(_active);
         }
     }
 

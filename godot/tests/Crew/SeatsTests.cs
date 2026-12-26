@@ -79,6 +79,23 @@ public class SeatsTests
         Assert.Null(b.Crew.Ui.Asking);
     }
 
+    /// <summary>Two have wished while somebody else was flying: the new pilot is asked about the one who wished first, not the lower slot.</summary>
+    [Fact]
+    public void A_new_pilot_asks_in_the_order_of_the_wishes()
+    {
+        var b = new PartBench(4, 1);
+        b.Step();
+        b.Crew.Say(3, Signal.Seat, 1);
+        b.Step();
+        b.Crew.Say(2, Signal.Seat, 1);
+        b.Step();
+        b.Crew.GiveSeat(1);
+        b.Step();
+        b.Step();
+        Assert.True(Asks(b, "seat_swap"));
+        Assert.StartsWith(b.Crew[3].Name, b.Crew.Ui.Open!.Text);
+    }
+
     /// <summary>Whoever has not touched the controls for 45 s, or whose ship does not get anywhere, lets go by silence.</summary>
     [Fact]
     public void SilenceOfASleepingPilotMeansYes()

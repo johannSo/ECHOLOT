@@ -255,7 +255,7 @@ public static partial class Check
     private static SpokenPacket ReadSpoken(JsonNode? x)
     {
         var a = Items(x, 4);
-        return new SpokenPacket(Small(a[0]), Lines.Ids[Small(a[1], 0, Lines.Ids.Count - 1)], Number(a[2], 0, 1e7), Small(a[3], 0, 1) == 1);
+        return new SpokenPacket(Small(a[0], 0, SpokenPacket.MaxSeq), Lines.Ids[Small(a[1], 0, Lines.Ids.Count - 1)], Number(a[2], 0, 1e7), Small(a[3], 0, 1) == 1);
     }
 
     private static Card ReadCard(JsonNode? x)

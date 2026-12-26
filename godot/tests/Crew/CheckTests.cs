@@ -156,16 +156,16 @@ public class CheckTests
     [Fact]
     public void Places_OfOthersAreChecked()
     {
-        Assert.False(GoodPosts.Ok([1e300, 0, 0, 0], "mars"));
-        Assert.False(GoodPosts.Ok([0, 0, 0], "mars"));
-        Assert.False(GoodPosts.Ok([], "mars"));
-        Assert.False(GoodPosts.Ok([91, 0, 0, 0], "mars"));
-        Assert.False(GoodPosts.Ok([10, 20, 0, 1e4], "mars"));
-        Assert.False(GoodPosts.Ok([double.NaN, 0, 0, 0], "mars"));
-        Assert.True(GoodPosts.Ok([10, 20, 1, 0], "mars", 10, 20, 400));
-        Assert.False(GoodPosts.Ok([10, 20.1, 1, 0], "mars", 10, 20, 400));
-        Assert.True(GoodPosts.Ok([10, 180, 0, 0], "mars", 10, -180, 1));
-        Assert.False(GoodPosts.Ok([10, 20, 1, 0], "nowhere"));
+        Assert.False(FreePosts.Good([1e300, 0, 0, 0], "mars"));
+        Assert.False(FreePosts.Good([0, 0, 0], "mars"));
+        Assert.False(FreePosts.Good([], "mars"));
+        Assert.False(FreePosts.Good([91, 0, 0, 0], "mars"));
+        Assert.False(FreePosts.Good([10, 20, 0, 1e4], "mars"));
+        Assert.False(FreePosts.Good([double.NaN, 0, 0, 0], "mars"));
+        Assert.True(FreePosts.Good([10, 20, 1, 0], "mars", MathX.LatLonToDir(10, 20), 400));
+        Assert.False(FreePosts.Good([10, 20.1, 1, 0], "mars", MathX.LatLonToDir(10, 20), 400));
+        Assert.True(FreePosts.Good([10, 180, 0, 0], "mars", MathX.LatLonToDir(10, -180), 1));
+        Assert.False(FreePosts.Good([10, 20, 1, 0], "nowhere"));
         foreach (var e in CrewGolden.Part("places").EnumerateArray())
         {
             var v = e[0].Numbers();
@@ -173,8 +173,8 @@ public class CheckTests
             var at = e[2];
             var r = e[3].Maybe() ?? double.PositiveInfinity;
             var ok = e[4].GetBoolean();
-            Assert.Equal(ok, at.ValueKind == JsonValueKind.Null ? GoodPosts.Ok(v, body) : GoodPosts.Ok(v, body, at.D("lat"), at.D("lon"), r));
-            if (at.ValueKind != JsonValueKind.Null) Assert.Equal(ok, GoodPosts.Ok(v, body, MathX.LatLonToDir(at.D("lat"), at.D("lon")) * 3e6, r));
+            Assert.Equal(ok, at.ValueKind == JsonValueKind.Null ? FreePosts.Good(v, body) : FreePosts.Good(v, body, MathX.LatLonToDir(at.D("lat"), at.D("lon")), r));
+            if (at.ValueKind != JsonValueKind.Null) Assert.Equal(ok, FreePosts.Good(v, body, MathX.LatLonToDir(at.D("lat"), at.D("lon")) * 3e6, r));
         }
     }
 }

@@ -1,3 +1,4 @@
+using Echolot.Core;
 using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
@@ -50,6 +51,27 @@ public class HelpTests
         b.Eva.O2 = 0.25;
         b.Run(4);
         Assert.Null(Offered(b));
+    }
+
+    [Fact]
+    public void TheOfferFollowsTheLanguage()
+    {
+        var b = Outside(1.4);
+        b.Eva.O2 = 0.9;
+        b.Crew[1].O2 = 0.12;
+        b.Run(0.3);
+        Assert.Equal("Luft mit Bea teilen", b.Ui.Prompts["interact"].Text);
+        var before = Loc.Here;
+        try
+        {
+            Loc.Here = Lang.En;
+            b.Run(0.3);
+            Assert.Equal("Share air with Bea", b.Ui.Prompts["interact"].Text);
+        }
+        finally
+        {
+            Loc.Here = before;
+        }
     }
 
     [Fact]

@@ -129,7 +129,7 @@ public class WireTests
         Assert.Equal(Texts(tables.GetProperty("stages")), CrewStages.Names);
         Assert.Equal(Texts(tables.GetProperty("scans")), Scans.All);
         Assert.Equal(Texts(tables.GetProperty("lines")), Lines.Ids);
-        Assert.Equal(Texts(tables.GetProperty("freePosts")), GoodPosts.Worlds);
+        Assert.Equal(Texts(tables.GetProperty("freePosts")), FreePosts.Worlds);
     }
 
     /// <summary>The value both versions compare before anybody comes on board; the text shows where it differs.</summary>

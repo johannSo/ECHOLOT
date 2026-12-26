@@ -145,8 +145,9 @@ public sealed partial class Bord
         }
         // Whoever is still outside sits inside in a moment; likewise if the ship lifts off without them.
         _fetch -= dt;
-        var gone = !ship.Landed && ship.Alt > 3 && crew.Feed(Feeds.Ship) is not null;
-        if (eva is not { Active: true, Busy: false } || g.Mode != "eva" || _fetch > 0 || !(left <= 0 || gone)) return;
+        if (eva is not { Active: true, Busy: false } || g.Mode != "eva" || _fetch > 0) return;
+        // Without a countdown only if the ship is gone.
+        if (!(left <= 0) && (ship.Landed || ship.Alt <= 3 || crew.Feed(Feeds.Ship) is null)) return;
         _fetch = 1;
         _ = eva.Enter();
     }
@@ -264,17 +265,18 @@ public sealed partial class Bord
         }
         if (_asked == n) return;
         _asked = n;
-        _ = Offer();
+        _ = OfferControls(crew, pilot);
 
         static bool Can(Member m) => m.Station != Station.Pilot && m.Body is null && !m.Away && !m.Menu;
+    }
 
-        async GameTask Offer()
-        {
-            var text = pilot is null ? FreeSeat : Loc.L($"{pilot.Name} fliegt gerade nicht. Übernehmen", $"{pilot.Name} isn't flying right now. Take over");
-            if (!await crew.Ui.Offer(new Offer("steuer", text, "1", 20)) || crew.Pilot) return;
-            if (pilot is null) crew.TakeSeat();
-            else crew.Seats.Wish();
-        }
+    // Not a function within Propose: what it uses would be allocated there in every frame.
+    private static async GameTask OfferControls(ICrew crew, Member? pilot)
+    {
+        var text = pilot is null ? FreeSeat : Loc.L($"{pilot.Name} fliegt gerade nicht. Übernehmen", $"{pilot.Name} isn't flying right now. Take over");
+        if (!await crew.Ui.Offer(new Offer("steuer", text, "1", 20)) || crew.Pilot) return;
+        if (pilot is null) crew.TakeSeat();
+        else crew.Seats.Wish();
     }
 
     private static string FreeSeat => Loc.L("Der Pilotensitz ist frei. Übernehmen", "The pilot's seat is free. Take it");
@@ -299,12 +301,12 @@ public sealed partial class Bord
         }
         if (_empty <= 20 || _offered) return;
         _offered = true;
-        _ = Offer();
+        _ = OfferSeat(crew);
+    }
 
-        async GameTask Offer()
-        {
-            if (await crew.Ui.Offer(new Offer("seat", FreeSeat, "1", 20))) crew.TakeSeat();
-        }
+    private static async GameTask OfferSeat(ICrew crew)
+    {
+        if (await crew.Ui.Offer(new Offer("seat", FreeSeat, "1", 20))) crew.TakeSeat();
     }
 
     // ---------- Course ----------

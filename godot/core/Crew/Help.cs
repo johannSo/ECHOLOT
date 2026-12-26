@@ -73,6 +73,7 @@ public sealed partial class Help(GameCore g) : IHelp
         if (g.Get<Interact>("interact") is not { } interact) return;
         Member? who = null;
         string named = "", text = "";
+        var lang = Loc.Here;
         interact.Add(new Interactable(id, Pos, HelpRules.Near + 0.6, Label, () =>
         {
             if (who is not null) use(who);
@@ -86,10 +87,10 @@ public sealed partial class Help(GameCore g) : IHelp
 
         string Label()
         {
-            // Asked in every frame: the text is built once for each name.
-            if (who is not null && named != who.Name)
+            // Asked in every frame: the text is built once for each name and language.
+            if (who is not null && (named != who.Name || lang != Loc.Here))
             {
-                named = who.Name;
+                (named, lang) = (who.Name, Loc.Here);
                 text = label(named);
             }
             return text;

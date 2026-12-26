@@ -240,7 +240,7 @@ internal static partial class M9
         private void ShowNames()
         {
             var standing = 0;
-            foreach (var m in _crew.Active) standing |= (Shown(m) + 1) << (2 * m.Slot);
+            foreach (var m in _crew.Active) if (Shown(m) is >= 0 and var side) standing |= (side + 1 + 2 * (int)m.Who) << (4 * m.Slot);
             if (_crew.N < 2 || standing == _standing) return;
             _standing = standing;
             var line = new StringBuilder();

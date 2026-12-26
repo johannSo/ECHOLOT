@@ -86,7 +86,7 @@ public sealed partial class Session
     private double _t, _was, _nowWas;
     private readonly OrderedDictionary<string, Peer> _peers = [];
     private List<Member> _members = [], _spareMembers = [], _spareActive = [];
-    private IReadOnlyList<Member> _active = [];
+    private List<Member> _active = [];
     private string? _hostId;
     private string _prevHost = "";
     /// <summary>From then on the new host decides.</summary>
@@ -168,7 +168,7 @@ public sealed partial class Session
     public bool Lead { get; private set; }
     /// <summary>A change is always a new object.</summary>
     internal Roster Roster { get; private set; } = new(0, new string?[4], new Who?[4], null, 0, false, false, false, new string?[4], []);
-    public IReadOnlyList<Member> Members => _members;
+    public MemberList Members => new(_members);
     public ILobby Lobby { get; }
     public Member My { get; }
     /// <summary>
@@ -241,7 +241,7 @@ public sealed partial class Session
     private bool Keeper => Pilot || (Lead && Roster.Pilot is null && _begun && _entered > 0);
 
     /// <summary>Who counts: there, awake, with a card. Nobody? Then the host. A changed list is a new object.</summary>
-    public IReadOnlyList<Member> Active
+    public MemberList Active
     {
         get
         {
@@ -253,10 +253,10 @@ public sealed partial class Session
                 if (!Roster.Started || m.Picked) list.Add(m);
             }
             if (list.Count == 0) foreach (var m in _members) if (m.Peer == _hostId) list.Add(m);
-            if (Same(list, _active)) return _active;
+            if (Same(list, _active)) return new MemberList(_active);
             _active = list;
             _spareActive = [];
-            return list;
+            return new MemberList(list);
         }
     }
 
