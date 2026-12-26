@@ -12,6 +12,9 @@ public abstract class LinkBench : RelayBench
 {
     protected static readonly Stopwatch Clock = Stopwatch.StartNew();
 
+    /// <summary>Another test may have left the queue of its game on this thread, and that one hands errors on to its game.</summary>
+    protected LinkBench() => TaskQueue.Current = new TaskQueue();
+
     /// <summary>One turn of the game after the other until it is so.</summary>
     protected static void Until(Func<bool> done, string what, int ms = 4000, Action? turn = null)
     {
