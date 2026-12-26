@@ -144,4 +144,73 @@ public sealed class RoundTests(Xunit.Abstractions.ITestOutputHelper output)
         r.AssertClean();
         Assert.Equal("free/", r.Stage);
     }
+
+    /// <summary>
+    /// Every minute somebody else goes, hangs or is cut off. Kinds "differs" and "catching up" do not count yet: until the stages for crews are
+    /// ported (Echolot.Core.Story.Coop.CrewStages), each player decides alone what is decided together later.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Slow")]
+    public void Crews_sail_to_Mars_with_trouble_every_minute()
+    {
+        var rounds = new Round[3];
+        var threads = rounds.Select((_, i) => new Thread(() =>
+        {
+            var (next, k) = (60.0, i * 3);
+            rounds[i] = Round.Play(
+                new RoundOptions { Seed = (uint)(100 + i), Until = "m3", Crew = [Who.Mika, Who.Robin, Who.Kim], Limit = 900 },
+                r => r.Trouble = true,
+                r =>
+                {
+                    if (r.T < next || r.Here.Count < 3 || r.Plan.Count > 0 || r.Host is not { } host) return;
+                    next = r.T + 60;
+                    Disturb(r, host, r.Here.First(c => c != host), k++ % 7);
+                });
+        })).ToList();
+        threads.ForEach(x => x.Start());
+        threads.ForEach(x => x.Join());
+        foreach (var r in rounds)
+        {
+            output.WriteLine(r.Cause() + string.Join("\n", r.Notes));
+            r.Fail.RemoveAll(f => f.Kind is "differs" or "catching up");
+            r.AssertClean();
+            Assert.StartsWith("m3/", r.Stage);
+        }
+    }
+
+    private static void Disturb(Round r, Mate host, Mate other, int how)
+    {
+        r.Now = $"trouble {how} at {r.T:F0} s";
+        r.Note(r.Now);
+        switch (how)
+        {
+            case 0:
+                r.Drop(host);
+                r.Back(host, 25);
+                break;
+            case 1:
+                r.Freeze(host, 20);
+                break;
+            case 2:
+                r.Cut(host, 20);
+                break;
+            case 3:
+                r.Drop(other, Going.Away);
+                r.Back(other, 8);
+                break;
+            case 4:
+                r.Drop(host, Going.Close);
+                r.Back(host, 3);
+                break;
+            case 5:
+                r.Drop(other, Going.Cut);
+                r.Back(other, 4);
+                break;
+            default:
+                if (r.Pilot is not { } pilot) return;
+                r.Drop(pilot, Going.Silent);
+                r.Back(pilot, 15);
+                break;
+        }
+    }
 }

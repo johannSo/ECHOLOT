@@ -100,7 +100,8 @@ internal static class Useful
         if (w.Role is not null) return "role";
         if (g.Get<Interact>("interact")?.Current is { } thing && !Always.Contains(thing.Id)) return "use " + thing.Id;
         if (crew.Repair.Busy) return "repair";
-        // Phase G: finds on the cruise (place of the find, wishes of the heads) and the second source of the receiver, once those parts are there.
+        if (!outside && Find(c) is { } find && (head ? crew.Heads.Seer(find) is not null : Unseen(crew))) return "find";
+        if (head && g.Get<Receiver>("receiver")?.Extra?.Pos() is not null) return "listen";
         if (w.Offer is not null) return "offer " + w.Offer;
         if (g.Get<IceFight>("ice")?.State == "läuft") return "ice";
         if (outside && g.Get<Machines>("machines")?.Active is { Awake: true, Placed: true } m && m.Pos.DistanceTo(me.Body!.Pos) < 130) return "machine";
@@ -114,6 +115,20 @@ internal static class Useful
             return "measure " + p.Id;
         }
         return null;
+    }
+
+    /// <summary>Where the find is that is open now: the receiver hears it as well.</summary>
+    private static DVec3? Find(CrewClient c) => c.Crew.Finds.Current is null ? null : c.G.Get<Receiver>("receiver")?.Extra?.Pos();
+
+    /// <summary>The pilot turns the ship: somebody at a head cannot see what they are looking for.</summary>
+    private static bool Unseen(ICrew crew)
+    {
+        foreach (var x in ((Heads)crew.Heads).Sights())
+        {
+            if (x.Pos is not { } p) continue;
+            foreach (var m in crew.Members) if (m.Slot == x.Slot && CrewTables.HeadOf(m.Station) is { } head && !crew.Heads.Sees(p, head)) return true;
+        }
+        return false;
     }
 
     /// <summary>The body one is at stands in front of it.</summary>
