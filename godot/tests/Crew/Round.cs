@@ -14,6 +14,8 @@ internal sealed record RoundOptions
 {
     public uint Seed { get; init; } = 1;
     public string Choice { get; init; } = "answer";
+    /// <summary>What each player wants at the end, if not all want <see cref="Choice"/>.</summary>
+    public IReadOnlyList<string> Choices { get; init; } = [];
     /// <summary>Mission or stage ("m3", "m3/hoehle") to start at, with a solo save game; null = a new journey.</summary>
     public string? From { get; init; }
     /// <summary>Mission or stage at which the run ends; null = free exploring.</summary>
@@ -440,6 +442,7 @@ internal sealed partial class Round
         var crew = o.Crew.Select((who, i) => new Player
         {
             Who = who, Name = Table.Names[(int)who], Style = o.Style[Math.Min(i, o.Style.Count - 1)], Lang = o.Lang[i % o.Lang.Count],
+            Choice = o.Choices.ElementAtOrDefault(i),
         }).ToList();
         var save = o.From is null ? null : SaveAt(o.From, o.Choice);
         setup?.Invoke(r);
