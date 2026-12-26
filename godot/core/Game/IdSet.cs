@@ -18,6 +18,8 @@ public sealed class IdSet : IReadOnlyCollection<string>
         return true;
     }
 
+    public bool Remove(string id) => _known.Remove(id) && _order.Remove(id);
+
     public void Clear()
     {
         _known.Clear();
