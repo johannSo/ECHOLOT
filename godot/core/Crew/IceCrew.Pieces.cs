@@ -6,13 +6,18 @@ namespace Echolot.Core.Crew;
 // Beams on a piece, and what becomes of it.
 public sealed partial class IceCrew
 {
+    /// <summary>Tests only: at these times (s into the fight) the own beam does nothing.</summary>
+    internal Func<double, bool>? Deaf { get; set; }
+    /// <summary>So many pieces were blown apart while the own beam was on them.</summary>
+    internal int Shared { get; private set; }
+
     // ---------- Beam ----------
 
     /// <summary>The own beam is on it. What is full here is blown apart: the host hears it at once.</summary>
     public void Shoot(IceFight fight, IcePiece piece, double dt)
     {
         var k = IndexOf(fight, piece);
-        if (k < 0) return;
+        if (k < 0 || Deaf?.Invoke(fight.T) == true) return;
         var s = _slabs[k];
         var now = Crew.Now();
         s.Shot = now;
@@ -80,6 +85,7 @@ public sealed partial class IceCrew
 
     private void Broke(IceFight fight, IcePiece p, Slab s, double now)
     {
+        if (now - s.Shot < 0.2) Shared++;
         Leave(p, s, now);
         s.Due = 0;
         if (Crew.Host) fight.Broken++;
