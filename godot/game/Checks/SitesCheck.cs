@@ -22,6 +22,8 @@ public abstract class SitesCheck : Check
     protected RenderHost _host = null!;
     private DVec3 _up;
     private double _longest;
+    /// <summary>What was drawn behind the loading screen, see <see cref="Kinds"/>.</summary>
+    private readonly HashSet<string> _warmed = [];
 
     protected Eva Eva => g.Get<Eva>("eva")!;
     protected ISites Sites => g.Get<ISites>("sites")!;
@@ -44,12 +46,34 @@ public abstract class SitesCheck : Check
         _host.Add(_host.Sky = new EnvSky(g, _host.Environment));
         g.Add(new Eva(g));
         g.Add(new Storm(g));
+        _host.Camera.ChildEnteredTree += thing => Callable.From(() => _warmed.UnionWith(AllKinds(thing))).CallDeferred();
         _host.Add(g.Add(new Entities.Scenery.Sites(g, _host)));
         g.SetMode("cinematic");
         Aim(first);
         var init = g.Init();
         await Until(() => init.IsDone, "start", 60);
     }
+
+    /// <summary>
+    /// What the engine compiles for a thing: shader, layout of the points, single or many. A kind that is only met on the
+    /// way to the place stops the picture there.
+    /// </summary>
+    private static IEnumerable<string> Kinds(GeometryInstance3D node)
+    {
+        var many = node is MultiMeshInstance3D;
+        if ((many ? ((MultiMeshInstance3D)node).Multimesh?.Mesh : (node as MeshInstance3D)?.Mesh) is not ArrayMesh mesh) yield break;
+        for (var i = 0; i < mesh.GetSurfaceCount(); i++)
+        {
+            var material = node.MaterialOverride ?? (node as MeshInstance3D)?.GetSurfaceOverrideMaterial(i) ?? mesh.SurfaceGetMaterial(i);
+            var shader = (material as ShaderMaterial)?.Shader.ResourcePath.GetFile() ?? material?.GetType().Name;
+            // The lowest 13 bits say what the points carry; the kinds of the custom numbers follow.
+            var layout = (long)mesh.SurfaceGetFormat(i) & 0x1FFFFFF;
+            yield return $"{shader} {mesh.SurfaceGetPrimitiveType(i)} {layout:x}{(many ? " many" : "")}";
+            if (node.CastShadow != GeometryInstance3D.ShadowCastingSetting.Off) yield return $"{shader} {mesh.SurfaceGetPrimitiveType(i)} {layout:x}{(many ? " many" : "")} casts";
+        }
+    }
+
+    private static IEnumerable<string> AllKinds(Node root) => root.FindChildren("*", nameof(GeometryInstance3D), true, false).Cast<GeometryInstance3D>().SelectMany(Kinds);
 
     private void Aim(string id)
     {
@@ -107,6 +131,7 @@ public abstract class SitesCheck : Check
             var meshes = root.FindChildren("*", nameof(GeometryInstance3D), true, false).Count;
             GD.Print($"     {id}, round {round}: {meshes} meshes, {Eva.Colliders.Count} obstacles, longest frame {_longest:0.0} ms");
             Expect(Eva.Colliders.Count > 0, id + " has no obstacles");
+            if (round == 1) foreach (var kind in AllKinds(root).Distinct().Where(k => !_warmed.Contains(k))) Fail($"{id}: not drawn behind the loading screen: {kind}");
             foreach (var name in anchors) Expect(site.Anchor(name) is { } at && at.DistanceTo(site.Origin) < reach, $"{id}: anchor {name}");
             await look(site);
 

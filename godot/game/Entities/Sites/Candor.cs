@@ -42,7 +42,7 @@ public sealed class Candor(GameCore game, RenderHost host) : SiteBase(game, host
     /// <summary>Draws every kind of material of this place once, with points of the same make-up.</summary>
     internal static GameTask Prepare(RenderHost host) => WarmUp.Draw(host,
         WarmUp.Sample("site_rock_wall", custom: 1, colors: true, casts: true), WarmUp.Sample("site_rock_scree", custom: 1, colors: true, casts: true), WarmUp.Sample("site_rock_cave", custom: 1, casts: true),
-        WarmUp.Sample("site_cave", custom: 2), WarmUp.Sample("site_cave_low", custom: 2),
+        WarmUp.Sample("site_cave", custom: 2, uvs: false), WarmUp.Sample("site_cave_low", custom: 2, uvs: false),
         WarmUp.Sample("mars_veil"), WarmUp.Sample("mars_knob", uvs: false, many: true));
 
     protected override async GameTask Build(Terrain terrain)
