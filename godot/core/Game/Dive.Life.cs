@@ -159,7 +159,8 @@ public sealed partial class Dive
             }
         }
         d = Math.Min(d, Singers.Closest + 1);
-        // Phase G: the capsules of the others count too.
+        // The capsules of the others count too.
+        if (g.Crew is { } crew) d = crew.Capsules.Ahead(Pos, f, d);
         AimDistance = MathX.Damp(AimDistance, d, 2.2, dt);
         _lampAuto = MathX.Damp(_lampAuto, MathX.Clamp(Math.Pow(d / 13, 1.75), 0.035, 1), 1.6, dt);
         var cue = Story?.Cine == true ? _lampCue : _revealT >= 0 ? 0.45 : 1;
