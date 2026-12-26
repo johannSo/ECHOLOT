@@ -140,6 +140,13 @@ public sealed partial class MissionsInnerTests(ITestOutputHelper output) : IDisp
             Heard(r);
             r.Uncut();
         }
+        // How long each stage took, to compare with a run of the browser version.
+        output.WriteLine(string.Join("   ", r.Path.Select((p, i) => FormattableString.Invariant($"{p.Stage} {(i + 1 < r.Path.Count ? r.Path[i + 1].T : r.T) - p.T:F0} s"))));
+        foreach (var c in r.All)
+        {
+            output.WriteLine($"{c.Describe()} hears " + string.Join("   ", c.Watch.Spoken.Select(x => FormattableString.Invariant($"{x.T:F0} {x.Id}"))));
+            foreach (var x in c.G.Get<Machines>("machines")!.List) output.WriteLine($"  machine {x.Id}: {x.Hits} hits, {(x.Off ? "off" : "running")}");
+        }
         output.WriteLine(r.Cause() + r.Report() + string.Join("\n", r.Notes));
         r.AssertClean();
         Assert.StartsWith(until, r.Stage);
