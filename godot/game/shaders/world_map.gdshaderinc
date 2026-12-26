@@ -15,9 +15,12 @@ float mapRow(float lod, vec2 dx, vec2 dy, ivec2 size) {
 	float most = log2(max(max(length(dx * vec2(size)), length(dy * vec2(size))), 1.));
 	return min(lod, most) - log2(float(size.y));
 }
-// Within three rows of a pole without the anisotropic filter, which would reach across it.
+// Within three rows of a pole without the anisotropic filter, which would reach across it; up to six rows both are mixed, or an
+// edge shows where one takes over from the other.
 vec4 worldMap(sampler2D map, vec2 uv, vec2 dx, vec2 dy, float row) {
 	float height = float(textureSize(map, 0).y), lod = max(row + log2(height), 0.);
-	if (min(uv.y, 1. - uv.y) * height > 3. * exp2(ceil(lod))) return textureGrad(map, uv, dx, dy);
-	return worldMapLod(map, uv, lod);
+	float share = smoothstep(3., 6., min(uv.y, 1. - uv.y) * height * exp2(-ceil(lod)));
+	if (share == 1.) return textureGrad(map, uv, dx, dy);
+	vec4 plain = worldMapLod(map, uv, lod);
+	return share == 0. ? plain : mix(plain, textureGrad(map, uv, dx, dy), share);
 }
