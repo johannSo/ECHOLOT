@@ -177,7 +177,9 @@ public sealed partial class Session
         p.Bad.Clear();
         p.Hello = null;
         p.Claim = null;
-        Note(Loc.L("Von einem Mitspieler kommen unlesbare Daten. Wir hören eine Minute lang nicht hin.", "Unreadable data is coming from one player. We stop listening for a minute."), "warn");
+        Note(Loc.L(
+            "Von einem Mitspieler kommen unlesbare Daten. Wir hören eine Minute lang nicht hin.",
+            "Unreadable data is coming from one player. We stop listening for a minute."), "warn");
     }
 
     private void HearClaims(Peer p, int s)

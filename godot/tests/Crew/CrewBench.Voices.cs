@@ -132,7 +132,7 @@ internal sealed class Watch : IGameSystem
         });
         g.Events.On<ObjectiveChange>("objective", e => Objective = e);
         c.Crew.Ui = new Display(this, c.Crew.Ui);
-        c.Crew.Sound = new Sounds(this, c.Crew.Sound);
+        c.Crew.Sound = new Sounds(c.Bench.Sound as Voices, c.G, c.Crew.Sound);
         g.Add(this);
     }
 
@@ -200,7 +200,7 @@ internal sealed class Watch : IGameSystem
         public void Keys(double dt) => inner.Keys(dt);
     }
 
-    private sealed class Sounds(Watch watch, ICrewSound inner) : ICrewSound
+    private sealed class Sounds(Voices? voices, GameCore g, ICrewSound inner) : ICrewSound
     {
         public string Name => inner.Name;
         public bool Hush => inner.Hush;
@@ -208,7 +208,7 @@ internal sealed class Watch : IGameSystem
 
         public void Ignition(int holding)
         {
-            watch.g.Get<Voices>("sound")?.Fire.Add(watch.g.Time);
+            voices?.Fire.Add(g.Time);
             inner.Ignition(holding);
         }
     }

@@ -30,6 +30,8 @@ internal sealed class StoryBench
     public StorySystem Story { get; }
     public FakeUi Ui { get; }
     public FakeDive Dive { get; }
+    /// <summary>What the parameter "sound" has made.</summary>
+    public ISound? Sound { get; }
     public int Tick { get; private set; }
     /// <summary>False: the ground below does not get finished.</summary>
     public bool GroundReady { get; set; } = true;
@@ -72,7 +74,7 @@ internal sealed class StoryBench
         G.Add(new Logbook(G));
         G.Add(Ui);
         Story = G.Add(new StorySystem(G));
-        if (slot is not null) slot.Sound = sound!(G);
+        if (slot is not null) Sound = slot.Sound = sound!(G);
         _ = G.Init();
         G.Tasks.Run();
         G.SetMode("flight");

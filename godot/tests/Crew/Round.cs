@@ -77,7 +77,7 @@ internal sealed class Mate(CrewClient client, Player player)
     public CrewSystem Crew => C.Crew;
     public Who? Who { get; set; } = player.Who;
     public Watch Watch { get; init; } = null!;
-    public Voices Voices => C.G.Get<Voices>("sound")!;
+    public Voices Voices => (Voices)C.Bench.Sound!;
     /// <summary>Only with <see cref="Style.Hand"/>.</summary>
     public Hand Hand { get; init; } = null!;
     public double Fps { get; init; }

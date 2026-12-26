@@ -218,7 +218,9 @@ public sealed partial class SessionTests
         var late = t.Add(key: "schluesselN7", name: "Ann");
         t.Run(12, () => !late.Crew.Lobby.Waiting);
         Do(late, x => x.Lobby.Pick(Who.Sascha));
-        Assert.True(t.Run(20, () => t.Here.TrueForAll(q => q.Crew.Active.Count == 4)), "Whoever is late does not count: " + string.Join(' ', t.Here.Select(q => q.Crew.Active.Count)));
+        Assert.True(
+            t.Run(20, () => t.Here.TrueForAll(q => q.Crew.Active.Count == 4)),
+            "Whoever is late does not count: " + string.Join(' ', t.Here.Select(q => q.Crew.Active.Count)));
         t.AssertSame();
         Assert.Contains("back", a.Heard);
         Assert.Contains("join", a.Heard);

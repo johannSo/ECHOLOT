@@ -232,11 +232,13 @@ internal sealed partial class Round
         {
             var (story, crew, goal) = (c.Story, c.Crew, c.Story.ActiveGoal);
             var way = goal.Pos?.Invoke() is { } p ? $"{p.DistanceTo(c.G.Get<Core.Game.Interact>("interact")!.PlayerPos()):F1} m" : "";
-            text.AppendLine($"  {c.Describe()} {c.Player.Style}{(c.Frozen ? " frozen" : "")}: {story.Step}/{story.Stage?.Id} run {crew.At.No}{(crew.Host ? " HOST" : "")}{(crew.Pilot ? " PILOT" : "")}, "
+            text.AppendLine($"  {c.Describe()} {c.Player.Style}{(c.Frozen ? " frozen" : "")}: {story.Step}/{story.Stage?.Id} run {crew.At.No}{(crew.Host ? " HOST" : "")}"
+                + $"{(crew.Pilot ? " PILOT" : "")}, "
                 + $"{c.G.Mode}/{crew.My.Station}, goal {goal.Kind} {goal.Id} {way}, \"{c.Watch.Objective.Text} | {c.Watch.Objective.Hint}\"");
             var claimed = string.Join(' ', crew.Members.SelectMany(m => crew.Keys.Open(m.Slot).Keys.Select(key => $"{key}[{m.Slot}]")));
             var done = string.Join(' ', crew.Keys.Done.Select(x => $"{x.Key}<-{x.Value.Slot}"));
-            text.AppendLine($"      claimed {claimed}; decided {done}; radio {story.Radio.Current?.Id ?? "-"}; air {c.C.Bench.Eva.O2:F2}; last {string.Join(' ', c.Watch.Spoken.TakeLast(6).Select(x => x.Id))}");
+            var last = string.Join(' ', c.Watch.Spoken.TakeLast(6).Select(x => x.Id));
+            text.AppendLine($"      claimed {claimed}; decided {done}; radio {story.Radio.Current?.Id ?? "-"}; air {c.C.Bench.Eva.O2:F2}; last {last}");
             if (c.C.Errors.Count > 0) text.AppendLine("      errors: " + string.Join(" | ", c.C.Errors.TakeLast(2)));
         }
         return text.ToString();
