@@ -13,7 +13,7 @@ namespace Echolot.Game;
 
 /// <summary>
 /// Measures frame times in the scenes of tools/webperf.mjs, for Gate 1 and later:
-///   --perf [--scenes cockpit,landing,moon,station] [--seconds 20] [--quality niedrig,mittel] [--out folder]
+///   --perf [--scenes cockpit,landing,moon,station,cave,jupiter,dive,triton] [--seconds 20] [--quality niedrig,mittel] [--out folder]
 /// </summary>
 /// <remarks>
 /// Same places, date, resolution (1280×720, no dynamic resolution, no grain) and game time = real time as in the browser
@@ -26,7 +26,12 @@ public sealed class Perf(GameSession session, string[] args)
     private const double HiddenPart = 0.05;
     private const double MoonDate = 2480839.4900724962, OrbitDate = 2480825.260078446;
 
-    private sealed record Scene(string Title, Action Start);
+    private const double CaveDate = 2480825.3242052537, JupiterDate = 2480825.313903487, TritonDate = 2480826.802757203;
+
+    private sealed record Scene(string Title, Func<Task> Start);
+
+    /// <summary>Moves something with the seconds since the start of the scene.</summary>
+    private Action<double>? _path;
 
     private readonly GameCore g = session.G;
     private readonly CultureInfo _format = CultureInfo.InvariantCulture;
@@ -41,10 +46,14 @@ public sealed class Perf(GameSession session, string[] args)
     {
         var scenes = new Dictionary<string, Scene>
         {
-            ["cockpit"] = new("Cockpit in orbit", CockpitInOrbit),
-            ["landing"] = new("Moon landing", Landing),
-            ["moon"] = new("Moon on foot", () => Walk(-850, -850, 0, -850, -700, true)),
-            ["station"] = new("Daedalus station", () => Walk(0, -12, 38, 19, 9, false)),
+            ["cockpit"] = new("Cockpit in orbit", At(CockpitInOrbit)),
+            ["landing"] = new("Moon landing", At(Landing)),
+            ["moon"] = new("Moon on foot", At(() => Walk(-850, -850, 0, -850, -700, true))),
+            ["station"] = new("Daedalus station", At(() => Walk(0, -12, 38, 19, 9, false))),
+            ["cave"] = new("Mars cave", At(Cave)),
+            ["jupiter"] = new("Jupiter clouds", Floaters),
+            ["dive"] = new("Europa dive", Capsule),
+            ["triton"] = new("Triton ice", At(ClearIce)),
         };
         var seconds = double.Parse(Value("--seconds", "20"), _format);
         var folder = Value("--out", OS.GetUserDataDir());
@@ -66,15 +75,16 @@ public sealed class Perf(GameSession session, string[] args)
         table.AppendLine("Quality  Scene               median    95 %     cpu     gpu   draws  triangles   (ms)");
         foreach (var quality in Value("--quality", "mittel,niedrig").Split(','))
         {
+            if (g.Mode == "dive") g.SetMode("eva"); // the lamps with shadows are chosen on the way down
             g.Settings.Quality = quality;
             foreach (var name in Value("--scenes", string.Join(',', scenes.Keys)).Split(','))
             {
                 var scene = scenes[name];
                 GD.Print($"{quality}: {scene.Title} …");
-                scene.Start();
+                await scene.Start();
                 await Settle();
                 await Measure(Math.Min(seconds, 6), viewport); // warming up: shaders, tiles along the way
-                scene.Start();
+                await scene.Start();
                 await Settle();
                 var r = await Measure(seconds, viewport);
                 var line = string.Format(_format, "{0,-8} {1,-18} {2,7:0.0} {3,7:0.0} {4,7:0.0} {5,7:0.0} {6,7} {7,10}",
@@ -98,8 +108,17 @@ public sealed class Perf(GameSession session, string[] args)
 
     // ---------- Scenes ----------
 
+    private static Func<Task> At(Action start) => () =>
+    {
+        start();
+        return Task.CompletedTask;
+    };
+
     private void Begin(string body, double date)
     {
+        _path = null;
+        g.Input.Virtual.Clear();
+        if (g.Mode == "dive") g.SetMode("eva");
         g.World.Jd = date;
         g.World.Update(0);
         g.SetRef(body);
@@ -160,6 +179,88 @@ public sealed class Perf(GameSession session, string[] args)
         _ = eva.GoTo(OnMoon(toEast, toNorth), run, run ? 1.2 : 1.2);
     }
 
+    /// <summary>On foot at a place recorded by tools/webperf.mjs (goldens/web-perf.json).</summary>
+    private Eva Stand(string body, double date, in DVec3 pos, double heading, double pitch, bool lamp)
+    {
+        Begin(body, date);
+        g.Get<Flight>("flight")!.CancelAuto();
+        g.Ship.Pos = pos.Normalized() * -(g.World.Ref.R + 3e6);
+        g.Ship.Vel = DVec3.Zero;
+        g.SetMode("eva");
+        var eva = g.Get<Eva>("eva")!;
+        eva.Active = true;
+        eva.View = "first";
+        eva.LampAuto = false;
+        eva.Lamp = lamp;
+        eva.SetPose(pos, heading * MathX.Deg);
+        eva.Pitch = pitch * MathX.Deg;
+        return eva;
+    }
+
+    /// <summary>In the cave of Candor Chasma with the lamp on, turning once around.</summary>
+    private void Cave()
+    {
+        var eva = Stand("mars", CaveDate, new DVec3(1182333.1251523914, -352299.47291704605, 3152690.7297135913), 0, 0, true);
+        _path = t => eva.Yaw = t / 20 * 2 * Math.PI;
+    }
+
+    /// <summary>Over the clear ice field.</summary>
+    private void ClearIce()
+    {
+        DVec3 from = new(267687.89498429047, -418279.25378448394, -1259324.4333851875), on = new(267694.7515648124, -418279.17717349244, -1259322.9538055598);
+        var eva = Stand("triton", TritonDate, from, 270, -14, false);
+        _ = eva.GoTo(from + (on - from).Normalized() * 24, false, 1);
+    }
+
+    /// <summary>Among the floaters at about 1 bar, moving towards them at 20 m/s.</summary>
+    private async Task Floaters()
+    {
+        Begin("jupiter", JupiterDate);
+        g.Time = 100;
+        g.SetMode("cinematic");
+        g.View.Fov = 60;
+        g.View.FocusOn = false;
+        var herd = g.Get<CloudLife>("cloudlife")!.Jupiter;
+        herd.Call("begin");
+        var above = MathX.LatLonToDir(7, 20);
+        g.View.Pos = above * (g.EllipsoidRadius(above) + 7500);
+        for (var i = 0; i < 3000 && herd.Anchor("schweber") is null; i++) await Pass(0.02);
+        var at = herd.Anchor("schweber") ?? throw new InvalidOperationException("the herd does not come");
+        var up = at.Normalized();
+        var (east, north) = MathX.EastNorth(up);
+        var back = north * Math.Cos(260 * MathX.Deg) + east * Math.Sin(260 * MathX.Deg);
+        var eye = at + back * 900 - up * 70;
+        g.View.Quat = MathX.LookQuat(at - up * 30 - eye, up);
+        _path = t => g.View.Pos = eye - back * (20 * t);
+        _path(0);
+    }
+
+    /// <summary>Under the ice, towards the grazers and past them.</summary>
+    private async Task Capsule()
+    {
+        var dive = g.Get<Dive>("dive")!;
+        if (g.Mode != "dive")
+        {
+            Begin("europa", OrbitDate);
+            g.SetMode("eva");
+            var load = dive.Preload();
+            while (!load.IsDone) await Pass(1e-9);
+            var begin = dive.Begin();
+            while (!begin.IsDone) await Pass(1 / 30.0);
+            if (dive.Phase != DivePhase.Water) throw new InvalidOperationException("the dive did not start");
+        }
+        g.Input.Virtual.Clear();
+        var off = new DVec3(-6, -7, 40);
+        dive.Put(dive.Anchor("graze")!.Value + off, Math.Atan2(-off.X, off.Z), Math.Atan2(-off.Y, MathX.Hypot(off.X, off.Z)));
+        g.Input.Virtual["forward"] = 0.5;
+    }
+
+    private async Task Pass(double dt)
+    {
+        g.Step(dt);
+        await session.ToSignal(session.GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
     /// <summary>A point beside the Daedalus station, offsets in m.</summary>
     private DVec3 OnMoon(double east, double north)
     {
@@ -177,13 +278,13 @@ public sealed class Perf(GameSession session, string[] args)
     private async Task Settle()
     {
         var steady = 0;
-        for (var i = 0; i < 6000 && steady < 20; i++)
+        for (var i = 0; i < 1500 && steady < 20; i++)
         {
-            g.Step(1e-9);
-            await session.ToSignal(session.GetTree(), SceneTree.SignalName.ProcessFrame);
-            steady = session.Host.AllReady && (!g.World.Ref.Landable || (g.SurfaceReady && g.Terrain is { Pending: 0 })) ? steady + 1 : 0;
+            _path?.Invoke(0);
+            await Pass(1e-9);
+            steady = session.Host.AllReady && (!g.World.Ref.Landable || g.Mode == "dive" || (g.SurfaceReady && g.Terrain is { Pending: 0 })) ? steady + 1 : 0;
         }
-        if (steady < 20) GD.Print("  not everything has loaded");
+        if (steady < 20) GD.Print($"  not everything has loaded: {session.Host.FirstNotReady ?? "the ground"}");
     }
 
     private sealed record Spread(double Median, double P95, double Mean, double Max);
@@ -204,6 +305,7 @@ public sealed class Perf(GameSession session, string[] args)
                 var now = clock.Elapsed.TotalSeconds;
                 var dt = Math.Clamp(now - last, 0.0005, 0.1);
                 last = now;
+                _path?.Invoke(now);
                 g.Step(dt);
                 cpu.Add((clock.Elapsed.TotalSeconds - now) * 1000);
                 RenderingServer.ForceDraw(false, dt);
