@@ -5,7 +5,7 @@ Phases C, D and E are built, each task was reviewed by somebody who had not writ
 Everything was built in a cloud session **without a graphics card**. Every number below comes from a run in that container. "Software rendering" means that the processor drew the picture; that says something about shapes and brightness, nothing about speed or about how a real graphics driver behaves. Nobody has heard the sound.
 
 **Where it stands**
-- `godot/cloud/check.sh`: the last complete run on the final state is still to come (written here when it is done).
+- `godot/cloud/check.sh`: "All passed." on 1c6b3ff, the last state of the code: 863 unit tests and 22 engine checks, 7 minutes on a quiet machine. Only this report changed afterwards.
 - The bot plays the whole story in the real session, 42 stages, both endings, no error of the engine (section "The whole game in one piece").
 - `Story_Full_MatchesWeb`: all 16 runs of the story equal the browser version event by event.
 - All 41 recorded views drawn again on the final state in software rendering: 40 lie within 2.4 % of the brightness of the browser version. The exception is `site_damascus` (1.21), whose recorded exposure lags behind the pulsing light of the fans; with `--exposure recorded` it is 0.999. Table at the end.
