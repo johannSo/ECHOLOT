@@ -607,6 +607,25 @@ check.sh after the fixes: all passed.
 - Conamara: dome opening, light behind the glass. Damascus: way down into the crevice, vapour in front of the fans, lamp on the nets. Verona: dust at the edge. Triton: wave to the horizon, change from distant rosettes to threads, lamp on the ice.
 - Costs of the clear ice at "niedrig" on a weak GPU.
 
+**Review** (D6, places in the ice, fans and choir)
+
+Compared statement by statement with the browser version: `conamara.ts`, `damascus.ts`, `verona.ts`, `triton_feld.ts`, the materials of `icekit.ts`, `enc_fan.ts`, `tri_choir.ts` with all their shaders (colours, y axis, blending, order of transparent things), states and hooks of the story, and what is handed over per frame. The calculated geometry was only skimmed; the recorded values test it.
+
+Faults:
+- `Sites.cs` (shared by all places), fixed: `WhenReady` counted as done for good after the first visit. Whoever asked for a place that had been taken down got it at once, without anchors; the browser version waits until it stands again. The checks of places now test it (failed for all four places before). No effect in the story was looked for.
+- `Candor.cs` (D5), fixed: the sand was drawn behind the loading screen with another layout of points than on site, so the engine compiled it on the way there. Found by a new part of `IceSitesLoad` and `RockSitesLoad`, which compares shader, layout and kind of everything in a place with what the loading screen drew. The ice places had no gap. It sees only the current quality level; the hitch itself was not measured.
+- `fan_net.gdshader`: the minus before the normal was built on an assumption. It has no effect, because the shader turns the normal to the viewer anyway: Damascus drawn in software with and without it is the same to the pixel. Removed with its comment. Both pictures were drawn with the corrected `flesh.gdshaderinc` of D5's review. Also wrong in the report of D6: three.js draws the nets in one pass, not two (`forceSinglePass`).
+
+New: `IceSitesLoad` also tests that the capsule stays gone and the packed knocker stays away on the next visit (no fault found). `IceSitesShow` (needs a picture) draws what had never been drawn; its common part with `RockSitesShow` is now `SitesShow`, and both pass.
+Looked at in software rendering, small pictures at "niedrig" and "mittel": open dome with lit lamps and screens, rope without the capsule, front of light, answer of the choir, beating knocker, lamp on the ice. Nothing looked wrong. There is no recording of the browser version for these states. The milky closed dome looks the same in the recorded view of Conamara.
+Damascus once more, after `EnvSky` was changed, with the recorded exposure (software rendering): brightness ratio 0.999, structure 0.998, mean difference 1.19 of 255. With its own exposure it is still 24.6 % above the recorded one, as D6 reported.
+
+Left as it is: the panes of the dome receive shadows, in the browser version they do not (a shader of its own would be needed).
+
+Not checked: a real graphics card, speed (also on an Intel UHD 620), the hooks inside the running story beyond the bot in `StoryPlays`. `StationLoads` failed without a window ("figure"), with and without the change of `Sites.cs`; it is not part of `check.sh`.
+
+check.sh on e0dad94: all passed.
+
 ## D7: Pictures of the dive under the ice
 
 **Built**
