@@ -40,6 +40,21 @@ General decisions:
 - `--shot all`: all 22 orbit and ground views, first Titan's cobbles (no black seams, brightness like the ground).
 - `GroundCost` on Io, Ganymede, Callisto and Mercury, where more tiles are drawn than recorded.
 
+**Review**
+
+Compared statement by statement with the browser version: the shader of the ground with all its variants (both quality levels, caves, cliffs), scattered rocks, rocks and cave light of the sites, the broken ice of `icekit.ts`, far shadows, tiles, tone and looks of the worlds, loading of the pictures. No formula or number differs; the four faults lay in how pictures are read. All are fixed:
+
+- **Samples along the view** (`project.godot`): the browser version reads its pictures with up to 8 (`assets.ts`), the port with Godot's default of 4. `AllGroundsLoad` now asks the running viewport; it said 4 before. No visible effect in software rendering, see Ligeia; the effect on a graphics card was not seen.
+- **Scattered rocks too dark from afar** (`rock_pictures.gd`, `pack_pictures.gd`): the smaller levels of their colour averaged the stored values, the browser version averages light. Level 5 had 0.948 to 0.977 of the brightness of level 0 in the five sets, now 0.987 to 1.010. `AllGroundsLoad` measures it and failed for all five before.
+- **Ground near a pole mixed with the other pole** (`terrain`, `rocks`, `site_rock` shaders; pointed out by the review of D1): the map repeats from pole to pole, the browser version ends it there. 80 km above the north pole of Mars, against a picture of the browser version, both in software rendering: mean difference 4.88 of 255 before, structure 0.904, exposure -8.6 %.
+- **Edge like a flower around the pole** (`worldMapLod` in `world_map.gdshaderinc`, from D1's fix): one margin for both mixed levels jumps where the level changes. Now each level has its own, only near the pole. Same view with both fixes: 0.58 of 255, structure 0.996, exposure -0.3 %. The globes use this function too; their pole views were not drawn again.
+
+`AllGroundsLoad` checks that these shaders read the map only through the new functions; that is a check of the text, the pictures above were made by hand.
+
+**Glitter at Ligeia** (found by D5): mostly not a fault of the port's formulas. The software renderer gives the same picture with 4 and with 8 samples (mean difference 2.80 of 255, structure 0.994). With the samples along the view taken by hand in the shader, as a trial, the drawn-out glitter goes away (1.50, 0.998; exposure +0.1 % instead of -3.5 %). So it probably does not show on a graphics card; that needs a look on one. Even in the trial the lowest part of the picture stays 3 to 6 % too dark. That cause was not found; `titan_ground` does not have it.
+
+Open: the colour pictures of all other packed models (ship, suit, props) still get their smaller levels from stored values, so they are probably slightly dark from afar too; not measured. The dust ring's fallback to the terrain has no test. Not compared: the shaders of the crevice, the clear ice and the methane sea. Not checked: the cost of 8 samples and of the pole reads on a weak graphics card.
+
 ## E2: Mixer
 
 Nobody has listened to it on loudspeakers yet.
