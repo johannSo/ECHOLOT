@@ -72,7 +72,7 @@ public sealed partial class Machines
         }
     }
 
-    private void Stand(Prospector x, double height, double heading)
+    internal void Stand(Prospector x, double height, double heading)
     {
         x.Pos = x.Pos.WithLength(g.World.Ref.R + height);
         x.Up = x.Pos.Normalized();
@@ -172,13 +172,13 @@ public sealed partial class Machines
 
     // ---------- Driving ----------
 
-    /// <summary>Course: to the player, home when the player is out of its area; around obstacles.</summary>
-    private void Steer(Prospector x, double dt, in DVec3 aim)
+    /// <summary>Course: to the player, home when the player is out of its area or it hunts nobody; around obstacles.</summary>
+    private void Steer(Prospector x, double dt, DVec3? aim)
     {
         if (x.Order.Fixed || (x.Plan -= dt) > 0) return;
         x.Plan = 0.25;
-        var chase = aim.DistanceTo(x.Home) < Leash(x) + 8;
-        var d = (chase ? aim : x.Home) - x.Pos;
+        var chase = aim is { } hunted && hunted.DistanceTo(x.Home) < Leash(x) + 8;
+        var d = (chase ? aim!.Value : x.Home) - x.Pos;
         d = d.AddScaled(x.Up, -d.Dot(x.Up));
         var l = d.Length;
         x.Want = l > 0.05 ? d / l : x.Fwd;

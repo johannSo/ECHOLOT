@@ -126,7 +126,23 @@ public sealed partial class Posts : IPosts
         records[id] = new JsonObject { ["body"] = id, ["k"] = PostRules.KindOf(id) };
     }
 
-    // Phase G: shift(), a new host has decided differently.
+    /// <summary>With a crew: a new host has decided differently, the post moves to the place that counts for all.</summary>
+    public void Shift(string id, double lat, double lon, double heading, double height)
+    {
+        if (Record(id) is not { } record) return;
+        var from = At(id);
+        record["lat"] = lat;
+        record["lon"] = lon;
+        record["h"] = heading;
+        if (height != 0) record["y"] = height;
+        else record.Remove("y");
+        // The place is remembered by record and latitude only.
+        _where.Remove(id);
+        if (View(id) is { } v) Drop(v);
+        // Only the post: what hangs on its cable stood right already.
+        if (from is not null && At(id) is { } pos) g.Events.Emit("post", new PostEvent(id, "moved", pos, from, Alone: true));
+        Story?.Autosave();
+    }
 
     public void Take(string id)
     {

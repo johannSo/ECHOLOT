@@ -96,6 +96,24 @@ public sealed partial class Posts
         if (n == Total) _ = g.Ui?.Title(Loc.L("Elf Horchposten", "Eleven listening posts"), Loc.L("Das Sonnensystem hört zu.", "The solar system is listening."), 6);
     }
 
+    /// <summary>
+    /// With a crew: whoever carries hears worse as long as somebody else nearby can listen ahead (CREW.md 6.1). The place itself stays the same.
+    /// </summary>
+    public bool Aided
+    {
+        get
+        {
+            if (g.Crew is not { } crew || Eva is not { } eva || g.Mode != "eva") return false;
+            var active = crew.Active;
+            for (var i = 0; i < active.Count; i++)
+            {
+                var m = active[i];
+                if (!m.Me && m.Body is { Dive: false } body && m.Station != Crew.Station.Down && body.Pos.DistanceTo(eva.Pos) < 150) return true;
+            }
+            return false;
+        }
+    }
+
     // ---------- Loop ----------
 
     public void Update(double dt)
@@ -155,8 +173,7 @@ public sealed partial class Posts
         s.Hand = s.Pos.AddScaled(up, 1);
         s.Top = s.Pos.AddScaled(up, Math.Min(size.High, 2.3));
         s.Level = best is { } b ? PostRules.Loud(PostRules.FromWay(b, eva.Pos, s.Goal, up)) : 0;
-        // Phase G: whoever carries hears worse while somebody else can listen ahead.
-        s.Source.Strength = s.Level;
+        s.Source.Strength = s.Level * (Aided ? 0.4 : 1);
         s.Ok = MathX.Damp(s.Ok, s.Word is null ? 1 : 0, 9, dt);
     }
 

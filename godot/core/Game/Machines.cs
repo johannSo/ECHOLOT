@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Echolot.Core.Crew;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
 
@@ -70,7 +71,7 @@ public sealed partial class Machines(GameCore game) : IMachines
                 return Spawn(order);
             }
             known.Order = order;
-            if (!known.Off && known.Hits >= order.Need) known.Hits = order.Need - 1;
+            if (g.Crew is null && !known.Off && known.Hits >= order.Need) known.Hits = order.Need - 1;
             return known;
         }
         var x = new Prospector(order);
@@ -85,10 +86,12 @@ public sealed partial class Machines(GameCore game) : IMachines
         return x;
     }
 
-    private static void Load(Prospector x, JsonObject saved)
+    private void Load(Prospector x, JsonObject saved)
     {
         x.Off = saved["off"].Flag();
-        x.Hits = Math.Min((int)(saved["hits"].Number() ?? 0), x.Order.Need - (x.Off ? 0 : 1));
+        x.Hits = (int)(saved["hits"].Number() ?? 0);
+        // How many are needed says with a crew whoever computes the machine.
+        if (g.Crew is null) x.Hits = Math.Min(x.Hits, x.Order.Need - (x.Off ? 0 : 1));
         x.Struck = (int)(saved["struck"].Number() ?? 0);
         x.LoadBattery(saved["battery"] is null || saved["battery"].Flag());
         if (!x.Off) return;
@@ -156,7 +159,7 @@ public sealed partial class Machines(GameCore game) : IMachines
 
     public void Wake(string id)
     {
-        if (Get(id) is not { Off: false, Awake: false } x) return;
+        if (Get(id) is not { Off: false, Awake: false } x || g.Crew?.Brawl.Start(x) == false) return;
         x.Awake = true;
         x.Enter(MachinePhase.Drive, -MachineRules.Start);
         Emit(x, "wake");
@@ -170,10 +173,10 @@ public sealed partial class Machines(GameCore game) : IMachines
         x.Ring = -1;
     }
 
-    private void Emit(Prospector x, string kind, int? n = null) => g.Events.Emit("machine", new MachineEvent(x.Id, kind, n, x.Pos));
+    internal void Emit(Prospector x, string kind, int? n = null) => g.Events.Emit("machine", new MachineEvent(x.Id, kind, n, x.Pos));
 
     // Numbers go into the save game as double: read back without a file, a JsonNode only gives the type it was made of.
-    private void Save(Prospector x, bool auto = false)
+    internal void Save(Prospector x, bool auto = false)
     {
         var (lat, lon) = MathX.DirToLatLon(x.Pos);
         var home = MathX.DirToLatLon(x.Home);
@@ -196,8 +199,10 @@ public sealed partial class Machines(GameCore game) : IMachines
     {
         if (dt <= 0) return;
         Sync();
-        // Menu open: everything stays as it is. Phase G: the others go on fighting.
-        if (g.Ui?.MenuOpen == true) return;
+        var brawl = g.Crew?.Brawl;
+        // Menu open: everything stays as it is; with a crew the others go on fighting.
+        var menu = g.Ui?.MenuOpen == true;
+        if (menu && brawl is null) return;
         var eva = g.Get<Eva>("eva");
         var foot = g.Mode == "eva" && eva?.Active == true;
         Prospector? near = null, tip = null;
@@ -206,6 +211,7 @@ public sealed partial class Machines(GameCore game) : IMachines
         for (_at = 0; _at < _list.Count; _at++)
         {
             var x = _list[_at];
+            brawl?.Sync(x, dt, Here(x));
             if (!Here(x))
             {
                 Leave(x);
@@ -218,10 +224,11 @@ public sealed partial class Machines(GameCore game) : IMachines
             }
             if (x.Off) x.Dead += dt;
             var d = foot ? eva!.Pos.DistanceTo(x.Pos) : 1e9;
-            var live = foot && !eva!.Locked && Story is not ({ Cine: true } or { Recovering: true }) && d < MachineRules.Far;
+            var mine = foot && !eva!.Locked && Story is not ({ Cine: true } or { Recovering: true }) && d < MachineRules.Far && !menu;
+            var live = brawl?.Live(x) ?? mine;
             if (x.Beamed > 0) x.Beamed--;
             x.Lit = x.Beamed > 0 && x.Open;
-            if (!x.Awake && !x.Off && x.Order.Near is { } wake && live && d < wake) Wake(x.Id);
+            if (!x.Awake && !x.Off && x.Order.Near is { } wake && live && (brawl?.Close(x) ?? d) < wake) Wake(x.Id);
             if (foot) Shove(x, eva!, dt);
             if (!x.Awake)
             {
@@ -230,14 +237,16 @@ public sealed partial class Machines(GameCore game) : IMachines
             }
             if (live)
             {
-                Advance(x, dt, eva!);
-                RollRing(x, dt, eva!);
-                if (d < nearest)
+                if (brawl is null) Advance(x, dt, eva!, eva!.Pos);
+                else brawl.Step(x, dt, eva!);
+                if (mine) RollRing(x, dt, eva!);
+                else RollAway(x, dt);
+                if (mine && d < nearest)
                 {
                     nearest = d;
                     near = x;
                 }
-                if (x.Awake) FindCue(x, eva!);
+                if (x.Awake && mine) FindCue(x, eva!);
                 if (x.Cue != 0 && x == near) tip = x;
             }
             else if (x.Phase != MachinePhase.Drive || x.T > 0)
@@ -257,6 +266,15 @@ public sealed partial class Machines(GameCore game) : IMachines
         if (Scan is { } scan && fight != _fighting) scan.Fight = _fighting = fight;
         Coach(Scan is not null && fight ? tip : null);
         Gauge(fight ? near : null);
+    }
+
+    /// <summary>The ring is none of my business: I am on board or in the menu.</summary>
+    private static void RollAway(Prospector x, double dt)
+    {
+        if (x.Ring < 0) return;
+        x.Passed = true;
+        x.Ring += dt;
+        if (x.Ring * MachineRules.RingSpeed > MachineRules.RingReach) x.Ring = -1;
     }
 
     /// <summary>The player is on another world.</summary>
@@ -294,7 +312,7 @@ public sealed partial class Machines(GameCore game) : IMachines
     /// <summary>Display at the horn: progress of the beam as a ring, below it a diamond for every hit that is needed.</summary>
     private void Gauge(Prospector? x)
     {
-        var name = x is null ? "" : Loc.L("Schürfer", "Prospector");
+        var name = x is null ? "" : g.Crew?.Brawl.Label(x) ?? Loc.L("Schürfer", "Prospector");
         if (x == _gauged && name == _named) return;
         _gauged = x;
         _named = name;
