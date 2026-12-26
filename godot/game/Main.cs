@@ -199,6 +199,7 @@ public partial class Main : Node
         g.Add(new GearWarmUp(host, things, prospectors));
         g.Add(new WeatherWarmUp(host, "machineWarmUp", machines.Samples));
         host.Add(new FriendsView(g, host, astronaut, things, ship));
+        host.Add(new LightRingsView(g, host));
         host.Post.AddStage(FriendLampStage.Order, new FriendLampStage(g));
         host.Post.AddStage(VisorStage.Order, new VisorStage(g));
         host.Add(new LabelsView(g));

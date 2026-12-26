@@ -2,6 +2,7 @@ using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
+using Echolot.Core.Story.Coop;
 using Echolot.Game.Entities;
 using Echolot.Game.Entities.Crew;
 using Echolot.Game.Entities.Gear;
@@ -32,6 +33,7 @@ public sealed class CrewLoads : CrewCheck
     private Astronaut _astronaut = null!;
     private ShipView _ship = null!;
     private FriendsView _view = null!;
+    private LightRingsView _rings = null!;
     /// <summary>Triangles of the canvas in the cabin while one is alone.</summary>
     private int _spare;
 
@@ -51,6 +53,8 @@ public sealed class CrewLoads : CrewCheck
         _host.Add(things);
         _view = new FriendsView(g, _host, _astronaut, things, _ship);
         _host.Add(_view);
+        _rings = new LightRingsView(g, _host);
+        _host.Add(_rings);
         var stage = new FriendLampStage(g);
         _host.Post.AddStage(FriendLampStage.Order, stage);
         var ready = g.Init();
@@ -65,6 +69,7 @@ public sealed class CrewLoads : CrewCheck
         _spare = Triangles();
         await Together();
         await OnFoot();
+        await Rings(g.Get<Eva>("eva")!.Pos);
         await InTheCabin();
 
         Root.RemoveChild(_host);
@@ -134,6 +139,41 @@ public sealed class CrewLoads : CrewCheck
 
         await Load("antenne", root, true);
         await Load(null, root, false);
+    }
+
+    /// <summary>A circle of light on the ground: as wide as the story wants it, brighter with somebody in it, gone with the choice.</summary>
+    private async Task Rings(DVec3 at)
+    {
+        var ring = new LightRing(g, () => at, 3, new DVec3(1, 0.42, 0.1));
+        await Frames(2);
+        Expect(_host.FindChild("light_ring", true, false) is null, "a circle that has not been laid down is drawn");
+        for (var i = 0; i < 60; i++)
+        {
+            ring.Update(Dt, 1);
+            await Frames(1);
+        }
+        if (_host.FindChild("light_ring", true, false) is not MeshInstance3D node)
+        {
+            Fail("no circle of light");
+            return;
+        }
+        Expect(node.Visible && Far(node, at) < 1e-3, "the circle is not where the story has laid it");
+        var size = node.GetAabb().Size;
+        Expect(size.Length() > 6.2f && size.Length() < 12, $"the circle is {size} large");
+        var material = (ShaderMaterial)node.MaterialOverride;
+        Expect(material.GetShaderParameter("uC").AsVector3().IsEqualApprox(new Vector3(1, 0.42f, 0.1f)), "the circle has another colour");
+        Expect(material.GetShaderParameter("uL").AsSingle() > 0 && material.GetShaderParameter("uW").AsSingle() > 0.4f, "the circle does not shine");
+        Allocations("circle of light", () =>
+        {
+            ring.Update(Dt, 2);
+            ((IRenderPart)_rings).FrameDone(Dt);
+        });
+        for (var i = 0; i < 120; i++) ring.Update(Dt, 0, false);
+        await Frames(1);
+        Expect(!node.Visible, "the circle does not fade");
+        ring.Dispose();
+        await Frames(1);
+        Expect(!GodotObject.IsInstanceValid(node), "the circle stays behind");
     }
 
     /// <summary>The friend takes something into the left hand, or puts it down.</summary>
