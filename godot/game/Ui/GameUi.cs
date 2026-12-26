@@ -261,6 +261,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
             if (_screens.Count > 0) _screens[^1].KeyUp(code);
             return;
         }
+        if (!Booting && _screens.Count > 0 && !_flow.Leaving && _screens[^1].Write(key)) return;
         if (key.CtrlPressed || key.MetaPressed) return;
         // Held keys go on through lists and pages; the photo mode knows itself what is held.
         if (key.Echo && !code.StartsWith("Arrow", StringComparison.Ordinal) && !code.StartsWith("Page", StringComparison.Ordinal)) return;

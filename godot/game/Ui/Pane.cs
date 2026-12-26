@@ -30,8 +30,12 @@ public sealed partial class Pane : Control
     /// <summary>A slider has the keys.</summary>
     public bool Repeats => _active && _stop >= 0 && Stops[_stop].Stop.Repeats;
 
+    /// <summary>The line the keys are on, if it is one to write in.</summary>
+    public TextField? Field => _active && _stop >= 0 ? Stops[_stop].Stop as TextField : null;
+
     public Pane Add(Block block)
     {
+        foreach (var stop in block.Stops) if (stop is TextField field) field.Wanted = () => Go(field);
         _blocks.Add(block);
         _area.Body.AddChild(block);
         return this;
@@ -80,6 +84,15 @@ public sealed partial class Pane : Control
         var any = Stops.Count > 0;
         _active = any || _area.Range > 0;
         if (any) Mark(0);
+    }
+
+    /// <summary>Puts the keys on one of the page's stops.</summary>
+    public void Go(IStop stop)
+    {
+        var i = Stops.FindIndex(p => p.Stop == stop);
+        if (i < 0) return;
+        _active = true;
+        Mark(i);
     }
 
     public void Leave()

@@ -1,3 +1,5 @@
+using Echolot.Core.Crew.Net;
+
 namespace Echolot.Core.Ui;
 
 /// <summary>A line of the settings: label, control and perhaps a note below it.</summary>
@@ -24,6 +26,9 @@ public sealed record RangeRow(string Label, double Min, double Max, double Step,
 /// <summary>One of a few values side by side.</summary>
 public sealed record ChoiceRow(string Label, IReadOnlyList<string> Options, Func<int> Get, Action<int> Set, string? Note = null) : SettingRow(Label, Note);
 
+/// <summary>A line to write in.</summary>
+public sealed record TextRow(string Label, TextInput Input, string Placeholder, string? Note = null) : SettingRow(Label, Note);
+
 public sealed record SettingGroup(string Title, IReadOnlyList<SettingRow> Rows);
 
 /// <summary>
@@ -37,6 +42,23 @@ public static class SettingsPage
 
     /// <summary>Label of the button below the settings.</summary>
     public static string FullScreen => Loc.L("Vollbild ein oder aus", "Full screen on or off");
+
+    /// <summary>For playing together; the browser version had no such setting.</summary>
+    public static SettingGroup Together(Settings s, Action changed)
+    {
+        var input = new TextInput(s.Relay, Settings.MaxRelay, t => t.Trim());
+        input.Changed += () =>
+        {
+            s.Relay = input.Text;
+            changed();
+        };
+        return new SettingGroup(Loc.L("Gemeinsam fliegen", "Fly together"),
+        [
+            new TextRow(Loc.L("Vermittlung", "Relay"), input, Nets.BuiltInRelay.Length > 0 ? Nets.BuiltInRelay : "wss://…/__crew",
+                Loc.L("Die Adresse des Servers, über den ihr euch im Internet trefft. Leer lassen, wenn dir niemand eine genannt hat.",
+                    "The address of the server where you meet over the internet. Leave it empty unless someone has given you one.")),
+        ]);
+    }
 
     /// <param name="changed">After every change: store it and tell everybody.</param>
     public static IReadOnlyList<SettingGroup> Groups(Settings s, Action changed)

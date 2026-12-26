@@ -8,6 +8,8 @@ public sealed class Settings
 {
     public const string Key = "echolot.settings.v1";
     public const string LangKey = "echolot.lang";
+    /// <summary>Longest address of a relay.</summary>
+    public const int MaxRelay = 200;
 
     /// <summary>"niedrig", "mittel" or "hoch".</summary>
     public string Quality { get; set; } = "mittel";
@@ -22,6 +24,8 @@ public sealed class Settings
     public bool InvertY { get; set; }
     public double Fov { get; set; } = 62;
     public bool Grain { get; set; } = true;
+    /// <summary>Address of the relay for playing together; empty = the built-in one (Nets.BuiltInRelay). Not in the browser version.</summary>
+    public string Relay { get; set; } = "";
     /// <summary>"normal", or "ruhig": everything appears, nothing harms.</summary>
     public string Resist { get; set; } = "normal";
 
@@ -66,6 +70,7 @@ public sealed class Settings
         s.Fov = Number(o, "fov", s.Fov, 30, 120);
         s.Grain = Flag(o, "grain", s.Grain);
         s.Resist = OneOf(o, "resist", s.Resist, "normal", "ruhig");
+        if (o["relay"] is JsonValue v && v.TryGetValue(out string? relay) && relay is { Length: <= MaxRelay }) s.Relay = relay;
     }
 
     /// <summary>Remembers the language. Returns false if the disk refuses.</summary>
@@ -80,6 +85,7 @@ public sealed class Settings
             ["sfx"] = Sfx, ["voice"] = Voice, ["subtitles"] = Subtitles, ["sensitivity"] = Sensitivity, ["invertY"] = InvertY,
             ["fov"] = Fov, ["grain"] = Grain, ["resist"] = Resist,
         };
+        if (Relay.Length > 0) o["relay"] = Relay;
         return SaveGame.TrySet(storage, Key, o.ToJsonString());
     }
 

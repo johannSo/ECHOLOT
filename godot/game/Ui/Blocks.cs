@@ -163,6 +163,7 @@ public sealed partial class SettingBlock : Block
         {
             RangeRow range => new Slider(range),
             ChoiceRow choice => new SegmentRow(choice.Options, choice.Get(), choice.Set),
+            TextRow text => new TextField(text.Input) { Placeholder = text.Placeholder },
             _ => throw new ArgumentOutOfRangeException(nameof(row)),
         };
         return row.Note is null ? new SettingBlock(row.Label, control) : new SettingBlock(row.Label, control, row.Note);
@@ -177,6 +178,7 @@ public sealed partial class SettingBlock : Block
         var middle = width - _column - gap - value;
         if (M.Width > 1080) middle = Mathf.Min(20 * r, middle);
         if (_control is Slider slider) slider.Fit(M, middle, middle + gap + value);
+        else if (_control is TextField field) field.Fit(M, middle + gap + value);
         else ((SegmentRow)_control).Fit(M, middle);
         _big = new Letters(Style.Text, M.Font(1.02f));
         _small = new Letters(Style.Text, M.Font(0.88f));
