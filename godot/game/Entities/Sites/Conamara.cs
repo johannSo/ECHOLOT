@@ -25,15 +25,17 @@ public sealed class Conamara(GameCore game, RenderHost host) : SiteBase(game, ho
     private ConamaraPlan? _plan;
     private Node3D? _capsule, _dome, _rope, _left, _right;
     private Glow? _lenses, _screens;
+    /// <summary>The further capsules of a crew, and their domes.</summary>
+    private readonly List<(Node3D Capsule, Node3D Dome)> _row = [];
 
     /// <summary>Everything made on the thread.</summary>
     private sealed record Parts(ConamaraPlan Plan, ArrayMesh Rope, ArrayMesh[] Cables, ArrayMesh Near, ArrayMesh Far, ArrayMesh Chips);
 
-    private static Parts Make(HeightField shared, Place place)
+    private static Parts Make(HeightField shared, Place place, bool crew)
     {
         using var camp = new GlbFile(Assets.Bytes(Camp));
         using var capsule = new GlbFile(Assets.Bytes(Lot));
-        var plan = new ConamaraPlan(place, shared.Fork(), camp, capsule);
+        var plan = new ConamaraPlan(place, shared.Fork(), camp, capsule, crew);
         return new Parts(plan, plan.Rope.ToGodot(), [.. plan.Cables.Select(c => c.ToGodot())], Ice(plan.Near), Ice(plan.Far), Ice(plan.Chips));
 
         static ArrayMesh Ice(IceMesh ice) => ice.Mesh.ToGodot(custom0: ice.Edges);
@@ -56,7 +58,8 @@ public sealed class Conamara(GameCore game, RenderHost host) : SiteBase(game, ho
         // Loading of the files starts now and goes on beside the calculation.
         var camp = Model(Camp);
         var capsule = Model(Lot);
-        var parts = await Assets.Run(() => Make(terrain.Tree.Field, Place));
+        var crew = g.Crew is not null;
+        var parts = await Assets.Run(() => Make(terrain.Tree.Field, Place, crew));
         Adopt(parts.Plan);
         // One piece per frame: every new material costs the engine time.
         AddStation(await camp, await capsule, parts);
@@ -83,6 +86,7 @@ public sealed class Conamara(GameCore game, RenderHost host) : SiteBase(game, ho
         _rope = new MeshInstance3D { Name = "Rope", Mesh = Own(parts.Rope), MaterialOverride = orange, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         rig.AddChild(_rope);
         AddCapsule(capsule, rig);
+        for (var i = 0; i < plan.Row.Count; i++) AddAnother(capsule, plan.Row[i], i + 1);
 
         var used = new HashSet<string>();
         foreach (var thing in plan.Things)
@@ -125,6 +129,17 @@ public sealed class Conamara(GameCore game, RenderHost host) : SiteBase(game, ho
         _screens = Lit(capsule, "cabin_screens", new Vector3(0.35f, 0.75f, 0.8f));
     }
 
+    /// <summary>A further capsule: same materials, so its lights go on together with the first ones.</summary>
+    private void AddAnother(Node3D first, CapsuleStand stand, int no)
+    {
+        // Node by node: made anew from its file, the model would lose the dome and the materials.
+        var copy = (Node3D)first.Duplicate(0);
+        copy.Name = "Capsule_" + no;
+        copy.Transform = At(stand.Pos, stand.Turn);
+        Root.AddChild(copy);
+        _row.Add((copy, Part(copy, "Dome")));
+    }
+
     private Glow Lit(Node3D capsule, string node, Vector3 color)
     {
         var mesh = (MeshInstance3D)Part(capsule, node);
@@ -154,10 +169,14 @@ public sealed class Conamara(GameCore game, RenderHost host) : SiteBase(game, ho
         _plan = null;
         _capsule = _dome = _rope = _left = _right = null;
         _lenses = _screens = null;
+        _row.Clear();
         base.Clear();
     }
 
-    /// <summary>openCapsule(): the dome opens, the light goes on. capsuleGone(on): only the rope is left in the shaft.</summary>
+    /// <summary>
+    /// openCapsule(): the dome opens, the light goes on. capsuleGone(on): only the rope is left in the shaft. For a crew:
+    /// spare(n) further capsules beside the derrick, shut(i) closes a dome, seat(i) is the place inside.
+    /// </summary>
     public override object? Call(string api, params object?[] args)
     {
         switch (api)
@@ -169,7 +188,15 @@ public sealed class Conamara(GameCore game, RenderHost host) : SiteBase(game, ho
                 _life.SetGone(args is not [false, ..]);
                 Apply();
                 break;
-            // Phase G: spare(n), shut(i) and seat(i) for the capsules of the rest of the crew.
+            case "spare":
+                _life.Spare(args is [int n, ..] ? n : 0);
+                Apply();
+                break;
+            case "shut":
+                if (args is [int shut, ..]) _life.Shut(shut);
+                break;
+            case "seat":
+                return Ready && args is [int seat, ..] ? _plan?.Seat(seat) : null;
         }
         return null;
     }
@@ -182,6 +209,12 @@ public sealed class Conamara(GameCore game, RenderHost host) : SiteBase(game, ho
         Place(_left!, -_life.Gate);
         Place(_right!, _life.Gate);
         SetSolid(_plan.Capsule, !_life.Gone);
+        for (var i = 0; i < _row.Count; i++)
+        {
+            var on = _life.Stands(i + 1);
+            _row[i].Capsule.Visible = on;
+            SetSolid(_plan.Row[i].Solid, on);
+        }
 
         static void Place(Node3D gate, double x) => gate.Position = gate.Position with { X = (float)x };
     }
@@ -190,6 +223,7 @@ public sealed class Conamara(GameCore game, RenderHost host) : SiteBase(game, ho
     {
         _life.Update(dt);
         _dome!.Rotation = new Vector3((float)_life.Dome, 0, 0);
+        for (var i = 0; i < _row.Count; i++) _row[i].Dome.Rotation = new Vector3((float)_life.Domes[i + 1], 0, 0);
         _lenses!.Set(_life.Lenses);
         _screens!.Set(_life.Screens);
     }

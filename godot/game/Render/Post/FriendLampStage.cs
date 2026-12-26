@@ -15,7 +15,7 @@ public sealed class FriendLampStage(GameCore g, Func<FriendLamps?>? lamps = null
 {
     /// <summary>Before the air. Below the ice it comes after the water, because the surfaces bring their weakening along.</summary>
     public const int Order = -20;
-    private const int Rows = FriendLamps.MaxCones * 2 + FriendLamps.MaxGlows * 2 + 3;
+    private const int Rows = FriendLamps.MaxCones * 2 + FriendLamps.MaxGlows * 2 + 4;
 
     private readonly GpuPass _pass = new("friend_lamps", PassBlend.Add);
     private readonly Vector4[] _rows = new Vector4[Rows];
@@ -55,9 +55,10 @@ public sealed class FriendLampStage(GameCore g, Func<FriendLamps?>? lamps = null
             Set(cones * 2 + i, l.Glows[i].Pos, l.Glows[i].Light);
             Set(cones * 2 + glows + i, l.Glows[i].Dir, 0);
         }
-        Set(Rows - 3, l.Ground, l.Air);
-        Set(Rows - 2, l.Tint, l.Skip);
-        Set(Rows - 1, l.Absorb, _turn);
+        Set(Rows - 4, l.Ground, l.Air);
+        Set(Rows - 3, l.Tint, l.Skip);
+        Set(Rows - 2, l.Absorb, _turn);
+        Set(Rows - 1, new DVec3(l.Spread.Edge, l.Spread.Full, 0), 0);
     }
 
     private void Set(int row, in DVec3 v, double w) => _rows[row] = new Vector4((float)v.X, (float)v.Y, (float)v.Z, (float)w);

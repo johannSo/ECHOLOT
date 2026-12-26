@@ -29,6 +29,9 @@ public static class HeadPorts
 
     public static HeadPort Of(Head head) => Ports[(int)head];
 
+    /// <summary>Attitude of a head that looks along v with its z axis, upright as far as possible: turn() in src/entities/ship/exterior.ts.</summary>
+    public static DQuat Turn(in DVec3 v) => MathX.LookQuat(-v, Math.Abs(v.Y) > 0.98 ? DVec3.UnitZ : DVec3.UnitY);
+
     /// <summary>Direction in the axes of the ship: yaw to the left, pitch up, rad.</summary>
     public static DVec3 DirOf(double yaw, double pitch) => new(-Math.Sin(yaw) * Math.Cos(pitch), Math.Sin(pitch), -Math.Cos(yaw) * Math.Cos(pitch));
 }

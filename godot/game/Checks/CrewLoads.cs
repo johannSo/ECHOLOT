@@ -1,9 +1,8 @@
-using Echolot.Core;
 using Echolot.Core.Crew;
-using Echolot.Core.Crew.Net;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
+using Echolot.Core.Story.Coop;
 using Echolot.Game.Entities;
 using Echolot.Game.Entities.Crew;
 using Echolot.Game.Entities.Gear;
@@ -17,7 +16,7 @@ namespace Echolot.Game.Checks;
 /// The others are drawn where the core has them: on foot with marks, display, load and beam, and in the cabin on their seats. The own
 /// suit carries the marks, too. Alone, nothing of it is loaded. Two games of one program, connected without a network.
 /// </summary>
-public sealed class CrewLoads : Check
+public sealed class CrewLoads : CrewCheck
 {
     private sealed class Ball(double r) : ITerrain
     {
@@ -30,15 +29,11 @@ public sealed class CrewLoads : Check
         public double? SeaLevel => null;
     }
 
-    private const double Dt = 1 / 30.0;
-    private const string Code = "KRMRN";
-
-    private GameCore g = null!, _friend = null!;
     private RenderHost _host = null!;
     private Astronaut _astronaut = null!;
     private ShipView _ship = null!;
     private FriendsView _view = null!;
-    private readonly LoopHub _hub = new();
+    private LightRingsView _rings = null!;
     /// <summary>Triangles of the canvas in the cabin while one is alone.</summary>
     private int _spare;
 
@@ -58,6 +53,8 @@ public sealed class CrewLoads : Check
         _host.Add(things);
         _view = new FriendsView(g, _host, _astronaut, things, _ship);
         _host.Add(_view);
+        _rings = new LightRingsView(g, _host);
+        _host.Add(_rings);
         var stage = new FriendLampStage(g);
         _host.Post.AddStage(FriendLampStage.Order, stage);
         var ready = g.Init();
@@ -70,74 +67,34 @@ public sealed class CrewLoads : Check
         Expect(Suit("suit_hard").ResourceName == "suit_hard" && Shader("suit_hard") == "suit", "alone the own suit has marks");
 
         _spare = Triangles();
-        await Meet();
+        Expect(_ship.Ext.Root.FindChild("head_belly", true, false) is null, "alone the ship has a head at the belly");
+        await Together();
         await OnFoot();
+        await Rings(g.Get<Eva>("eva")!.Pos);
         await InTheCabin();
+        await OnTheHull();
 
         Root.RemoveChild(_host);
         _host.Free();
         await NextFrame(3);
     }
 
-    private GameCore Game(uint seed, string name) => new(new MemoryStorage(), seed) { Warn = (text, error) => Fail($"{name}: {text}: {error}") };
-
-    private void Systems(GameCore g, AstronautPose? pose)
+    protected override void Body(GameCore g, AstronautPose pose)
     {
-        g.Add(new Cruise(g));
-        g.Add(new Flight(g));
-        g.Add(new Eva(g));
-        if (pose is not null)
-        {
-            g.Add(pose);
-            _ship = g.Add(new ShipView(g, _host));
-        }
-        g.Add(new Interact(g));
-        g.Add(new Scan(g));
-        g.Add(new Receiver(g));
-        g.Add(new Machines(g));
-        g.Add(new Posts(g));
-        g.Add(new IceFight(g));
-        g.Add(new Jolts(g));
-        g.Add(new Storm(g));
-        g.Add(new Logbook(g));
-        g.Add(new StorySystem(g));
+        g.Add(pose);
+        _ship = g.Add(new ShipView(g, _host));
+        _host.Add(_ship);
     }
 
-    private async Task Meet()
+    private async Task Together()
     {
-        _friend = Game(8, "friend");
-        Systems(_friend, null);
-        In(_friend, () =>
-        {
-            _ = _friend.Init();
-            _friend.SetMode("menu");
-        });
-        In(g, () => _ = CrewSystem.Install(g, _hub.Net().Join(Code).Value, new JoinOptions(Code, "Johanna", Open: true)));
-        await Frames(20);
-        In(_friend, () => _ = CrewSystem.Install(_friend, _hub.Net().Join(Code).Value, new JoinOptions(Code, "Ilse")));
-        await Frames(60);
-        g.Crew!.Lobby.Pick(Who.Mika);
-        _friend.Crew!.Lobby.Pick(Who.Robin);
-        await Frames(60);
-        Expect(g.Crew.Members.Count(m => m.Picked) == 2, "not both have a card");
-        // Only on the way everybody tells where they are.
-        In(g, () => g.Crew.Lobby.CastOff(CastOff.New));
-        await Until(() => g.Crew.At.No > 0 && _friend.Crew!.At.No > 0, "the crew does not cast off");
+        await Meet();
         await Until(() => _view.Loaded, "the figures do not load");
         await Until(() => Shader("suit_hard") == "crew_hard", "no marks on the own suit");
         await Frames(2);
-        var (rings, wanted) = (Suit("suit_soft").GetShaderParameter("crRings").AsSingle(), (int)g.Crew.My.Who + 1);
-        Expect(rings == wanted, $"{g.Crew.My.Who}'s band has {rings} rings");
+        var (rings, wanted) = (Suit("suit_soft").GetShaderParameter("crRings").AsSingle(), (int)g.Crew!.My.Who + 1);
+        Expect(rings == wanted, $"{g.Crew!.My.Who}'s band has {rings} rings");
         Expect(Custom(OwnMesh("suit_soft").Mesh), "the own suit does not know its rest pose");
-    }
-
-    private static void In(GameCore game, Action work)
-    {
-        var before = TaskQueue.Current;
-        TaskQueue.Current = game.Tasks;
-        work();
-        game.Tasks.Run();
-        TaskQueue.Current = before;
     }
 
     private MeshInstance3D OwnMesh(string name) => (MeshInstance3D)_host.FindChild("Astronaut", true, false).FindChild(name, true, false);
@@ -181,10 +138,45 @@ public sealed class CrewLoads : Check
         RestPose(root, friend.Pose);
         Expect(((ShaderMaterial)hard.MaterialOverride).GetShaderParameter("crRings").AsSingle() == 2, "Robin's band has not two rings");
         Expect((_host.FindChild("friend_kim", true, false)) is null, "somebody is drawn who is not there");
-        Allocations("friend on foot");
+        Allocations("friend on foot", Draw);
 
         await Load("antenne", root, true);
         await Load(null, root, false);
+    }
+
+    /// <summary>A circle of light on the ground: as wide as the story wants it, brighter with somebody in it, gone with the choice.</summary>
+    private async Task Rings(DVec3 at)
+    {
+        var ring = new LightRing(g, () => at, 3, new DVec3(1, 0.42, 0.1));
+        await Frames(2);
+        Expect(_host.FindChild("light_ring", true, false) is null, "a circle that has not been laid down is drawn");
+        for (var i = 0; i < 60; i++)
+        {
+            ring.Update(Dt, 1);
+            await Frames(1);
+        }
+        if (_host.FindChild("light_ring", true, false) is not MeshInstance3D node)
+        {
+            Fail("no circle of light");
+            return;
+        }
+        Expect(node.Visible && Far(node, at) < 1e-3, "the circle is not where the story has laid it");
+        var size = node.GetAabb().Size;
+        Expect(size.Length() > 6.2f && size.Length() < 12, $"the circle is {size} large");
+        var material = (ShaderMaterial)node.MaterialOverride;
+        Expect(material.GetShaderParameter("uC").AsVector3().IsEqualApprox(new Vector3(1, 0.42f, 0.1f)), "the circle has another colour");
+        Expect(material.GetShaderParameter("uL").AsSingle() > 0 && material.GetShaderParameter("uW").AsSingle() > 0.4f, "the circle does not shine");
+        Allocations("circle of light", () =>
+        {
+            ring.Update(Dt, 2);
+            ((IRenderPart)_rings).FrameDone(Dt);
+        });
+        for (var i = 0; i < 120; i++) ring.Update(Dt, 0, false);
+        await Frames(1);
+        Expect(!node.Visible, "the circle does not fade");
+        ring.Dispose();
+        await Frames(1);
+        Expect(!GodotObject.IsInstanceValid(node), "the circle stays behind");
     }
 
     /// <summary>The friend takes something into the left hand, or puts it down.</summary>
@@ -226,19 +218,7 @@ public sealed class CrewLoads : Check
         return far;
     }
 
-    private void Allocations(string what)
-    {
-        var least = long.MaxValue;
-        for (var i = 0; i < 40; i++)
-        {
-            Step();
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            ((IRenderPart)_view).FrameDone(Dt);
-            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-        GD.Print($"info {what}: {least} bytes per frame");
-        Expect(least == 0, $"{what}: {least} bytes per frame");
-    }
+    private void Draw() => ((IRenderPart)_view).FrameDone(Dt);
 
     // ---------- Cabin ----------
 
@@ -269,41 +249,43 @@ public sealed class CrewLoads : Check
         Expect(Triangles() < _spare, "the spare suit still lies on the second seat");
         GD.Print($"info canvas of the cabin: {_spare} triangles alone, {Triangles()} with a crew");
         Expect(_ship.Cockpit.Root.GetChildren().Count(n => n is Node3D { Visible: true } && n.Name.ToString().StartsWith("seat")) == (shown.Seat > 0 ? 1 : 0), "wrong number of folding seats");
-        Allocations("friend in the cabin");
+        Allocations("friend in the cabin", Draw);
+    }
+
+    // ---------- Sensor heads on the hull ----------
+
+    /// <summary>Everybody's head shows where its player looks; the one whose picture I see does not stand in its own way.</summary>
+    private async Task OnTheHull()
+    {
+        var fixtures = _ship.Ext.Root.FindChild("fixtures", true, false);
+        if (fixtures.FindChild("head_belly", true, false) is not Node3D belly || fixtures.FindChild("head_stern", true, false) is not Node3D stern
+            || fixtures.FindChild("head_mast", true, false) is not Node3D mast)
+        {
+            Fail("no sensor heads on the hull");
+            return;
+        }
+        Expect(belly.Position.DistanceTo(HeadPorts.Of(Head.Belly).Pos.ToGodot()) < 1e-5 && stern.Position.DistanceTo(HeadPorts.Of(Head.Stern).Pos.ToGodot()) < 1e-5, "heads at the wrong place");
+        var member = g.Crew!.Members.First(m => !m.Me);
+        foreach (var (head, station, node) in new[] { (Head.Mast, Station.Mast, mast), (Head.Belly, Station.Belly, belly), (Head.Stern, Station.Stern, stern) })
+        {
+            In(_friend, () => _friend.Crew!.Heads.Go(head));
+            await Frames(120);
+            Expect(member.Station == station, $"the friend sits at {member.Station} instead of {station}");
+            var turning = head == Head.Mast ? node : node.GetNode<Node3D>("head");
+            var looks = (_ship.Ext.Root.GlobalBasis.Inverse() * turning.GlobalBasis.Z).Normalized();
+            var wanted = HeadPorts.DirOf(member.AimYaw, member.AimPitch).ToGodot();
+            Expect(looks.DistanceTo(wanted) < 1e-3, $"{head} looks to {looks} instead of {wanted}");
+            foreach (var other in new[] { mast, belly, stern }) Expect(other.Visible, $"{other.Name} is hidden, though I see through none");
+        }
+        // Nobody at the belly any more: it rests and looks ahead.
+        Expect((_ship.Ext.Root.GlobalBasis.Inverse() * belly.GetNode<Node3D>("head").GlobalBasis.Z).Normalized().DistanceTo(Vector3.Forward) < 1e-3, "the empty head does not rest");
+        Allocations("heads on the hull", () => ((IRenderPart)_ship).FrameDone(Dt));
+        foreach (var (own, node) in new[] { (Head.Belly, belly), (Head.Stern, stern), (Head.Mast, mast) })
+        {
+            _ship.Ext.Sensors(null, null, null, own);
+            foreach (var other in new[] { mast, belly, stern }) Expect(other.Visible == (other != node), $"seen through {own}: {other.Name} is {(other.Visible ? "shown" : "hidden")}");
+        }
     }
 
     private int Triangles() => ((MeshInstance3D)_ship.Cockpit.Root.FindChild("cabin_canvas", true, false)).Mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Index].AsInt32Array().Length / 3;
-
-    // ---------- Frames ----------
-
-    private void Step()
-    {
-        _hub.Tick(Dt);
-        TaskQueue.Current = _friend.Tasks;
-        _friend.Tasks.Run();
-        _friend.Step(Dt);
-        TaskQueue.Current = g.Tasks;
-        g.Tasks.Run();
-        g.Step(Dt);
-    }
-
-    private async Task Frames(int n)
-    {
-        for (var i = 0; i < n; i++)
-        {
-            if (_friend is null)
-            {
-                g.Tasks.Run();
-                g.Step(Dt);
-            }
-            else Step();
-        }
-        await NextFrame();
-    }
-
-    private async Task Until(Func<bool> done, string what)
-    {
-        for (var i = 0; i < 1500 && !done(); i++) await Frames(1);
-        Expect(done(), what);
-    }
 }

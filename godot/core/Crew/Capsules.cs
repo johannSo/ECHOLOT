@@ -37,8 +37,7 @@ public sealed class CapsuleView
 /// at the wreck everybody has a place of their own.
 /// </summary>
 /// <remarks>
-/// The Godot side draws the outer model of the own capsule for every <see cref="Shown"/> with On; the cones reach from the cosine
-/// 0.752 (edge) to 1. The pressure waves go to <see cref="DiveWater"/>, shells 0 and 1.
+/// The Godot side draws the outer model of the own capsule for every <see cref="Shown"/> with On, and the light of <see cref="Lamps"/>. The pressure waves go to <see cref="DiveWater"/>, shells 0 and 1.
 /// </remarks>
 public sealed class Capsules(GameCore g) : ICapsules
 {
@@ -57,6 +56,12 @@ public sealed class Capsules(GameCore g) : ICapsules
 
     private ICrew Crew => g.Crew!;
     private Dive? Dive => g.Get<Dive>("dive");
+
+    /// <summary>Light of their headlights on ice, bed and wreck. The surfaces bring their weakening along, so it comes after the water.</summary>
+    public FriendLamps Lamps { get; } = new(g)
+    {
+        Spread = (0.752, 1), Tint = new DVec3(0.62, 0.96, 1), Absorb = DiveWater.Extinction, Ground = new DVec3(0.42, 0.46, 0.46), Air = 0.00095,
+    };
 
     /// <summary>The capsule of this slot, null = there has been none yet.</summary>
     public CapsuleView? Shown(int slot) => slot is >= 0 and < CrewTables.Max && _ones[slot].Known ? _ones[slot] : null;
@@ -218,6 +223,7 @@ public sealed class Capsules(GameCore g) : ICapsules
 
     public void Late(double dt)
     {
+        Lamps.Clear();
         if (g.Mode != "dive" || Dive is not { Active: true, Ready: true } dive)
         {
             foreach (var o in _ones) o.On = false;
@@ -239,8 +245,18 @@ public sealed class Capsules(GameCore g) : ICapsules
             o.Mark = 1.6 * o.K * (0.55 + 0.45 * MathX.Smoothstep(-0.2, 0.6, Math.Sin(g.Time * 2.1 + slot * 1.7)));
             o.Beam = d > 70 ? 0 : 520 * o.Auto * k;
             o.Halo = d > 70 ? 0 : 2.2 * open * k;
+            if (d <= 70) Shine(o);
         }
         Waves(dive.Water, camera);
+    }
+
+    /// <summary>One cone from the middle of both headlights, and a halo around each lens.</summary>
+    private void Shine(CapsuleView o)
+    {
+        var ahead = new DVec3(0, 0, -1).Rotate(o.Quat);
+        var spots = Echolot.Core.Game.Dive.LampSpots;
+        Lamps.Cone(((spots[0] + spots[1]) * 0.5).Rotate(o.Quat) + o.Pos, ahead, o.Beam);
+        for (var i = 0; i < spots.Length; i++) Lamps.Glow(spots[i].Rotate(o.Quat) + o.Pos, ahead, o.Halo);
     }
 
     /// <summary>Pressure waves of the others: the two free shells belong to the wreck once it wakes up.</summary>

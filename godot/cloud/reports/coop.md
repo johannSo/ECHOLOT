@@ -71,3 +71,23 @@ Other programs were running on the machine at the same time.
 - Shadows of friends are only drawn in the finer shadow maps (half edge up to 100 m).
 - `Sound`: the pitch of steps comes from the sound's own random numbers, not from those of the game.
 
+### To look at and listen to with a graphics card
+
+Nothing of this was seen or heard here: the machine has no graphics card and no loudspeaker. `tools/crew.sh 3` opens three windows that are already aboard one ship and in the lobby; press "Cast off" in the first one. `--from <stage>` starts later in the story, `SOUND=all` lets every window play sound. Keys go to the window in front, the other players stand still meanwhile.
+
+| Command | Where | What should be seen or heard |
+|---|---|---|
+| `tools/crew.sh 4` | main menu, lobby | Four cards with colour, name and rings; ready marks; count of three with tones, the last one higher. The same page in German and English |
+| `tools/crew.sh 3` | first minutes (m0), cabin | Look around: the others sit to the right, to the left and behind, in suits without backpack, and turn their heads. The spare suit on the seat is gone |
+| the same | keys 1 to 4 | Black lid for a moment, then the picture of the sensor head with its name, zoom and outline of the ship; no part of the hull closer than in the browser version |
+| `tools/crew.sh 2 --from m1/station` | Moon, on foot | The friend walks with steps that hold on the ground, upper body turned to where they look; coloured bands on both arms and the backpack, initial and air on the chest, thin light at the rim of the helmet; name above the head from 8 m on. Lamp at night: light on the ground in front of them, halo around the lens. Steps dull and only within about 6 m |
+| `tools/crew.sh 3 --from m3/schuerfer` | Mars, machine | The machine turns to whoever it hears; two scanners at once on one spot; a downed friend lies on the back, the picture of the downed player gets dark at the edge |
+| `tools/crew.sh 3 --from m5/kapsel` | Europa | Row of capsules, each with its circle of light, open domes and one seat each; below the ice the friends' capsules with a light in their colour on top, their headlights on ice and wreck, motors of slightly different pitch |
+| `tools/crew.sh 3 --from m6` | ring of Saturn | Beams of the friends from their sensor heads to the ice: thinner than the own one, blue-white |
+| `tools/crew.sh 3 --from m7` | Titan, storm | Ropes creak at different pitches and from their direction, the creaking one flaps |
+| `tools/crew.sh 2 --from m10` | ending | Votes in front of the choice, all look back together, credits with the names of the crew, end picture |
+
+Frame rate: with three friends in view the browser version allowed 2 ms more on the setting "medium". Please compare with F3 or `--perf` on the weakest computer.
+
+### What cannot be tested here
+Two real computers, home networks and their firewalls (Windows asks whether the game may listen: the ship can only be found after "Allow"), the internet, a relay behind a real reverse proxy with https, pictures, sound, a real gamepad in the hand, hours of play with people.

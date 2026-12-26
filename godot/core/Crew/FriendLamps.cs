@@ -28,13 +28,15 @@ public sealed class FriendLamps(GameCore g)
     /// <summary>uG and uGd: view into the glass, one per lens, light = luminance.</summary>
     public FriendLamp[] Glows { get; } = new FriendLamp[MaxGlows];
     /// <summary>uAlb: colour of the ground.</summary>
-    public DVec3 Ground { get; private set; } = new(0.12, 0.12, 0.12);
+    public DVec3 Ground { get; set; } = new(0.12, 0.12, 0.12);
     /// <summary>uTint: colour of the light in the air or the water.</summary>
     public DVec3 Tint { get; set; } = new(1, 0.955, 0.88);
     /// <summary>uAbs: weakening per m.</summary>
     public DVec3 Absorb { get; set; }
     /// <summary>uAir: haze, dust or water in the cone.</summary>
     public double Air { get; set; }
+    /// <summary>uCone: cosine at the edge of the cone, and from where on it has its full light.</summary>
+    public (double Edge, double Full) Spread { get; init; } = (0.868, 0.991);
     /// <summary>uSkip: nearer than this nothing is lit, m (the own ship around the camera).</summary>
     public double Skip { get; set; }
 

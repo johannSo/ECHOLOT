@@ -202,6 +202,7 @@ public partial class Main : Node
         g.Add(new GearWarmUp(host, things, prospectors));
         g.Add(new WeatherWarmUp(host, "machineWarmUp", machines.Samples));
         host.Add(new FriendsView(g, host, astronaut, things, ship));
+        host.Add(new LightRingsView(g, host));
         host.Post.AddStage(FriendLampStage.Order, new FriendLampStage(g));
         host.Post.AddStage(VisorStage.Order, new VisorStage(g));
         host.Add(new LabelsView(g));
@@ -230,6 +231,8 @@ public partial class Main : Node
 
     private void RunCrew(CrewWindowOptions options)
     {
+        // Without a screen a window has 64 × 64 pixels, and the credits would roll for half an hour.
+        if (DisplayServer.GetName() == "headless") GetWindow().Size = new Vector2I(1280, 720);
         Start(options.Storage());
         AddChild(new CrewWindow(() => _session!, options));
     }

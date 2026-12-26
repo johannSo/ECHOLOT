@@ -44,6 +44,9 @@ public sealed class CapsuleView
         LakeKit.Show(_booms, "booms", kit.Keep(booms), skin["capsule"]);
     }
 
+    /// <summary>The hull as it is drawn from outside.</summary>
+    public Node3D Outside => _outside;
+
     private static void Furnish(Dictionary<string, ShaderMaterial> cabin)
     {
         var window = cabin["window"];

@@ -1,3 +1,4 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Game.Render;
@@ -30,6 +31,9 @@ public sealed class Exterior
     private readonly List<Glow> _main = [], _lift = [], _land = [], _nav = [], _cabin = [];
     private readonly Node3D _fixtures = new() { Name = "fixtures" };
     private readonly Node3D[] _stages = new Node3D[3];
+    private Node3D _mastTop = null!;
+    private SensorHeads? _heads;
+    private double _mast;
     private Glow _floodLens = null!, _mastLens = null!;
     private double _capsule, _posedGear = -1, _posedHatch, _posedCapsule;
     private bool _far, _inside;
@@ -155,14 +159,28 @@ public sealed class Exterior
             head.Add(new BoxMesh { Size = new Vector3(0.215f, 0.125f, 0.012f) }, new Transform3D(Basis.Identity, new Vector3(side * 0.135f, 0, 0.034f)), mastLens);
         }
         var top = Fixture(head.Build());
-        var toHolder = DQuat.FromUnitVectors(DVec3.UnitY, ShipLamps.MastAxis).Inverse();
+        top.Name = "head_mast";
+        _mastTop = top;
+        var toHolder = ToMast;
         top.Transform = new Transform3D(new Basis(DQuat.FromUnitVectors(DVec3.UnitZ, ShipLamps.MastDir.Rotate(toHolder)).ToGodot()), new Vector3(0, 0.42f, 0));
         to.AddChild(top);
-        // Phase G: sensor heads of the crew at belly and stern, and the mast head turns with its player.
 
         static CylinderMesh Rod(double radius, double height) => new() { TopRadius = (float)radius, BottomRadius = (float)radius, Height = (float)height, RadialSegments = 16, Rings = 1 };
         static Transform3D Up(double y) => new(Basis.Identity, new Vector3(0, (float)y, 0));
         static MeshInstance3D Fixture(ArrayMesh mesh) => new() { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    }
+
+    /// <summary>From the axes of the ship to those of the mast.</summary>
+    private static DQuat ToMast => DQuat.FromUnitVectors(DVec3.UnitY, ShipLamps.MastAxis).Inverse();
+
+    /// <summary>The crew's sensor heads. Never called alone: they are made with the first call.</summary>
+    /// <param name="mast">Direction in the axes of the ship; null = nobody sits there, the head rests.</param>
+    /// <param name="belly">The same for the belly.</param>
+    /// <param name="stern">The same for the stern.</param>
+    /// <param name="own">The head whose picture is shown.</param>
+    public void Sensors(in DVec3? mast, in DVec3? belly, in DVec3? stern, Head? own)
+    {
+        if (Ready) (_heads ??= new SensorHeads(_fixtures, _mastTop, ToMast)).Update(mast, belly, stern, own, _mast);
     }
 
     /// <param name="dt">Seconds since the last frame.</param>
@@ -175,6 +193,7 @@ public sealed class Exterior
     {
         if (!Ready) return;
         var s = g.Ship;
+        _mast = lamps.Mast;
         _capsule += MathX.Clamp(CapsuleTarget - _capsule, -dt / 2.5, dt / 2.5);
         _inside = inside;
         _far = !inside && distance > (_far ? NearFrom : FarFrom);

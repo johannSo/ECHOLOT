@@ -1,3 +1,4 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.World.Lake;
@@ -22,12 +23,14 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
 
     /// <summary>The parts of the picture while the lake is loaded.</summary>
     private sealed record Parts(LakeKit Kit, Node3D Lake, Node3D AtCamera, LampShadows Shadows, CeilingView Ceiling, BedView Bed, ShaftView Shaft, WreckView Wreck, GrazersView Grazers,
-        CapsuleView Capsule, SingersView Singers, SnowView Snow);
+        CapsuleView Capsule, FriendCapsules? Friends, SingersView Singers, SnowView Snow);
 
     private readonly GameCore g;
     private readonly RenderHost _host;
     private readonly Dive _dive;
     private readonly WaterStage _water;
+    /// <summary>Headlights of the others. The surfaces bring their weakening along, so it comes after the water.</summary>
+    private readonly FriendLampStage _friendLamps;
     private CabinScreens? _screens;
     private Parts? _parts;
     private LakeKit? _loading;
@@ -44,6 +47,8 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
         (g, _host, _dive) = (game, host, dive);
         _water = new WaterStage(game);
         host.Post.AddStage(WaterStage.Order, _water);
+        _friendLamps = new FriendLampStage(game, () => (game.Crew?.Capsules as Capsules)?.Lamps);
+        host.Post.AddStage(WaterStage.Order + 1, _friendLamps);
     }
 
     // ---------- Coming and going ----------
@@ -65,9 +70,10 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
             var wreck = await WreckView.Load(kit, lake, shadows, _dive.Ice, _dive.Wreck);
             var grazers = await GrazersView.Load(kit, lake, _dive);
             var capsule = await CapsuleView.Load(kit, _host, _screens);
+            var friends = g.Crew is { } crew ? new FriendCapsules(kit, _host, capsule.Outside, shadows, crew.Me) : null;
             var singers = await SingersView.Load(kit, near, _dive.Singers.Swim.Bodies.Length, (int)MathX.Round(170 * density));
             var clouds = await Assets.Run(() => LakeSnow.Clouds(density));
-            _parts = new Parts(kit, lake, near, shadows, ceiling, bed, shaft, wreck, grazers, capsule, singers, new SnowView(kit, near, clouds));
+            _parts = new Parts(kit, lake, near, shadows, ceiling, bed, shaft, wreck, grazers, capsule, friends, singers, new SnowView(kit, near, clouds));
             _loaded = true;
         }
         catch
@@ -99,7 +105,7 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
         _parts!.Lake.Visible = on;
         _parts.AtCamera.Visible = on;
         (_water.Dive, _water.Lake) = on ? (_dive, _parts.Kit.Rows) : (null, null);
-        _host.Post.Only = on ? _water : null;
+        (_host.Post.Only, _host.Post.AndThen) = on ? (_water, _friendLamps) : (null, null);
         _parts.Shadows.Begin(on ? g.Settings.Quality : null);
         if (on)
         {
@@ -187,6 +193,7 @@ public sealed class DiveScene : IDiveScene, IRenderPart, IDisposable
         p.Singers.Update(_dive);
         p.Snow.Update(_dive, g.Pipeline.Height, g.View.Fov);
         p.Capsule.Update(_dive);
+        if (g.Crew?.Capsules is Capsules capsules) p.Friends?.Update(capsules);
         p.Shadows.Update(g.Lamps);
         if (_dive.View == "inside") _screens!.Update(g.Paused ? 0 : real, _dive);
         if (_warming) ShowAll();

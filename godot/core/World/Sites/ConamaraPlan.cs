@@ -6,6 +6,9 @@ namespace Echolot.Core.World.Sites;
 /// <summary>A node of a model that stands somewhere in the axes of a place.</summary>
 public readonly record struct Thing(string Node, DVec3 Pos, DQuat Turn);
 
+/// <summary>One of the further capsules on the ice, with what it is made of as an obstacle.</summary>
+public sealed record CapsuleStand(DVec3 Pos, DQuat Turn, SolidPart Solid);
+
 /// <summary>
 /// Port of the calculating part of src/entities/sites/conamara.ts: the camp of the given-up station in Conamara Chaos on
 /// Europa. The diving capsule LOT hangs in the derrick above the melted shaft; around it lie broken rafts of ice.
@@ -31,6 +34,11 @@ public sealed partial class ConamaraPlan : SitePlan
     public static (DVec3 Pos, DQuat Turn) CapsuleInRig => (new DVec3(0, 1.66, 0), DQuat.FromAxisAngle(DVec3.UnitY, Math.PI));
     /// <summary>What the capsule is made of as an obstacle; it is always the last of Solids.</summary>
     public SolidPart Capsule { get; }
+    /// <summary>
+    /// For a crew: Johanna ordered more capsules than she needed (docs/CREW.md 6.2). They stand in a row on the ice, the domes
+    /// towards the way.
+    /// </summary>
+    public IReadOnlyList<CapsuleStand> Row { get; } = [];
     /// <summary>The station and small parts around it.</summary>
     public List<Thing> Things { get; } = [];
     /// <summary>From the derrick into the shaft, in the axes of the derrick; only to be seen without the capsule.</summary>
@@ -46,7 +54,8 @@ public sealed partial class ConamaraPlan : SitePlan
     /// <param name="field">Only for this plan: no other thread may use it.</param>
     /// <param name="camp">props/lot_camp.glb</param>
     /// <param name="capsule">props/capsule.glb</param>
-    public ConamaraPlan(Place place, HeightField field, GlbFile camp, GlbFile capsule) : base(place, field)
+    /// <param name="crew">With capsules for the others.</param>
+    public ConamaraPlan(Place place, HeightField field, GlbFile camp, GlbFile capsule, bool crew = false) : base(place, field)
     {
         // The feet stand on the mean height of the ground, pressed into the ice: so the walkway stays low enough to step on.
         var y = 0.0;
@@ -58,8 +67,9 @@ public sealed partial class ConamaraPlan : SitePlan
         y -= 0.2;
         Rig = (new DVec3(ShaftX, y, ShaftZ), Front);
         Solid(camp, "collider_derrick", Rig.Pos, Front);
-        var (hangs, turned) = CapsuleInRig;
-        Capsule = new SolidPart(capsule.Mesh("collider_capsule").Placed(Rig.Pos + hangs.Rotate(Front), Front * turned, DVec3.One).ToBvh(), Surface.Metal);
+        var hull = capsule.Mesh("collider_capsule");
+        var (pos, turn) = Hanging;
+        Capsule = new SolidPart(hull.Placed(pos, turn, DVec3.One).ToBvh(), Surface.Metal);
         // An invisible barrier around the opening of the shaft, also beside the capsule: nobody falls down 16 m.
         Solids.Add(new SolidPart(new MeshParts().Box(new DVec3(ShaftX, y - 0.1, ShaftZ), 3.4, 3.8, 3.4).BuildAlone(), Surface.Metal));
         Rope = new SmoothCurve([new DVec3(0, 3.1, 0), new DVec3(0, -2, 0), new DVec3(0, -15, 0)]).Tube(6, 0.013, 6);
@@ -74,6 +84,7 @@ public sealed partial class ConamaraPlan : SitePlan
         BreakIce();
         Solids.Add(new SolidPart(Near.Mesh.ToBvh(), Surface.Ice));
         Solids.Add(new SolidPart(Far.Mesh.ToBvh(), Surface.Ice));
+        if (crew) Row = Others(hull);
         Solids.Add(Capsule);
 
         foreach (var r in Rafts) ClearRocks(r.East, -r.North, Math.Max(r.HalfX, r.HalfZ) * 0.9);
@@ -85,7 +96,37 @@ public sealed partial class ConamaraPlan : SitePlan
         SetAnchor("capsule", new DVec3(ShaftX + 2.28, y + 0.4, ShaftZ));
         SetAnchor("crack", OnGround(-57, -16));
         SetAnchor("dicht_0", new DVec3(ShaftX + 0.4, y + 2.5, ShaftZ));
-        // Phase G: further capsules in a row on the ice for the rest of the crew (others), with the anchors capsule_1… and dicht_1….
+    }
+
+    /// <summary>The capsule in the derrick, in the axes of the place.</summary>
+    private (DVec3 Pos, DQuat Turn) Hanging => (Rig.Pos + CapsuleInRig.Pos.Rotate(Front), Front * CapsuleInRig.Turn);
+
+    /// <summary>The further capsules, with the anchors capsule_1… (in front of them) and dicht_1… (the ring of the seal).</summary>
+    private List<CapsuleStand> Others(MeshData hull)
+    {
+        var row = new List<CapsuleStand>();
+        foreach (var (x, z, angle) in ((double, double, double)[])[(-53.6, 5.6, -0.2), (-49.4, 6.3, 0.08), (-45.2, 5.7, 0.24)])
+        {
+            var no = row.Count + 1;
+            var pos = OnGround(x, z, 1.24);
+            var turn = DQuat.FromAxisAngle(DVec3.UnitY, angle);
+            var solid = new SolidPart(hull.Placed(pos, turn, DVec3.One).ToBvh(), Surface.Metal);
+            Solids.Add(solid);
+            row.Add(new CapsuleStand(pos, turn, solid));
+            ClearRocks(x, z, 2.4);
+            var (aheadX, aheadZ) = (-Math.Sin(angle), -Math.Cos(angle));
+            SetAnchor("capsule_" + no, OnGround(x + aheadX * 2.2, z + aheadZ * 2.2, 0.4));
+            SetAnchor("dicht_" + no, new DVec3(x + aheadX * 0.3, pos.Y + 0.9, z + aheadZ * 0.3));
+        }
+        return row;
+    }
+
+    /// <summary>seat(i): place in capsule i, 0 = the one in the derrick; null = there is no such capsule.</summary>
+    public CapsuleSeat? Seat(int i)
+    {
+        if (i < 0 || i > Row.Count) return null;
+        var (pos, turn) = i == 0 ? Hanging : (Row[i - 1].Pos, Row[i - 1].Turn);
+        return new CapsuleSeat(ToWorld(pos), ToWorld(pos + new DVec3(0, 0, -1).Rotate(turn)));
     }
 
     private void Solid(GlbFile model, string node, in DVec3 pos, in DQuat turn) =>
