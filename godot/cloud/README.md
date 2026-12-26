@@ -15,6 +15,7 @@ Good to know:
 - Pictures you have not seen are not finished. Port shaders line by line, and write in the report that the picture is unchecked. Never claim that a view matches.
 - The reference pictures are in `godot/goldens/shots`; you can look at them.
 - An engine check that needs a graphics card can be written here; name it in the report. Checks without a picture belong into the list in `check.sh`.
+- After changes to the co-op part also run `bash godot/cloud/crew.sh` (or only the suites concerned, `crew.sh kampf eis`). Every test with the trait Category=Long needs a trait Suite that is listed there.
 - `check.sh` finds mistakes in `.gdshader` and `.glsl` files. It cannot tell whether they draw the right thing.
 - Several sessions work at the same time. Keep changes to shared files (`Main.cs`, `RenderHost.cs`, `GameCore.cs`, `Interfaces.cs`, `GameEvents.cs`) small and list them in the report.
 - A small open question: decide, and write it down. A question that changes the game: put it in the report and go on with something else.
