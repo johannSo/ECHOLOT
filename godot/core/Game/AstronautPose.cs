@@ -23,6 +23,9 @@ public sealed class FigureStage(string clip, in DVec3 pos, in DQuat quat)
     public double T;
 }
 
+/// <summary>Indices of the bones that lying down moves.</summary>
+public readonly record struct LieBones(int Head, int ThighL, int ShinL, int ThighR, int ShinR, int ArmL, int ArmR);
+
 /// <summary>
 /// Mika in the suit: blends the clips by speed and gravity, holds the feet on the ground (inverse kinematics with fixed
 /// points), turns head and eyes, holds scanner and cargo. Bones have no rotation at rest, view −Z, right +X. All
@@ -231,7 +234,14 @@ public sealed class AstronautPose(GameCore g) : IGameSystem
         Blend();
         Layers(e, dt);
         Feet(e, dt);
-        // Phase G: lying on the back (layDown), driven by Eva.Lie, for the figures of the crew as well.
+        if (e.Lie > 0)
+        {
+            DVec3 pos = ModelPos;
+            var quat = ModelQuat;
+            LayDown(NodeQuat, new LieBones(_head, _legs[0].Thigh, _legs[0].Shin, _legs[1].Thigh, _legs[1].Shin, _armL, _armR), e.Lie * e.Lie * (3 - 2 * e.Lie), ref pos, ref quat);
+            (ModelPos, ModelQuat) = (pos, quat);
+            RefreshAll();
+        }
         if (_eyes < 0) return;
         var eye = _world[_eyes].P;
         HeadDelta = new DVec3(eye.X * 0.8, MathX.Clamp((eye.Y - EyeY) * 0.85, -0.9, 0.3), MathX.Clamp(-(eye.Z - EyeZ) * 0.8, -0.3, 0.6));
@@ -431,6 +441,33 @@ public sealed class AstronautPose(GameCore g) : IGameSystem
     private void Rot(int node, in DVec3 axis, double angle)
     {
         if (node >= 0 && angle != 0) NodeQuat[node] = DQuat.FromAxisAngle(axis, angle) * NodeQuat[node];
+    }
+
+    /// <summary>
+    /// Co-op: on the back. The backpack holds the upper body up, arms and legs lie loosely beside it. Also for the figures of
+    /// the crew. nodes: rotations after the clips; pos and quat: the node above the skeleton; e: 0…1.
+    /// </summary>
+    public static void LayDown(DQuat[] nodes, in LieBones bones, double e, ref DVec3 pos, ref DQuat quat)
+    {
+        DVec3 X = DVec3.UnitX, Z = DVec3.UnitZ;
+        quat = DQuat.FromAxisAngle(X, e * 1.58) * quat;
+        // Flat on the backpack, legs to the ground.
+        pos = new DVec3(pos.X, 0.352 * e, pos.Z);
+        Turn(bones.Head, X, 0.22);
+        Turn(bones.ThighL, X, 0.1);
+        Turn(bones.ShinL, X, -0.8);
+        Turn(bones.ThighR, X, -0.15);
+        Turn(bones.ThighR, Z, 0.1);
+        Turn(bones.ShinR, X, -0.14);
+        Turn(bones.ArmL, X, -0.35);
+        Turn(bones.ArmL, Z, -0.5);
+        Turn(bones.ArmR, X, -0.3);
+        Turn(bones.ArmR, Z, 0.35);
+
+        void Turn(int node, in DVec3 axis, double angle)
+        {
+            if (node >= 0) nodes[node] = DQuat.FromAxisAngle(axis, angle * e) * nodes[node];
+        }
     }
 
     /// <summary>Sets the rotation of a bone in the axes of the figure.</summary>
