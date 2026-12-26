@@ -49,6 +49,8 @@ public sealed record MarkerDef(Func<DVec3?> Pos, string Label, string Kind, doub
 {
     /// <summary>A label that changes, instead of Label. Asked every frame: return finished texts, build none.</summary>
     public Func<string>? Caption { get; init; }
+    /// <summary>Kind "crew": colour of whoever has set it, as "#rrggbb".</summary>
+    public string? Color { get; init; }
     /// <summary>Kind "gauge": what the ring around the place shows now.</summary>
     public Func<MarkerGauge>? Gauge { get; init; }
     public string Text => Caption?.Invoke() ?? Label;

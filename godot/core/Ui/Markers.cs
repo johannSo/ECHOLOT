@@ -13,12 +13,14 @@ public sealed class MarkerView
     internal int SeenAt;
     internal readonly Tag Tag = new();
     internal bool Tagged;
+    /// <summary>With a crew: the label hangs below the point. Null for markers that are not asked.</summary>
+    internal bool? Beneath;
 
     /// <summary>"m:" and the id for a marker of the game, "b:" and the body, or "p:nav" for the destination.</summary>
     public string Key { get; internal init; } = "";
     /// <summary>
     /// "goal", "ship", "poi", "life", "target", "body" (a planet or moon with a ring around it) or "gauge" (ring on a prospector
-    /// that fills up, without label and plumb line; at the edge of the picture arrow and label instead).
+    /// that fills up, without label and plumb line; at the edge of the picture arrow and label instead) or "crew" (set by a player).
     /// </summary>
     public string Kind { get; internal set; } = "";
     public string Name { get; internal set; } = "";
@@ -33,6 +35,10 @@ public sealed class MarkerView
     /// <summary>Outside the picture and held at this edge, with an arrow in the direction Turn (rad, clockwise from the right).</summary>
     public MarkerEdge Edge { get; internal set; }
     public double Turn { get; internal set; }
+    /// <summary>With <see cref="Below"/> the label hangs under the point instead of standing above it.</summary>
+    public bool Below { get; internal set; }
+    /// <summary>Kind "crew": "#rrggbb".</summary>
+    public string? Color { get; internal set; }
     /// <summary>So much further up the label stands (px), because of another one.</summary>
     public double Up { get; internal set; }
     /// <summary>Radius of the ring around a body or of a gauge in px.</summary>
@@ -53,9 +59,8 @@ public sealed class MarkerView
 /// they are held at its edge. Planets and moons carry name and distance.
 /// </summary>
 /// <remarks>The Godot side draws <see cref="Views"/> and the ring of the direction of flight (<see cref="ProgradeOn"/>).</remarks>
-public sealed class Markers
+public sealed partial class Markers
 {
-    // Phase G: "crew", and markers that dodge the list of players.
     private const int SlowEvery = 6;
 
     private readonly GameCore g;
@@ -195,15 +200,18 @@ public sealed class Markers
             if (y > h / 2 - r * 13.5 && (Math.Abs(x) > w * 0.2 || _talking)) y = h / 2 - r * 13.5;
             if (y < r * 8 - h / 2 && x < r * 25 - w / 2) y = r * 8 - h / 2;
             if (y < r * 8 - h / 2 && x > w / 2 - r * 22) y = r * 8 - h / 2;
+            if (g.Crew is not null) Dodge(ref x, ref y);
             // Below the display of the Listener.
-            if (_listener && x > w / 2 - r * 20 && y > h * -0.16 - r * 2.2 && y < h * -0.16 + r * 8.2) y = h * -0.16 + r * 8.2;
+            else if (_listener && x > w / 2 - r * 20 && y > h * -0.16 - r * 2.2 && y < h * -0.16 + r * 8.2) y = h * -0.16 + r * 8.2;
             var horizontal = Math.Abs(x) >= w / 2 - mx - 2 || Math.Abs(y) < h / 2 - my - 2;
             side = horizontal ? x > 0 ? MarkerEdge.Right : MarkerEdge.Left : y > 0 ? MarkerEdge.Bottom : MarkerEdge.Top;
         }
         v.Edge = side;
         v.X = x + w / 2;
         v.Y = y + h / 2;
-        v.Quiet = mute || (y < r * 7.5 - h / 2 && (x < r * 25 - w / 2 || x > w / 2 - r * 21));
+        v.Quiet = mute || (y < r * 7.5 - h / 2 && x < r * 25 - w / 2) || (List is { } list
+            ? v.Beneath is null && side == MarkerEdge.None && x > list.Left - r * 8 && y < list.Bottom + r * 0.6
+            : y < r * 7.5 - h / 2 && x > w / 2 - r * 21);
         // During a fight it would lie below the prompts; the way to the ship stands on the right.
         if (_duel && v.Kind == "ship" && side != MarkerEdge.None) opacity = 0;
         v.Opacity = MathX.Round(opacity * 20) / 20;
@@ -222,14 +230,18 @@ public sealed class Markers
         var slow = _frame % SlowEvery == 0;
         var use = g.Mode == "eva" ? _sources.Using?.Invoke() : null;
         _tags.Clear();
+        var crew = g.Crew is not null;
+        if (crew) BeginCrew();
         foreach (var (id, m) in _defs) Story(id, m, use, slow);
-        _stack.Arrange(_tags, _rem * 0.4, -_height / 2, _rem * 12);
+        if (crew) HideDoubles();
+        _stack.Arrange(_tags, _rem * 0.4, -_height / 2, _rem * 12, crew ? Names : null);
         foreach (var v in _views)
         {
             if (!v.Tagged) continue;
             v.SmoothUp = double.IsNaN(v.SmoothUp) ? v.Tag.Up : v.SmoothUp + (v.Tag.Up - v.SmoothUp) * 0.3;
             v.Up = MathX.Round(v.SmoothUp);
         }
+        if (crew) SpreadEdges();
         SkyBodies(slow);
         NavPlace();
         Prograde();
@@ -252,11 +264,14 @@ public sealed class Markers
         if (m.Gauge is { } gauge) SetGauge(v, gauge(), d);
         // The key in front of a thing already names it.
         var mute = use is { } thing && thing.DistanceToSq(p) < 0.5;
+        v.Color = m.Color;
         var s = Project(p);
+        var low = g.Crew is null ? 0 : Beneath(v, m, s);
         var opacity = (m.MinDist > 0 ? MathX.Smoothstep(m.MinDist * 0.7, m.MinDist * 1.25, d) : 1) * (Hidden(p, null) ? 0.45 : 1);
         if (m.Kind == "poi") opacity *= MathX.Smoothstep(2500, 1200, d);
         Put(v, s.X, s.Y, opacity, m.AtEdge, s.Z > 0, mute);
-        if (v.Opacity > 0 && v.Edge == MarkerEdge.None && !v.Quiet && m.Gauge is null && s.Z > 0)
+        if (v.Below) v.Up = low;
+        else if (v.Opacity > 0 && v.Edge == MarkerEdge.None && !v.Quiet && m.Gauge is null && s.Z > 0)
         {
             var t = v.Tag;
             (t.X, t.Y) = (s.X, s.Y);

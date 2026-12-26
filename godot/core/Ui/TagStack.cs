@@ -6,6 +6,12 @@ public sealed class Tag
     public double X, Y, W, H, Gap, Up;
 }
 
+/// <summary>A part of the picture in px, y downwards.</summary>
+public readonly record struct Area(double Left, double Right, double Top, double Bottom)
+{
+    public bool Meets(in Area o) => Left < o.Right && Right > o.Left && Top < o.Bottom && Bottom > o.Top;
+}
+
 /// <summary>Port of src/ui/stack.ts. From bottom to top every label moves up until it hides neither another one nor a foreign point.</summary>
 public sealed class TagStack
 {
@@ -20,12 +26,15 @@ public sealed class TagStack
     /// <param name="dot">Radius of the points.</param>
     /// <param name="top">Upper edge of the picture.</param>
     /// <param name="max">A label that would have to move further stays where it is.</param>
-    public void Arrange(List<Tag> tags, double dot, double top, double max)
+    /// <param name="taken">What must not be covered either: left, right, upper and lower edge.</param>
+    public void Arrange(List<Tag> tags, double dot, double top, double max, List<Area>? taken = null)
     {
         Sort(tags);
-        if (_boxes.Length < tags.Count * 2) _boxes = new Box[tags.Count * 4];
+        var room = tags.Count * 2 + (taken?.Count ?? 0);
+        if (_boxes.Length < room) _boxes = new Box[room * 2];
         var count = 0;
         foreach (var t in tags) _boxes[count++] = new Box { Left = t.X - dot, Right = t.X + dot, Top = t.Y - dot, Bottom = t.Y + dot };
+        if (taken is not null) foreach (var a in taken) _boxes[count++] = new Box { Left = a.Left, Right = a.Right, Top = a.Top, Bottom = a.Bottom };
         var pad = dot * 0.6;
         for (var k = 0; k < tags.Count; k++)
         {
