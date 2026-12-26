@@ -441,6 +441,22 @@ Not checked: frame times and the gain from the pieces of sand on a graphics card
 - Time of `ShipAir` on a weak GPU: not measured.
 - Changing the language in the settings while a model is in view: whether the picture stops for a moment (up to 2 pictures of 4096 pixels at once).
 
+**Review**
+
+Compared with `src/` statement by statement: prospectors with sparks logic, dust and contact shadow; posts, preview, folding; ropes, anchors, cables; entry glow, landing dust, lamp cones, glow of the hull; the six displays, telemetry, cabin light, panes; English labels.
+
+Faults found and fixed:
+1. `ProspectorModel.cs`, `Exterior.cs`: a matrix as shader parameter left 112 bytes per frame for a prospector and 448 while the hull glows, on the heap. Now a place and a quaternion, 0 bytes. `GearLoads` and `ShipFrames` measure it and failed before; `ShipFrames` now runs in `check.sh`.
+2. `MastRigView.cs` (left over): the two arrays of 75 points did not allocate in C# (measured: 0 bytes per frame in moving ropes). They still went to the engine as arrays in every frame; now they lie in a float texture of 75 x 2. Pictures of gear, posts and mast in software rendering are the same before and after, bit for bit.
+3. `pack_pictures.gd` (left over): the mip levels of all colour and glow pictures in the models were averaged without decoding sRGB, and so were both languages of the labels. At level 4 a prospector had 0.905 of its brightness, posts 0.924, the capsule 0.887, Nereus 0.810, the ship 0.971 (far model 0.905), the display of the scanner 0.417. WebGL averages light. Now 0.97 to 1.03, glowing lettering 0.89 to 1.12; that rest comes from the block compression, the levels before it keep their light exactly. `ModelsConvert` checks 83 pictures and failed before. Importing the models takes 53 s instead of 35 s, peak 1361 instead of 1272 MB. **Everybody has to run `godot/tools/import.sh` once.**
+4. `world_map.gdshaderinc` (left over): the Earth from above its south pole has no colours of the other pole, and its radial streaks are in the browser version too. But 15 pixels from the pole there were small edges where the anisotropic filter ends. Now both samples are mixed there; mean difference from the browser version within 40 pixels 4.08 instead of 4.43 of 255 (both software rendering). No automatic test, only the pictures.
+
+Looked into and dropped: dust streaks read from mip level 0 where the browser version lets the card choose (landing picture changes by 0.16 of 255 on average, noise is 0.11). A wreck, posts and the storm after loading: the code does the same, unit tests cover posts and storm.
+
+Not checked: anything on a real graphics card, so no frame times either. Not compared: shaders of sparks and tracks, engine plumes, `ship_lights`, `GroundMark`, `DustRingView`, `Canvas2D`, the helmet view. Changing language and quality while running was only read, not run. Dust, haze and entry gas were not drawn next to the browser version.
+
+`check.sh`: All passed.
+
 ## D2: Clouds and creatures
 
 **Built**
