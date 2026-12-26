@@ -77,7 +77,7 @@ internal sealed class Mate(CrewClient client, Player player)
     public CrewSystem Crew => C.Crew;
     public Who? Who { get; set; } = player.Who;
     public Watch Watch { get; init; } = null!;
-    public Voices Voices => C.G.Get<Voices>("sound")!;
+    public Voices Voices => (Voices)C.Bench.Sound!;
     /// <summary>Only with <see cref="Style.Hand"/>.</summary>
     public Hand Hand { get; init; } = null!;
     public double Fps { get; init; }
@@ -305,7 +305,13 @@ internal sealed partial class Round
         Hub.Tick(Dt);
         foreach (var c in All.ToArray())
         {
-            if (c.Gone || c.Frozen) continue;
+            if (c.Gone) continue;
+            if (c.Frozen)
+            {
+                // The game stands still, the time of day does not.
+                c.C.Asleep += Dt;
+                continue;
+            }
             var d = 1 / c.Fps;
             for (c.Pending += Dt; c.Pending >= d - 1e-9 && !c.Gone; c.Pending -= d)
             {

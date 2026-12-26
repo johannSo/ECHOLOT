@@ -38,7 +38,10 @@ public sealed partial class SessionTests
         for (var i = 0; i < 6; i++) x.Event(EventKind.Help, Six()[..4]);
         for (var i = 0; i < keys; i++) x.Settle($"entschieden_lang_{i:00}", new Rec(3, six ? Six() : i % 3 != 0 ? [] : [12.345678901, -122.34567, 0.5, 1.25]));
         x.Put(Feeds.Spoken, new SpokenPacket(99, Lines.Ids[^1], 98765.432, true));
-        x.Put(Feeds.Storm, new StormPacket { Phase = "da", Fixed = [true, false, true], Loose = 1, State = 3, T = 98765.4, Lean = -0.3, FallX = 0.2, FallY = 0.4, Creak = 2, Missed = 17, CreakT = 300 });
+        x.Put(Feeds.Storm, new StormPacket
+        {
+            Phase = "da", Fixed = [true, false, true], Loose = 1, State = 3, T = 98765.4, Lean = -0.3, FallX = 0.2, FallY = 0.4, Creak = 2, Missed = 17, CreakT = 300,
+        });
         x.Put(Feeds.Ice, new IcePacket { State = "läuft", Live = 63, T = 123.4, Sample = 0.6, Hits = 17, Crack = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6], Broken = 33 });
         x.Put(Feeds.Pieces, [.. Enumerable.Range(0, 6).Select(i => new IcePacketPiece(i, true, 9, 5, Vec(9), Vec(9), 2))]);
         x.Put(Feeds.Machines, [Machine("moon"), Machine("zwei")]);
@@ -170,7 +173,9 @@ public sealed partial class SessionTests
         t.Run(4);
         Assert.InRange(Math.Abs(Hidden<double>(Of(a), "_t") - Hidden<double>(Of(c), "_t")), 0, 0.35);
         a.Run(() => Of(a).Skip());
-        Assert.True(t.Run(40, () => t.Here.TrueForAll(x => x.G.Mode == "flight" && x.G.World.Ref.Id == "moon")), "Arrival " + string.Join(' ', t.Here.Select(x => x.G.Mode + x.G.World.Ref.Id)));
+        Assert.True(
+            t.Run(40, () => t.Here.TrueForAll(x => x.G.Mode == "flight" && x.G.World.Ref.Id == "moon")),
+            "Arrival " + string.Join(' ', t.Here.Select(x => x.G.Mode + x.G.World.Ref.Id)));
         t.Run(4);
         Assert.InRange(a.G.Ship.Pos.DistanceTo(c.G.Ship.Pos), 0, a.G.Ship.Speed * 0.5 + 1);
         Assert.InRange(Math.Abs(a.G.World.Jd - c.G.World.Jd) * 86400, 0, 5);
@@ -311,8 +316,9 @@ public sealed partial class SessionTests
         t.Run(45, () => t.Here.TrueForAll(c => c.Story.Running || c.Story.Done) && b.Crew.Active.Count == 2 && t.Differences() == "");
         t.Run(3);
         static string Where(CrewClient c) => $"{c.Story.Step}/{c.Story.Stage?.Id}";
-        static string Stand(CrewClient c) => string.Join(' ', new[] { "posts", "machines" }.Select(x => string.Join(',', (c.Story.Flags[x] as JsonObject ?? []).Select(y => y.Key).Order())))
-            + " " + string.Join(',', c.Story.Flags.Select(x => x.Key).Where(x => x.StartsWith("done_")).Order());
+        static string Names(JsonNode? table) => string.Join(',', (table as JsonObject ?? []).Select(x => x.Key).Order());
+        static string Stand(CrewClient c) => $"{Names(c.Story.Flags["posts"])} {Names(c.Story.Flags["machines"])} "
+            + string.Join(',', c.Story.Flags.Select(x => x.Key).Where(x => x.StartsWith("done_")).Order());
         Assert.Equal(Where(a), Where(b));
         t.AssertSame();
         Assert.InRange(Math.Abs(a.G.World.Jd - b.G.World.Jd) * 86400, 0, 10);

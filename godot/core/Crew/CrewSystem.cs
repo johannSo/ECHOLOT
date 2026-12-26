@@ -11,7 +11,7 @@ namespace Echolot.Core.Crew;
 /// <param name="Open">This player opens the ship and becomes its host.</param>
 /// <param name="Key">Secret key by which the own slot is found again; null = a new one.</param>
 /// <param name="Real">Running time in ms; null = the clock of the computer. Only for tests; a loop link never asks it.</param>
-/// <param name="Wall">Time of day in ms since 1970; null = the clock of the computer.</param>
+/// <param name="Wall">Time of day in ms since 1970; null = the clock of the computer, or none with a loop link.</param>
 public sealed record JoinOptions(string Code, string Name, bool Open = false, string? Key = null, Func<double>? Real = null, Func<double>? Wall = null);
 
 /// <summary>
@@ -36,8 +36,8 @@ public sealed class CrewSystem : ICrew
     private CrewSystem(GameCore game, ILink link, JoinOptions options)
     {
         g = game;
-        // With a loop link only the time of the game counts.
-        _clock = link.Kind == "loop" ? new Clock() : new Clock(options.Real ?? RunningTime, options.Wall ?? Session.TimeOfDay);
+        // With a loop link the time of the game counts, and the time of day only if the bench has one.
+        _clock = link.Kind == "loop" ? new Clock(null, options.Wall) : new Clock(options.Real ?? RunningTime, options.Wall ?? Session.TimeOfDay);
         _keys.Warn = text => g.Warn(text, null);
         Session = new Session(game, link, options, _clock, _keys);
         Heads = new Heads(game);

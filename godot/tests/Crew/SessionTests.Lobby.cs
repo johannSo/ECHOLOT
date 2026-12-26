@@ -92,7 +92,8 @@ public sealed partial class SessionTests
             b.Bench.Scan.Done.Add("body_mars");
             b.G.Get<Core.Story.Logbook>("log")!.Unlock("body_mars");
         });
-        Assert.True(t.Run(12, () => t.Here.TrueForAll(x => x.Bench.Scan.Done.Contains("body_mars") && x.G.Get<Core.Story.Logbook>("log")!.Has("body_mars"))), "Measured things stay with one");
+        static bool Knows(CrewClient x) => x.Bench.Scan.Done.Contains("body_mars") && x.G.Get<Core.Story.Logbook>("log")!.Has("body_mars");
+        Assert.True(t.Run(12, () => t.Here.TrueForAll(Knows)), "Measured things stay with one");
         var clocks = t.Here.ConvertAll(x => x.Crew.Now());
         Assert.InRange(clocks.Max() - clocks.Min(), 0, 0.08);
         t.AssertClean();

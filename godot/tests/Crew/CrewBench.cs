@@ -75,7 +75,8 @@ internal sealed class CrewClient
                 Heard.Add(e.Kind);
                 Told?.Invoke(e);
             });
-            var installed = CrewSystem.Install(bench.G, Link, new JoinOptions(options.Code, options.Name, options.Open, options.Key, () => T * 1000, () => Begin + (T + Asleep) * 1000));
+            var installed = CrewSystem.Install(bench.G, Link, new JoinOptions(
+                options.Code, options.Name, options.Open, options.Key, () => T * 1000, () => Begin + (T + Asleep) * 1000));
             bench.G.Tasks.Run();
             crew = installed.Value;
             crew.Left = () => Lefts++;
