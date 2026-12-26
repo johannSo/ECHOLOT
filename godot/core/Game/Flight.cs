@@ -71,7 +71,7 @@ public sealed partial class Flight : IGameSystem
     /// <summary>Wanted movement in ship axes, −1…1.</summary>
     public DVec3 Cmd;
     public double Shake;
-    public DVec3 ShakeOff { get; private set; }
+    public DVec3 ShakeOff { get; internal set; }
     /// <summary>Acceleration in ship axes.</summary>
     public DVec3 Accel { get; private set; }
 
