@@ -16,7 +16,7 @@ public partial class HudLab
 {
     private static readonly string[] CrewStates =
     [
-        "together", "togetherno", "togetherhome", "lobby", "lobbyguest", "crewhud", "crewask", "crewhead", "crewcruise", "crewout", "crewdown", "crewwheel",
+        "together", "togetherno", "togetherhome", "lobby", "lobbyguest", "crewhud", "crewask", "crewhead", "crewcruise", "crewice", "crewflash", "crewout", "crewdown", "crewwheel",
         "crewcover", "crewpause", "crewpage", "crewleave", "crewcontrols", "crewmap", "crewlog", "crewcredits", "crewend",
     ];
     private const string Code = "KRMRN";
@@ -201,6 +201,16 @@ public partial class HudLab
                 Crew.Heads.Go(Head.Belly);
                 Frames(60);
                 if (!Crew.Heads.On) GD.PushError("no head");
+                break;
+            case "crewice" or "crewflash":
+                // Only who does not fly has time for it.
+                Crew.LeaveSeat();
+                Frames(5);
+                _friends[0].Crew!.TakeSeat();
+                Frames(60);
+                Crew.Repair.Offer(state == "crewice" ? RepairKind.Eis : RepairKind.Blitz, [Crew.Me]);
+                Frames(60);
+                if (!((Repair)Crew.Repair).Shown) GD.PushError("nothing to repair");
                 break;
             case "crewout" or "crewdown":
                 Walking();

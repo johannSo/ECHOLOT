@@ -74,6 +74,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
     private HeadKeysPart? _headKeys;
     private HeadWayPart? _headWay;
     private HullRollPart? _roll;
+    private RepairVeilPart? _veil;
+    private RepairPart? _repair;
     private readonly CoverPart _cover = new();
 
     private Metrics _m;
@@ -569,6 +571,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
         _headKeys!.Refresh(_readouts.Cruising);
         _headWay!.Refresh();
         _roll!.Refresh();
+        _veil?.Refresh((float)_dt);
+        _repair?.Refresh((float)_dt);
     }
 
     private void BuildHead(Heads heads)
@@ -580,6 +584,12 @@ public sealed partial class GameUi : CanvasLayer, IUi
         AddPart(_hud, _headWay = new HeadWayPart(_head));
         AddPart(_hud, _roll = new HullRollPart(_head));
         foreach (var part in (Part[])[_headPart, _headKeys, _headWay, _roll]) part.Fit(_m);
+        if (g.Crew!.Repair is not Repair repair) return;
+        AddPart(_hud, _veil = new RepairVeilPart(repair));
+        _hud.MoveChild(_veil, 0);
+        AddPart(_hud, _repair = new RepairPart(repair));
+        _veil.Fit(_m);
+        _repair.Fit(_m);
     }
 
     /// <summary>The picture comes from a sensor head: the instruments of the pilot are not in it, only the height (.headon).</summary>

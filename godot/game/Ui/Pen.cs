@@ -231,6 +231,9 @@ public static class Pen
     public static readonly Texture2D CornerBottomRight = Radial(new Vector2(1, 1), new Vector2(0, 1), (0, 0.62f), (0.42f, 0.42f), (0.74f, 0.14f), (1, 0));
     public static readonly Texture2D Spot = Radial(new Vector2(0.5f, 0.5f), new Vector2(0.99f, 0.5f), (0, 0.64f), (0.5f, 0.4f), (0.78f, 0.12f), (1, 0));
 
+    /// <summary>Background of the box for repairs: dark up to 40 % of the way to the edge.</summary>
+    public static readonly Texture2D Oval = Radial(new Vector2(0.5f, 0.5f), new Vector2(1, 0.5f), (0, 0.72f), (0.4f, 0.72f), (1, 0));
+
     private static GradientTexture2D Radial(Vector2 from, Vector2 to, params (float At, float Alpha)[] stops)
     {
         var dark = new Color(2 / 255f, 3 / 255f, 4 / 255f);
