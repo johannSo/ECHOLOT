@@ -23,7 +23,6 @@ public sealed partial class BootScreen : Control
     private bool _onRow;
     private string? _failure;
     private UiButton? _button;
-    private bool _marked = true;
 
     /// <param name="language">The player has chosen a language: 0 = German, 1 = English.</param>
     /// <param name="again">Starts afresh after a failure.</param>
@@ -73,6 +72,11 @@ public sealed partial class BootScreen : Control
         AddChild(_row = Row());
         FitRow();
         if (_onRow) _row.Mark(true);
+        if (_button is not null)
+        {
+            _button.QueueFree();
+            AddButton();
+        }
         QueueRedraw();
     }
 
@@ -130,9 +134,14 @@ public sealed partial class BootScreen : Control
         _alpha = 1;
         Modulate = Colors.White;
         MouseFilter = MouseFilterEnum.Stop;
-        AddChild(_button = new UiButton(UiButton.Look.Go, Loc.L("Neu laden", "Reload"), _again) { Marked = _marked });
-        PlaceButton();
+        AddButton();
         Move();
+    }
+
+    private void AddButton()
+    {
+        AddChild(_button = new UiButton(UiButton.Look.Go, Loc.L("Neu laden", "Reload"), _again) { Marked = true });
+        PlaceButton();
     }
 
     // The original names browsers and their settings here.

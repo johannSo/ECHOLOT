@@ -213,7 +213,10 @@ public sealed partial class GameUi : CanvasLayer, IUi
     private void TickBoot(float real)
     {
         if (_boot is not { } boot) return;
-        boot.Tick(real, _begun, boot.Gone ? 1 : _loaded());
+        var before = boot.Gone;
+        boot.Tick(real, _begun, before ? 1 : _loaded());
+        // Whoever is choosing a language stays there, or the next Enter would begin the game.
+        if (boot.Gone && !before && boot.OnLanguage && TopScreen is Shell menu) menu.GoToExtra();
         if (!boot.Over) return;
         boot.QueueFree();
         _boot = null;

@@ -22,6 +22,7 @@ public sealed class Ui_Edges : Check
         {
             _bench = new UiBench(Root, 1280, 720);
             MainMenu();
+            await LoadingScreen();
             await ClosedWhileSaving();
             KeyLabels();
             Pips();
@@ -45,6 +46,29 @@ public sealed class Ui_Edges : Check
         Expect(!Lab.Game.Input.Enabled, "keys in the main menu reach the ship");
         Lab.Set("pause");
         Expect(Lab.Game.Paused, "the pause does not pause the game");
+    }
+
+    /// <summary>Whoever chooses a language when loading ends stays there, or Enter would begin the game.</summary>
+    private async Task LoadingScreen()
+    {
+        Loc.Lang = Lang.De;
+        Lab.Set("boot");
+        _bench.Frames(3);
+        Lab.Keys("ArrowRight");
+        Ui.OpenMainMenu();
+        for (var i = 0; i < 2000 && Ui.Booting; i++) _bench.Frames(1);
+        Expect(!Ui.Booting && Ui.TopScreen is Shell { OnExtra: true }, "the keys have left the choice of language at the end of loading");
+        Lab.Keys("Enter");
+        _bench.Frames(60);
+        Expect(Lab.Asked.Count == 0, "Enter in the choice of language begins the game");
+
+        Lab.Set("bootfail");
+        _bench.Frames(3);
+        Loc.Lang = Lang.En;
+        Ui.Relabel();
+        var texts = (await _bench.Look()).Select(t => t.Text).ToList();
+        Expect(texts.Contains("Reload") && !texts.Contains("Neu laden"), "after a failure the button keeps its old language");
+        Loc.Lang = Lang.De;
     }
 
     /// <summary>The picture is taken without the interface; it has to come back, whatever happens meanwhile.</summary>

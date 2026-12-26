@@ -44,6 +44,8 @@ public partial class Shell : MenuScreen
     public bool HelpCloses { get; init; }
 
     public Pane? Open => _pane;
+    /// <summary>The keys are on the choice of language.</summary>
+    public bool OnExtra => _onExtra;
     public string CurrentId => _items.Count > 0 ? _items[_current].Id : "";
     /// <summary>What can be chosen on the left, from top to bottom.</summary>
     public IReadOnlyList<MenuItem> Items => _items;
@@ -267,9 +269,16 @@ public partial class Shell : MenuScreen
             Select(next);
             return;
         }
-        _buttons[_current].Marked = false;
+        GoToExtra();
+    }
+
+    /// <summary>Puts the keys on the choice of language.</summary>
+    public void GoToExtra()
+    {
+        if (_extra is null) return;
+        if (_buttons.Count > 0) _buttons[_current].Marked = false;
         _onExtra = true;
-        _extra!.Mark(true);
+        _extra.Mark(true);
         QueueRedraw();
     }
 
