@@ -27,7 +27,7 @@ public sealed class GroundWarmUp(GameCore g, RenderHost host) : IGameSystem
             arrays[(int)Mesh.ArrayType.TexUV] = new Vector2[] { Vector2.Zero, Vector2.Right, Vector2.Down };
         }
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
     }
 

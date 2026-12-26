@@ -42,7 +42,7 @@ public sealed class SnowView
         arrays[(int)Godot.Mesh.ArrayType.Vertex] = points;
         if (sizes is not null) arrays[(int)Godot.Mesh.ArrayType.TexUV] = sizes;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Points, arrays);
+        mesh.AddArrays(Godot.Mesh.PrimitiveType.Points, arrays);
         return mesh;
     }
 

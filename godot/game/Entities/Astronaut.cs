@@ -173,7 +173,7 @@ public sealed class Astronaut : IRenderPart
         arrays[(int)Mesh.ArrayType.Vertex] = corners;
         arrays[(int)Mesh.ArrayType.Index] = indices;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
     }
 

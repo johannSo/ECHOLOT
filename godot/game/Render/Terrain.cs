@@ -80,7 +80,7 @@ public sealed class Terrain : ITerrain, IDisposable
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
         arrays[(int)Mesh.ArrayType.Index] = indices.ToArray();
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
     }
 

@@ -45,10 +45,11 @@ public static class MeshConvert
         {
             using var tool = new SurfaceTool();
             tool.CreateFromArrays(arrays);
+            GC.KeepAlive(arrays);   // see MeshArrays
             tool.GenerateTangents();
             tool.Commit(mesh);
         }
-        else mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, flags: flags);
+        else mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays, flags: flags);
         if (material is not null) mesh.SurfaceSetMaterial(0, material);
         return mesh;
     }

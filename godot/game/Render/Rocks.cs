@@ -186,7 +186,7 @@ public sealed class Rocks : IRocks, IRenderPart, IDisposable
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[triangles * 3];
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
     }
 

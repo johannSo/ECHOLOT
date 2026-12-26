@@ -29,7 +29,7 @@ public static class FarMesh
         arrays[(int)Mesh.ArrayType.Vertex] = MemoryMarshal.Cast<float, Vector3>(mesh.Points).ToArray();
         arrays[(int)Mesh.ArrayType.Index] = mesh.Indices;
         var made = new ArrayMesh();
-        made.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        made.AddArrays(Mesh.PrimitiveType.Triangles, arrays);
         return made;
     }
 
@@ -47,7 +47,7 @@ public static class FarMesh
             flags = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
         }
         var made = new ArrayMesh();
-        made.AddSurfaceFromArrays(Mesh.PrimitiveType.Points, arrays, flags: flags);
+        made.AddArrays(Mesh.PrimitiveType.Points, arrays, flags: flags);
         return made;
     }
 

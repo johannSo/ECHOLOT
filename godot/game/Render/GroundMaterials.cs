@@ -126,6 +126,7 @@ public sealed class GroundMaterials : IDisposable
         for (var z = 0; z < volume.Z; z++) slices.Add(Image.CreateFromData(volume.X, volume.Y, false, Image.Format.Rgba8, bytes.AsSpan(z * slice, slice).ToArray()));
         var made = new ImageTexture3D();
         made.Create(Image.Format.Rgba8, volume.X, volume.Y, volume.Z, false, slices);
+        GC.KeepAlive(slices);   // see MeshArrays
         return made;
     }
 

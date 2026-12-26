@@ -35,7 +35,7 @@ public sealed class FlurryView : IRenderPart, IDisposable
         arrays[(int)Mesh.ArrayType.Vertex] = MemoryMarshal.Cast<float, Vector3>(points).ToArray();
         arrays[(int)Mesh.ArrayType.TexUV] = Array.ConvertAll(ends, end => new Vector2(end, 0));
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Lines, arrays);
+        mesh.AddArrays(Mesh.PrimitiveType.Lines, arrays);
         return mesh;
     }
 

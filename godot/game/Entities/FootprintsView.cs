@@ -29,7 +29,7 @@ public sealed class FootprintsView : IRenderPart
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[Footprints.MaxDust];
         var points = new ArrayMesh();
-        points.AddSurfaceFromArrays(Mesh.PrimitiveType.Points, arrays);
+        points.AddArrays(Mesh.PrimitiveType.Points, arrays);
         _dustNode = new MeshInstance3D
         {
             Name = "BootDust", Mesh = points, MaterialOverride = _dust, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,

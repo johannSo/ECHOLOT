@@ -45,7 +45,7 @@ public sealed class DustRingView
         if (uv is not null) arrays[(int)Mesh.ArrayType.TexUV] = uv;
         if (indices is not null) arrays[(int)Mesh.ArrayType.Index] = indices;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(kind, arrays, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift));
+        mesh.AddArrays(kind, arrays, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift));
         return mesh;
     }
 

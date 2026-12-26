@@ -155,7 +155,7 @@ public sealed class LandingDust
         arrays[(int)Mesh.ArrayType.TexUV] = first;
         arrays[(int)Mesh.ArrayType.TexUV2] = second;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Lines, arrays);
+        mesh.AddArrays(Mesh.PrimitiveType.Lines, arrays);
         return mesh;
     }
 

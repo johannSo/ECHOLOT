@@ -189,6 +189,7 @@ public sealed class GpuPass(string shaderName, PassBlend blend = PassBlend.Repla
             uniforms.Add(uniform);
         }
         _set = rd.UniformSetCreate(uniforms, _shader, 0);
+        GC.KeepAlive(uniforms);   // see MeshArrays
         SetsMade++;
         _changed = false;
     }

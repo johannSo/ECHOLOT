@@ -62,7 +62,7 @@ public sealed class CableView(GameCore g, RenderHost host) : IDisposable
         arrays[(int)Mesh.ArrayType.Normal] = Vectors(tube.Normals);
         arrays[(int)Mesh.ArrayType.Index] = tube.Indices;
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.AddArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
     }
 

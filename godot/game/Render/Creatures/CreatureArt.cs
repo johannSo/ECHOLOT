@@ -72,7 +72,7 @@ public static class CreatureArt
         foreach (var to in data.Surfaces)
         {
             arrays[(int)Godot.Mesh.ArrayType.Index] = data.Indices[from..to];
-            mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays, flags: (Godot.Mesh.ArrayFormat)format);
+            mesh.AddArrays(Godot.Mesh.PrimitiveType.Triangles, arrays, flags: (Godot.Mesh.ArrayFormat)format);
             from = to;
         }
         return mesh;
