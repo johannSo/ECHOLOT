@@ -195,6 +195,17 @@ public interface IStoryGoal : IGameSystem
     bool RadioBusy => false;
     /// <summary>What the script wants to be looked at now (true position; lookPos in the browser version), or null.</summary>
     DVec3? LookAt => null;
+
+    // For the parts of the crew (src/crew)
+
+    /// <summary>A story is being played, also while it is loading a stage.</summary>
+    bool Running => false;
+    /// <summary>Where the ship shall land.</summary>
+    Func<DVec3?>? LandTarget => null;
+    /// <summary>Id of the place the crew has to land at (landPlace in src/story/story.ts), or null.</summary>
+    string? LandPlace => null;
+    /// <summary>Seconds the story has been waiting for a ship that gets no closer to its target (bord.stuck).</summary>
+    double Stuck => 0;
 }
 
 /// <summary>What guide, bot and story need of the system "ice" (src/game/ice.ts).</summary>

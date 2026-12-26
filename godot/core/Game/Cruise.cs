@@ -11,7 +11,7 @@ namespace Echolot.Core.Game;
 /// where they really stand.
 /// </summary>
 /// <remarks>Nothing to draw here; map and display read Progress, Days, Speed, Warp and Remaining.</remarks>
-public sealed class Cruise(GameCore g) : IGameSystem
+public sealed partial class Cruise(GameCore g) : IGameSystem
 {
     /// <summary>Longest wait for the ground of the target, in ms of real time.</summary>
     private const double LongestWait = 8000;
@@ -31,8 +31,6 @@ public sealed class Cruise(GameCore g) : IGameSystem
     public double Warp { get; private set; } = 1;
     public double Distance { get; private set; }
     public double Remaining { get; private set; }
-    /// <summary>Angle around the path by which the pilot has rolled the hull, rad. Only with a crew.</summary>
-    public double Roll { get; private set; }
 
     /// <summary>Real time in ms, like performance.now(). Tests replace it.</summary>
     public Func<double> Now { get; set; } = () => Stopwatch.GetElapsedTime(0).TotalMilliseconds;
@@ -125,7 +123,9 @@ public sealed class Cruise(GameCore g) : IGameSystem
         var w = g.World;
         var s = g.Ship;
         if (Active || s.Landed || g.Mode != "flight") return false;
-        // Phase G: only the pilot may start, and sends the flight to the others.
+        // Only the pilot starts, and sends the flight to the others.
+        if (g.Crew is { Pilot: false } && _net is null) return false;
+        var (pos, quat, fuel) = (s.Pos, s.Quat, s.Fuel);
         var (days, dist) = Estimate(target.Body);
         Target = target;
         _from = w.Ref.Id;
@@ -158,11 +158,13 @@ public sealed class Cruise(GameCore g) : IGameSystem
         Remaining = Distance;
         _swapped = same;
         Active = true;
+        Roll = _rollV = 0;
         s.Vel = DVec3.Zero;
         s.Rate = DVec3.Zero;
         g.Get<Flight>("flight")?.CancelAuto();
         s.GearTarget = 0;
         s.Fuel = Math.Max(0.3, s.Fuel - (same ? 0.01 : 0.05));
+        if (g.Crew is { Pilot: true } crew) Send(crew, target, pos, quat, fuel);
         g.SetMode("cruise");
         g.Events.Emit("cruiseStart", new CruiseStart(target.Body, target.Place, Days, Distance));
         return true;
@@ -223,18 +225,18 @@ public sealed class Cruise(GameCore g) : IGameSystem
 
     /// <summary>The last stretch before a ground that is not there yet.</summary>
     private bool Waits() =>
-        _t > 0.9 * Duration && Bodies.Get(_to).Landable && !(g.SurfaceReady && g.SurfaceId == _to)
+        _t > 0.9 * Duration && Bodies.Get(_to).Landable && !(g.Crew is { Pilot: false } && !_deaf) && !(g.SurfaceReady && g.SurfaceId == _to)
         && !(_held is { } since && Now() - since >= LongestWait);
 
     public void Update(double dt)
     {
-        // Phase G: everybody computes the flight the pilot has sent, on the pilot's clock (crewed, drop).
+        if (g.Crew is { } mates && dt > 0) Crewed(mates, dt);
         if (!Active || dt <= 0) return;
         var w = g.World;
         var s = g.Ship;
         // Stretches the end until the ground is there, at most 8 s of real time because loading runs in real time:
         // nobody arrives in front of a blurred ball, and nothing gets stuck.
-        var step = dt;
+        var step = g.Crew is { Pilot: false } && _early ? dt * _pace : dt;
         if (Waits())
         {
             _held ??= Now();
@@ -266,7 +268,7 @@ public sealed class Cruise(GameCore g) : IGameSystem
         var toRef = w.InertialQuat(w.Ref.Id).Inverse();
         s.Pos = (_pos - w.InertialPos(w.Ref.Id)).Rotate(toRef);
         s.Quat = toRef * quat;
-        // Phase G: the pilot rolls the hull around the path (rolled).
+        if (g.Crew is { } crew) Rolled(crew, dt, 1 - MathX.Smoothstep(0.9, 1, u));
         s.Alt = g.Altitude(s.Pos);
         s.ThrMain = u > 0 && u < 0.995 ? 0.9 * MathX.Smoothstep(0, 0.03, u) : 0;
         s.ThrLift = 0;
@@ -281,6 +283,7 @@ public sealed class Cruise(GameCore g) : IGameSystem
         s.ThrMain = 0;
         s.Vel = DVec3.Zero;
         Progress = 1;
+        if (g.Crew is not null) s.RcsRot = DVec3.Zero;
         g.SetMode("flight");
         g.Events.Emit("cruiseEnd", Target);
     }
@@ -313,8 +316,8 @@ public sealed class Cruise(GameCore g) : IGameSystem
         var w = g.World;
         var near = way < 0.5;
         var id = near ? _from : _to;
-        // Phase G: coming home together swings to the day side far out (8 radii of the earth).
-        var radius = Bodies.Get(id).R;
+        // Coming home together swings to the day side far out, so that the earth never stands there as a black disc.
+        var radius = Bodies.Get(id).R * (g.Crew is not null && !near && id == "earth" && Distance > 1e12 ? 8 : 1);
         var center = w.InertialPos(id);
         var end = near ? _startOffset : _endOffset;
         var rel = _pos - center;

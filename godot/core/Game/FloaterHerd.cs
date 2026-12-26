@@ -38,6 +38,10 @@ public sealed class FloaterHerd : ISite
     private double _syncTo, _near, _wait;
     private DVec3 _pos;
     private DQuat _quat = DQuat.Identity, _inverse = DQuat.Identity;
+    private double _yaw;
+    private int _count;
+    /// <summary>Place the pilot's herd has, still to be taken.</summary>
+    private double[]? _given;
 
     public Place Place { get; } = new() { Id = Id, Body = "jupiter", Name = new LText("Jupiter, Wolken", "Jupiter, clouds"), Pads = [] };
     public DVec3 Origin => _pos;
@@ -66,7 +70,12 @@ public sealed class FloaterHerd : ISite
     /// <summary>The ship in flight, otherwise the camera.</summary>
     private DVec3 Visitor => g.Mode == "flight" ? g.Ship.Pos : g.View.Pos;
 
-    // Phase G: calls "where" and "put" bring the herd of the crew to the same place as at the pilot's.
+    /// <summary>
+    /// For the crew: where the herd stands at the pilot's (null = nowhere yet), and "put" to bring it to the same place.
+    /// V: latitude, longitude, distance from the middle, rotation. N: how many places it has had.
+    /// </summary>
+    public sealed record Whereabouts(double[] V, int N);
+
     public object? Call(string api, params object?[] args)
     {
         switch (api)
@@ -80,6 +89,13 @@ public sealed class FloaterHerd : ISite
                 break;
             case "sync":
                 _syncTo = args is [false, ..] ? 0 : 1;
+                break;
+            case "where":
+                if (!Placed) return null;
+                var (lat, lon) = MathX.DirToLatLon(_pos);
+                return new Whereabouts([lat, lon, _pos.Length, _yaw], _count);
+            case "put":
+                if (args is [double[] { Length: >= 4 } v, ..]) _given = v;
                 break;
         }
         return null;
@@ -153,6 +169,12 @@ public sealed class FloaterHerd : ISite
             return;
         }
         if (!Ready) return;
+        if (_given is { } given)
+        {
+            _given = null;
+            _pos = MathX.LatLonToDir(given[0], given[1]) * given[2];
+            Stand(clouds, given[3]);
+        }
         var field = clouds.Field;
         if (Placed) field.ClearingR = Math.Min(Clear, field.ClearingR + dt * Clear / 8);
         Synced = MathX.Damp(Synced, _syncTo, 0.5, dt);
@@ -164,8 +186,8 @@ public sealed class FloaterHerd : ISite
             if (_wait <= 0)
             {
                 _wait = 0.5;
-                // Phase G: in a crew only the pilot looks for a place.
-                if (clouds.Enabled && alt < 26e3) Settle(clouds);
+                // In a crew only the pilot looks for a place.
+                if (clouds.Enabled && alt < 26e3 && g.Crew is not { Pilot: false }) Settle(clouds);
             }
             if (!Placed) return;
         }
@@ -269,7 +291,13 @@ public sealed class FloaterHerd : ISite
     private void Stand(Clouds clouds, in DVec3 viewer)
     {
         var towards = (viewer - _pos).Rotate(CloudFrame.At(_pos).Inverse());
-        var yaw = Math.Atan2(towards.X, towards.Z);
+        Stand(clouds, Math.Atan2(towards.X, towards.Z));
+    }
+
+    private void Stand(Clouds clouds, double yaw)
+    {
+        _yaw = yaw;
+        _count++;
         _quat = CloudFrame.At(_pos) * DQuat.FromAxisAngle(DVec3.UnitY, yaw);
         _inverse = _quat.Inverse();
         var herd = Animal!.Herd;
