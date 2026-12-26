@@ -1,7 +1,6 @@
 # Phase G: co-op
 
-**State: in progress.** Finished: G2b, the relay of G2 and its client. In progress: G1 (branch state in the commits "Godot port G1: …"). Not begun: G3.
-To continue: the same prompt again; the open points are at the end of every section.
+**State: finishing.** All four tasks are ported, reviewed and pushed. Still under way: the last full run of `cloud/check.sh` and `cloud/crew.sh`, the three real games once more, and the numbers in this report (marked with `@@`).
 
 ## G1: shared state without a network
 
@@ -22,11 +21,27 @@ To continue: the same prompt again; the open points are at the end of every sect
 - The storage of a tab and reloading the page do not exist here. `CrewMemory` lives as long as the program and keeps seat, way and open connection when the game starts anew. If the program itself is closed, the key for coming back lies in the save folder, as before.
 - `StorySystem.Reset`, `Radio.Vote` and a counter in the launch differ in form only: the interface is told on change instead of in every frame.
 - The sensor head sits at the hull without the small movement of the suspension.
+- The number of a spoken line from another player goes round at 1,000,000,000. In the browser version a manipulated number just below its limit splits the crew for good after the host has left; the review found that here as well, and it is fixed here only.
+- The vote to skip a line also shows a new "needed" number when somebody leaves during it.
+- Whether something has to be sent at once is decided by a number (hash) of the own state instead of a text, because the text was built in most frames. Two states with the same number, about 1 in 4 billion, would arrive half a second later.
+- Heads, marks and fights refuse numbers that are not finite or not whole where the browser version calculated on with them.
+- *Not ported from the test tools of the browser version:* the check `voices()` of recordings per line, the output of diaries, and parts of the substitute dive.
 - `Round.Settle` (tests) compares once more before it judges a difference: a comparison could fall into the very frame in which a value was on its way.
 
 ## G2: network
 
 **Built:** `core/Crew/Net/{Relay,Relay.Client,RelayOptions,HttpRequest,RelayLink,Nets}.cs`. One class `Relay`, used inside the game of whoever opens a ship at home and in `godot/relay`.
+
+@@G2TESTS@@
+
+**Found by the review and fixed** (each with a test, `tests/Crew/RelayHarshTests.cs`, except the two marked as read)
+- The relay at home ran on the thread of the game: a long load at the host would have silenced the whole crew. It has threads of its own now.
+- A state nested 63 levels deep made every message of the relay unreadable for all others. The relay takes 32 levels, and the client sorts out single states.
+- On Linux two games on one computer could share port 4280 without noticing it.
+- The last state and the goodbye never arrived when the window was closed.
+- Connections that say nothing could keep the host out of its own ship. They have the same limits per address now.
+- The port could stay open during solo play if somebody had left the lobby with "Try again". Beginning a journey alone closes it (read, no test).
+- Half a character as a key ended a connection without a close code; `LISTEN=::` made the health check of the container fail (read, no test).
 
 **Decisions and deviations**
 - "At home" uses port 4280 like the browser version (or the next free one up to 4299), and the address field also takes a link of the browser version including its code.
@@ -34,7 +49,8 @@ To continue: the same prompt again; the open points are at the end of every sect
 - The relay passes a state on exactly as it came (`start.mjs` writes it anew). A packet can therefore not grow on the way, and the check "inflated packet" has no counterpart. A state with the same key twice counts at the receiver as "is there, but shows nothing".
 - A connection that ends because the relay ends is not reported as "has left".
 - After 10 joins into rooms that do not exist, an address gets no new seat for the rest of the minute, not even with a right code (otherwise guessing would go on). Whoever comes back to their own seat is let in.
-- IPv6 addresses count per /64, otherwise one household would have any number of addresses.
+- IPv6 addresses count per /64, otherwise one household would have any number of addresses. A whole /48 together has four times these limits.
+- Leaving takes about 0.1 s longer than in the browser version, because the relay only passes on what is newest and the last state would otherwise be lost. When the program is closed, it waits at most 0.5 s for that.
 - Unencrypted relay addresses (`ws://`) are only accepted in the own network.
 
 ## G2b: relay as a container
@@ -71,6 +87,8 @@ Other programs were running on the machine at the same time.
 - Shadows of friends are only drawn in the finer shadow maps (half edge up to 100 m).
 - `Sound`: the pitch of steps comes from the sound's own random numbers, not from those of the game.
 
+**Found by the review and fixed:** the journey began in the outside view; keys on a page whose list got shorter; "Remove" could hit somebody else if the list changed; fields that appeared later ignored the mouse; `crewgame.py` could have deleted a folder it had not made; and seven small ones (focus, positions of prompts and notes, one hint, slot after opening again, one gradient per frame, exit codes of `crew.sh`).
+
 ### To look at and listen to with a graphics card
 
 Nothing of this was seen or heard here: the machine has no graphics card and no loudspeaker. `tools/crew.sh 3` opens three windows that are already aboard one ship and in the lobby; press "Cast off" in the first one. `--from <stage>` starts later in the story, `SOUND=all` lets every window play sound. Keys go to the window in front, the other players stand still meanwhile.
@@ -83,11 +101,33 @@ Nothing of this was seen or heard here: the machine has no graphics card and no 
 | `tools/crew.sh 2 --from m1/station` | Moon, on foot | The friend walks with steps that hold on the ground, upper body turned to where they look; coloured bands on both arms and the backpack, initial and air on the chest, thin light at the rim of the helmet; name above the head from 8 m on. Lamp at night: light on the ground in front of them, halo around the lens. Steps dull and only within about 6 m |
 | `tools/crew.sh 3 --from m3/schuerfer` | Mars, machine | The machine turns to whoever it hears; two scanners at once on one spot; a downed friend lies on the back, the picture of the downed player gets dark at the edge |
 | `tools/crew.sh 3 --from m5/kapsel` | Europa | Row of capsules, each with its circle of light, open domes and one seat each; below the ice the friends' capsules with a light in their colour on top, their headlights on ice and wreck, motors of slightly different pitch |
-| `tools/crew.sh 3 --from m6` | ring of Saturn | Beams of the friends from their sensor heads to the ice: thinner than the own one, blue-white |
-| `tools/crew.sh 3 --from m7` | Titan, storm | Ropes creak at different pitches and from their direction, the creaking one flaps |
+| `tools/crew.sh 3 --from m6/ringe` | ring of Saturn | Beams of the friends from their sensor heads to the ice: thinner than the own one, blue-white |
+| `tools/crew.sh 3 --from m7/mast` | Titan, storm | Ropes creak at different pitches and from their direction, the creaking one flaps |
+| `tools/crew.sh 3 --from m5/kapsel` | Europa, camp | Extra capsules stand beside the derrick on the ice, not in the air, and one cannot walk through them; only the dome of whoever gets in closes. Alone there is only one capsule |
+| `tools/crew.sh 3 --from m9/wahl` | Triton, choice | Two circles of light of 3 m radius: orange at the knocker, blue on the clear ice, brighter when somebody steps in; no flicker from a flat angle or from 30 m. While listening neither signs nor steps |
+| `tools/crew.sh 3 --from m2` | ship from outside, below 125 m | Dark balls with a lens on rods, below the bow and above the stern, touching the hull and turning with the view of the player; the mast rises by a quarter; never the own head in the own picture |
+| `tools/crew.sh 3`, `SOUND=all` | everywhere | Marks and phrases are short, below the voices and come from their side; the shared ignition rumbles louder with every hand; static only while Falk speaks until somebody holds the line; alone everything sounds as before |
 | `tools/crew.sh 2 --from m10` | ending | Votes in front of the choice, all look back together, credits with the names of the crew, end picture |
 
 Frame rate: with three friends in view the browser version allowed 2 ms more on the setting "medium". Please compare with F3 or `--perf` on the weakest computer.
 
 ### What cannot be tested here
 Two real computers, home networks and their firewalls (Windows asks whether the game may listen: the ship can only be found after "Allow"), the internet, a relay behind a real reverse proxy with https, pictures, sound, a real gamepad in the hand, hours of play with people.
+
+## Changed shared files
+
+Everything else of co-op lies in new files (`core/Crew`, `core/Story/Coop`, `game/Entities/Crew`, `*.Crew.cs`). These files of the solo game were changed; all of it does nothing without a crew, apart from the lines marked with *:
+- `core/Game`: AstronautPose* (pose taken out of `Eva`, so that friends use it too), Cruise, Dive (+ Life, Swim), Eva, Flight, FloaterHerd, GameCore, GameInput, IceDebris, IceFight, Interfaces, Jolts, Machines (+ Moving, Rules), MastRig, Posts (+ Placing), Prospector, Receiver, Scan, ShipLamps, Storm (+ Mast)
+- `core/Story`: Barks, Bot, Carry, Ctx, Goal, Lines, Logbook, Radio, SaveFile, Schuerfer, StorySystem, Missions
+- `core/Audio`: ActionSounds, GameEar, Sound; `core/World/Sites`: ConamaraLife, ConamaraPlan
+- `core/Ui`: Controls, CreditsText, HudSources, LogPages, MapInfo, Markers, MenuTexts* (entry "Fly together"), PhotoCamera, SettingsPage* (address of the relay), SystemMap, TagStack, UiState; `core/Settings.cs`*
+- `game`: GameSession, Main, Entities (Astronaut, Cockpit, CockpitRig, Exterior, ShipView, Conamara, Things, DiveScene, CapsuleView, MachineSparksView), Render (IceView, EcholotPost, MeshConvert), Ui (GameUi, HudParts, Menus*, Pane*, MarkersPart, MapScreen, RollScreen and others), shaders `cockpit_wall` and `standard_body`
+- tests: `ScreensTests` expects the entry "Fly together" in the main menu now; the other solo tests are unchanged except for what co-op tests share (`internal` instead of `private`, additions to `StoryBench`)
+- `cloud/check.sh`: builds the relay, five more engine checks, leaves the long co-op tests to `cloud/crew.sh`
+
+`src/`, `public/`, `tests/`, `tools/` and `docs/` are untouched.
+
+## Open points
+- **No relay on the internet yet.** `Nets.BuiltInRelay` is empty. Once there is a server (`godot/relay/README.md`), enter its address there or in the settings.
+- The commits of this branch carry the name the cloud machine sets ("Claude"), not yours. The messages themselves have no attribution. If you do not want it in the history, change the author before merging.
+- The figure tests need the files `tools/assets.mjs` makes. On a fresh copy run `cloud/check.sh` before `cloud/crew.sh`.
