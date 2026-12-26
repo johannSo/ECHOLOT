@@ -207,6 +207,7 @@ public partial class Shell : MenuScreen
     public override void Tick(float real)
     {
         base.Tick(real);
+        _pane?.Ticked?.Invoke();
         if (_bobY == _bobGoal) return;
         _bobY = Mathf.Lerp(_bobY, _bobGoal, 1 - Mathf.Exp(-real * 14));
         if (Mathf.Abs(_bobY - _bobGoal) < 0.5f) _bobY = _bobGoal;

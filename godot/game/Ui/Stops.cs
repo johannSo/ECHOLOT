@@ -38,10 +38,16 @@ public sealed partial class SegmentRow : Control, IStop
     private void Choose(int index)
     {
         if (index == _checked) return;
+        Show(index);
+        _choose(index);
+    }
+
+    /// <summary>Another value has been chosen elsewhere.</summary>
+    public void Show(int index)
+    {
         _buttons[_checked].Checked = false;
         _buttons[index].Checked = true;
         _checked = index;
-        _choose(index);
     }
 
     public void Fit(in Metrics m, float width)

@@ -14,6 +14,15 @@ public sealed partial class Pane : Control
     private readonly bool _wide;
     private bool _active;
     private int _stop = -1;
+    private Metrics _m;
+    private float _left;
+
+    /// <summary>Every frame while the page is open.</summary>
+    public Action? Ticked { get; init; }
+    /// <summary>The page is gone.</summary>
+    public Action? Left { get; init; }
+
+    public override void _ExitTree() => Left?.Invoke();
 
     /// <param name="wide">For two columns.</param>
     public Pane(bool wide = false)
@@ -49,11 +58,26 @@ public sealed partial class Pane : Control
     public void Fit(in Metrics m, float left)
     {
         // .pane: 0.5 rem of padding on the left (for the frame around what the keys are on) and 1 rem on the right.
+        (_m, _left) = (m, left);
         float r = m.Rem, x = left - 0.5f * r, right = (m.Width <= 1080 ? 1.4f : 3) * r;
         var width = Mathf.Min((_wide ? 60 : 50) * r, m.Width - right - x);
         var top = (m.Height <= 620 ? 0.08f : 0.12f) * m.Height;
         var y = Block.Stack(_blocks, m, 0.5f * r, width - 1.5f * r);
         _area.Fit(m, new Rect2(x, top, width, 0.93f * m.Height - top), y);
+    }
+
+    /// <summary>A block has another size or other stops: everything finds its place anew, and the keys stay where they are.</summary>
+    /// <param name="change">What changes the block.</param>
+    public void Refit(Action change)
+    {
+        var on = _active && _stop >= 0 && _stop < Stops.Count ? Stops[_stop].Stop : null;
+        change();
+        if (_m.Rem > 0) Fit(_m, _left);
+        if (on is null) return;
+        _stop = Stops.FindIndex(p => p.Stop == on);
+        if (_stop >= 0) return;
+        on.Mark(false);
+        Mark(0);
     }
 
     // ---------- Keys ----------

@@ -35,6 +35,15 @@ public sealed class Letters(Font font, int size) : ITextMeasure
         return sum > rounded - 1 && sum <= rounded ? sum : rounded - 0.5f;
     }
 
+    /// <summary>The text, cut short with dots if it is wider than this.</summary>
+    public string Fitting(string text, float width)
+    {
+        if (Width(text) <= width) return text;
+        var n = text.Length;
+        while (n > 0 && Width(text[..n] + "…") > width) n--;
+        return text[..n].TrimEnd() + "…";
+    }
+
     /// <summary>Base line of a text whose line box begins at top.</summary>
     public float Baseline(float top, float lineHeight) => Mathf.Round(top + (lineHeight - Ascent - Descent) / 2 + Ascent);
 

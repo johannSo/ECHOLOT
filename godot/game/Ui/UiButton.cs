@@ -4,16 +4,17 @@ using Godot;
 namespace Echolot.Game.Ui;
 
 /// <summary>Anything one can click or choose with the keys. Draws itself according to its look.</summary>
-public sealed partial class UiButton : Control
+public partial class UiButton : Control, IPress
 {
     /// <summary>
     /// Rail: entry of a menu left of the line. List: the same in the logbook, over several lines. Tab: heading of a list.
     /// Segment: one of several values. Plain, Go: button, Go stands out. Choice: answer to a question of the story.
-    /// Place: destination on the map. Crumb: way back on the map. Play: plays a recording.
+    /// Place: destination on the map. Crumb: way back on the map. Play: plays a recording. Small: a little button beside a text.
+    /// Link: underlined text.
     /// </summary>
-    public enum Look { Rail, List, Tab, Segment, Plain, Go, Choice, Place, Crumb, Play }
+    public enum Look { Rail, List, Tab, Segment, Plain, Go, Choice, Place, Crumb, Play, Small, Link }
 
-    private readonly Look _look;
+    private Look _look;
     private Letters _text = null!, _small = null!;
     private List<FlowLine> _label = [], _detail = [];
     private Metrics _m;
@@ -31,7 +32,30 @@ public sealed partial class UiButton : Control
         MouseExited += () => Hover(false);
     }
 
-    public string Label { get; }
+    /// <summary>Fit it again after a change.</summary>
+    public string Label { get; private set; }
+
+    /// <summary>Changes the text; true if there is anything new.</summary>
+    public bool Rename(string label)
+    {
+        if (label == Label) return false;
+        Label = label;
+        QueueRedraw();
+        return true;
+    }
+
+    /// <summary>What one would most likely press now (Go), or not (Plain).</summary>
+    public bool Bright
+    {
+        get => _look == Look.Go;
+        set
+        {
+            if (value == Bright) return;
+            _look = value ? Look.Go : Look.Plain;
+            QueueRedraw();
+        }
+    }
+
     /// <summary>Smaller text below the label, or on the right of a destination.</summary>
     public string? Detail { get; }
     public Action Go { get; }
@@ -77,7 +101,7 @@ public sealed partial class UiButton : Control
         Entered?.Invoke();
     }
 
-    public void Press()
+    public virtual void Press()
     {
         if (_disabled) return;
         GameUi.SoundOf(this)?.UiSelect();
@@ -102,6 +126,8 @@ public sealed partial class UiButton : Control
             Look.List => new Letters(Style.Text, m.Font(1.12f)),
             Look.Segment or Look.Tab or Look.Place or Look.Crumb => new Letters(Style.Text, m.Font(1)),
             Look.Choice => new Letters(Style.Medium, m.Font(1.24f)),
+            Look.Small => new Letters(Style.Medium, m.Font(0.92f)),
+            Look.Link => new Letters(Style.Text, m.Font(0.92f)),
             _ => new Letters(Style.Medium, m.Font(1)),
         };
         _small = new Letters(Style.Text, m.Font(_look switch { Look.List => 0.88f, Look.Place => 0.84f, _ => 1 }));
@@ -115,6 +141,8 @@ public sealed partial class UiButton : Control
             Look.Place => FitPlace(width),
             Look.Crumb => new Vector2(_text.Width(Label) + 1.05f * r, 1.45f * r),
             Look.Play => new Vector2(2.2f * r, 2.2f * r),
+            Look.Link => new Vector2(_text.Width(Label), 1.45f * r),
+            Look.Small => new Vector2(_text.Width(Label) + 1.6f * r, 1.95f * r),
             _ => new Vector2(width > 0 ? width : _text.Width(Label) + 2.6f * r, (width > 0 ? 3.06f : 2.69f) * r),
         }).Round();
         QueueRedraw();
@@ -185,6 +213,10 @@ public sealed partial class UiButton : Control
                 float tip = 0.12f * r, back = 0.42f * r, mid = 0.725f * r;
                 DrawPolyline([new Vector2(back, mid - 0.3f * r), new Vector2(tip, mid), new Vector2(back, mid + 0.3f * r)], arrow, 0.084f * r, true);
                 Pen.Text(this, _text, 1.05f * r, baseline, Label, bright ? Style.Ink : Style.Dim, Halo.None);
+                break;
+            case Look.Link:
+                Pen.Text(this, _text, 0, _text.Baseline(0, Size.Y), Label, bright ? Style.Ink : Style.Dim, Halo.None);
+                DrawRect(new Rect2(0, Size.Y - line, Size.X, line), Style.Faint);
                 break;
             case Look.Play:
                 if (_hover || _checked) DrawRect(box, Style.Ink);
