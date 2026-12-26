@@ -117,6 +117,7 @@ internal sealed class FakeCrew : ICrew
     public Member My => this[Me];
     public ILobby Lobby => throw new NotSupportedException();
     public Run At { get; set; } = new();
+    public void SetLaunch(double? at) => At = At with { Launch = at };
     public Scale Scale => Scales.Of(N);
     public bool Quiet { get; set; }
     public double Now() => Clock;

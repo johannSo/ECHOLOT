@@ -210,7 +210,7 @@ public sealed class LoopHub(LoopOptions? options = null)
         if (_all.Count(p => p.Code == code) >= Room)
         {
             var refused = new GameTask<ILink>();
-            refused.Reject(new JoinRefused("refused"));
+            refused.Reject(new JoinRefused(JoinFail.Refused));
             return refused;
         }
         var me = new Peer(this, "p" + ++_n, code);

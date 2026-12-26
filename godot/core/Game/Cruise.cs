@@ -31,8 +31,6 @@ public sealed partial class Cruise(GameCore g) : IGameSystem
     public double Warp { get; private set; } = 1;
     public double Distance { get; private set; }
     public double Remaining { get; private set; }
-    /// <summary>Angle around the path by which the pilot has rolled the hull, rad. Only with a crew.</summary>
-    public double Roll { get; private set; }
 
     /// <summary>Real time in ms, like performance.now(). Tests replace it.</summary>
     public Func<double> Now { get; set; } = () => Stopwatch.GetElapsedTime(0).TotalMilliseconds;
