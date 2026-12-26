@@ -74,6 +74,19 @@ public sealed class WeatherLoads : Check
         part.FrameDone(0.02);
     }
 
+    /// <summary>Nothing may be allocated per frame: calculating the thing and handing it to the graphics card.</summary>
+    private void Steady(string name, Action frame)
+    {
+        var least = long.MaxValue;
+        for (var i = 0; i < 40; i++)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            frame();
+            if (i >= 20) least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        Expect(least == 0, $"{name} allocates {least} bytes per frame");
+    }
+
     /// <summary>Behind the loading screen, as in a session: the frames have to run on meanwhile.</summary>
     private async Task Warm(GameCore g, RenderHost host, params Node3D[] samples)
     {
@@ -117,6 +130,24 @@ public sealed class WeatherLoads : Check
         Draw(host, view);
         Expect(node.Visible, "no particles");
         Asked(host, "flurry");
+        foreach (var id in (string[])["enceladus", "io", "triton"])
+        {
+            g.World.SetRef(id);
+            g.World.Update(0);
+            var foot = PlumeSources.Of(id)[0].Dir * (g.World.Ref.R + 500);
+            var plumes = new Plumes(g);
+            var stage = new FlurryView(host, plumes.Flurry, 100);
+            Steady("plumes of " + id, () =>
+            {
+                g.World.Camera = foot;
+                plumes.Late(0.02);
+                Draw(host, stage);
+            });
+            Expect(plumes.Body == id && plumes.Here > 0.002, $"{id}: the camera is not in a plume");
+        }
+        g.World.SetRef("enceladus");
+        g.World.Update(0);
+        g.World.Camera = g.Ship.Pos + new DVec3(0, 0, 20);
         await Warm(g, host, view.Sample());
         flurry.Hide();
         Draw(host, view);
@@ -150,6 +181,12 @@ public sealed class WeatherLoads : Check
         Draw(host, view);
         Expect(Find(host, "ice_splinters").Visible && Find(host, "ice_mist").Visible, "no splinters and no mist");
         Expect(!Find(host, "ice_ray").Visible, "a beam without a target");
+        Steady("ice", () =>
+        {
+            fight.Debris.Update(0.001, fight.Pieces);
+            fight.Debris.Late(fight.Pieces.Count > 0 ? fight.Pieces[0] : null, 0.001);
+            Draw(host, view);
+        });
         foreach (var name in (string[])["ice_pieces", "ice_splinters", "ice_mist", "ice_ray"]) Asked(host, name);
         await Warm(g, host, view.Samples());
     }
@@ -167,6 +204,11 @@ public sealed class WeatherLoads : Check
         Expect(Find(host, "sparks").Visible, "no sparks");
         Asked(host, "sparks");
         Asked(host, "tracks");
+        Steady("sparks", () =>
+        {
+            machines.Sparks.Late(0.001, DVec3.UnitY, 1.6, true, default, g.Ship.Pos, 0.5);
+            Draw(host, view);
+        });
         await Warm(g, host, view.Samples());
     }
 
@@ -177,6 +219,21 @@ public sealed class WeatherLoads : Check
         var storm = g.Add(new Storm(g));
         Draw(host, stage);
         Expect(!storm.Look.Enabled, "a front without a storm");
+        g.World.SetRef("titan");
+        g.World.Update(0);
+        var mast = MathX.LatLonToDir(Places.Get("ligeia").Lat, Places.Get("ligeia").Lon) * g.World.Ref.R;
+        g.World.Camera = mast * 1.000001;
+        storm.Begin(mast, 1);
+        g.SetMode("eva");
+        for (var i = 0; i < 100; i++) storm.Update(0.05);
+        Steady("gust front", () =>
+        {
+            storm.Late(0.001);
+            Draw(host, stage);
+        });
+        Expect(storm.Look.Enabled, "no front");
+        storm.OnRef("", "");
+        Draw(host, stage);
         var plumes = new PlumeStage(g, new Plumes(g));
         Expect(stage.Enabled && plumes.Enabled, "the first pictures are drawn without the stages");
         await NextFrame();

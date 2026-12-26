@@ -11,8 +11,9 @@ namespace Echolot.Game.Entities;
 /// </summary>
 public sealed class MachineSparksView : IRenderPart, IDisposable
 {
-    private static readonly StringName P = "uP", C = "uC", S = "uS", A = "uA", E = "uE", Beam = "uBeam", BeamColour = "uBC", O = "uO", Age = "uAge",
-        UpAxis = "uUpA", Spark = "uSpark", Gravity = "uGrav", Pixel = "uPix";
+    private static readonly StringName S = "uS", A = "uA", E = "uE", Beam = "uBeam", BeamColour = "uBC", Age = "uAge", UpAxis = "uUpA", Spark = "uSpark",
+        Gravity = "uGrav", Pixel = "uPix";
+    private static readonly StringName[] P = ["uP0", "uP1", "uP2"], C = ["uC0", "uC1", "uC2"], O = ["uO0", "uO1", "uO2"];
     /// <summary>Order among the transparent marks: tracks 5, prints 6, contact shadow 7.</summary>
     private const int TrackPriority = 5, SparkPriority = 40;
 
@@ -22,8 +23,6 @@ public sealed class MachineSparksView : IRenderPart, IDisposable
     private readonly ShaderMaterial _sparks = FarMesh.Material("sparks");
     private readonly MeshInstance3D _node;
     private readonly RowInstances _tracks;
-    private readonly Vector3[] _glowAt = new Vector3[Sparks.GlowCount], _burstAt = new Vector3[Sparks.BurstCount];
-    private readonly Vector4[] _glow = new Vector4[Sparks.GlowCount];
 
     /// <param name="astronaut">Knows where the scanner is; null in checks.</param>
     public MachineSparksView(RenderHost host, MachineSparks machines, Astronaut? astronaut)
@@ -69,22 +68,19 @@ public sealed class MachineSparksView : IRenderPart, IDisposable
         if (_node.Visible != s.Visible) _node.Visible = s.Visible;
         if (!s.Visible) return;
         if (_machines.AtScanner && _astronaut?.Muzzle is { } muzzle) s.MoveMuzzle(muzzle);
+        var material = _sparks.GetRid();
         for (var i = 0; i < Sparks.GlowCount; i++)
         {
-            _glowAt[i] = s.GlowAt[i].ToGodot();
             var colour = s.GlowColour[i].ToGodot();
-            _glow[i] = new Vector4(colour.X, colour.Y, colour.Z, (float)s.GlowLight[i]);
+            RenderingServer.MaterialSetParam(material, P[i], s.GlowAt[i].ToGodot());
+            RenderingServer.MaterialSetParam(material, C[i], new Vector4(colour.X, colour.Y, colour.Z, (float)s.GlowLight[i]));
         }
-        for (var i = 0; i < Sparks.BurstCount; i++) _burstAt[i] = s.BurstAt[i].ToGodot();
-        var material = _sparks.GetRid();
-        RenderingServer.MaterialSetParam(material, P, _glowAt);
-        RenderingServer.MaterialSetParam(material, C, _glow);
+        for (var i = 0; i < Sparks.BurstCount; i++) RenderingServer.MaterialSetParam(material, O[i], s.BurstAt[i].ToGodot());
         RenderingServer.MaterialSetParam(material, S, new Vector3((float)s.GlowSize[0], (float)s.GlowSize[1], (float)s.GlowSize[2]));
         RenderingServer.MaterialSetParam(material, A, s.From.ToGodot());
         RenderingServer.MaterialSetParam(material, E, s.To.ToGodot());
         RenderingServer.MaterialSetParam(material, Beam, new Vector4((float)s.BeamLight, (float)s.BeamClock, (float)s.Charge, s.Jammed ? 1 : 0));
         RenderingServer.MaterialSetParam(material, BeamColour, s.Tint.ToGodot());
-        RenderingServer.MaterialSetParam(material, O, _burstAt);
         RenderingServer.MaterialSetParam(material, Age, new Vector3((float)s.Age(0), (float)s.Age(1), (float)s.Age(2)));
         RenderingServer.MaterialSetParam(material, UpAxis, s.Up.ToGodot());
         RenderingServer.MaterialSetParam(material, Spark, Vector3.One * (float)s.SparkLight);

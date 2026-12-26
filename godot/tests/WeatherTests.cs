@@ -280,6 +280,33 @@ public class WeatherTests
         for (var i = 0; i < tracks.Count; i++) Assert.Contains(i, changed);
     }
 
+    /// <summary>Lamp, beam, glow and ring of dust in every frame, tracks of a machine that drives.</summary>
+    [Fact]
+    public void MachineSparks_AllocateNothing()
+    {
+        var g = OnMoon(new Ground(_ => 0, p => p.Normalized()));
+        g.SetMode("eva");
+        var up = MathX.LatLonToDir(12, 34);
+        g.World.Camera = g.View.Pos = up * (g.World.Ref.R + 1.7);
+        var x = new Prospector(new MachineOrder("m", "moon", 3)) { Placed = true, Nrm = up, Fwd = new DVec3(up.Z, 0, -up.X).Normalized(), Phase = MachinePhase.Drive, T = 1 };
+        x.Pos = up * g.World.Ref.R;
+        x.Pose();
+        var fx = new MachineSparks(g);
+        var list = new[] { x };
+        var least = long.MaxValue;
+        for (var i = 0; i < 300; i++)
+        {
+            x.WayLeft += 0.1;
+            x.WayRight += 0.1;
+            if (i % 50 == 0) x.Hits++;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            fx.Step(0.02, list, x, up, 1.62, true, true, true);
+            if (i > 100) least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        Assert.True(fx.Tracks.Count > 100 && fx.Sparks.Visible);
+        Assert.Equal(0, least);
+    }
+
     [Fact]
     public void IceMeshes_MatchWeb()
     {
