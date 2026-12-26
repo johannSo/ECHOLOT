@@ -33,7 +33,6 @@ public static partial class Check
     public static Hello? Hello(JsonObject? raw) => throw new NotImplementedException();
     /// <summary>Null = bad packet (counts against the sender). Parts this sender may not send fall away silently.</summary>
     public static Packet? Packet(JsonNode? raw, From from) => throw new NotImplementedException();
-    public static string? CleanName(string? text) => throw new NotImplementedException();
     /// <summary>Six hex digits over everything that has to be the same for all, the same value as in the browser version.</summary>
     public static string ContentHash => throw new NotImplementedException();
     /// <summary>Body on which a machine of the table stands.</summary>

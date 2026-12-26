@@ -100,7 +100,7 @@ public sealed class StorySystem : IStoryGoal
     public bool Choosing { get; set; }
     public bool Recovering { get; private set; }
     /// <summary>In s.</summary>
-    public double PlayTime { get; private set; }
+    public double PlayTime { get; internal set; }
     public double Dt { get; private set; }
     /// <summary>Changes whenever everything running is given up.</summary>
     public int Token { get; private set; }
