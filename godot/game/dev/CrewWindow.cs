@@ -5,9 +5,11 @@ using Echolot.Core;
 using Echolot.Core.Crew;
 using Echolot.Core.Crew.Net;
 using Echolot.Core.Game;
+using Echolot.Core.Maths;
 using Echolot.Core.Story;
 using Echolot.Core.Story.Missions;
 using Echolot.Core.Ui;
+using Echolot.Core.World;
 using Echolot.Game.Ui;
 using Godot;
 
@@ -39,7 +41,7 @@ public sealed record CrewWindowOptions(string Folder, int Seat, string? Relay, s
 
     /// <summary>
     /// The save games of this window. The first one gets an own journey that has come as far as From, which the lobby then offers to copy;
-    /// without a place for the ship, because every stage leads there by itself.
+    /// the ship in orbit around the Earth, because every stage leads by itself to where it is played.
     /// </summary>
     public IStorage Storage()
     {
@@ -51,7 +53,9 @@ public sealed record CrewWindowOptions(string Folder, int Seat, string? Relay, s
         if (at.Length > 1 && mission.Stages.All(s => s.Id != at[1])) throw new ArgumentException($"{at[0]} has no stage {at[1]}: {string.Join(' ', mission.Stages.Select(s => s.Id))}");
         var flags = new JsonObject();
         foreach (var before in MissionList.All.Take(i)) flags["done_" + before.Id] = true;
-        new SaveFile { Step = mission.Id, Stage = at.Length > 1 ? at[1] : mission.Stages[0].Id, Title = mission.Title, Flags = flags }.Store(storage);
+        var up = MathX.LatLonToDir(8, -166);
+        var ship = new SavedShip("earth", up * (Bodies.Get("earth").R + 4.12e5), MathX.LookQuat(MathX.EastNorth(up).North, up), 1, 0, false, false);
+        new SaveFile { Step = mission.Id, Stage = at.Length > 1 ? at[1] : mission.Stages[0].Id, Title = mission.Title, Flags = flags, Ship = ship }.Store(storage);
         return storage;
     }
 }

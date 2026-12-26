@@ -159,7 +159,7 @@ public sealed class Footprints(GameCore g) : IGameSystem
     private static void Put(Span<float> row, int at, double a, double b, double c, double d) =>
         (row[at], row[at + 1], row[at + 2], row[at + 3]) = ((float)a, (float)b, (float)c, (float)d);
 
-    /// <summary>A step, also of another player (phase G). Moves the point of the event onto the ground.</summary>
+    /// <summary>A step, also of another player. Moves the point of the event onto the ground.</summary>
     public void OnStep(StepEvent e)
     {
         if (e.Surface is Surface.Metal or Surface.Rock || e.Kind == StepKind.Ladder || g.Terrain is not { } terrain) return;

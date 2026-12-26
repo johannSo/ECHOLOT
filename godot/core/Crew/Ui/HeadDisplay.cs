@@ -107,7 +107,13 @@ public sealed class HeadDisplay(GameCore g, Heads heads)
         if (_frame % 3 != 0) return;
         Port = HeadPorts.Of(head).Pos;
         Half = Math.Atan(Math.Tan(heads.Fov * MathX.Deg / 2) * wide);
-        Title = Keep(Title, $"{(int)head + 2}  {NameOf(head)}");
+        var name = NameOf(head);
+        if (_name != name)
+        {
+            _name = name;
+            Title = $"{(int)head + 2}  {name}";
+            Version++;
+        }
         var times = Math.Tan(g.Settings.Fov * MathX.Deg / 2) / Math.Tan(heads.Fov * MathX.Deg / 2);
         var tenths = (int)MathX.Round(times * 10);
         if (tenths != _tenths) (_tenths, Zoom) = (tenths, $"{tenths / 10}{Loc.L(",", ".")}{tenths % 10}×");
@@ -117,6 +123,16 @@ public sealed class HeadDisplay(GameCore g, Heads heads)
     }
 
     private int _tenths = -1;
+    private string _name = "", _way = "";
+    private (Head, Lang)? _other;
+
+    /// <summary>The other head would see it. Built only when it is another one, or in another language.</summary>
+    private string WayTo(Head other)
+    {
+        if (_other == (other, Loc.Lang)) return _way;
+        _other = (other, Loc.Lang);
+        return _way = Loc.L("Der Rumpf ist im Weg", "The hull is in the way") + $"   ·   {(int)other + 2}  {NameOf(other)}";
+    }
 
     private string Keep(string old, string now)
     {
@@ -145,8 +161,7 @@ public sealed class HeadDisplay(GameCore g, Heads heads)
         string? way = null;
         if (heads.Wish is { } p && !heads.Sees(p, head))
         {
-            way = heads.Seer(p) is { } other
-                ? Loc.L($"Der Rumpf ist im Weg   ·   {(int)other + 2}  {NameOf(other)}", $"The hull is in the way   ·   {(int)other + 2}  {NameOf(other)}")
+            way = heads.Seer(p) is { } other ? WayTo(other)
                 : g.Mode == "cruise" ? Loc.L("Der Rumpf ist im Weg. Das Steuer kann ihn rollen", "The hull is in the way. The pilot can roll it") : Loc.L("Der Rumpf ist im Weg", "The hull is in the way");
         }
         else if (heads.Blocked) way = Loc.L("Rumpf im Weg", "Hull in the way");
@@ -175,7 +190,7 @@ public sealed class HeadDisplay(GameCore g, Heads heads)
         var fresh = _sat < 12;
         _sat += dt;
         // Building the lines is work: only when something in them has changed.
-        var state = Used() << 4 | (_low > 0 ? 8 : 0) | (pad ? 4 : 0) | (fresh ? 2 : 0) | (_seen < Learn ? 1 : 0);
+        var state = Used() << 5 | (Loc.En ? 16 : 0) | (_low > 0 ? 8 : 0) | (pad ? 4 : 0) | (fresh ? 2 : 0) | (_seen < Learn ? 1 : 0);
         if (state != _keyState)
         {
             _keyState = state;
