@@ -223,10 +223,11 @@ public sealed partial class MapPanel : Control
         _blocks.Add(new ParagraphBlock(info.About) { Color = Style.Ink, Over = 2.1f, Under = 0.5f, Least = 2.6f });
         _blocks.Add(new ParagraphBlock(info.Landing) { FontSize = 0.95f });
         if (info.Post is { } post) _blocks.Add(new ParagraphBlock(post) { FontSize = 0.95f });
+        foreach (var wish in info.Wishes) _blocks.Add(new WishBlock(wish));
         _blocks.Add(_places = new DestinationsBlock(info.Destinations, _map.Choose));
         _blocks.Add(new ReadingsBlock(info.Readings));
         foreach (var block in _blocks) _area.Body.AddChild(block);
-        AddChild(_go = new UiButton(UiButton.Look.Go, MapInfo.Go, _map.SetCourse));
+        AddChild(_go = new UiButton(UiButton.Look.Go, info.Go, _map.SetCourse));
     }
 
     private void Arrange(bool fresh)
@@ -251,6 +252,26 @@ public sealed partial class MapPanel : Control
         var picture = _info.Body.Id == "sun" ? Thumbs.Disc : Thumbs.Of(_info.Body.Id);
         if (picture is not null) DrawTextureRect(picture, new Rect2(Size.X - _m.Edge - side, 0.9f * _m.Edge, side, side), false);
         Pen.Lines(this, _why, _advice, _left, _adviceTop, 0.92f * 1.45f * _m.Rem, _m.Line, Style.Dim, Halo.None);
+    }
+}
+
+/// <summary>Somebody would like to go here, with a line in their colour (.wish in src/crew/ui/crew.css).</summary>
+public sealed partial class WishBlock(MapWish wish) : Block
+{
+    private Letters _font = null!;
+    private List<FlowLine> _lines = [];
+
+    protected override float Arrange(float width)
+    {
+        _font = new Letters(Style.Text, M.Font(0.95f));
+        _lines = RichText.Layout(wish.Text, width - 0.8f * M.Rem, _font, rich: false);
+        return _lines.Count * 0.95f * 1.45f * M.Rem;
+    }
+
+    public override void _Draw()
+    {
+        DrawRect(new Rect2(0, 0, Mathf.Max(2, Mathf.Round(0.18f * M.Rem)), Size.Y), new Color(wish.Color));
+        Pen.Lines(this, _font, _lines, 0.8f * M.Rem, 0, 0.95f * 1.45f * M.Rem, M.Line, Style.Ink, Halo.None);
     }
 }
 

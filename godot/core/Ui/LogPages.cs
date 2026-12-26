@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Echolot.Core.Crew;
 using Echolot.Core.Story;
 using Echolot.Core.World;
 
@@ -16,12 +17,15 @@ public sealed record LogEntryPage(string Title, string Where, IReadOnlyList<stri
 /// <summary>Page with the messages of a chapter.</summary>
 public sealed record LogTalkPage(string Title, IReadOnlyList<Line> Lines);
 
-/// <summary>An entry of the list on the left. One of the two pages is set.</summary>
-public sealed record LogItem(string Id, string Label, string? Small, LogEntryPage? Entry, LogTalkPage? Talk);
+/// <summary>Page of the crew's finds: each with the one who made it. Who is null as long as nobody knows.</summary>
+public sealed record LogFindsPage(string Title, string Count, IReadOnlyList<(string Text, string? Who)> Finds);
+
+/// <summary>An entry of the list on the left. One of the pages is set.</summary>
+public sealed record LogItem(string Id, string Label, string? Small, LogEntryPage? Entry, LogTalkPage? Talk, LogFindsPage? Finds = null);
 
 /// <summary>Port of the contents of src/ui/logbook.ts: which entries stand where, and what is on their pages.</summary>
-// Phase G: lines and entries of the crew, finds on the way.
-public sealed partial class LogPages(Logbook log, Func<string, bool> heard, bool free)
+/// <param name="crew">Flying together: everybody finds the lines as they have heard them, and what the crew has found on the way.</param>
+public sealed partial class LogPages(Logbook log, Func<string, bool> heard, bool free, ICrew? crew = null)
 {
     public static readonly IReadOnlyList<LogTab> Tabs = [LogTab.Places, LogTab.Life, LogTab.Radio, LogTab.Knowledge];
 
@@ -73,6 +77,7 @@ public sealed partial class LogPages(Logbook log, Func<string, bool> heard, bool
     {
         var items = new List<LogItem>();
         if (tab == LogTab.Radio) AddRadio(items);
+        if (tab == LogTab.Knowledge && crew is not null) AddFinds(items, crew);
         foreach (var e in log.Entries)
         {
             if (TabOf(e.Kind) != tab || !log.Has(e.Id)) continue;
@@ -82,13 +87,26 @@ public sealed partial class LogPages(Logbook log, Func<string, bool> heard, bool
         return items;
     }
 
+    /// <summary>Finds on the way, with whoever has made them.</summary>
+    private static void AddFinds(List<LogItem> items, ICrew crew)
+    {
+        var found = Finds.All.Where(f => crew.Finds.Found.Contains(f.Id)).ToList();
+        if (found.Count == 0) return;
+        var page = new LogFindsPage(Loc.L("Funde unterwegs", "Finds along the way"), Loc.L($"{found.Count} von {Finds.All.Count}", $"{found.Count} of {Finds.All.Count}"),
+            [.. found.Select(f => ((string)f.Text, crew.Ui.WhoDid(f.Id.Id()) is { Length: > 0 } who ? Loc.L($"gefunden von {who}", $"found by {who}") : null))]);
+        items.Add(new LogItem("funde", Loc.L("Funde", "Finds"), $"{found.Count} / {Finds.All.Count}", null, null, page));
+    }
+
+    /// <summary>With a crew every line as this player hears it, then those that exist only there.</summary>
+    private IEnumerable<Line> Spoken() => crew is null ? Lines.All : Lines.All.Select(l => crew.Radio.Pick(l.Id) ?? l).Concat(Lines.OfCrew.Where(l => l.For is null));
+
     private void AddRadio(List<LogItem> items)
     {
         var chapters = new List<(string Id, List<Line> Lines)>();
-        foreach (var line in Lines.All)
+        foreach (var line in Spoken())
         {
             var id = line.Id[..Math.Max(0, line.Id.IndexOf('_'))];
-            if (!heard(line.Id) || !Chapters.ContainsKey(id)) continue;
+            if (!(heard(line.Id) || (line.For is { } instead && heard(instead))) || !Chapters.ContainsKey(id)) continue;
             var i = chapters.FindIndex(c => c.Id == id);
             if (i < 0)
             {

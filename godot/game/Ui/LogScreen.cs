@@ -72,8 +72,17 @@ public sealed partial class LogScreen : Shell
             foreach (var line in talk.Lines)
             {
                 TalkBlock block = null!;
-                block = new TalkBlock(LogPages.Speaker(line.Who), line.Text, () => _ = Play(line.Id, block));
+                block = new TalkBlock(LogPages.Speaker(line.Who), line.Text, () => _ = Play(Loc.En && line.EnVoice is { } voice ? voice : line.Id, block));
                 pane.Add(block);
+            }
+        }
+        if (item.Finds is { } finds)
+        {
+            pane.Add(new TitleBlock(finds.Title, 0.3f)).Add(new ParagraphBlock(finds.Count) { Under = 1.3f });
+            foreach (var (text, who) in finds.Finds)
+            {
+                pane.Add(new ParagraphBlock(text) { FontSize = 1.1f, LineHeight = 1.58f, Color = Style.Ink, Under = who is null ? 0.8f : 0.15f });
+                if (who is not null) pane.Add(new ParagraphBlock(who) { FontSize = 0.88f, Under = 0.8f });
             }
         }
         ShowPane(pane);

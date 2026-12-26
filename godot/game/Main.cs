@@ -11,6 +11,7 @@ using Echolot.Game.Render.Creatures;
 using Echolot.Game.Render.Post;
 using Godot;
 using Surface = Echolot.Game.Render.Surface;
+using CrewMemory = Echolot.Core.Crew.CrewMemory;
 
 namespace Echolot.Game;
 
@@ -28,6 +29,8 @@ public partial class Main : Node
 
     private static RenderHost? _host;
     private GameSession? _session;
+    /// <summary>The ship one belongs to, for the way back aboard.</summary>
+    private readonly CrewMemory _memory = new();
     private bool _quitting;
 
     public override void _Ready()
@@ -64,6 +67,14 @@ public partial class Main : Node
         catch (Exception e)
         {
             GD.PushError("saving: " + e);
+        }
+        try
+        {
+            _session?.Goodbye();
+        }
+        catch (Exception e)
+        {
+            GD.PushError("leaving the crew: " + e);
         }
         Quit(0);
     }
@@ -205,6 +216,7 @@ public partial class Main : Node
             Storage = storage,
             Leave = () => Callable.From(Restart).CallDeferred(),
             Quit = SaveAndQuit,
+            Memory = _memory,
         };
         AddChild(_session);
     }

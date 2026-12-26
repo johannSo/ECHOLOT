@@ -92,8 +92,8 @@ public sealed partial class InputBridge : Node
         _ui.State.WindowFocused = false;
         g.Input.ReleaseAll();
         Capture(false);
-        // Phase G: in co-op the others fly on, there is no pause then.
-        if (_ui.State.Playing) _ui.OpenPause();
+        // The others fly on: the game only asks for a click then (UiState).
+        if (_ui.State.Playing && g.Crew is null) _ui.OpenPause();
     }
 
     // ---------- Gamepad ----------

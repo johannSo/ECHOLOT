@@ -343,6 +343,7 @@ public class ScreensTests : IDisposable
         public void Choice(double x, double y, double r) { }
         public void Label(string text, double x, double y, double size, double align, double width, MapInk ink) => Drawn.Add(("text " + text + (align == 0 ? "left" : align == 1 ? "right" : "center"), [x, y, Alpha]));
         public void Post(double x, double y) { }
+        public void Wish(string name, string color, double x, double y, double width, double? line) => Drawn.Add(("wish " + name + color, [x, y, line ?? double.NaN]));
         public void Ship(double x, double y) { }
     }
 

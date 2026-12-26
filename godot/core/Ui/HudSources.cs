@@ -50,6 +50,8 @@ public sealed class MenuActions
     public Action? Autosave { get; set; }
     /// <summary>Clears the running game; the menu follows. The browser version reloaded the page here.</summary>
     public Action? LeaveGame { get; set; }
+    /// <summary>What outlives the way back to the main menu: the ship one belongs to.</summary>
+    public Crew.CrewMemory Memory { get; init; } = new();
     /// <summary>Closes the program.</summary>
     public Action? Quit { get; set; }
 }

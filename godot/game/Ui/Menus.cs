@@ -1,4 +1,5 @@
 using Echolot.Core;
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Ui;
 using Echolot.Core.Story;
@@ -7,10 +8,10 @@ using Godot;
 namespace Echolot.Game.Ui;
 
 /// <summary>Port of src/ui/menus.ts: main menu, pause, settings, controls and sources. The texts are in <see cref="MenuTexts"/>.</summary>
-// Phase G: "Fly together", page of the crew, leaving the ship.
 public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActions actions)
 {
     private Shell? _main;
+    private Boarding? _boarding;
 
     private static string L(string de, string en) => Loc.L(de, en);
 
@@ -27,6 +28,7 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
             "continue" => () => Begin(actions.Continue),
             "new" when save is null => () => Begin(actions.NewGame),
             "new" => () => Ask(shell, MenuTexts.NewJourney(save), () => Begin(actions.NewGame)),
+            "crew" => () => FlyTogether(shell),
             "free" when save?.Done == true => () => Begin(actions.Continue),
             "free" => () => Ask(shell, MenuTexts.FreeFlight(save), () => Begin(actions.FreeFlight)),
             "settings" => () => shell.ShowPane(SettingsPane(false)),
@@ -38,6 +40,81 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
         _main = shell;
         ui.Push(shell);
         if (open is not null) shell.Choose(open);
+    }
+
+    /// <summary>
+    /// Right after the main menu has opened: whoever has cast off alone in the lobby begins the normal journey, and whoever was aboard a
+    /// ship goes back to it. (arrive() in src/ui/menus.ts.)
+    /// </summary>
+    public void Arrive()
+    {
+        if (_main is not { } shell || g.Crew is not null) return;
+        if (actions.Memory.Alone is { } alone)
+        {
+            actions.Memory.Alone = null;
+            shell.Choose(alone == Solo.New ? "new" : "continue");
+        }
+        else if (actions.Memory.Berth is not null) shell.Choose("crew");
+    }
+
+    /// <summary>How to get aboard a ship. For tests also before the page has been opened.</summary>
+    public Boarding Boarding
+    {
+        get
+        {
+            if (_boarding is not null) return _boarding;
+            _boarding = new Boarding(g, actions.Memory);
+            _boarding.Aboard += crew =>
+            {
+                crew.Left = () =>
+                {
+                    actions.Memory.Close();
+                    g.Pipeline.Fade = 0;
+                    ui.PopAll();
+                    actions.LeaveGame?.Invoke();
+                };
+                ui.Push(new LobbyScreen(ui, new LobbyModel(g, _boarding, actions.Memory)));
+            };
+            return _boarding;
+        }
+    }
+
+    /// <summary>Page "Fly together".</summary>
+    private void FlyTogether(Shell shell)
+    {
+        var boarding = Boarding;
+        var block = new BoardingBlock(boarding, () => g.Input.OnPad);
+        Pane pane = null!;
+        var fresh = false;
+        void Changed() => fresh = true;
+        boarding.Changed += Changed;
+        pane = new Pane(CrewTexts.Title, wide: true)
+        {
+            Ticked = () =>
+            {
+                boarding.Tick();
+                if (!fresh) return;
+                fresh = false;
+                pane.Refit(static () => { });
+            },
+            Left = () =>
+            {
+                boarding.Changed -= Changed;
+                boarding.Close();
+            },
+        };
+        pane.Add(block);
+        block.Next = pane.Go;
+        shell.ShowPane(pane);
+        boarding.Begin();
+        pane.Go(block.First);
+    }
+
+    /// <summary>Leaves the ship; the journey stays with the others and in the own save.</summary>
+    private void LeaveShip()
+    {
+        actions.Memory.Forget();
+        g.Crew?.Leave();
     }
 
     private static MenuItem Item(MenuEntry e, Action go) => new(e.Id, e.Label, go, e.Hint, Disabled: e.Disabled);
@@ -69,8 +146,8 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
     /// <param name="open">"controls" or "settings": begins with this page.</param>
     public void Pause(string? open = null)
     {
-        var shell = new Shell(title: false) { Heading = MenuTexts.Paused, HeadingLines = MenuTexts.PauseLines(g), HelpCloses = open == "controls" };
-        var entries = MenuTexts.Pause(g.Mode);
+        var shell = new Shell(title: false) { Heading = g.Crew is null ? MenuTexts.Paused : MenuTexts.Menu, HeadingLines = MenuTexts.PauseLines(g), HelpCloses = open == "controls" };
+        var entries = MenuTexts.Pause(g.Mode, g.Crew is not null);
 
         Action Instead(Action next) => () =>
         {
@@ -87,7 +164,9 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
             "settings" => () => shell.ShowPane(SettingsPane(true)),
             "controls" => () => shell.ShowPane(ControlsPane()),
             "menu" => () => Ask(shell, MenuTexts.Interrupt("menu"), BackToMain),
-            "quit" => () => Ask(shell, MenuTexts.Interrupt("quit"), () =>
+            "crew" => () => ShowCrew(shell, g.Crew!),
+            "leave" => () => Ask(shell, CrewPage.Leaving(g.Crew!, Boarding.Carries), LeaveShip),
+            "quit" => () => Ask(shell, g.Crew is { } crew ? MenuTexts.QuitCrew(crew, Boarding.Carries) : MenuTexts.Interrupt("quit"), () =>
             {
                 actions.Autosave?.Invoke();
                 actions.Quit?.Invoke();
@@ -98,9 +177,52 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
         if (open is not null) shell.Choose(open);
     }
 
+    /// <summary>Page "Crew": who sits where, code, switches and removing.</summary>
+    private void ShowCrew(Shell shell, ICrew crew)
+    {
+        var page = new CrewPage(crew, Boarding);
+        page.Refresh();
+        var seen = page.Version;
+        CrewPageBlock block = null!;
+        Pane pane = null!;
+        pane = new Pane(CrewPage.Title)
+        {
+            Ticked = () =>
+            {
+                page.Refresh();
+                if (page.Version == seen) return;
+                seen = page.Version;
+                pane.Refit(block.TakeOver);
+            },
+        };
+        block = new CrewPageBlock(page, change => pane.Refit(change));
+        block.TakeOver();
+        pane.Add(block);
+        shell.ShowPane(pane);
+    }
+
+    private void EndCrew(ICrew crew)
+    {
+        var page = CrewEnd.Of(g, crew);
+        EndShell shell = null!;
+        shell = new EndShell(() => ui.Pop(shell)) { Heading = MenuTexts.Home, HeadingLines = [MenuTexts.HomeLine(g.World.Jd)] };
+        shell.SetItems(CrewEnd.Entries().Select(e => Item(e, e.Id == "free" ? () => ui.Pop(shell) : LeaveShip)));
+        ui.Push(shell);
+        var people = new PeopleBlock();
+        people.Show([.. page.Hands.Select(h => new PeopleBlock.Row(h.Color, h.Name, "", h.Wanted))]);
+        var pane = new Pane(page.Title).Add(people);
+        if (page.Facts.Count > 0) pane.Add(new FactsBlock(page.Facts, column: true));
+        shell.ShowPane(pane.Text(page.Text));
+    }
+
     /// <summary>The last page after the credits: port of endScreen() in src/ui/credits.ts.</summary>
     public void End()
     {
+        if (g.Crew is { } crew)
+        {
+            EndCrew(crew);
+            return;
+        }
         var log = g.Get<Logbook>("log");
         var story = g.Get<StorySystem>("story");
         var branch = (string?)story?.Flags["branch"];
@@ -146,13 +268,19 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
     {
         if (language == Loc.Lang) return;
         // The story has its texts from the old language; so the way leads over the main menu, as in the browser version.
-        if (inGame) actions.Autosave?.Invoke();
+        if (inGame && g.Crew is null) actions.Autosave?.Invoke();
         var open = _main is not null && GodotObject.IsInstanceValid(_main) && _main.Open is not null ? _main.CurrentId : null;
         Loc.Lang = language;
         Settings.StoreLanguage(g.Storage);
         ui.PopAll();
         ui.Relabel();
         if (ui.Booting && _main is null) return;
+        if (g.Crew is { } crew)
+        {
+            // Says goodbye and comes back aboard by itself: the berth stays.
+            crew.Leave();
+            return;
+        }
         if (inGame)
         {
             actions.LeaveGame?.Invoke();
@@ -163,8 +291,8 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
 
     private Pane SettingsPane(bool inGame)
     {
-        const string de = "Das Spiel kehrt ins Hauptmenü zurück. Über „Fortsetzen“ geht es am letzten Speicherpunkt weiter.";
-        const string en = "The game returns to the main menu. “Continue” takes you on from the last save point.";
+        var de = g.Crew is null ? "Das Spiel kehrt ins Hauptmenü zurück. Über „Fortsetzen“ geht es am letzten Speicherpunkt weiter." : "Das Spiel lädt neu. Danach bist du von selbst wieder an Bord.";
+        var en = g.Crew is null ? "The game returns to the main menu. “Continue” takes you on from the last save point." : "The game reloads and brings you straight back aboard.";
         // Whoever changes the language reads the other one: the note stands there in both.
         string[] note = inGame ? [L(de, en), L(en, de)] : [];
         var pane = new Pane(L("Einstellungen", "Settings")).Add(new SettingBlock("Sprache / Language", LanguageRow(inGame), note));
@@ -176,7 +304,7 @@ public sealed partial class Menus(GameCore g, GameUi ui, MenuFlow flow, MenuActi
         return pane.Buttons(new UiButton(UiButton.Look.Plain, SettingsPage.FullScreen, () => ui.FullScreen = !ui.FullScreen));
     }
 
-    private static Pane ControlsPane() => new Pane(L("Steuerung", "Controls"), wide: true).Add(new KeysBlock([.. Controls.All])).Text(Controls.Footer);
+    private Pane ControlsPane() => new Pane(L("Steuerung", "Controls"), wide: true).Add(new KeysBlock([.. g.Crew is null ? Controls.All : Controls.AllOfCrew])).Text(Controls.Footer);
 
     private static Pane SourcesPane()
     {

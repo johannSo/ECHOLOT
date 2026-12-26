@@ -1,3 +1,4 @@
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Story;
 using Echolot.Core.World;
@@ -33,11 +34,28 @@ public sealed class MapSources
     }
 }
 
+/// <summary>Where somebody in the crew would like to go. Place: null = orbit.</summary>
+internal readonly record struct CrewWish(Member Who, string Body, string? Place)
+{
+    public static IEnumerable<CrewWish> Of(ICrew crew)
+    {
+        var wishes = crew.Signals(Signal.Course);
+        foreach (var member in crew.Members)
+        {
+            if (!wishes.TryGetValue(member.Slot, out var v) || v is not [var body, ..] || body < 0 || body >= Bodies.All.Count) continue;
+            var at = v.Length > 1 ? (int)v[1] - 1 : -1;
+            yield return new CrewWish(member, Bodies.All[(int)body].Id, at >= 0 && at < Places.All.Count ? Places.All[at].Id : null);
+        }
+    }
+}
+
 /// <summary>A destination on the panel. Id: null = orbit.</summary>
 public sealed record MapPlace(string? Id, string Name, string Where);
 
+/// <summary>Somebody would like to go to this body. Color as in the page of the browser, "#rrggbb".</summary>
+public readonly record struct MapWish(string Color, string Text);
+
 /// <summary>Port of the panel beside the map, pick() in src/ui/map.ts: everything about one body and the destinations there.</summary>
-// Phase G: who has set up the post, who would like to go there, "Suggest" instead of "Set course".
 public sealed class MapInfo
 {
     private const double LightSpeed = 299792458;
@@ -54,6 +72,8 @@ public sealed class MapInfo
     public string Landing { get; }
     /// <summary>About the listening post, or null.</summary>
     public string? Post { get; }
+    /// <summary>Who in the crew would like to go here.</summary>
+    public IReadOnlyList<MapWish> Wishes { get; }
     /// <summary>Orbit first.</summary>
     public IReadOnlyList<MapPlace> Destinations { get; }
     public IReadOnlyList<(string Label, string Value)> Readings { get; }
@@ -63,7 +83,8 @@ public sealed class MapInfo
     public bool Open { get; private set; }
     /// <summary>Below the button: why not, or how long it takes.</summary>
     public string Advice { get; private set; } = "";
-    public static string Go => Loc.L("Kurs setzen", "Set course");
+    /// <summary>Text of the button. Whoever does not fly can only suggest.</summary>
+    public string Go => g.Crew is { Pilot: false } ? Loc.L("Vorschlagen", "Suggest") : Loc.L("Kurs setzen", "Set course");
 
     public MapInfo(GameCore game, MapSources sources, string id, string? place)
     {
@@ -75,15 +96,26 @@ public sealed class MapInfo
         About = Facts.About(id);
         Landing = Facts.LandText(Body);
         Post = sources.HasPost(id)
-            ? sources.Done
+            ? (sources.Done
                 ? Loc.L($"Hier steht ein Horchposten ({sources.Posts} von {sources.AllPosts}).", $"There is a listening post here ({sources.Posts} of {sources.AllPosts}).")
-                : Loc.L("Hier steht ein Horchposten.", "There is a listening post here.")
+                : Loc.L("Hier steht ein Horchposten.", "There is a listening post here."))
+              + By(id)
             : sources.Done && Body.Landable ? Loc.L("Hier fehlt noch ein Horchposten.", "No listening post here yet.") : null;
+        Wishes = g.Crew is { } crew ? [.. CrewWish.Of(crew).Where(w => w.Body == id).Select(w => new MapWish(w.Who.Color, Say(w)))] : [];
         var destinations = new List<MapPlace> { new(null, Loc.L("Umlaufbahn", "Orbit"), "") };
         foreach (var p in Places.All) if (p.Body == id && !p.Hidden) destinations.Add(new MapPlace(p.Id, p.Name, Fmt.LatLon(p.Lat, p.Lon)));
         Destinations = destinations;
         Readings = Read();
         Choose(place);
+    }
+
+    /// <summary>Who has set up the post.</summary>
+    private string By(string id) => g.Crew?.Ui.WhoDid("post_" + id) is { Length: > 0 } who ? Loc.L($" Aufgestellt von {who}.", $" Set up by {who}.") : "";
+
+    private static string Say(in CrewWish wish)
+    {
+        var place = wish.Place is { } at ? ": " + (string)Places.Get(at).Name : "";
+        return (wish.Who.Me ? Loc.L("Dein Vorschlag", "Your suggestion") : Loc.L($"{wish.Who.Name} möchte hierhin", $"{wish.Who.Name} would like to go here")) + place;
     }
 
     private List<(string, string)> Read()

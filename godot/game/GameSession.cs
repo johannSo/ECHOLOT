@@ -1,5 +1,6 @@
 using Echolot.Core;
 using Echolot.Core.Audio;
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
 using Echolot.Core.Story;
@@ -27,6 +28,10 @@ public sealed partial class GameSession : Node
     private InputBridge? _bridge;
     private Sound _sound = null!;
     private bool _loaded, _hidden;
+    /// <summary>Behind a closed window: since when, how many frames in this span, and whether somebody else has taken over.</summary>
+    private double _hiddenFor;
+    private int _hiddenFrames;
+    private bool _handedOver;
 
     public GameCore G { get; private set; } = null!;
     public StorySystem Story { get; private set; } = null!;
@@ -39,6 +44,8 @@ public sealed partial class GameSession : Node
     /// <summary>The player wants to go back to the main menu, or out of the program.</summary>
     public required Action Leave { get; init; }
     public required Action Quit { get; init; }
+    /// <summary>The ship this game belongs to; outlives the session.</summary>
+    public CrewMemory Memory { get; init; } = new();
     /// <summary>The bot plays instead of a person; the result goes to BotDone.</summary>
     public BotOptions? Autoplay { get; init; }
     public Action<BotResult>? BotDone { get; init; }
@@ -175,6 +182,7 @@ public sealed partial class GameSession : Node
         },
         Autosave = Save,
         LeaveGame = Leave,
+        Memory = Memory,
         Quit = Quit,
     };
 
@@ -194,12 +202,13 @@ public sealed partial class GameSession : Node
 
     /// <summary>
     /// One frame of a game that runs by itself. While nobody can see the window the game stands still and the sound fades out, as
-    /// a browser does with a hidden page (visibilitychange in src/audio/director.ts).
+    /// a browser does with a hidden page (visibilitychange in src/audio/director.ts). With a crew the game goes on, and so does the radio.
     /// </summary>
     public void Frame(double delta)
     {
-        // Phase G: with a crew the game goes on behind a closed window, and so does the radio.
-        var hidden = _loaded && !Ui.Booting && Autoplay is null && Unseen();
+        var unseen = _loaded && !Ui.Booting && Autoplay is null && Unseen();
+        if (G.Crew is { } crew) Behind(crew, unseen, delta);
+        var hidden = unseen && G.Crew is null;
         if (hidden != _hidden)
         {
             _hidden = hidden;
@@ -208,6 +217,37 @@ public sealed partial class GameSession : Node
         }
         if (!hidden) Step(delta);
         else _sound.Engine.Tick(delta); // until the fade is over
+    }
+
+    /// <summary>
+    /// If the system gives a hidden game hardly any time, somebody else has to lead and fly: fewer than five frames per second over six
+    /// seconds, as in keepRunning() of src/crew/net/transport.ts.
+    /// </summary>
+    private void Behind(ICrew crew, bool unseen, double delta)
+    {
+        const double slow = 6;
+        if (!unseen)
+        {
+            _hiddenFor = _hiddenFrames = 0;
+            _handedOver = false;
+            return;
+        }
+        _hiddenFor += delta;
+        _hiddenFrames++;
+        if (_hiddenFor < slow) return;
+        if (!_handedOver && _hiddenFrames < slow * 5)
+        {
+            _handedOver = true;
+            crew.HandOver();
+        }
+        _hiddenFor = _hiddenFrames = 0;
+    }
+
+    /// <summary>The window closes: the others are told at once.</summary>
+    public void Goodbye()
+    {
+        (G.Crew as CrewSystem)?.Gone();
+        Memory.Close(forGood: true);
     }
 
     public override void _ExitTree() => _sound.Dispose();

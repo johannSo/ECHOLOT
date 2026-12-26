@@ -147,6 +147,17 @@ public sealed partial class MapCanvas : Control, IMapCanvas
 
     // ---------- Texts ----------
 
+    void IMapCanvas.Wish(string name, string color, double x, double y, double width, double? line)
+    {
+        float u = _rem, left = (float)(x - width / 2) - 0.4f * u, top = (float)y - 0.62f * u;
+        var ink = Faded(new Color(color));
+        DrawRect(new Rect2(left, top, (float)width + 0.8f * u, 1.24f * u), Faded(new Color(0, 0, 0, 0.7f)));
+        DrawRect(new Rect2(left, top, 0.18f * u, 1.24f * u), ink);
+        var font = Font(0.88 * u, true);
+        Pen.Text(this, font, (float)(x - width / 2) + 0.08f * u, font.Baseline(top, 1.24f * u), name, Faded(Style.Ink), Halo.None);
+        if (line is { } end) DrawLine(new Vector2((float)x, top + 1.24f * u), new Vector2((float)x, (float)end), ink, 1.4f * _px);
+    }
+
     void IMapCanvas.Label(string text, double x, double y, double size, double align, double width, MapInk ink)
     {
         float w = (float)width, left = (float)(x - width * align), middle = (float)y;

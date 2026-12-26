@@ -33,7 +33,6 @@ public sealed record ControlGroup(LText Title, IReadOnlyList<ControlRow> Rows);
 /// <summary>Port of the overview of all keys in src/ui/keys.ts.</summary>
 public static class Controls
 {
-    // Phase G: CREW_CONTROLS in front, CREW_PAD at the end.
     public static readonly IReadOnlyList<ControlGroup> Groups =
     [
         new(new LText("Im Schiff", "In the ship"),
@@ -111,8 +110,36 @@ public static class Controls
         new([new(new LText("Menü", "Menu"))], new LText("Pause", "Pause")),
     ];
 
+    /// <summary>What there is to do in a crew.</summary>
+    public static readonly ControlGroup Crew = new(new LText("Mannschaft", "Crew"),
+    [
+        new([new("seat1")], new LText("Ans Steuer, oder das Steuer behalten", "Take the controls, or keep them")),
+        new([new("seat2"), new("seat3"), new("seat4")], new LText("Durch einen Sensorkopf schauen, eine Kamera auf dem Rumpf: Mast, Bauch, Heck", "Look through a sensor head, a camera on the hull: mast, belly, stern")),
+        new([new(new LText("Mausrad", "Mouse wheel"))], new LText("Am Kopf: näher heran", "At a head: zoom in")),
+        new([new("view")], new LText("Vom Kopf zurück in die Kabine", "Back from the head to the cabin")),
+        new([new("up")], new LText("Am Kopf halten: Kraft geben", "Hold at a head: give power")),
+        new([new("mark")], new LText("Marke setzen, wohin du schaust", "Set a mark where you are looking")),
+        new([new("phrase")], new LText("Halten: den anderen etwas zurufen", "Hold: call something to the others")),
+        new([new("group")], new LText("Zu den anderen aufschließen", "Catch up with the others")),
+        new([new("interact")], new LText("Bei Freunden: aufhelfen, Luft teilen", "Near friends: help up, share air")),
+    ]);
+
+    public static readonly ControlGroup CrewPad = new(new LText("Gamepad in der Mannschaft", "Gamepad in a crew"),
+    [
+        new([new(new LText("Linker Stick", "Left stick"))], new LText("Am Kopf: näher heran", "At a head: zoom in")),
+        new([new(new LText("RT", "RT"))], new LText("Am Kopf halten: Kraft geben", "Hold at a head: give power")),
+        new([new(new LText("Rechter Stick gedrückt", "Right stick pressed"))], new LText("Marke setzen, am Steuer bremsen", "Set a mark, brake when flying")),
+        new([new(new LText("Steuerkreuz rechts", "D-pad right"))], new LText("Am Kopf: nächster Kopf", "At a head: next head")),
+        new([new(new LText("Y", "Y"))], new LText("Vom Kopf zurück in die Kabine", "Back from the head to the cabin")),
+        new([new(new LText("A", "A"))], new LText("Angebot annehmen, Freunden helfen", "Accept an offer, help friends")),
+        new([new(new LText("View gehalten", "Hold View"))], new LText("Den anderen etwas zurufen", "Call something to the others")),
+    ]);
+
     /// <summary>Everything the page of the menu shows, the gamepad last.</summary>
     public static IEnumerable<ControlGroup> All => [.. Groups, new ControlGroup(new LText("Gamepad", "Gamepad"), Pad)];
+
+    /// <summary>The same for somebody in a crew.</summary>
+    public static IEnumerable<ControlGroup> AllOfCrew => [Crew, .. All, CrewPad];
 
     public static LText Footer { get; } = new("Die Pfeiltasten wirken wie W, A, S und D. Esc gibt den Mauszeiger frei.", "The arrow keys work like W, A, S and D. Esc releases the mouse pointer.");
 

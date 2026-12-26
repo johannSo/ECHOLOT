@@ -155,6 +155,9 @@ public sealed partial class NotesPart : Part
         }
     }
 
+    /// <summary>A page of the menu is open while the others fly on: the notes stand at the lower right, where nothing else is.</summary>
+    public bool Low { get; set; }
+
     public bool Any => _boxes.Count > 0;
     public float Left => Position.X - (_boxes.Count > 0 ? _boxes.Max(b => b.Wide) : 0);
     public float Bottom => Position.Y + (_boxes.Count > 0 ? _boxes.Sum(b => b.Height + 0.5f * M.Rem) - 0.5f * M.Rem : 0);
@@ -195,6 +198,8 @@ public sealed partial class NotesPart : Part
             box.Tick(real, y);
             y += box.Height + 0.5f * M.Rem;
         }
+        var top = Low ? Mathf.Round(M.Height - 1.4f * M.Rem - y) : M.Edge * 0.9f + _down;
+        if (Position.Y != top) MoveTo(M.Width - M.Edge, top);
     }
 }
 

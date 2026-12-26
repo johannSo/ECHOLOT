@@ -130,7 +130,8 @@ public sealed partial class GameUi : CanvasLayer, IUi
         AddChild(_film);
         AddChild(_top);
         foreach (var p in (Part[])[_lid, _down, _tags, _visor, _markersPart, _sight, _lock, _sample, _warnings, _landing, _speed, _horizon, _altitude, _suit, _suitRight, _dive, _diveRight, _trip, _listener, _goal, _prompts, _strip, _side, _phrase, _wheel]) AddPart(_hud, p);
-        foreach (var p in (Part[])[_bars, _title, _filmPrompts, _notes, _subtitle, _count]) AddPart(_film, p);
+        foreach (var p in (Part[])[_bars, _title, _filmPrompts, _subtitle, _count]) AddPart(_film, p);
+        AddPart(this, _notes); // above the pages: with a crew the news go on there
         AddPart(this, _cover);
         _hud.Visible = false;
         GetViewport().SizeChanged += Resize;
@@ -361,6 +362,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
     {
         _begun = true;
         _menus.MainMenu();
+        _menus.Arrive();
     }
 
     /// <param name="page">"controls" or "settings": begins with this page.</param>
@@ -427,7 +429,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
     {
         if (MenuOpen || g.Get<Logbook>("log") is not { } log) return;
         var story = g.Get<StorySystem>("story");
-        Push(new LogScreen(g, new LogPages(log, line => story?.Radio.Heard.Contains(line) == true, story?.Done == true), id));
+        Push(new LogScreen(g, new LogPages(log, line => story?.Radio.Heard.Contains(line) == true, story?.Done == true, g.Crew), id));
     }
 
     /// <summary>The rolling credits. Once the story stands at "free" the last page follows.</summary>
@@ -440,7 +442,7 @@ public sealed partial class GameUi : CanvasLayer, IUi
         {
             Pop(screen, false);
             result.Resolve();
-        });
+        }, g.Crew);
         Push(screen);
         return result;
     }
@@ -616,10 +618,13 @@ public sealed partial class GameUi : CanvasLayer, IUi
         {
             _count.Refresh(crew);
             _notes.Down = (hud && _strip.On ? _strip.Tall : 0) + 0.5f * _m.Rem;
-            _notes.Visible = !(State.TitleShown && State.TitleIsSentence);
             _subtitle.Crewed = true;
         }
         if (_film.Visible == State.Covered) _film.Visible = !State.Covered;
+        // Whole sentences on black stand alone, and in the credits there are only names.
+        var notes = crew is null ? !State.Covered : !(State.TitleShown && State.TitleIsSentence) && TopScreen is not (RollScreen or PhotoScreen);
+        if (_notes.Visible != notes) _notes.Visible = notes;
+        _notes.Low = crew is not null && State.Covered;
         _bars.Refresh(State.Boxed, real);
         _title.Refresh(State, (float)HudLayout.TitleBottom(_m.Height, State.Talking), real);
         _notes.Refresh(State);

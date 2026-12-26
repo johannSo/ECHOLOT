@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Echolot.Core.Crew;
 
 namespace Echolot.Core.Ui;
 
@@ -7,10 +8,11 @@ public enum CreditKind { Heading, Item, Paragraph }
 /// <summary>A piece of the page "Sources and thanks".</summary>
 public sealed record CreditBlock(CreditKind Kind, string Text);
 
-public enum RollKind { Mark, Small, Heading, Line, Quote }
+public enum RollKind { Mark, Small, Heading, Line, Quote, Cast }
 
 /// <summary>A line of the rolling credits.</summary>
-public sealed record RollLine(RollKind Kind, string Text);
+/// <param name="Name">Only for Cast: who has played the person in Text.</param>
+public sealed record RollLine(RollKind Kind, string Text, string? Name = null);
 
 /// <summary>
 /// Port of the texts in src/ui/credits.ts: the page "Sources and thanks" and the rolling credits. The licences come from
@@ -179,8 +181,8 @@ public static partial class CreditsText
 
     // ---------- Rolling credits ----------
 
-    // Phase G: names and jobs of the crew instead of Mika, and Professor Lenz on the radio.
-    public static List<RollLine> Roll()
+    /// <param name="crew">Flying together: everybody who belongs to the crew instead of Mika alone.</param>
+    public static List<RollLine> Roll(ICrew? crew = null)
     {
         var lines = new List<RollLine>
         {
@@ -194,12 +196,15 @@ public static partial class CreditsText
             foreach (var name in names) lines.Add(new RollLine(RollKind.Line, name));
         }
 
-        Add(Loc.L("An Bord der Kormoran", "Aboard the Kormoran"), ["Mika Arndt"]);
+        var people = crew is null ? [] : CrewTexts.People(crew);
+        Add(Loc.L("An Bord der Kormoran", "Aboard the Kormoran"), crew is null ? ["Mika Arndt"] : []);
+        foreach (var (who, name) in people) lines.Add(new RollLine(RollKind.Cast, CrewTables.FullName[(int)who], name));
         Add(Loc.L("Im Funk", "On the radio"),
         [
             Loc.L("Ines Falk, Raumflugkontrolle Darmstadt", "Ines Falk, Mission Control Darmstadt"),
             Loc.L("LOT, Bordrechner", "LOT, ship's computer"),
             Loc.L("Johanna Arndt, Projekt Nereus", "Johanna Arndt, Nereus project"),
+            .. people.Any(p => p.Who == Who.Sascha) ? (string[])[Loc.L("Professor Lenz · auf Ines Falks Tastatur", "Professor Lenz · on Ines Falk's keyboard")] : [],
         ]);
         Add(Loc.L("Unter dem Eis, in den Wolken, auf dem Methan", "Under the ice, in the clouds, on the methane"),
         [

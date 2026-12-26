@@ -31,6 +31,8 @@ public interface IMapCanvas
     void Label(string text, double x, double y, double size, double align, double width, MapInk ink);
     /// <summary>A listening post stands there.</summary>
     void Post(double x, double y);
+    /// <summary>Name of somebody who would like to go somewhere, around x and y. line: where the line down to the body ends; null = no line.</summary>
+    void Wish(string name, string color, double x, double y, double width, double? line);
     /// <summary>The bob that shows where the ship is.</summary>
     void Ship(double x, double y);
 }
@@ -76,6 +78,12 @@ public sealed partial class SystemMap
     public void Tick(double dt, double width, double height, double rem, double panel)
     {
         _clock += dt;
+        if (g.Crew is { } crew && _clock >= _wishAt)
+        {
+            _wishAt = _clock + 0.25;
+            _wishes.Clear();
+            _wishes.AddRange(CrewWish.Of(crew));
+        }
         _rem = rem;
         Yaw = MathX.Damp(Yaw, _yawGoal, 9, dt);
         Tilt = MathX.Damp(Tilt, _tiltGoal, 9, dt);
@@ -133,11 +141,41 @@ public sealed partial class SystemMap
             if (s.Id == Selected && live) c.Choice(s.X, s.Y, s.R + _rem * 0.38);
         }
         DrawNames(c, count);
-        // Phase G: where the others would like to go.
+        if (_wishes.Count > 0) DrawWishes(c, count, ship);
         if (ship is not { } at) return;
         var y = at.Y - _rem * 0.35;
         c.Ship(at.X, y);
         c.Label("Kormoran", at.X, y - _rem * 2.6, _rem * 0.88, 0.5, c.Width("Kormoran", _rem * 0.88, false), MapInk.Ship);
+    }
+
+    private readonly List<CrewWish> _wishes = [];
+    private double _wishAt;
+
+    /// <summary>Suggestions of the crew: name above the destination, a line in the colour of the person.</summary>
+    private void DrawWishes(IMapCanvas c, int count, MapPoint? ship)
+    {
+        for (var i = 0; i < _wishes.Count; i++)
+        {
+            var wish = _wishes[i];
+            var at = SpotOf(wish.Body, count);
+            if (at < 0) continue;
+            ref var spot = ref _spots[at];
+            var before = 0;
+            for (var j = 0; j < i; j++) if (SpotOf(_wishes[j].Body, count) == at) before++;
+            // The ship has its own name above it.
+            var free = ship is { } s && MathX.Hypot(s.X - spot.X, s.Y - spot.Y) < _rem * 3 ? _rem * 3 : 0;
+            var y = spot.Y - spot.R - _rem * (2.1 + 1.35 * before) - free;
+            c.Wish(wish.Who.Name, wish.Who.Color, spot.X, y, c.Width(wish.Who.Name, _rem * 0.88, true), before == 0 ? spot.Y - spot.R - _rem * 0.2 : null);
+        }
+    }
+
+    /// <summary>The body itself, otherwise the planet it belongs to; −1 = not on this level.</summary>
+    private int SpotOf(string body, int count)
+    {
+        for (var i = 0; i < count; i++) if (_spots[i].Id == body) return i;
+        var system = SystemOf(body);
+        for (var i = 0; i < count; i++) if (_spots[i].Id == system) return i;
+        return -1;
     }
 
     private void DrawSpace(IMapCanvas c, Level level, double k)

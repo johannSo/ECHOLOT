@@ -1,4 +1,5 @@
 using Echolot.Core;
+using Echolot.Core.Crew;
 using Echolot.Core.Ui;
 using Godot;
 
@@ -15,17 +16,18 @@ public sealed partial class RollScreen : MenuScreen
     private List<FlowLine> _foot = [];
     private bool _fast, _ended;
 
-    public RollScreen(Action end)
+    public RollScreen(Action end, ICrew? crew = null)
     {
         _end = end;
         AddChild(_text);
-        foreach (var line in CreditsText.Roll())
+        foreach (var line in CreditsText.Roll(crew))
         {
             _blocks.Add(line.Kind switch
             {
                 RollKind.Mark => new MarkBlock(line.Text),
                 RollKind.Small => new ParagraphBlock(line.Text) { LineHeight = 1.5f, Under = 0.3f, Align = 0.5f, Balanced = true },
                 RollKind.Heading => new ParagraphBlock(line.Text) { Font = Style.Medium, FontSize = 1.05f, LineHeight = 1.4f, Over = 3.4f, Under = 0.6f, Align = 0.5f },
+                RollKind.Cast => new CastBlock(line.Text, line.Name!),
                 RollKind.Quote => new ParagraphBlock(line.Text) { Font = Style.Big, FontSize = 2.3f, LineHeight = 1.3f, Color = Style.Ink, Over = 5, Under = 1, Align = 0.5f, Balanced = true },
                 _ => new ParagraphBlock(line.Text) { FontSize = 1.28f, LineHeight = 1.5f, Color = Style.Ink, Under = 0.3f, Align = 0.5f, Balanced = true },
             });
@@ -90,6 +92,31 @@ public sealed partial class RollScreen : MenuScreen
         Pen.Gradient(this, new Rect2(0, 0, M.Width, M.Height), false, (0, new Color(0, 0, 0, 0.45f)), (0.35f, new Color(0, 0, 0, 0.8f)), (0.65f, new Color(0, 0, 0, 0.8f)), (1, new Color(0, 0, 0, 0.45f)));
         var line = 1.28f * 1.5f * M.Rem;
         Pen.Lines(this, _hint, _foot, M.Width - M.Edge, M.Height - 0.8f * M.Edge - 0.3f * M.Rem - line, line, M.Line, Style.Dim, Halo.None, 1);
+    }
+
+    /// <summary>Person on the left of the middle, who has played them on the right.</summary>
+    private sealed partial class CastBlock(string person, string name) : Block
+    {
+        private Letters _font = null!;
+        private List<FlowLine> _person = [], _name = [];
+
+        public override float Below => 0.2f;
+        private float Line => 1.28f * 1.5f * M.Rem;
+
+        protected override float Arrange(float width)
+        {
+            _font = new Letters(Style.Text, M.Font(1.28f));
+            var half = (width - 1.4f * M.Rem) / 2;
+            _person = RichText.Layout(person, half, _font, rich: false);
+            _name = RichText.Layout(name, half, _font, rich: false);
+            return Mathf.Max(_person.Count, _name.Count) * Line;
+        }
+
+        public override void _Draw()
+        {
+            Pen.Lines(this, _font, _person, Size.X / 2 - 0.7f * M.Rem, 0, Line, M.Line, Style.Dim, Halo.None, 1);
+            Pen.Lines(this, _font, _name, Size.X / 2 + 0.7f * M.Rem, 0, Line, M.Line, Style.Ink, Halo.None);
+        }
     }
 
     /// <summary>The name of the game, spaced a little.</summary>

@@ -121,7 +121,11 @@ public sealed partial class PhotoScreen : MenuScreen
     public override void Tick(float real)
     {
         base.Tick(real);
-        _camera.Tick(real);
+        if (!_camera.Tick(real))
+        {
+            CloseSelf?.Invoke();
+            return;
+        }
         if (_flash <= 0 && _news <= 0) return;
         _flash = Mathf.Max(0, _flash - real / FlashTime);
         _news = Mathf.Max(0, _news - real);

@@ -4,16 +4,18 @@ using Echolot.Core.Maths;
 namespace Echolot.Core.Ui;
 
 /// <summary>
-/// Port of the camera in src/ui/photo.ts: time stands still, the view circles freely around ship, person or a point in front
+/// Port of the camera in src/ui/photo.ts: time stands still (not with a crew), the view circles freely around ship, person or a point in front
 /// of the capsule. Tick has to come after all systems, because it overwrites the view they have set.
 /// </summary>
-// Phase G: in co-op the world goes on, the section goes along with ship or person.
 public sealed class PhotoCamera
 {
     private const double Steepest = 1.45;
 
     private readonly GameCore g;
-    private readonly DVec3 _focus, _up;
+    private readonly DVec3 _up;
+    private DVec3 _focus;
+    private DVec3? _was;
+    private string? _place;
     private readonly bool _ship;
     private readonly double _nearest, _bias;
     /// <summary>What the cameras of ship and suit were before; null = untouched.</summary>
@@ -115,8 +117,31 @@ public sealed class PhotoCamera
 
     // ---------- Frame ----------
 
-    public void Tick(double dt)
+    /// <summary>
+    /// With a crew the world goes on: the section goes along with ship or person. False = the photo is over, because somebody has got in
+    /// or out or has come to another body.
+    /// </summary>
+    private bool Follow()
     {
+        var place = g.Mode + ":" + g.World.Ref.Id;
+        if (_place is not null && place != _place) return false;
+        _place = place;
+        DVec3? now = g.Mode switch
+        {
+            "flight" => g.Ship.Pos,
+            "eva" => g.Get<IEva>("eva")?.Pos,
+            _ => null,
+        };
+        if (now is not { } at) return true;
+        if (_was is { } was) _focus += at - was;
+        _was = at;
+        return true;
+    }
+
+    /// <summary>Returns false if the photo mode has to end.</summary>
+    public bool Tick(double dt)
+    {
+        if (g.Crew is not null && !Follow()) return false;
         var v = g.View;
         var step = dt * _distance * 0.5;
         _yaw = MathX.Damp(_yaw, _yawGoal, 12, dt);
@@ -145,6 +170,7 @@ public sealed class PhotoCamera
         v.Fov = Fov;
         v.Near = _ship ? 0.3 : 0.05;
         g.Pipeline.ExposureBias = _bias * Math.Pow(2, Exposure);
+        return true;
     }
 
     /// <summary>Gives everything back that has been changed.</summary>
