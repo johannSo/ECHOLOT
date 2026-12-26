@@ -59,30 +59,33 @@ public sealed class EnvMatchesThree : Check
             }
         }
         GD.Print($"  worst {100 * worst:0} %");
-        g.Pipeline.ResetExposure = false;
-        await Dimmed(sky, view, material);
-        view.QueueFree();
         Expect(sky.Updates == 2, "the map is made only when asked to");
+        await Dimmed(g, sky, view, material);
+        view.QueueFree();
     }
 
     /// <summary>In a cave the light from the surroundings grows weaker, on matt things as in mirrors.</summary>
-    private async Task Dimmed(EnvSky sky, SubViewport view, ShaderMaterial material)
+    private async Task Dimmed(GameCore g, EnvSky sky, SubViewport view, ShaderMaterial material)
     {
         foreach (var metal in (float[])[0, 1])
         {
             material.SetShaderParameter("uMetalness", metal);
-            var middle = new double[2];
-            for (var i = 0; i < 2; i++)
+            double full = 0;
+            // The map may be made while it is light and while it is dark, and used at another brightness.
+            foreach (var (made, intensity) in ((bool, double)[])[(true, 1), (false, 0.25), (true, 0.25), (false, 1), (false, 0.02), (true, 0.02)])
             {
-                sky.Intensity = i == 0 ? 1 : 0.25;
+                sky.Intensity = intensity;
+                g.Pipeline.ResetExposure = made;
                 sky.FrameDone(0);
                 await NextFrame(3);
                 using var picture = view.GetTexture().GetImage();
                 var c = picture.GetPixel(Size / 2, Size / 2);
-                middle[i] = Luminance(new DVec3(c.R, c.G, c.B));
+                var light = Luminance(new DVec3(c.R, c.G, c.B));
+                if (full == 0) full = light;
+                var line = $"metal {metal}, intensity {intensity}, map {(made ? "made" : "kept")}: {light / full:0.0000} of the light";
+                GD.Print("  " + line);
+                Expect(Math.Abs(light / full / intensity - 1) < 0.04, line);
             }
-            GD.Print($"  metal {metal}, intensity 0.25: {middle[1] / middle[0]:0.000} of the light");
-            Expect(Math.Abs(middle[1] / middle[0] - 0.25) < 0.01, $"metal {metal}: intensity 0.25 leaves {middle[1] / middle[0]:0.000} of the light");
         }
         sky.Intensity = 1;
     }

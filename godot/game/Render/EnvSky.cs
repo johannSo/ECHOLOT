@@ -10,7 +10,7 @@ namespace Echolot.Game.Render;
 /// </summary>
 public sealed class EnvSky : IRenderPart
 {
-    private static readonly StringName AboveName = "uSky", BelowName = "uGround", UpName = "uUpDir", SunToName = "uSunTo", SunLightName = "uSunLight", PlanetDirName = "uPlanetDir", PlanetCosName = "uPlanetCos";
+    private static readonly StringName AboveName = "uSky", BelowName = "uGround", UpName = "uUpDir", SunToName = "uSunTo", SunLightName = "uSunLight", PlanetDirName = "uPlanetDir", PlanetCosName = "uPlanetCos", EnergyName = "uEnergy";
 
     private readonly GameCore g;
     private readonly Godot.Environment _environment;
@@ -55,5 +55,6 @@ public sealed class EnvSky : IRenderPart
         _material.SetShaderParameter(SunLightName, l.Sun.ToGodot());
         _material.SetShaderParameter(PlanetDirName, toPlanet.ToGodot());
         _material.SetShaderParameter(PlanetCosName, (float)l.PlanetCos);
+        _material.SetShaderParameter(EnergyName, _environment.BackgroundEnergyMultiplier);
     }
 }
