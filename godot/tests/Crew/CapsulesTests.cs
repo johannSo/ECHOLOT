@@ -136,6 +136,36 @@ public class CapsulesTests
     }
 
     [Fact]
+    public void TheirHeadlightsShineOnIceAndWreck()
+    {
+        var b = Under();
+        b.Capsule(1, 8, -14, -14).Fwd = new DVec3(1, 0, 0);
+        b.Run(4);
+        var c = Capsules(b).Shown(1)!;
+        var lamps = Capsules(b).Lamps;
+        Assert.True(lamps.On);
+        Assert.Equal(c.Beam, lamps.Cones[0].Light);
+        // Straight ahead is east now: the lamps stand 1.12 m in front of the middle and 0.98 m to its sides.
+        Near(new DVec3(1, 0, 0), lamps.Cones[0].Dir, 1e-6);
+        Near(c.Pos + new DVec3(1.12, -0.42, 0), lamps.Cones[0].Pos, 1e-6);
+        Near(c.Pos + new DVec3(1.12, -0.42, -0.98), lamps.Glows[0].Pos, 1e-6);
+        Near(c.Pos + new DVec3(1.12, -0.42, 0.98), lamps.Glows[1].Pos, 1e-6);
+        Assert.Equal(c.Halo, lamps.Glows[1].Light);
+        Assert.Equal(0, lamps.Cones[1].Light);
+        Assert.Equal(DiveWater.Extinction, lamps.Absorb);
+        Assert.Equal((0.752, 1), lamps.Spread);
+        // Two of them, each with a light of its own.
+        b.Capsule(2, -8, -14, -14);
+        b.Run(2);
+        Assert.True(lamps.Cones[1].Light > 0 && lamps.Glows[3].Light > 0);
+        // Far away, or back on the ice: off.
+        b.Capsule(1, 8, -14, -100);
+        b.Crew[2].Body = null;
+        b.Run(2);
+        Assert.False(lamps.On);
+    }
+
+    [Fact]
     public void CapsulesPushEachOtherApart()
     {
         var b = Under();
