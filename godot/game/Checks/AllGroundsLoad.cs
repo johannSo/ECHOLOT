@@ -22,6 +22,9 @@ public sealed class AllGroundsLoad : Check
     {
         var landable = Bodies.All.Where(b => b.Landable).ToArray();
         Expect(landable.Length == 11, $"{landable.Length} bodies to land on");
+        // The browser version reads its pictures with 8 samples along the view (src/render/assets.ts), Godot's own default is 4.
+        var samples = ((SceneTree)Engine.GetMainLoop()).Root.AnisotropicFilteringLevel;
+        Expect(samples == Viewport.AnisotropicFiltering.Anisotropy8X, $"pictures are read with {samples} along the view");
         foreach (var body in landable) Ground(body.Id, 1024, true);
         var before = await Objects();
         // A second round with the small pictures of the lowest quality level: the engine's objects of the first must be gone.
