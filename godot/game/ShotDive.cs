@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Echolot.Core.Game;
 using Echolot.Core.Maths;
+using Echolot.Game.Render;
 using Godot;
 
 namespace Echolot.Game;
@@ -12,6 +13,8 @@ namespace Echolot.Game;
 internal static class ShotDive
 {
     private const double Dt = 1 / 30.0;
+    private const double Clock = 100;
+    private const int FadeSteps = 28;
 
     /// <param name="Anchor">Name for Dive.Anchor.</param>
     /// <param name="Off">The capsule beside it.</param>
@@ -44,6 +47,7 @@ internal static class ShotDive
         g.SetRef("europa");
         g.SetMode("eva");
         g.Paused = false;
+        dive.Unload(); // the animals begin where they began in the recording, also in the second view of a run
         var load = dive.Preload();
         while (!load.IsDone)
         {
@@ -52,13 +56,21 @@ internal static class ShotDive
         }
         if (load.IsFailed) throw new InvalidOperationException("the lake does not load");
         var begin = dive.Begin();
-        while (!begin.IsDone)
+        while (dive.Phase == DivePhase.Off)
         {
             g.Step(Dt);
-            if (dive.Phase == DivePhase.Off) await frame();
+            await frame();
         }
+        // The recording started its clock at 100 s, and the picture took 28 steps to become black. Then it stood still while
+        // the materials were made. The animals pause for the beat, so where they are depends on both.
+        g.Time = Clock + FadeSteps * Dt;
+        for (var i = 0; i < 6 || dive.Scene is IRenderPart { Ready: false }; i++)
+        {
+            g.Step(1e-9);
+            await frame();
+        }
+        while (!begin.IsDone) g.Step(Dt);
 
-        // The beat of the animals hangs on the time of the game.
         g.Time = view.GetProperty("time").GetDouble() - (frames + reveal + Settling) * Dt;
         var at = dive.Anchor(anchor)!.Value;
         var from = at + off;

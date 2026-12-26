@@ -148,6 +148,8 @@ public sealed partial class Dive : IDive
         Singers = new Singers();
         Wreck = new NereusWreck(Ice);
         Bubbles = new DiveBubbles(g);
+        ChoirTime = 0;
+        SnowDrift = DVec3.Zero;
         Water.Nereus = Wreck.Middle;
         var ice = Ice;
         var above = GrazeY = ice.HeightAt(Graze.X, Graze.Z);

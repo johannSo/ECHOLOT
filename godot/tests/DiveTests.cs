@@ -380,7 +380,9 @@ public class DiveTests(ITestOutputHelper output)
 
     /// <summary>
     /// The two dives of goldens/views.json, driven like godot/tools/views.mjs and shots.mjs did it: 120 steps of 1/30 s while
-    /// the exposure settled come on top of those of the view.
+    /// the exposure settled come on top of those of the view. The recording started its clock at 100 s, the picture needed 28
+    /// steps to become black, and then time stood still for a few steps while the materials were made: the animals pause for
+    /// the beat, so where they are depends on all of this.
     /// </summary>
     [Theory]
     [InlineData("dive_grazers", "graze", 1.5, -3.6, 6.5, 40, false)]
@@ -389,7 +391,11 @@ public class DiveTests(ITestOutputHelper output)
     {
         var view = Golden.Load("views").GetProperty("views").GetProperty(name);
         var b = new Bench();
-        b.Down();
+        b.G.Time = 100 + 28 / 30.0;
+        _ = b.Dive.Begin();
+        b.G.Tasks.Run();
+        for (var i = 0; i < 6; i++) b.G.Step(1e-9);
+        while (b.Dive.Phase != DivePhase.Water) b.Step();
         b.G.Time = view.D("time") - (frames + 120) / 30.0;
         var a = b.Dive.Anchor(anchor)!.Value;
         var from = a + new DVec3(x, y, z);
@@ -399,7 +405,9 @@ public class DiveTests(ITestOutputHelper output)
         for (var i = 0; i < frames + 120; i++) b.G.Step(1 / 30.0);
         var pos = (b.Dive.Pos - view.GetProperty("dive").V("pos")).Length;
         var eye = (b.G.View.Pos - view.GetProperty("camera").V("pos")).Length;
-        output.WriteLine($"RES {name}: capsule {pos:E2} m, eye {eye:E2} m");
+        var singer = (b.Dive.Singers.Lead - view.GetProperty("dive").V("lead")).Length;
+        output.WriteLine($"RES {name}: capsule {pos:E2} m, eye {eye:E2} m, first singer {singer:E2} m");
+        Assert.InRange(singer, 0, 1e-6);
         Assert.InRange(pos, 0, 1e-6);
         Assert.InRange(eye, 0, 1e-6);
         Assert.Equal(view.GetProperty("camera").D("fov"), b.G.View.Fov, 1e-9);
