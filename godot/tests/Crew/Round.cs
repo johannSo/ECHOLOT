@@ -305,7 +305,13 @@ internal sealed partial class Round
         Hub.Tick(Dt);
         foreach (var c in All.ToArray())
         {
-            if (c.Gone || c.Frozen) continue;
+            if (c.Gone) continue;
+            if (c.Frozen)
+            {
+                // The game stands still, the time of day does not.
+                c.C.Asleep += Dt;
+                continue;
+            }
             var d = 1 / c.Fps;
             for (c.Pending += Dt; c.Pending >= d - 1e-9 && !c.Gone; c.Pending -= d)
             {
