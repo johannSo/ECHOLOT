@@ -66,7 +66,7 @@ public sealed record SaveFile
     {
         try
         {
-            return SaveGame.Load(storage) is { } o && o["v"].Number() == 1 && o["step"].Text() is { } step ? Read(o, step) : null;
+            return SaveGame.Load(storage) is { } o ? Parse(o) : null;
         }
         catch (Exception e) when (e is JsonException or ArgumentException or InvalidOperationException)
         {
@@ -74,6 +74,9 @@ public sealed record SaveFile
             return null;
         }
     }
+
+    /// <summary>Null: not a save game. The object stays as it is. Throws what JsonObject throws if a field stands there twice.</summary>
+    internal static SaveFile? Parse(JsonObject o) => o["v"].Number() == 1 && o["step"].Text() is { } step ? Read(o, step) : null;
 
     private static SaveFile Read(JsonObject o, string step) => new()
     {
@@ -91,7 +94,23 @@ public sealed record SaveFile
         PlayTime = Math.Max(0, o["playTime"].Number() ?? 0),
         Receiver = o["receiver"].Flag(),
         Ship = o["ship"] is JsonObject ship ? ReadShip(ship) : null,
+        Crew = o["crew"] is JsonObject crew ? ReadCrew(crew) : null,
     };
+
+    /// <summary>Only what is allowed: the names of the others came over the network once.</summary>
+    private static CrewSave ReadCrew(JsonObject o)
+    {
+        var crew = new CrewSave { Who = CrewTables.WhoOf(o["who"].Text()) };
+        foreach (var who in CrewTables.Everybody)
+        {
+            var id = who.Id();
+            if (Check.CleanName((o["names"] as JsonObject)?[id].Text()) is { } name) crew.Names[who] = name;
+            if ((o["hands"] as JsonObject)?[id].Text() is { } hand && Wire.Branches.Contains(hand)) crew.Hands[who] = hand;
+        }
+        var shared = o["shared"].Texts();
+        crew.Shared.AddRange(Wire.Letters.Where(shared.Contains));
+        return crew;
+    }
 
     private static SavedShip? ReadShip(JsonObject o)
     {
@@ -103,7 +122,7 @@ public sealed record SaveFile
         return new SavedShip(body, pos, quat, Math.Clamp(o["fuel"].Number() ?? 1, 0, 1), o["gear"].Number() ?? 0, o["landed"].Flag(), o["lights"].Flag());
     }
 
-    private JsonObject ToJson()
+    internal JsonObject ToJson()
     {
         var o = new JsonObject { ["v"] = 1, ["step"] = Step };
         if (Stage is not null) o["stage"] = Stage;
@@ -127,6 +146,20 @@ public sealed record SaveFile
                 ["fuel"] = s.Fuel, ["gear"] = s.Gear, ["landed"] = s.Landed, ["lights"] = s.Lights,
             };
         }
+        if (Crew is { } c)
+        {
+            o["crew"] = new JsonObject
+            {
+                ["who"] = c.Who is { } who ? who.Id() : null, ["names"] = ByPerson(c.Names), ["hands"] = ByPerson(c.Hands), ["shared"] = List(c.Shared),
+            };
+        }
+        return o;
+    }
+
+    private static JsonObject ByPerson(Dictionary<Who, string> texts)
+    {
+        var o = new JsonObject();
+        foreach (var (who, text) in texts) o[who.Id()] = text;
         return o;
     }
 
