@@ -137,6 +137,16 @@ public sealed partial class RenderHost : Node3D, IFrameHost
         }
     }
 
+    /// <summary>Name of the first part that is not ready, for messages; null = all are.</summary>
+    public string? FirstNotReady
+    {
+        get
+        {
+            foreach (var part in _parts) if (!part.Ready) return part.GetType().Name;
+            return null;
+        }
+    }
+
     /// <summary>Moves a node to a true position. The only way from doubles into the scene.</summary>
     public void Place(Node3D node, in DVec3 truePos) => node.Position = (truePos - g.World.Camera + _shift).ToGodot();
 

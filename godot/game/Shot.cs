@@ -147,6 +147,8 @@ public sealed class Shot(Node root, string[] args)
         int steady = 0, frames = 0, seen = _host.Post.Measured.Results;
         double last = 0;
         var settled = false;
+        int results = 0, resultAt = 0, waited = 0;
+        var waitedFor = "";
         while (steady < 8)
         {
             if (_errors.Count > 0)
@@ -156,13 +158,15 @@ public sealed class Shot(Node root, string[] args)
             }
             if (Time.GetTicksMsec() - start > SecondsToWait * 1000)
             {
-                GD.Print($"{name}: FAILED, not ready after {SecondsToWait} s and {frames} pictures, parts ready: {_host.AllReady}, exposure {last:0.00000}, then {g.Pipeline.Exposure:0.00000}");
+                GD.Print($"{name}: FAILED, not ready after {SecondsToWait} s and {frames} pictures, parts ready: {_host.AllReady}, exposure {last:0.00000}, then {g.Pipeline.Exposure:0.00000}, "
+                    + $"{results} measured, the last in picture {resultAt}; last waited in picture {waited} for {waitedFor}");
                 return false;
             }
             g.Pipeline.ResetExposure = true;
             await Step();
             frames++;
             var ready = MeetFloaters(view) && _host.AllReady;
+            if (!ready) (waited, waitedFor) = (frames, _host.FirstNotReady ?? "the floaters");
             if (!settled && ready)
             {
                 // Now that ground and air are there: legs on the ground, displays with height and slope.
@@ -178,6 +182,8 @@ public sealed class Shot(Node root, string[] args)
             }
             if (_host.Post.Measured.Results == seen) continue;
             seen = _host.Post.Measured.Results;
+            results++;
+            resultAt = frames;
             steady = ready && Math.Abs(g.Pipeline.Exposure - last) <= Tolerance * last ? steady + 1 : 0;
             last = g.Pipeline.Exposure;
         }
