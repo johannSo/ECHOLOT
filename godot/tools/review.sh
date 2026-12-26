@@ -8,6 +8,7 @@ main=$PWD; task=${1,,}; shift
 dir=${REVIEW_DIR:-$HOME/.cache/echolot-review}; out=$dir-results/$task; bad=0
 branch=${REVIEW_BRANCH:-origin/cloud/$task}
 mkdir -p "$out"
+exec > >(tee "$out/result.txt") 2>&1 # what failed can still be read afterwards
 git fetch origin || exit 1
 git rev-parse -q --verify "$branch" > /dev/null || { echo "There is no branch $branch."; exit 1; }
 [ -d "$dir" ] || git worktree add --detach "$dir" origin/godot-port || exit 1
@@ -49,8 +50,10 @@ fi
 if [ ${#views[@]} -gt 0 ]; then
   echo "== pictures"
   for view in "${views[@]}"; do
+    # The fans pulse, and the recorded exposure lags behind their light. A fresh measurement is a fifth brighter, in the browser version too.
+    exposure=(); [ "$view" = site_damascus ] && exposure=(--exposure recorded)
     if ! SIZE=1400x900 godot/tools/gpu-lock.sh timeout 120 godot/tools/offscreen.sh godot --display-driver wayland --path godot/game -- \
-      --shot "$view" "$out/$view.png" > "$out/$view.log" 2>&1; then
+      --shot "$view" "$out/$view.png" "${exposure[@]}" > "$out/$view.log" 2>&1; then
       bad=1; echo "BAD   $view was not taken, log: $out/$view.log"
       continue
     fi

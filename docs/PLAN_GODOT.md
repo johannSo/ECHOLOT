@@ -9,7 +9,7 @@
 
 **Tech stack:** Godot 4.8 (.NET build, Forward+), .NET 10 / C# 14, xUnit, NVorbis (MIT). Node and the existing `node_modules` for asset conversion and reference data.
 
-**Status:** approved; phases A to E are built (C to E without a graphics card: see `godot/cloud/reports/solo.md` for what still has to be looked at). Gate 1 is still open. Next: phase F. Facts marked *(spike)* are assumptions that Task A4 must prove first.
+**Status:** approved; phases A to E are built (C to E without a graphics card; reviewed on pc afterwards, see section 10; details in `godot/cloud/reports/solo.md`). Gate 1 is still open. Next: phase F. Facts marked *(spike)* are assumptions that Task A4 must prove first.
 
 ---
 
@@ -438,6 +438,16 @@ Built on "pc" (GTX 1080, i7 X 980, 12 threads, no AVX, 24 GB). "This computer" a
 
 - **Threads:** Shaders and fonts of the project are loaded with `Assets.Keep` and never let go. Loaded again just while .NET released them, they made every seventh run of `SessionsComeAndGo` fail ("Handle is not initialized").
 - **Threads, open:** When sessions end while loading, Godot now and then reports "Attempting to use an uninitialized RID" on the main thread. The cause lies in the engine's handling of things created on several threads. About 2,900 such sessions ended without a crash. Ruled out: Godot's own materials inside the models. Its own background loader makes it worse, and loading models on the main thread only makes it rarer but costs 129 ms at the station. The check reports the error as known.
+
+### Phases C to E: review on pc
+
+All 41 views taken with the graphics card, compared with the browser version and looked at one by one.
+
+- 40 views lie within 2.7 % of the browser version's brightness. `site_damascus` is a fifth brighter with an exposure of its own, because the recorded one lags behind the pulsing fans; with the recorded one it is 0.999. `review.sh` takes it that way now.
+- **Shadows on open ground differ in Miranda, Ganymede and Europa, and the port is right.** The true shadows, calculated from the heights by following a ray from each pixel to the ground and on to the sun, agree with Godot. The browser version shows dark streaks on Ganymede and Europa that nothing casts, and patches of sun on Miranda inside the shadow of a ridge. So do not "correct" the port there.
+- Ligeia: the drawn-out glitter and the dark lower edge came from the software renderer. With a graphics card the view is at 0.998.
+- Open: a faint patch of fine stripes on the ground at the lower right of `enceladus_ground`. Cause not examined.
+- Not measured yet: frame times of the new places. Nobody has listened to the sound yet.
 
 ### Gate 1: frame times on pc
 
