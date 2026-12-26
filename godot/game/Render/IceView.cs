@@ -1,17 +1,21 @@
 using System.Runtime.InteropServices;
+using Echolot.Core.Crew;
 using Echolot.Core.Game;
+using Echolot.Core.Maths;
 using Godot;
 
 namespace Echolot.Game.Render;
 
 /// <summary>
 /// Draws the ice of the fight in the ring (src/render/icechunks.ts): pieces, splinters, mist with sparkle, and the visible
-/// beam. Four calls at most, all relative to the ship. State: <see cref="IceFight.Pieces"/> and <see cref="IceFight.Debris"/>.
+/// beams. Four calls at most, and one for each friend who shoots, all relative to the ship. State: <see cref="IceFight.Pieces"/> and <see cref="IceFight.Debris"/>.
 /// </summary>
 public sealed class IceView : IRenderPart, IDisposable
 {
     private static readonly StringName T = "uT", K = "uK", A = "uA", B = "uB";
     private const int MistPriority = 21, RayPriority = 22;
+    /// <summary>A weaker beam is not drawn.</summary>
+    private const double Faint = 0.02;
 
     private readonly GameCore g;
     private readonly RenderHost _host;
@@ -19,6 +23,8 @@ public sealed class IceView : IRenderPart, IDisposable
     private readonly ShaderMaterial _mistMaterial = FarMesh.Material("ice_mist"), _rayMaterial = FarMesh.Material("ice_ray");
     private readonly RowInstances _pieces, _shards, _mist;
     private readonly MeshInstance3D _ray;
+    /// <summary>By slot.</summary>
+    private readonly (MeshInstance3D Node, ShaderMaterial Material)?[] _friends = new (MeshInstance3D, ShaderMaterial)?[CrewTables.Max];
     private readonly float[] _pieceRows = new float[IceMeshes.PieceCount * IceMeshes.RowSize], _shardRows = new float[IceDebris.ShardCount * IceMeshes.RowSize];
     private IceDebris? _debris;
     private int _version;
@@ -90,18 +96,38 @@ public sealed class IceView : IRenderPart, IDisposable
         RenderingServer.MaterialSetParam(_mistMaterial.GetRid(), T, (float)debris.Time);
     }
 
-    // Phase G: the beams of the friends (IceChunks.others)
     private void DrawRay(IceDebris debris)
     {
-        var visible = debris.Ray > 0.02;
-        if (_ray.Visible != visible) _ray.Visible = visible;
-        if (!visible) return;
-        var material = _rayMaterial.GetRid();
         var ship = g.Ship.Pos - g.World.Camera;
-        RenderingServer.MaterialSetParam(material, A, (debris.RayFrom + ship).ToGodot());
-        RenderingServer.MaterialSetParam(material, B, (debris.RayTo + ship).ToGodot());
-        RenderingServer.MaterialSetParam(material, T, (float)debris.Time);
-        RenderingServer.MaterialSetParam(material, K, (float)debris.RayLight);
+        Draw(_ray, _rayMaterial, debris.Ray, debris.RayLight, debris.RayFrom + ship, debris.RayTo + ship, debris.Time);
+        for (var i = 0; i < debris.Others.Length; i++)
+        {
+            ref readonly var ray = ref debris.Others[i];
+            if (_friends[i] is null && ray.Strength <= Faint) continue;
+            var (node, material) = _friends[i] ??= NewRay(i);
+            Draw(node, material, ray.Strength, ray.Light, ray.From + ship, ray.To + ship, debris.Time);
+        }
+    }
+
+    /// <summary>Beam of a friend: the same mesh and shader, with values of its own. Made when it is seen for the first time.</summary>
+    private (MeshInstance3D Node, ShaderMaterial Material) NewRay(int slot)
+    {
+        var material = (ShaderMaterial)_rayMaterial.Duplicate();
+        var node = FarMesh.Create($"ice_ray_{slot}", _ray.Mesh, material);
+        _root.AddChild(node);
+        return (node, material);
+    }
+
+    private static void Draw(MeshInstance3D node, ShaderMaterial shader, double strength, double light, in DVec3 from, in DVec3 to, double time)
+    {
+        var visible = strength > Faint;
+        if (node.Visible != visible) node.Visible = visible;
+        if (!visible) return;
+        var material = shader.GetRid();
+        RenderingServer.MaterialSetParam(material, A, from.ToGodot());
+        RenderingServer.MaterialSetParam(material, B, to.ToGodot());
+        RenderingServer.MaterialSetParam(material, T, (float)time);
+        RenderingServer.MaterialSetParam(material, K, (float)light);
     }
 
     public void Dispose()
@@ -111,5 +137,6 @@ public sealed class IceView : IRenderPart, IDisposable
         _mist.Dispose();
         if (GodotObject.IsInstanceValid(_root)) _root.Free();
         _rayMaterial.Dispose();
+        foreach (var friend in _friends) friend?.Material.Dispose();
     }
 }
