@@ -28,6 +28,7 @@ That merges the branch into the newest `godot-port` in a checkout of its own and
 
 **Known differences that are left**
 - Ligeia: the glitter of the wet shore is drawn out and the lowest part of the picture is up to 9 % too dark in software rendering. Most of that probably comes from the software renderer; 3 to 6 % too dark stayed in a trial without that effect, cause not found (D4, review). A bright strip two pixels high at the horizon in the storm, and no disc of the sun in Titan's haze (D5).
+- Dive at "hoch": 1.05 to 1.06 million triangles, above the 1 million of the plan; the browser version draws 1.09 to 1.16 million there. Decision: accepted, `DiveShows` guards 1.1 million at "hoch" and 1 million otherwise (at "mittel" it is at most 780,000) (D7, review).
 - Shadows begin a little farther from their objects than in the browser version (D6): offsets of the engine's shadow maps, chosen in phase B.
 - The panes of the dome at Conamara receive shadows (D6).
 - After "Continue" at some stages music plays where silence was meant; the browser version does the same (E3, review).
@@ -501,6 +502,26 @@ check.sh on e0dad94: all passed.
 - Shadows of the lamps on chimneys, ground and wreck while moving: no stripes, no flicker.
 - Snow and bubbles from close by, the view from outside, the displays of the cabin.
 - `--times` for the water pass on the slowest card, with one lamp shadow and with two.
+
+**Review**
+
+Compared statement by statement: `src/game/dive.ts`, `src/entities/dive/*`, `eur_singer.ts`, `eur_grazer.ts` and the materials of `flesh.ts` with the port, shaders included. In software rendering, nine moments nobody had compared (shaft and breakthrough twice each, open water, approach, sonar, outside view, lake bed; 640 x 360, "niedrig") were set beside the browser version: mean difference 1.4 to 2.8 of 255. Only the bubbles are random and stand elsewhere.
+
+Faults, all fixed; the checks named were seen to fail before:
+- `FarMesh`, `RowInstances`: "never cull" makes the engine ignore the layers of a camera, too. **Jupiter stood in the lake as a crescent** (pictures with and without). Now boxes and layers count again during the dive. Check in `DiveShows`.
+- For the same reason choir, snow and bubbles were drawn into the shadow pictures of the lamps: 118,000 needless triangles per lamp at the wreck on "hoch". Now the shadows have exactly as many as in the browser version. The guard in `DiveShows` was not seen to fail by itself.
+- Not only the dive: .NET could free the arrays of a mesh while the engine still read them, a rare crash while loading. Seen once by chance; with constant collections the program crashed 3 of 3 times, now 0 of 3. All meshes go through `Render/MeshArrays.cs`; new check `MeshesOutliveCollections`.
+- `DiveScene.Warm`: tiles of the ceiling lay on top of each other on the way down (`DiveLoads`); the exposure began with the warm-up picture, 24 % too bright (`DiveShows`).
+- Missing in the warm-up: the lake bed (1 pipeline compiled in play) and, with 4 samples per pixel, the grazers (3). Now none in the whole dive (`DiveShows`).
+- `BedView`: the broken blocks cast shadows, in the browser version they do not (`DiveLoads`). `Dive.Build`: clock of the choir and drift of the snow ran on after unloading (found by reading, no test).
+
+Open point of the builder (`dive_reveal`): it was only the time. The animals pause for the beat, so their places depend on when the dive began. With the steps of the recording the first singer is less than 0.0001 mm from the recorded place, and the choir swims where it did. `ReferenceViews_EndWhereTheyWereRecorded` demands it.
+
+Triangles, shadow pictures included, depth pass not (the engine counts a mesh once per view). "mittel": grazers 475,000, wreck before the reveal 501,000, after it 766,000, from outside 780,000. "hoch", where both lamps cast shadows: 655,000, 748,000, **1,047,000** and **1,061,000**, so above the limit of 1 million; the browser version draws 1,093,000 and 1,164,000 there. `DiveShows` guards 1 million, and 1.1 million on "hoch".
+
+No fault found: dives cut off in the warm-up, on the way down, in the water and on the way up, also by a change of body as when a save is loaded; the main menu while loading and diving; other quality, language and window size on the way. Rescue is only offered on foot. After the D5 change to thin tissue both reference views were taken again: mean difference 1.76 and 1.82 of 255, singers slightly closer to the recording; light from the surroundings unchanged.
+
+Not checked: a real graphics card, and so speed. Left as they are: platelets drawn in one pass (three.js: back faces first), not measured; shadows on back faces shifted along the turned normal, where a trial changed no pixel by more than 12 levels in either view.
 
 ## D8: Ship and gear
 
