@@ -299,19 +299,23 @@ public sealed class RepairTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
+    [Trait("Suite", "takt")]
     public void Two_repair_everything() => Offered(2);
 
     [Theory]
+    [Trait("Suite", "takt")]
     [Trait("Category", "Long")]
     [InlineData(3)]
     [InlineData(4)]
     public void Crew_repairs_everything(int n) => Offered(n);
 
     [Fact]
+    [Trait("Suite", "takt")]
     [Trait("Category", "Long")]
     public void Nobody_helps_and_it_goes_away_by_itself() => Offered(3, "idle");
 
     [Fact]
+    [Trait("Suite", "takt")]
     [Trait("Category", "Long")]
     public void Twice_beside_the_beat_then_right() => Offered(3, "slip");
 
@@ -371,6 +375,7 @@ public sealed class RepairTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>The pilot crashes, afterwards it rattles for the others and not for them; the same after a hard landing.</summary>
     [Fact]
+    [Trait("Suite", "takt")]
     [Trait("Category", "Long")]
     public void Crash_and_hard_landing_rattle_for_the_passengers()
     {

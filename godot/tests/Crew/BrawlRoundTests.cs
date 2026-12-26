@@ -10,6 +10,7 @@ namespace Echolot.Tests.Crew;
 /// The suite "kampf" of tests/crewsim.mjs: whole games fight the prospector on Mars (CREW.md 4, 6.1). Blow and ring have to come at the
 /// same moment and at the same place for all, hits and end have to be the same.
 /// </summary>
+[Trait("Suite", "kampf")]
 public sealed class BrawlRoundTests(ITestOutputHelper output)
 {
     private readonly record struct Entry(double T, Mate Who, string Kind, int? N, DVec3 Pos);

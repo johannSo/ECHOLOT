@@ -222,7 +222,7 @@ public sealed class RealClock
 public sealed class RelayUnreachableTests : LinkBench
 {
     /// <summary>Somebody takes the call and says nothing, as behind many firewalls: the longest way to notice it.</summary>
-    [Fact, Trait("Category", "Long")]
+    [Fact, Trait("Suite", "relay"), Trait("Category", "Long")]
     public void Relay_Unreachable_SaysSoWithin10s()
     {
         using var mute = new TcpListener(IPAddress.Loopback, 0);
@@ -237,7 +237,7 @@ public sealed class RelayUnreachableTests : LinkBench
 public sealed class RelayRestartTests : LinkBench
 {
     /// <summary>The relay is gone for 5 s and starts anew, without any memory of the crew: everybody is the same again, with the whole state.</summary>
-    [Fact, Trait("Category", "Long")]
+    [Fact, Trait("Suite", "relay"), Trait("Category", "Long")]
     public void Relay_Restart_PlayersReturn()
     {
         var port = FreePort();
@@ -275,7 +275,7 @@ public sealed class RelayRestartTests : LinkBench
     }
 
     /// <summary>The program of the relay stands still, but its lines stay open: noticed by the silence.</summary>
-    [Fact, Trait("Category", "Long")]
+    [Fact, Trait("Suite", "relay"), Trait("Category", "Long")]
     public void Relay_StandsStill_PlayersReturn()
     {
         if (OperatingSystem.IsWindows()) return;

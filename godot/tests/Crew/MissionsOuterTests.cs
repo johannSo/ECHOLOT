@@ -218,6 +218,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
         Play(new RoundOptions { Seed = 61, From = from, Until = until, Crew = People(n) });
 
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("m6", "m7", 2)]
     [InlineData("m6", "m7", 3)]
@@ -232,6 +233,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
         Play(new RoundOptions { Seed = 62 + (uint)n, From = from, Until = until, Crew = People(n) });
 
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("answer", 2)]
     [InlineData("answer", 3)]
@@ -246,6 +248,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
     }
 
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("answer", 2)]
     [InlineData("answer", 3)]
@@ -281,6 +284,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
     /// (as the suite "trouble" of tests/crewsim.mjs does).
     /// </summary>
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("m6")]
     [InlineData("m7")]
@@ -304,6 +308,7 @@ public sealed partial class MissionsOuterTests(Xunit.Abstractions.ITestOutputHel
 
     /// <summary>In the second stage the pilot leaves for good; the two others get on without them.</summary>
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("m6")]
     [InlineData("m7")]

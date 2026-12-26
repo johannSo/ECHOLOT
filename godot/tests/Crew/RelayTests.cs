@@ -329,7 +329,7 @@ public sealed class RelayTests : RelayBench
 
 public sealed class RelaySilentTests : RelayBench
 {
-    [Fact, Trait("Category", "Long")]
+    [Fact, Trait("Suite", "relay"), Trait("Category", "Long")]
     public async Task SilentConnection_IsClosedAfterTenSeconds()
     {
         var at = AtHome().Endpoints[0];
@@ -343,7 +343,7 @@ public sealed class RelaySilentTests : RelayBench
 
 public sealed class RelayDeafTests : RelayBench
 {
-    [Fact, Trait("Category", "Long")]
+    [Fact, Trait("Suite", "relay"), Trait("Category", "Long")]
     public async Task Deaf_IsDroppedAfterFortySeconds()
     {
         var at = AtHome().Endpoints[0];
@@ -360,7 +360,7 @@ public sealed class RelayDeafTests : RelayBench
 public sealed class RelaySlowReaderTests : RelayBench
 {
     /// <summary>Six players with large packets, one of them does not read for 20 s: no backlog in the relay, and it catches up.</summary>
-    [Fact, Trait("Category", "Long")]
+    [Fact, Trait("Suite", "relay"), Trait("Category", "Long")]
     public async Task SlowReader_CostsNoMemory()
     {
         var at = AtHome().Endpoints[0];

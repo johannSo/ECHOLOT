@@ -24,7 +24,7 @@ public sealed class CrewStoryTests : IDisposable
 
     // ---------- skeleton() ----------
 
-    [Fact]
+    [Fact, Trait("Suite", "geruest")]
     public void Stages_AllThere()
     {
         var want = Wanted();
@@ -33,14 +33,14 @@ public sealed class CrewStoryTests : IDisposable
     }
 
     /// <summary>Holds while the missions are still being ported, too.</summary>
-    [Fact]
+    [Fact, Trait("Suite", "geruest")]
     public void Stages_NoneUnknown()
     {
         Assert.Empty(CrewStages.All.Keys.Except(Wanted()));
         Assert.Equal(Wanted(), CrewStages.Names);
     }
 
-    [Fact]
+    [Fact, Trait("Suite", "geruest")]
     public void Lines_OfTheCrew()
     {
         var crew = Lines.OfCrew;
@@ -59,7 +59,7 @@ public sealed class CrewStoryTests : IDisposable
         Assert.Equal(Lines.Ids, WorldData.Read<OrderedDictionary<string, double[]>>("durations.json").Keys);
     }
 
-    [Fact]
+    [Fact, Trait("Suite", "geruest")]
     public void Alone_NoLineOfTheCrew()
     {
         var bench = new StoryBench();
@@ -79,7 +79,7 @@ public sealed class CrewStoryTests : IDisposable
         Assert.Null(bench.G.Crew);
     }
 
-    [Fact]
+    [Fact, Trait("Suite", "geruest")]
     public void Alone_InACrew()
     {
         var table = new Table(1);
@@ -127,7 +127,7 @@ public sealed class CrewStoryTests : IDisposable
         }
     }
 
-    [Fact]
+    [Fact, Trait("Suite", "geruest")]
     public void Sofar_ThreeSentences()
     {
         foreach (var m in MissionList.All)
@@ -142,7 +142,7 @@ public sealed class CrewStoryTests : IDisposable
         }
     }
 
-    [Fact]
+    [Fact, Trait("Suite", "geruest")]
     public void ScanTargets_AreInTheList()
     {
         var bench = new StoryBench();

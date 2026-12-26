@@ -114,6 +114,7 @@ public sealed partial class MissionsInnerTests(ITestOutputHelper output) : IDisp
     public void Stage_WithThree(string? from, string until, int n) => Play(from, until, n, 51);
 
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [MemberData(nameof(Whole))]
     public void Mission_ToTheNext(string mission, int n)
@@ -127,6 +128,7 @@ public sealed partial class MissionsInnerTests(ITestOutputHelper output) : IDisp
     /// (as the suite "trouble" of tests/crewsim.mjs does).
     /// </summary>
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("m0")]
     [InlineData("m1")]
@@ -151,6 +153,7 @@ public sealed partial class MissionsInnerTests(ITestOutputHelper output) : IDisp
 
     /// <summary>In the second stage the pilot leaves for good; the two others get on without them.</summary>
     [Theory]
+    [Trait("Suite", "missions")]
     [Trait("Category", "Long")]
     [InlineData("m0")]
     [InlineData("m1")]
