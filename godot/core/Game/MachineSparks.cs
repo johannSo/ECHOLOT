@@ -59,8 +59,11 @@ public sealed class MachineSparks : IGameSystem
     public Tracks Tracks { get; }
     /// <summary>Dust under the hammer; it belongs to the machine that strikes.</summary>
     public DustRing Dust { get; }
-    /// <summary>The player has the scanner in the hand: beam and glow begin at its mouth.</summary>
-    public bool Holding { get; private set; }
+    /// <summary>
+    /// The player is outside: beam and glow begin at the mouth of the scanner, if there is one to be seen. Also while the beam
+    /// fades or breaks down.
+    /// </summary>
+    public bool AtScanner { get; private set; }
 
     /// <summary>Brightness of the lamp of a machine; light of its glass = Brightness · 0.36 · RefLum.</summary>
     public double Brightness(Prospector machine) => Find(machine)?.Bright ?? 0;
@@ -206,7 +209,7 @@ public sealed class MachineSparks : IGameSystem
 
     private void AimBeam(double dt, Prospector? active, in DVec3 up, double gravity, bool foot, bool on, bool hit)
     {
-        Holding = on;
+        AtScanner = foot;
         if (foot)
         {
             _from = new DVec3(0.16, -0.24, -0.5).Rotate(g.View.Quat);

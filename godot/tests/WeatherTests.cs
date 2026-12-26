@@ -241,6 +241,27 @@ public class WeatherTests
         for (var k = 0; k < 4; k++) Compare(data.GetProperty("tracks")[k], Columns(fx.Tracks.Rows.Data, 11, columns[k].From, columns[k].Size), 1e-6, $"tracks {k}");
     }
 
+    /// <summary>
+    /// The beam goes on glowing after it was switched off, and glows red when it breaks down. Until then it leaves the mouth of
+    /// the scanner, as in the browser version, and not a place beside the camera.
+    /// </summary>
+    [Fact]
+    public void Beam_StaysAtTheScannerWhileItFades()
+    {
+        var g = OnMoon(new Ground(_ => 0, p => p.Normalized()));
+        g.SetMode("eva");
+        g.World.Camera = g.View.Pos = new DVec3(g.World.Ref.R + 1.7, 0, 0);
+        var fx = new MachineSparks(g);
+        for (var i = 0; i < 20; i++) fx.Step(0.02, [], null, DVec3.UnitX, 1.62, true, true, false);
+        Assert.True(fx.AtScanner && fx.Sparks.BeamLight > 0);
+        g.Events.Emit("scan:jam");
+        for (var i = 0; i < 15; i++) fx.Step(0.02, [], null, DVec3.UnitX, 1.62, true, false, false);
+        Assert.True(fx.Sparks.Jammed && fx.Sparks.BeamLight > 0);
+        Assert.True(fx.AtScanner);
+        fx.Step(0.02, [], null, DVec3.UnitX, 1.62, false, false, false);
+        Assert.False(fx.AtScanner);
+    }
+
     [Fact]
     public void IceMeshes_MatchWeb()
     {

@@ -68,7 +68,7 @@ public sealed class MachineSparksView : IRenderPart, IDisposable
         var s = _machines.Sparks;
         if (_node.Visible != s.Visible) _node.Visible = s.Visible;
         if (!s.Visible) return;
-        if (_machines.Holding && _astronaut?.Muzzle is { } muzzle) s.MoveMuzzle(muzzle);
+        if (_machines.AtScanner && _astronaut?.Muzzle is { } muzzle) s.MoveMuzzle(muzzle);
         for (var i = 0; i < Sparks.GlowCount; i++)
         {
             _glowAt[i] = s.GlowAt[i].ToGodot();
