@@ -390,6 +390,18 @@ Open or not checked:
 - Candor: the veil from 2 m while the lamp drives it back; the seam between sand and rock; light on the way in.
 - Ligeia: the sea with the gust front in it and behind it; rafts from close by; costs of the sea at "niedrig" on a weak GPU.
 
+**Review**
+
+Compared statement by statement by reading: `candor.ts`, `ligeia.ts`, `common.ts`, `index.ts`, `mars_mat.ts`, `tit_film.ts`, `flesh.ts` and the parts of `atmosphere.ts` and `chunk.ts` they use, with plans, life, views and shaders of the port. Order of random numbers, anchors, hooks, drawing order, samplers, unloading and loading again agree. Found and fixed:
+
+- `Render/EnvSky.cs`: light from the surroundings did not grow weaker in caves and canyons. `AmbientLightEnergy` has no effect in Godot while the sky gives all of the light, so figure and ship stayed as bright as outside, and the veil of Mars got too much light (red channel in `site_candor` 0.053 instead of 0.031). Now the energy of the background does it. Godot also multiplies the map of the surroundings by that energy when it makes it, so `env.gdshader` divides it out. `EnvMatchesThree` changes the brightness with and without a new map: it failed before (1.000 of the light instead of 0.25), now 0.250 and 0.020. The veil is now at 0.028.
+- `flesh.gdshaderinc`: every normal that pointed away from the viewer was turned round; `flesh.ts` does that only for tissue drawn from both sides. By calculation 1 to 4 % of the pixels of a knob, at its outline, and less than 1 % of its light when lit from the viewer's side. Also concerns grazers, singers, the branches of the fans and the skin of the floaters. The first attempt (6a23297) was wrong, because Godot already turns normals round under `cull_front` (shown with a test scene); it was on `cloud/solo` for a short time and is corrected in e3eed92. `ShadersCompile` checks that the define and the drawn sides fit together; it does not measure the light.
+- `Candor.cs`: the sand (37 000 triangles) was one mesh and always drawn whole; now in pieces like `chunkStatic`. `RockSitesLoad` failed before and passes now.
+
+Pictures again (software rendering, structure / luminance ratio): `site_candor` 0.999 / 0.996, `site_ligeia` 0.994 / 0.976, `site_daedalus` 0.991 / 0.989, `site_verona` 0.994 / 1.000. Ligeia and Daedalus were taken before the change of the light from the surroundings. `site_candor` needs more than the 90 s of `Shot` on a busy machine without a graphics card; it was taken with a longer limit that is not committed.
+
+Not checked: frame times and the gain from the pieces of sand on a graphics card; the sky map of Titan against independent numbers (only by reading and in the picture); figure and ship in the cave against a recording, since no reference view shows them there; grazers, singers and floaters after the change of the normals (the fans are in `site_damascus`: structure 0.997). The ground around Ligeia belongs to the review of D4. Still open from D5: the bright strip at the horizon in the storm and the missing disc of the sun in Titan's haze.
+
 ## D8: Ship and gear
 
 **Built**
