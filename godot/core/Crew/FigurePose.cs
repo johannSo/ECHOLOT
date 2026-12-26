@@ -149,6 +149,8 @@ public sealed partial class FigurePose
     /// <summary>Weight of a clip before scaling, for tests.</summary>
     public double Weight(string clip) => _rig.Find(clip) is var i and >= 0 ? _rig.W[i] : 0;
     public double Plant(Foot foot) => _legs[(int)foot].Plant;
+    /// <summary>The ball of this foot is held where it stands, for tests.</summary>
+    internal bool Sticks(Foot foot) => _legs[(int)foot].Locked;
 
     /// <summary>The next frame begins anew, without fades.</summary>
     public void Reset() => _fresh = true;
